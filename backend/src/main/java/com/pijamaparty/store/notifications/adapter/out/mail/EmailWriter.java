@@ -14,8 +14,11 @@ import org.springframework.web.util.HtmlUtils;
  * Spanish (Argentina). Everything given to it is escaped in the HTML. Each kind of email adds its own parts in a
  * subclass. Not thread-safe: one writer per email.
  *
- * <p>The HTML is the store's layout (T-E3-33): tables and inline styles only, because email clients drop {@code
- * <style>}, web fonts and CSS variables. The colors are the storefront's tokens ({@code styles/tokens.css}).
+ * <p>The HTML is the store's receipt layout (T-E3-33, T-E3-35): a header with the logo, one white card and a one-line
+ * footer, so an email only writes the card's content. Tables and inline styles only, because email clients drop
+ * {@code <style>}, web fonts and CSS variables; each background is also given as {@code bgcolor}, which clients that
+ * recolor an email for dark mode leave alone more often. The colors are the storefront's tokens ({@code
+ * styles/tokens.css}).
  *
  * @param <W> the subclass, so the calls chain through its own parts too
  */
@@ -28,18 +31,22 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
 
     /** The page behind the card, {@code --bg}. */
     protected static final String PAGE = "#fff8f0";
+    /** The card, {@code --surface}. */
+    protected static final String CARD = "#ffffff";
     /** The text, {@code --ink}. */
     protected static final String INK = "#4a3a3a";
     /** The secondary text, {@code --ink-soft}. */
     protected static final String INK_SOFT = "#7a6a66";
-    /** Buttons, headings and the total, {@code --accent-hover}: 5.7:1 with white. */
+    /** Buttons, the label above the heading and the total, {@code --accent-hover}: 5.7:1 with white. */
     protected static final String ACCENT = "#a83f57";
     /** The separators, {@code --line}. */
     protected static final String LINE = "#f0dcd0";
     /** The panels, {@code --peach-soft}. */
     protected static final String PANEL = "#ffede3";
 
-    private static final String FONT = "font-family:Arial,Helvetica,sans-serif";
+    private static final String SANS = "font-family:Arial,Helvetica,sans-serif";
+    /** Only the heading of each email (its greeting) and the logo's alternative text. */
+    private static final String SERIF = "font-family:Georgia,'Times New Roman',serif";
 
     private final MessageSource messages;
     private final String publicUrl;
@@ -68,15 +75,35 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
         return messages.getMessage(key, arguments, CUSTOMER_LOCALE);
     }
 
+    /** The small label above the heading, in capitals: what the email is, and which order it is about. */
+    public W kicker(String content) {
+        String capitals = content.toUpperCase(CUSTOMER_LOCALE);
+        html.append("<p style=\"margin:0 0 12px;font-size:11px;line-height:1.4;font-weight:bold;")
+            .append("letter-spacing:0.14em;text-transform:uppercase;color:").append(ACCENT).append("\">")
+            .append(escape(capitals)).append("</p>\n");
+        text.append(capitals).append("\n\n");
+        return self();
+    }
+
+    /** The email's greeting or title, in the serif. */
     public W heading(String content) {
-        html.append("<h1 style=\"margin:0 0 16px;font-size:22px;line-height:1.3;color:").append(ACCENT).append("\">")
+        html.append("<h1 style=\"margin:0 0 18px;").append(SERIF)
+            .append(";font-size:26px;line-height:1.25;font-weight:normal;color:").append(INK).append("\">")
             .append(escape(content)).append("</h1>\n");
         text.append(content).append("\n\n");
         return self();
     }
 
     public W paragraph(String content) {
-        html.append("<p style=\"margin:0 0 16px\">").append(escape(content)).append("</p>\n");
+        html.append("<p style=\"margin:0 0 18px\">").append(escape(content)).append("</p>\n");
+        text.append(content).append("\n\n");
+        return self();
+    }
+
+    /** A quiet line, smaller and in the soft ink, for what the reader does not need to act on. */
+    public W note(String content) {
+        html.append("<p style=\"margin:0 0 18px;font-size:13px;color:").append(INK_SOFT).append("\">")
+            .append(escape(content)).append("</p>\n");
         text.append(content).append("\n\n");
         return self();
     }
@@ -84,19 +111,21 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
     /** A label and the lines that follow it, kept together in a soft panel. */
     public W block(String label, List<String> lines) {
         html.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" ")
-            .append("style=\"margin:0 0 16px\"><tr><td style=\"background:").append(PANEL)
-            .append(";border-radius:8px;padding:12px 16px\"><strong>").append(escape(label)).append("</strong><br>")
+            .append("style=\"margin:0 0 18px\"><tr><td bgcolor=\"").append(PANEL).append("\" style=\"background:")
+            .append(PANEL).append(";border-radius:8px;padding:14px 18px\"><strong>").append(escape(label))
+            .append("</strong><br>")
             .append(String.join("<br>", lines.stream().map(EmailWriter::escape).toList())).append("</td></tr></table>\n");
         text.append(label).append('\n').append(String.join("\n", lines)).append("\n\n");
         return self();
     }
 
-    /** A button in the HTML; in the text, the explanation and then the bare address. */
+    /** A pill button in the HTML; in the text, the explanation and then the bare address. */
     public W link(String explanation, String button, String url) {
-        html.append("<p style=\"margin:0 0 12px\">").append(escape(explanation)).append("</p>\n")
-            .append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 16px\">")
-            .append("<tr><td style=\"background:").append(ACCENT).append(";border-radius:8px\"><a href=\"")
-            .append(escape(url)).append("\" style=\"display:inline-block;padding:12px 24px;color:#ffffff;")
+        html.append("<p style=\"margin:0 0 14px\">").append(escape(explanation)).append("</p>\n")
+            .append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 18px\">")
+            .append("<tr><td bgcolor=\"").append(ACCENT).append("\" style=\"background:").append(ACCENT)
+            .append(";border-radius:9999px\"><a href=\"").append(escape(url))
+            .append("\" style=\"display:inline-block;padding:14px 32px;border-radius:9999px;color:#ffffff;")
             .append("font-weight:bold;text-decoration:none\">").append(escape(button)).append("</a></td></tr></table>\n");
         text.append(explanation).append('\n').append(url).append("\n\n");
         return self();
@@ -104,24 +133,27 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
 
     public String html() {
         String shop = escape(publicUrl);
+        String name = escape(message("notifications.layout.name"));
+        // With images blocked, or a logo that does not load, the alternative text takes the link's and the image's
+        // own style: the store's name in the accent color and the serif, not the client's blue underlined link.
+        String logoStyle = SERIF + ";font-size:22px;line-height:1.3;color:" + ACCENT + ";text-decoration:none";
         return "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\">"
             + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            + "<title>" + escape(message("notifications.layout.name")) + "</title></head>\n"
-            + "<body style=\"margin:0;padding:0;background:" + PAGE + "\">\n"
-            + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:"
-            + PAGE + "\"><tr><td align=\"center\" style=\"padding:24px 12px\">\n"
+            + "<meta name=\"color-scheme\" content=\"light\"><meta name=\"supported-color-schemes\" content=\"light\">"
+            + "<title>" + name + "</title></head>\n"
+            + "<body bgcolor=\"" + PAGE + "\" style=\"margin:0;padding:0;background:" + PAGE + "\">\n"
+            + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" bgcolor=\"" + PAGE
+            + "\" style=\"background:" + PAGE + "\"><tr><td align=\"center\" style=\"padding:28px 12px\">\n"
             + "<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" "
             + "style=\"width:100%;max-width:600px\">\n"
-            + "<tr><td align=\"center\" style=\"padding:0 0 16px\"><a href=\"" + shop + "\">"
-            + "<img src=\"" + shop + LOGO_PATH + "\" width=\"140\" alt=\""
-            + escape(message("notifications.layout.name")) + "\" style=\"display:block;border:0;height:auto\"></a>"
-            + "</td></tr>\n"
-            + "<tr><td style=\"background:#ffffff;border-radius:12px;padding:28px 24px;" + FONT
-            + ";font-size:15px;line-height:1.5;color:" + INK + "\">\n" + html + "</td></tr>\n"
-            + "<tr><td align=\"center\" style=\"padding:16px 12px;" + FONT + ";font-size:12px;line-height:1.5;color:"
-            + INK_SOFT + "\">" + escape(message("notifications.layout.footer"))
-            + contactRow(reachLinks()) + contactRow(networkLinks())
-            + "<br><a href=\"" + shop + "\" style=\"color:" + ACCENT + "\">" + escape(shopLabel()) + "</a></td></tr>\n"
+            + "<tr><td align=\"center\" style=\"padding:0 0 20px;" + logoStyle + "\"><a href=\"" + shop
+            + "\" style=\"" + logoStyle + "\"><img src=\"" + shop + LOGO_PATH + "\" width=\"140\" alt=\"" + name
+            + "\" style=\"display:block;margin:0 auto;border:0;height:auto;" + logoStyle + "\"></a></td></tr>\n"
+            + "<tr><td bgcolor=\"" + CARD + "\" style=\"background:" + CARD + ";border:1px solid " + LINE
+            + ";border-radius:12px;padding:32px 28px;" + SANS + ";font-size:15px;line-height:1.55;color:" + INK
+            + "\">\n" + html + "</td></tr>\n"
+            + "<tr><td align=\"center\" style=\"padding:20px 12px 0;" + SANS + ";font-size:12px;line-height:1.7;color:"
+            + INK_SOFT + "\">" + escape(message("notifications.layout.footer")) + "<br>" + linksRow() + "</td></tr>\n"
             + "</table>\n</td></tr></table>\n</body>\n</html>\n";
     }
 
@@ -152,10 +184,11 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
             String name = message("notifications.layout.whatsapp");
             String shown = displayWhatsApp(digits);
             String href = "https://wa.me/" + digits;
-            links.add(new FooterLink(name + " " + shown, name + ": " + shown + " (" + href + ")", href));
+            links.add(new FooterLink(name, name + ": " + shown + " (" + href + ")", href));
         });
+        String emailName = message("notifications.layout.email");
         contact.email().ifPresent(email -> links.add(
-            new FooterLink(email, message("notifications.layout.email") + ": " + email, "mailto:" + email)));
+            new FooterLink(emailName, emailName + ": " + email, "mailto:" + email)));
         return links;
     }
 
@@ -175,14 +208,17 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
         });
     }
 
-    /** One row of links separated by " · ", or nothing without links. */
-    private static String contactRow(List<FooterLink> links) {
-        if (links.isEmpty()) {
-            return "";
-        }
-        return "<br>" + String.join(" · ", links.stream()
-            .map(link -> "<a href=\"" + escape(link.href()) + "\" style=\"color:" + ACCENT + "\">"
-                + escape(link.label()) + "</a>")
+    /**
+     * One row of links separated by " · ": the contact, the networks (each only when set) and last the way back to the
+     * store, named, never as the raw address. Muted and without a forced underline.
+     */
+    private String linksRow() {
+        List<FooterLink> links = new ArrayList<>(reachLinks());
+        links.addAll(networkLinks());
+        links.add(new FooterLink(message("notifications.layout.shop"), "", publicUrl));
+        return String.join(" · ", links.stream()
+            .map(link -> "<a href=\"" + escape(link.href()) + "\" style=\"color:" + INK_SOFT
+                + ";text-decoration:none\">" + escape(link.label()) + "</a>")
             .toList());
     }
 
@@ -197,10 +233,5 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
 
     protected static String escape(String content) {
         return HtmlUtils.htmlEscape(content, "UTF-8");
-    }
-
-    /** The address without the scheme, for the footer's link text. */
-    private String shopLabel() {
-        return publicUrl.replaceFirst("^https?://", "");
     }
 }

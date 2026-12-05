@@ -26,12 +26,18 @@ final class OrderEmailWriter extends EmailWriter<OrderEmailWriter> {
         return this;
     }
 
-    /** {@code $ 44.500,00}: grouped pesos and two decimals, as Argentina writes them, straight from the cents. */
+    /** The province whose estimate is the short one: where the store is. */
+    static final String SANTA_FE = "SANTA_FE";
+
+    /**
+     * {@code $ 44.500}: grouped pesos, as the storefront's {@code formatMoney} writes them, with the cents ({@code
+     * $ 44.500,50}) only when there are some. Straight from the cents.
+     */
     static String pesos(Money amount) {
         var symbols = new DecimalFormatSymbols(CUSTOMER_LOCALE);
         symbols.setGroupingSeparator('.');
-        return "$ " + new DecimalFormat("#,##0", symbols).format(amount.cents() / 100) + ","
-            + String.format(Locale.ROOT, "%02d", amount.cents() % 100);
+        String pesos = "$ " + new DecimalFormat("#,##0", symbols).format(amount.cents() / 100);
+        return amount.cents() % 100 == 0 ? pesos : pesos + "," + String.format(Locale.ROOT, "%02d", amount.cents() % 100);
     }
 
     /** @param province the constant of {@code shipping.api.Province}, as {@code ordering.api} gives it */
@@ -39,10 +45,22 @@ final class OrderEmailWriter extends EmailWriter<OrderEmailWriter> {
         return message("province." + province);
     }
 
+    /** The courier and the estimate to a province: Santa Fe is the short one (T-E3-35, as the storefront's FAQ). */
+    String delivery(Address address) {
+        return message(SANTA_FE.equals(address.province())
+            ? "notifications.order.delivery.santa-fe"
+            : "notifications.order.delivery.elsewhere");
+    }
+
+    /** How it was paid, from the order's payment provider (the constant of {@code ordering.domain.PaymentProvider}). */
+    String payment(PaidOrder order) {
+        return message("notifications.order.payment." + order.paymentProvider());
+    }
+
     /** The lines with their totals, then subtotal, discount (only with a coupon), shipping and total. */
     OrderEmailWriter summary(PaidOrder order) {
         appendHtml("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" "
-            + "style=\"border-collapse:collapse;margin:0 0 16px\">\n");
+            + "style=\"border-collapse:collapse;margin:0 0 18px\">\n");
         for (Line line : order.lines()) {
             String quantity = Integer.toString(line.quantity());
             String detail = message("notifications.order.line-detail", line.size(), line.color(), quantity);
@@ -83,8 +101,8 @@ final class OrderEmailWriter extends EmailWriter<OrderEmailWriter> {
     /** @param htmlLabel the label already escaped, for the HTML; {@code textLabel} for the plain text */
     private void row(String htmlLabel, String textLabel, String amount, boolean strong) {
         String style = strong
-            ? "font-weight:bold;font-size:17px;color:" + ACCENT + ";border-top:2px solid " + LINE + ";padding:10px 0 0"
-            : "border-bottom:1px solid " + LINE + ";padding:8px 0";
+            ? "font-weight:bold;font-size:17px;color:" + ACCENT + ";border-top:1px solid " + LINE + ";padding:14px 0 0"
+            : "border-bottom:1px solid " + LINE + ";padding:10px 0";
         appendHtml("<tr><td style=\"" + style + "\">" + htmlLabel
             + "</td><td style=\"" + style + ";text-align:right;white-space:nowrap;padding-left:12px\">"
             + escape(amount) + "</td></tr>\n");

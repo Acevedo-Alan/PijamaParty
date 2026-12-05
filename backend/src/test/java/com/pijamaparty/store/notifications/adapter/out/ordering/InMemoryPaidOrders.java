@@ -29,13 +29,20 @@ class InMemoryPaidOrders implements PaidOrders, TrackingLinks {
     }
 
     PaidOrder paid(Money shipping, Optional<String> couponCode, Money discount) {
+        return paid(shipping, couponCode, discount, "SANTA_FE", "MERCADOPAGO");
+    }
+
+    /** The same order shipped to a province (its constant, e.g. {@code CORDOBA}) and paid through a provider. */
+    PaidOrder paid(Money shipping, Optional<String> couponCode, Money discount, String province,
+                   String paymentProvider) {
         Money subtotal = Money.of(5_000_000);
         var order = new PaidOrder(UUID.randomUUID(), 1001, "María José", "Pérez", "ana@example.com",
             List.of(new Line("Pijama Luna", "PL-M-ROSA", "M", "Rosa", 2, Money.of(2_000_000), Money.of(4_000_000)),
                 new Line("Camisón <Sol>", "CS-S-GRIS", "S", "Gris", 1, Money.of(1_000_000), Money.of(1_000_000))),
             subtotal, discount, couponCode, shipping, subtotal.minus(discount).plus(shipping),
-            new Address("San Martín", "1234", Optional.of("3"), Optional.of("B"), "Santa Fe", "SANTA_FE",
-                "S3000ABC"));
+            new Address("San Martín", "1234", Optional.of("3"), Optional.of("B"), "Santa Fe", province,
+                "S3000ABC"),
+            paymentProvider);
         orders.put(order.orderId(), order);
         return order;
     }

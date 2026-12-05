@@ -8,6 +8,8 @@ import com.pijamaparty.store.ordering.api.PaidOrders.PaidOrder;
 import com.pijamaparty.store.ordering.api.TrackingLinks;
 import com.pijamaparty.store.settings.api.StoreContact;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.MessageSource;
@@ -54,10 +56,14 @@ class OrderPaidCustomerComposer implements EmailComposer {
         String number = Long.toString(order.number());
         var writer = new OrderEmailWriter(messages, URI.create(publicUrl), contact.contact());
         String subject = writer.message("notifications.order-paid.customer.subject", number);
-        writer.heading(writer.message("notifications.order-paid.customer.greeting", number, order.buyerFirstName()))
+        List<String> destination = new ArrayList<>(writer.address(order.address()));
+        destination.add(writer.delivery(order.address()));
+        writer.kicker(writer.message("notifications.order-paid.customer.kicker", number))
+            .heading(writer.message("notifications.order-paid.customer.greeting", number, order.buyerFirstName()))
             .paragraph(writer.message("notifications.order-paid.customer.intro", number))
             .summary(order)
-            .block(writer.message("notifications.order-paid.customer.address"), writer.address(order.address()))
+            .note(writer.payment(order))
+            .block(writer.message("notifications.order-paid.customer.address"), destination)
             .link(writer.message("notifications.order-paid.customer.tracking"),
                 writer.message("notifications.order-paid.customer.tracking-button"), link)
             .paragraph(writer.message("notifications.order-paid.customer.reply"));

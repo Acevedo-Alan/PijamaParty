@@ -48,7 +48,7 @@ class OrderPaidAdminComposerContractTest extends EmailComposerContractTest<Order
         assertThat(message.text()).contains("Pijama Luna - Talle M - Rosa x 2");
         assertThat(message.html()).contains("Pijama Luna<br>", "Talle M · Rosa · x 2");
         for (String body : new String[] {message.text(), message.html()}) {
-            assertThat(body).contains("María José Pérez", "Santa Fe, Santa Fe", "Total", "$ 48.000,00", "backoffice");
+            assertThat(body).contains("María José Pérez", "Santa Fe, Santa Fe", "Total", "$ 48.000", "backoffice");
             assertThat(body).doesNotContain("San Martín", "ana@example.com", "/pedido/");
         }
         assertThat(orders.linked()).isEmpty();
