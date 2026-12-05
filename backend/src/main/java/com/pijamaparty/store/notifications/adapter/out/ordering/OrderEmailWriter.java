@@ -57,27 +57,32 @@ final class OrderEmailWriter extends EmailWriter<OrderEmailWriter> {
         return message("notifications.order.payment." + order.paymentProvider());
     }
 
-    /** The lines with their totals, then subtotal, discount (only with a coupon), shipping and total. */
+    /**
+     * The lines with their totals, then, apart and without dividers, subtotal, discount (only with a coupon) and
+     * shipping, then the total under its own line (T-E3-36).
+     */
     OrderEmailWriter summary(PaidOrder order) {
-        appendHtml("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" "
-            + "style=\"border-collapse:collapse;margin:0 0 18px\">\n");
+        appendHtml(TABLE_OPEN + "margin:0\">\n");
         for (Line line : order.lines()) {
             String quantity = Integer.toString(line.quantity());
             String detail = message("notifications.order.line-detail", line.size(), line.color(), quantity);
             row(escape(line.productName()) + "<br><span style=\"font-size:13px;color:" + INK_SOFT + "\">"
                     + escape(detail) + "</span>",
                 message("notifications.order.line", line.productName(), line.size(), line.color(), quantity),
-                pesos(line.amount()), false);
+                pesos(line.amount()), LINE_ROW);
         }
-        row(message("notifications.order.subtotal"), pesos(order.subtotal()), false);
+        appendHtml("</table>\n");
+        appendText("\n");
+        appendHtml(TABLE_OPEN + "margin:0 0 18px\">\n");
+        row(message("notifications.order.subtotal"), pesos(order.subtotal()), AMOUNT_ROW);
         if (!order.discount().isZero()) {
             row(message("notifications.order.discount", order.couponCode().orElse("")),
-                "- " + pesos(order.discount()), false);
+                "- " + pesos(order.discount()), AMOUNT_ROW);
         }
         row(message("notifications.order.shipping"), order.shipping().isZero()
             ? message("notifications.order.free-shipping")
-            : pesos(order.shipping()), false);
-        row(message("notifications.order.total"), pesos(order.total()), true);
+            : pesos(order.shipping()), AMOUNT_ROW);
+        row(message("notifications.order.total"), pesos(order.total()), TOTAL_ROW);
         appendHtml("</table>\n");
         appendText("\n");
         return this;
@@ -94,15 +99,24 @@ final class OrderEmailWriter extends EmailWriter<OrderEmailWriter> {
             message("notifications.order.postal-code", address.postalCode()));
     }
 
-    private void row(String label, String amount, boolean strong) {
-        row(escape(label), label, amount, strong);
+    private static final String TABLE_OPEN = "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" "
+        + "cellspacing=\"0\" style=\"border-collapse:collapse;";
+
+    /** A product: a thin divider under it. */
+    private static final String LINE_ROW = "border-bottom:1px solid " + LINE + ";padding:14px 0";
+    /** An amount: no divider, muted, with more air than a divider would give. */
+    private static final String AMOUNT_ROW = "color:" + INK_SOFT + ";padding:5px 0";
+    /** The total: its own heavier line above. */
+    private static final String TOTAL_ROW = "font-weight:bold;font-size:17px;color:" + ACCENT + ";border-top:2px solid "
+        + LINE + ";padding:14px 0 0";
+
+    private void row(String label, String amount, String style) {
+        row(escape(label), label, amount, style);
     }
 
     /** @param htmlLabel the label already escaped, for the HTML; {@code textLabel} for the plain text */
-    private void row(String htmlLabel, String textLabel, String amount, boolean strong) {
-        String style = strong
-            ? "font-weight:bold;font-size:17px;color:" + ACCENT + ";border-top:1px solid " + LINE + ";padding:14px 0 0"
-            : "border-bottom:1px solid " + LINE + ";padding:10px 0";
+    private void row(String htmlLabel, String textLabel, String amount, String style) {
+        // The first amount row gets the space that tells the products from the breakdown.
         appendHtml("<tr><td style=\"" + style + "\">" + htmlLabel
             + "</td><td style=\"" + style + ";text-align:right;white-space:nowrap;padding-left:12px\">"
             + escape(amount) + "</td></tr>\n");

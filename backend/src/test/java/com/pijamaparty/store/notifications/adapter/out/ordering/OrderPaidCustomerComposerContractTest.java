@@ -75,6 +75,26 @@ class OrderPaidCustomerComposerContractTest extends EmailComposerContractTest<Or
         assertThat(html).contains(">Ir a la tienda</a>").doesNotContain(">pijamaparty.example</a>");
     }
 
+    /** T-E3-36: the products and the breakdown read apart; the button is centered over a thin line. */
+    @Test
+    void givenAPaidOrder_whenComposed_thenTheProductsAreSeparatedFromTheBreakdownAndTheButtonIsCentered() {
+        String html = compose(orders.paid()).html();
+        String products = html.substring(html.indexOf("Pijama Luna<br>"), html.indexOf("Subtotal"));
+        String breakdown = html.substring(html.indexOf("Subtotal"),
+            html.lastIndexOf("<tr>", html.indexOf("Total</td>")));
+
+        assertThat(products).contains("border-bottom:1px solid #f0dcd0");
+        assertThat(breakdown).doesNotContain("border-bottom", "border-top");
+        assertThat(html).contains("border-top:2px solid #f0dcd0", "align=\"center\"");
+        assertThat(html.indexOf("border-radius:9999px")).isLessThan(html.indexOf("/email/divider.png"));
+        assertThat(html.indexOf("/email/divider.png")).isLessThan(html.indexOf("respondé este correo"));
+        assertThat(html).doesNotContain("PL-M-ROSA");
+        // T-E3-37: the flourish under the logo, before the card.
+        assertThat(html).contains("src=\"https://pijamaparty.example/email/flourish.png\"");
+        assertThat(html.indexOf("/email/logo.png")).isLessThan(html.indexOf("/email/flourish.png"));
+        assertThat(html.indexOf("/email/flourish.png")).isLessThan(html.indexOf("PAGO CONFIRMADO"));
+    }
+
     @Test
     void givenAPaidOrderToSantaFe_whenComposed_thenTheShippingEstimateIsTheShortOne() {
         EmailMessage message = compose(orders.paid());

@@ -28,6 +28,9 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
 
     /** Where the storefront serves the logo as a PNG, relative to its origin (the frontend's {@code public/email}). */
     public static final String LOGO_PATH = "/email/logo.png";
+    /** T-E3-37: the baroque floral flourish under the logo, and the filigree divider (frontend/public/email). */
+    public static final String FLOURISH_PATH = "/email/flourish.png";
+    public static final String DIVIDER_PATH = "/email/divider.png";
 
     /** The page behind the card, {@code --bg}. */
     protected static final String PAGE = "#fff8f0";
@@ -121,14 +124,28 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
 
     /** A pill button in the HTML; in the text, the explanation and then the bare address. */
     public W link(String explanation, String button, String url) {
-        html.append("<p style=\"margin:0 0 14px\">").append(escape(explanation)).append("</p>\n")
-            .append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 18px\">")
-            .append("<tr><td bgcolor=\"").append(ACCENT).append("\" style=\"background:").append(ACCENT)
+        html.append("<p style=\"margin:0 0 14px;text-align:center\">").append(escape(explanation)).append("</p>\n")
+            .append("<table role=\"presentation\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 auto 24px\">")
+            .append("<tr><td align=\"center\" bgcolor=\"").append(ACCENT).append("\" style=\"background:").append(ACCENT)
             .append(";border-radius:9999px\"><a href=\"").append(escape(url))
             .append("\" style=\"display:inline-block;padding:14px 32px;border-radius:9999px;color:#ffffff;")
             .append("font-weight:bold;text-decoration:none\">").append(escape(button)).append("</a></td></tr></table>\n");
         text.append(explanation).append('\n').append(url).append("\n\n");
         return self();
+    }
+
+    /** The filigree across the card, to set the closing words apart; nothing in the plain text. */
+    public W divider() {
+        html.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" ")
+            .append("style=\"margin:0 0 18px\"><tr><td align=\"center\">").append(ornament(DIVIDER_PATH, 360))
+            .append("</td></tr></table>\n");
+        return self();
+    }
+
+    /** A decorative image of the store (T-E3-37): empty alternative text, so skipping images loses nothing. */
+    private String ornament(String path, int width) {
+        return "<img src=\"" + escape(publicUrl) + path + "\" width=\"" + width
+            + "\" alt=\"\" style=\"display:block;margin:0 auto;border:0;height:auto;max-width:100%\">";
     }
 
     public String html() {
@@ -146,9 +163,10 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
             + "\" style=\"background:" + PAGE + "\"><tr><td align=\"center\" style=\"padding:28px 12px\">\n"
             + "<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" "
             + "style=\"width:100%;max-width:600px\">\n"
-            + "<tr><td align=\"center\" style=\"padding:0 0 20px;" + logoStyle + "\"><a href=\"" + shop
+            + "<tr><td align=\"center\" style=\"padding:0 0 6px;" + logoStyle + "\"><a href=\"" + shop
             + "\" style=\"" + logoStyle + "\"><img src=\"" + shop + LOGO_PATH + "\" width=\"140\" alt=\"" + name
             + "\" style=\"display:block;margin:0 auto;border:0;height:auto;" + logoStyle + "\"></a></td></tr>\n"
+            + "<tr><td align=\"center\" style=\"padding:0 0 22px\">" + ornament(FLOURISH_PATH, 300) + "</td></tr>\n"
             + "<tr><td bgcolor=\"" + CARD + "\" style=\"background:" + CARD + ";border:1px solid " + LINE
             + ";border-radius:12px;padding:32px 28px;" + SANS + ";font-size:15px;line-height:1.55;color:" + INK
             + "\">\n" + html + "</td></tr>\n"

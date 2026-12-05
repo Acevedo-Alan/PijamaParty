@@ -66,7 +66,8 @@ class OrderPaidCustomerComposer implements EmailComposer {
             .block(writer.message("notifications.order-paid.customer.address"), destination)
             .link(writer.message("notifications.order-paid.customer.tracking"),
                 writer.message("notifications.order-paid.customer.tracking-button"), link)
-            .paragraph(writer.message("notifications.order-paid.customer.reply"));
+            .divider()
+            .note(writer.message("notifications.order-paid.customer.reply"));
         return new Composition.Composed(new EmailMessage(order.buyerEmail(), subject, writer.html(), writer.text()));
     }
 }
