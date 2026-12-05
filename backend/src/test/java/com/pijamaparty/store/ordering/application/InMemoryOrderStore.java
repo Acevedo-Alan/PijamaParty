@@ -311,7 +311,8 @@ public class InMemoryOrderStore implements OverdueOrders, OrderTransitions, Save
             placedOrder.amounts().total(),
             new Address(placedOrder.address().street(), placedOrder.address().number(),
                 placedOrder.address().floor(), placedOrder.address().apartment(), placedOrder.address().city(),
-                placedOrder.province().name(), placedOrder.address().postalCode())));
+                placedOrder.province().name(), placedOrder.address().postalCode()),
+            placedOrder.paymentProvider().name()));
     }
 
     /** As the database: the hash is unique, and only an existing order gets one. */

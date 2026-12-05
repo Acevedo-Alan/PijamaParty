@@ -18,11 +18,13 @@ public interface PaidOrders {
     /**
      * The order as the buyer placed it (R-04). Personal data (R-05): {@link #toString()} prints only the number.
      *
-     * @param lines in the cart's order
+     * @param lines           in the cart's order
+     * @param paymentProvider who collected the payment, the constant of {@code ordering.domain.PaymentProvider}, e.g.
+     *                        {@code MERCADOPAGO} (T-E3-35: the buyer's email says how it was paid)
      */
     record PaidOrder(UUID orderId, long number, String buyerFirstName, String buyerLastName, String buyerEmail,
                      List<Line> lines, Money subtotal, Money discount, Optional<String> couponCode, Money shipping,
-                     Money total, Address address) {
+                     Money total, Address address, String paymentProvider) {
 
         public PaidOrder {
             Objects.requireNonNull(orderId, "orderId");
@@ -36,6 +38,7 @@ public interface PaidOrders {
             Objects.requireNonNull(shipping, "shipping");
             Objects.requireNonNull(total, "total");
             Objects.requireNonNull(address, "address");
+            Objects.requireNonNull(paymentProvider, "paymentProvider");
         }
 
         @Override

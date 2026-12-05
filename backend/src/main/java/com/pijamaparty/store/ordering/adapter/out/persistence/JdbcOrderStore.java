@@ -155,7 +155,7 @@ class JdbcOrderStore
     private static final String SELECT_PAID = """
         SELECT id, number, customer_first_name, customer_last_name, customer_email, street, street_number, floor,
                apartment, city, province, postal_code, subtotal_cents, discount_cents, shipping_cents, total_cents,
-               coupon_code
+               coupon_code, payment_provider
         FROM orders WHERE id = :id
         """;
 
@@ -427,7 +427,8 @@ class JdbcOrderStore
                     new Address(row.getString("street"), row.getString("street_number"),
                         Optional.ofNullable(row.getString("floor")), Optional.ofNullable(row.getString("apartment")),
                         row.getString("city"), row.getString("province"),
-                        row.getString("postal_code")));
+                        row.getString("postal_code")),
+                    row.getString("payment_provider"));
             })
             .stream().findFirst();
     }

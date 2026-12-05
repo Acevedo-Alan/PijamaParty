@@ -107,7 +107,8 @@ public abstract class CorrectableOrdersContractTest<T extends SaveOrders & Order
 
         assertThat(subject.detailsOf(order.id())).contains(new PaidOrder(before.orderId(), before.number(),
             before.buyerFirstName(), before.buyerLastName(), "ana.perez@gmail.com", before.lines(), before.subtotal(),
-            before.discount(), before.couponCode(), before.shipping(), before.total(), before.address()));
+            before.discount(), before.couponCode(), before.shipping(), before.total(), before.address(),
+            before.paymentProvider()));
     }
 
     @Test
