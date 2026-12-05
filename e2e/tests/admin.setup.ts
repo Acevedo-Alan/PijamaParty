@@ -16,7 +16,8 @@ setup('the administrator signs in to the back office', async ({ page }) => {
 
   await page.goto('/admin/ingresar');
   await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Contraseña').fill(ADMIN_PASSWORD);
+  // exact: the show/hide button's label ("Mostrar contraseña") would match the substring too.
+  await page.getByLabel('Contraseña', { exact: true }).fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Ingresar' }).click();
 
   const enrollment = page.getByRole('heading', { name: 'Activá la verificación en dos pasos' });
