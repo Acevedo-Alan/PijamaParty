@@ -335,6 +335,12 @@ export const es = {
     couponPlaceholder: 'Ej. VERANO10…',
     applyCoupon: 'Aplicar',
     /** The applied coupon, e.g. "Cupón PIJAMA10". */
+    /** T-E7-93: the notice after removing an item, with the button that puts it back. */
+    removedNotice: (name: string) => `Quitaste ${name}`,
+    undoRemove: 'Deshacer',
+    undoRemoveLabel: (name: string) => `Volver a agregar ${name}`,
+    undoNoStock: 'No pudimos volver a agregarlo: ya no hay stock.',
+    undoFailed: 'No pudimos volver a agregarlo. Probá de nuevo.',
     coupon: (code: string) => `Cupón ${code}`,
     removeCoupon: 'Quitar',
     removeCouponLabel: (code: string) => `Quitar el cupón ${code}`,

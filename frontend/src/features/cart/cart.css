@@ -366,3 +366,33 @@ html:has(.cart-panel[open]) {
 .cart-totals[data-pending] {
   opacity: 0.5;
 }
+
+/* T-E7-93: "Quitaste {product}" and "Deshacer" on the dark notice: the name cut with an ellipsis, the button a white
+   underlined word with its 44 px target (the notice is as tall as the header's buttons). */
+.toast-removal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.toast-removal-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast-undo {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cart-panel .toast p {
+  min-width: 0;
+}

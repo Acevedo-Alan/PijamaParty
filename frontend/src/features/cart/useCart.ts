@@ -36,6 +36,22 @@ export function useAddToCart() {
   });
 }
 
+/**
+ * T-E7-93: puts back an item just removed, the same variant and quantity, through UC-08's add (the server prices it
+ * and checks the stock again). Unlike an add from the product page, it opens nothing and shows no "Agregado".
+ */
+export function useRestoreItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ variantId, quantity }: { variantId: string; quantity: number }) => addToCart(variantId, quantity),
+    onSuccess: (answer) => {
+      if (answer.status === 'added') {
+        queryClient.setQueryData(CART_KEY, answer.cart);
+      }
+    },
+  });
+}
+
 /** A new quantity for an item (0 removes it), or null to remove it with DELETE. */
 export type ItemChange = { quantity: number } | null;
 

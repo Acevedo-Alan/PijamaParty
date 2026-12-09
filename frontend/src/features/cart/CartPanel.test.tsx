@@ -15,6 +15,7 @@ import {
   withHeader,
 } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import { UNDO_MS } from './CartPanel.tsx';
 import baseCss from '../../styles/base.css?raw';
 
 /** The product page of the pink M pijama (3 in stock), with this cart in the header. */
@@ -318,6 +319,108 @@ describe('cart side panel changes (UC-09)', () => {
     expect(remove).toHaveBeenCalledWith('/api/cart/items/{id}', { params: { path: { id: 'item-2' } } });
     await vi.waitFor(() => {
       expect(within(panel()).getAllByRole('listitem')).toHaveLength(1);
+    });
+  });
+
+  describe('undo a removal (T-E7-93)', () => {
+    const notice = () => within(panel()).queryByText(es.cart.removedNotice('Pijama Luna'));
+    const undo = () => within(panel()).getByRole('button', { name: es.cart.undoRemoveLabel('Pijama Luna') });
+
+    async function removeTwoUnits() {
+      await openWith(cart([cartItem({ quantity: 2 })]));
+      vi.spyOn(api, 'DELETE').mockResolvedValue(cart([]));
+      await userEvent.click(within(panel()).getByRole('button', { name: es.cart.removeLabel('Pijama Luna') }));
+      expect(await within(panel()).findByText(es.cart.removedNotice('Pijama Luna'))).toBeInTheDocument();
+    }
+
+    it('given an item of 2 units, when "Quitar" removes it and "Deshacer" is pressed, then the same variant comes back with 2 units and the notice goes', async () => {
+      await removeTwoUnits();
+      const post = vi.spyOn(api, 'POST').mockResolvedValue(cart([cartItem({ quantity: 2 })]));
+
+      expect(undo()).toHaveTextContent(es.cart.undoRemove);
+      await userEvent.click(undo());
+
+      expect(post).toHaveBeenCalledWith('/api/cart/items', { body: { variantId: 'M-Rosa', quantity: 2 } });
+      expect(await within(panel()).findByRole('link', { name: 'Pijama Luna' })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(notice()).not.toBeInTheDocument();
+      });
+      // Put back, not added: no "Agregado al carrito".
+      expect(within(panel()).queryByText(es.cart.addedNotice)).not.toBeInTheDocument();
+    });
+
+    it('given an add from the product page, when the item is removed and put back within 4 s, then "Agregado al carrito" does not come back', async () => {
+      stubStore();
+      stubAdd(cart([cartItem()]));
+      renderRoute('/producto/luna');
+      await addPinkM();
+      expect(await within(await screen.findByRole('dialog', { name: es.cart.title })).findByText(es.cart.addedNotice))
+        .toBeInTheDocument();
+      vi.spyOn(api, 'DELETE').mockResolvedValue(cart([]));
+
+      await userEvent.click(within(panel()).getByRole('button', { name: es.cart.removeLabel('Pijama Luna') }));
+      expect(await within(panel()).findByText(es.cart.removedNotice('Pijama Luna'))).toBeInTheDocument();
+      await userEvent.click(undo());
+
+      expect(await within(panel()).findByRole('link', { name: 'Pijama Luna' })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(notice()).not.toBeInTheDocument();
+      });
+      expect(within(panel()).queryByText(es.cart.addedNotice)).not.toBeInTheDocument();
+    });
+
+    it('given "−" at 1, when it removes the item, then the notice offers it back too', async () => {
+      await openWith(cart([cartItem({ quantity: 1 })]));
+      vi.spyOn(api, 'PATCH').mockResolvedValue(cart([]));
+
+      await userEvent.click(within(panel()).getByRole('button', { name: es.cart.decrease('Pijama Luna') }));
+
+      expect(await within(panel()).findByText(es.cart.removedNotice('Pijama Luna'))).toBeInTheDocument();
+      expect(undo()).toBeInTheDocument();
+    });
+
+    it('given the removal notice, when 8 seconds pass, then it goes; while the pointer rests on it, then it stays', async () => {
+      await removeTwoUnits();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const toast = notice()?.closest<HTMLElement>('.toast-removal');
+
+      fireEvent.pointerEnter(toast as HTMLElement);
+      act(() => {
+        vi.advanceTimersByTime(UNDO_MS + 1000);
+      });
+      expect(notice()).toBeInTheDocument();
+      fireEvent.pointerLeave(toast as HTMLElement);
+      act(() => {
+        vi.advanceTimersByTime(UNDO_MS);
+      });
+
+      await waitFor(() => {
+        expect(notice()).not.toBeInTheDocument();
+      });
+      vi.useRealTimers();
+    });
+
+    it('given the stock gone, when "Deshacer" is pressed, then the notice says it could not put it back', async () => {
+      await removeTwoUnits();
+      vi.spyOn(api, 'POST').mockResolvedValue(answer(409, { problem: 'INSUFFICIENT_STOCK', variantId: 'M-Rosa', available: 0 }));
+
+      await userEvent.click(undo());
+
+      expect(await within(panel()).findByText(es.cart.undoNoStock)).toBeInTheDocument();
+      expect(within(panel()).queryByRole('button', { name: es.cart.undoRemoveLabel('Pijama Luna') })).not.toBeInTheDocument();
+    });
+
+    it('given the removal notice, when the panel closes, then it goes with it', async () => {
+      await removeTwoUnits();
+
+      await userEvent.click(within(panel()).getByRole('button', { name: es.cart.close }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
+      });
+      await userEvent.click(screen.getByRole('button', { name: /^Carrito/ }));
+
+      expect(await screen.findByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
+      expect(notice()).not.toBeInTheDocument();
     });
   });
 
