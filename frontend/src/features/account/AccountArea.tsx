@@ -8,12 +8,6 @@ import { ACCOUNT_PATH, ADDRESSES_PATH, DATA_PATH, ORDERS_PATH } from './paths.ts
 import { isLeaving, isSigningOut, useSignOutFlow } from './signOutFlow.tsx';
 import { accountNavIcons } from './accountNavIcons.tsx';
 import { initials, useCustomer } from './useCustomer.ts';
-// T-E7-63: the account's own type, fetched with this chunk only; account.css sets it on .account-area.
-import '@fontsource/poppins/500.css';
-import '@fontsource/poppins/600.css';
-import '@fontsource/open-sans/400.css';
-import '@fontsource/open-sans/600.css';
-import '@fontsource/open-sans/700.css';
 import './account.css';
 
 export { initials } from './useCustomer.ts';

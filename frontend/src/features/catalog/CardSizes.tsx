@@ -1,6 +1,4 @@
-import { useRef } from 'react';
 import { es } from '../../i18n/es.ts';
-import { useCardSizesFont } from './cardSizesFont.ts';
 import type { SizeOffer } from './catalogApi.ts';
 import { displaySize } from './displayText.ts';
 import { sortBySize } from './sizeGroups.ts';
@@ -30,11 +28,9 @@ function fitting(ordered: readonly SizeOffer[]): SizeOffer[] {
 /**
  * The sizes of a product on its card, "S · M · L" (T-E7-35), those without stock struck through. Screen readers hear
  * one sentence with only the sizes in stock, as the swatches say only the colors in stock; none, and "Sold out" says it.
- * Their font, Open Sans, loads once they come near the screen (RNF-11).
+ * In the body font with tabular figures (T-E7-89; Open Sans before).
  */
 export function CardSizes({ sizes }: { sizes: readonly SizeOffer[] }) {
-  const row = useRef<HTMLParagraphElement>(null);
-  useCardSizesFont(row);
   if (sizes.length === 0) {
     return null;
   }
@@ -44,7 +40,7 @@ export function CardSizes({ sizes }: { sizes: readonly SizeOffer[] }) {
   const more = ordered.length - shown.length;
 
   return (
-    <p ref={row} className="card-sizes">
+    <p className="card-sizes">
       {inStock.length > 0 && <span className="visually-hidden">{es.catalog.sizes(inStock)}</span>}
       <span className="card-sizes-label" aria-hidden="true">
         {ordered.length === 1 ? es.catalog.sizeLabel : es.catalog.sizesLabel}

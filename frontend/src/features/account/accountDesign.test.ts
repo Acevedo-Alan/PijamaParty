@@ -24,17 +24,16 @@ function rule(selector: string): string {
 }
 
 describe('the account redesign (T-E7-63)', () => {
-  it('given the account chunk, when it loads, then it brings Poppins and Open Sans and sets them on the area', () => {
-    expect(area).toContain("import '@fontsource/poppins/600.css';");
-    expect(area).toContain("import '@fontsource/open-sans/400.css';");
-    expect(rule('.account-area')).toContain('font-family: var(--ff-account-text)');
-    expect(css).toMatch(/\.account-area :is\(h1, h2, h3, h4\),[^{]*\{\s*font-family: var\(--ff-account-heading\)/);
+  it('given the account, when it shows, then it speaks the store\'s type: Inter, and its page titles in Fraunces (T-E7-89)', () => {
+    expect(area).not.toContain('@fontsource');
+    expect(css).not.toContain('--ff-account');
+    expect(rule('.account-area .account-page h1')).toContain('font-family: var(--ff-editorial)');
   });
 
-  it('given the rest of the store, when its sources are read, then none of them imports Poppins', () => {
+  it('given every source of the store, when read, then none brings Poppins or Open Sans: two families only (T-E7-89)', () => {
     expect(Object.keys(others).length).toBeGreaterThan(20);
-    for (const [path, source] of Object.entries(others)) {
-      expect(source, path).not.toContain('@fontsource/poppins');
+    for (const [path, source] of Object.entries({ ...others, 'AccountArea.tsx': area })) {
+      expect(source, path).not.toMatch(/@fontsource\/(poppins|open-sans)|--ff-sizes|--ff-account/);
     }
   });
 

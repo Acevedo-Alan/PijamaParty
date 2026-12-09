@@ -4,9 +4,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding-top: 48px;
-  padding-bottom: 64px;
+  gap: var(--space-3);
+  padding-top: var(--space-12);
+  padding-bottom: var(--space-16);
   text-align: center;
 }
 
@@ -34,7 +34,7 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 /* The contact links read as part of the sentence, so they keep the text's size and only the color marks them. */

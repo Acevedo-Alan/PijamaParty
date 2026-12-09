@@ -71,9 +71,10 @@ describe('home page (UC-30)', () => {
 
   it('given the anchored listing, when its styles are read, then the section keeps as much empty page above the heading as the heading stops below the top, past the 64 px header (T-E7-76)', () => {
     const margin = /\.listing-heading \{\s*scroll-margin-top: (\d+)px;/.exec(homeCss)?.[1];
-    const padding = /\.home \.catalog \{\s*padding-top: (\d+)px;/.exec(homeCss)?.[1];
+    // A step of the spacing scale (T-E7-89): --space-N is N × 4 px.
+    const step = /\.home \.catalog \{\s*padding-top: var\(--space-(\d+)\);/.exec(homeCss)?.[1];
     expect(Number(margin)).toBeGreaterThan(64);
-    expect(Number(padding)).toBeGreaterThanOrEqual(Number(margin));
+    expect(Number(step) * 4).toBeGreaterThanOrEqual(Number(margin));
   });
 
   it('given the three audience cards, when listed, then they open Mujer, Hombre and Niños', () => {

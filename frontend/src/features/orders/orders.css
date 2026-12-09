@@ -2,8 +2,8 @@
    sticky, on the right, as the checkout (E7). */
 .tracking {
   max-width: 640px;
-  padding-top: 24px;
-  padding-bottom: 48px;
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-12);
 }
 
 .tracking-layout {
@@ -37,14 +37,14 @@
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
     grid-template-rows: auto auto 1fr;
     grid-template-areas: 'main summary' 'email summary' 'closing summary';
-    column-gap: 36px;
+    column-gap: var(--space-8);
   }
 
   .tracking-summary {
     align-self: start;
     position: sticky;
     top: 84px;
-    padding: 22px;
+    padding: var(--space-6);
     border: 1px solid var(--line);
     border-radius: var(--radius-m);
     background: var(--surface);
@@ -60,7 +60,7 @@
 }
 
 .tracking h1 {
-  margin: 4px 0 8px;
+  margin: var(--space-1) 0 var(--space-2);
 }
 
 .tracking-greeting,
@@ -71,7 +71,7 @@
 
 .tracking-status {
   display: inline-block;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-s);
   background: var(--peach-soft);
   font-weight: 600;
@@ -85,8 +85,8 @@
 }
 
 .tracking-pay {
-  margin: 16px 0;
-  padding: 16px;
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
   border-radius: var(--radius-m);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -94,25 +94,25 @@
 
 .tracking-pay .btn {
   width: 100%;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 /* T-E3-29: MercadoPago's card form inside the payment box; its fields bring their own look */
 .tracking-card-payment {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 16px;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
 
 .tracking-card-payment h2 {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .tracking-card-payment .tracking-note {
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .tracking-shipment dd {
@@ -121,7 +121,7 @@
 }
 
 .tracking-summary h2 {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .tracking-items {
@@ -133,15 +133,15 @@
 .tracking-items li {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 2px 12px;
-  padding: 12px 0;
+  gap: 2px var(--space-3);
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--line);
 }
 
 /* E7: the tracking link's items lead with a square thumbnail of their product */
 .tracking-items li.with-photo {
   grid-template-columns: 56px 1fr auto;
-  column-gap: 12px;
+  column-gap: var(--space-3);
   align-items: center;
 }
 
@@ -155,7 +155,7 @@
 .tracking-item-detail {
   grid-column: 1;
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .tracking-item-amount {
@@ -175,7 +175,7 @@
 .tracking-amounts div {
   display: flex;
   justify-content: space-between;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .tracking-amounts dd {
@@ -190,13 +190,13 @@
 
 /* UC-17 (T-E3-23): correcting the buyer's email, below the summary. */
 .tracking-email {
-  margin-top: 24px;
-  padding-top: 16px;
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
 
 .tracking-email-saved {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
 }
 
 .tracking-email-saved:empty {
@@ -205,19 +205,19 @@
 
 .tracking-email-form label {
   display: block;
-  margin-bottom: 6px;
-  font-size: 13px;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .tracking-email-form input {
   width: 100%;
   min-height: 46px;
-  margin-bottom: 12px;
-  padding: 11px 13px;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-3);
   background: var(--surface);
   color: var(--ink);
-  font-size: 16px; /* 16px keeps iOS from zooming into the field */
+  font-size: var(--text-base); /* 16px keeps iOS from zooming into the field */
 }
 
 .tracking-email-form input:focus {
@@ -233,7 +233,7 @@
  * chibi celebrates, 120 px, with the check that draws itself as a 40 px seal at its lower right.
  */
 .tracking-paid h1 {
-  margin: 12px 0 4px;
+  margin: var(--space-3) 0 var(--space-1);
 }
 
 .tracking-paid-chibi {
@@ -270,7 +270,7 @@
 .tracking-pay-feedback {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .tracking-pay-chibi {
@@ -281,7 +281,7 @@
 
 /* Room above for its stray lock and the little stars, which go a little past the top of its box. */
 .tracking-pay-feedback.has-chibi {
-  padding-top: 14px;
+  padding-top: var(--space-4);
 }
 
 .tracking-pay-message {
@@ -343,7 +343,7 @@
 }
 
 .tracking-paid-line {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   color: var(--ink-soft);
 }
 
@@ -351,16 +351,16 @@
 .tracking-number {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-height: 44px;
   margin: 0;
-  padding: 0 4px 0 16px;
+  padding: 0 var(--space-1) 0 var(--space-4);
   border-radius: 999px;
   background: var(--rose-soft);
 }
 
 .tracking-number-text {
-  padding-right: 8px;
+  padding-right: var(--space-2);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -380,15 +380,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 36px;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--accent-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -398,7 +398,7 @@
 }
 
 .tracking-copy.is-copied {
-  padding-right: 12px;
+  padding-right: var(--space-3);
   color: var(--success);
 }
 
@@ -406,7 +406,7 @@
 .tracking-progress {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 24px 0 8px;
+  margin: var(--space-6) 0 var(--space-2);
   padding: 0;
   list-style: none;
 }
@@ -416,9 +416,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: var(--text-sm);
   text-align: center;
 }
 
@@ -452,7 +452,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 50%;
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -512,21 +512,21 @@
 }
 
 .tracking-delivery {
-  margin: 24px 0 0;
-  padding: 16px;
+  margin: var(--space-6) 0 0;
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
 }
 
 .tracking-delivery h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
 }
 
 .tracking-delivery-lines {
   display: grid;
-  gap: 10px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -535,7 +535,7 @@
 .tracking-delivery-lines li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .tracking-delivery-lines .tracking-icon {
@@ -548,8 +548,8 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  margin-top: 16px;
-  padding: 10px 16px;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
   background: var(--surface);
@@ -567,6 +567,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
-  margin-top: 24px;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-6);
 }

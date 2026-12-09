@@ -1,19 +1,19 @@
 /* A notice in the flow of its container, across its width; the cart panel lays it over its header (E7) */
 .toast-region {
-  padding: 0 20px;
+  padding: 0 var(--space-5);
 }
 
 .toast {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 6px 6px 6px 18px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border-radius: 999px;
   background: var(--ink);
   color: var(--on-accent);
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
   box-shadow: var(--shadow-toast);
 }
@@ -21,7 +21,7 @@
 /* T-E7-87: without its "×", the notice keeps the height the button gave it and even sides */
 .toast-bare {
   min-height: 44px;
-  padding-right: 18px;
+  padding-right: var(--space-4);
 }
 
 .toast .icon-btn {

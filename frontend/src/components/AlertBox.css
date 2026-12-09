@@ -2,14 +2,14 @@
 .alert-box {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin: 12px 0 0;
-  padding: 12px 14px;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--danger-strong);
   border-radius: var(--radius-s);
   background: var(--danger-bg);
   color: var(--danger-strong);
-  font-size: 14px;
+  font-size: var(--text-md);
   text-align: left;
 }
 

@@ -2,20 +2,20 @@
 .pdp {
   /* Clear of the floating header, also when the page scrolls to the title or the keyboard focus lands on it. */
   scroll-margin-top: 96px;
-  padding-top: 24px;
-  padding-bottom: 70px;
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-18);
 }
 
 .pdp-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
+  gap: var(--space-8);
 }
 
 @media (min-width: 860px) {
   .pdp-layout {
     grid-template-columns: 1.15fr 1fr;
-    gap: 56px;
+    gap: var(--space-14);
     align-items: start;
   }
 }
@@ -44,8 +44,8 @@
   position: relative;
   list-style: none;
   display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
   /* Room for the outline of the picked one inside the scrolling list */
   padding: 2px;
   overflow-x: auto;
@@ -55,7 +55,7 @@
   .pdp-gallery:has(.pdp-thumbs) {
     grid-template-columns: 68px minmax(0, 1fr);
     grid-template-areas: 'thumbs main';
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   /* As tall as the photo, never taller: more thumbnails scroll inside the strip. */
@@ -108,7 +108,7 @@
 .pdp-info {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* E7: the largest text of the page without filling the phone's screen; balanced lines avoid a lone last word. */
@@ -116,7 +116,7 @@
   scroll-margin-top: 96px;
   font-family: var(--ff-display);
   font-weight: 500;
-  font-size: 24px;
+  font-size: var(--text-2xl);
   line-height: 1.25;
   letter-spacing: -0.005em;
   text-wrap: balance;
@@ -125,22 +125,22 @@
 
 @media (min-width: 860px) {
   .pdp-info h1 {
-    font-size: 28px;
+    font-size: var(--text-3xl);
   }
 }
 
 /* The most scanned fact of the page: larger and bolder than the description (T-E7-22). */
 .pdp-price {
-  font-size: 22px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .pdp-desc {
-  margin-top: 10px;
+  margin-top: var(--space-2);
   max-width: 48ch;
-  font-size: 14px;
+  font-size: var(--text-md);
   color: var(--ink-soft);
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -149,13 +149,13 @@
 .pdp-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
-  font-size: 13px;
+  gap: var(--space-1) var(--space-5);
+  font-size: var(--text-sm);
 }
 
 .pdp-facts div {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .pdp-facts dt {
@@ -168,12 +168,12 @@
 
 .option-group {
   border: none;
-  margin-top: 18px;
+  margin-top: var(--space-4);
 }
 
 .option-group legend {
-  margin-bottom: 10px;
-  font-size: 13px;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -189,8 +189,8 @@
 
 .stock-note {
   min-height: 1.5em;
-  margin-top: 6px;
-  font-size: 13px;
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -198,7 +198,7 @@
 .stock-last {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
   color: var(--accent-text);
   font-weight: 600;
 }
@@ -223,7 +223,7 @@
   overflow: hidden;
   width: 100%;
   min-height: 52px;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   border-radius: 999px;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 20%),
@@ -261,9 +261,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   /* T-E7-87: one line, never "Agregar / al / carrito" */
   white-space: nowrap;
   transition:
@@ -318,8 +318,8 @@
 }
 
 .add-cart-total {
-  margin-left: 4px;
-  padding-left: 10px;
+  margin-left: var(--space-1);
+  padding-left: var(--space-2);
   border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   font-variant-numeric: tabular-nums;
 }
@@ -372,9 +372,9 @@
   display: none;
   width: 8px;
   height: 8px;
-  margin: -4px 0 0 -4px;
+  margin: -4px 0 0 -4px; /* drawing */
   color: var(--moon);
-  font-size: 8px;
+  font-size: 8px; /* drawing */
   line-height: 8px;
   pointer-events: none;
 }
@@ -465,7 +465,7 @@
 .variant-picker {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* T-E7-74: the sizes that can still be picked are outlined in red while their message shows. */
@@ -515,8 +515,8 @@
 
 /* T-E7-36: below a group still without a pick, once the add button was pressed. */
 .option-missing {
-  margin-top: 8px;
-  font-size: 13px;
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--danger);
 }
@@ -526,18 +526,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
 }
 
 .size-guide-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   /* A 44 px tall target without making the label row taller. */
   min-height: 44px;
-  margin-block: -13px;
-  font-size: 12.5px;
+  margin-block: calc(var(--space-3) * -1);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent-text);
   text-decoration: underline;
@@ -547,7 +547,7 @@
 
 /* The link's target reaches past the label: room so it never overlaps the first row of sizes. */
 .option-group:has(.size-guide-link) legend {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 
 .size-guide-link svg {
@@ -578,7 +578,7 @@
   max-width: 100%;
   max-height: 85dvh;
   margin: auto;
-  padding: 0 20px 24px;
+  padding: 0 var(--space-5) var(--space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
@@ -595,19 +595,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   /* The title and the close button stay in view while a long table scrolls. */
   position: sticky;
   top: 0;
   z-index: 1;
-  margin: 0 -10px 8px 0;
-  padding-top: 8px;
+  margin: 0 calc(var(--space-2) * -1) var(--space-2) 0;
+  padding-top: var(--space-2);
   background: var(--bg);
 }
 
 .size-guide-dialog h2 {
   font-family: var(--ff-display);
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
@@ -623,7 +623,7 @@
 
 /* Why the last add to the cart failed (UC-08) */
 .pdp-add-error {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--danger);
 }
@@ -633,9 +633,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 48px;
-  padding: 10px 20px;
+  padding: var(--space-2) var(--space-5);
   /* T-E7-77: a pill like the add button, its border softer so it does not compete with it. */
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -666,8 +666,8 @@
 
 /* E7: the breadcrumbs Inicio / category / product. */
 .breadcrumbs {
-  margin-bottom: 16px;
-  font-size: 12.5px;
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -675,12 +675,12 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .breadcrumbs li + li::before {
   content: '/';
-  margin-right: 6px;
+  margin-right: var(--space-2);
   color: var(--line-strong);
 }
 
@@ -688,7 +688,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-block: -14px;
+  margin-block: calc(var(--space-4) * -1);
   color: var(--ink-soft);
 }
 
@@ -708,19 +708,19 @@
  */
 @media (max-width: 859px) {
   .breadcrumbs {
-    margin-bottom: 14px;
-    font-size: 13px;
+    margin-bottom: var(--space-4);
+    font-size: var(--text-sm);
   }
 
   .breadcrumbs ol {
     flex-wrap: nowrap;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     overflow-x: auto;
     /* Room for the 5 px focus ring around each pill, which the scrolling line would cut; the negative margin keeps
        the pills aligned with the page. */
-    margin-inline: -6px;
-    padding: 6px;
+    margin-inline: calc(var(--space-2) * -1);
+    padding: var(--space-2);
     scrollbar-width: none;
   }
 
@@ -732,7 +732,7 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .breadcrumbs li + li::before {
@@ -749,7 +749,7 @@
     position: relative;
     min-height: 36px;
     margin-block: 0;
-    padding: 0 14px;
+    padding: 0 var(--space-4);
     border-radius: var(--radius-pill);
     text-decoration: none;
     white-space: nowrap;
@@ -849,14 +849,14 @@
   z-index: 1;
   display: flex;
   align-items: flex-start;
-  padding: 12px;
+  padding: var(--space-3);
   cursor: zoom-in;
 }
 
 .pdp-zoom svg {
   width: 44px;
   height: 44px;
-  padding: 12px;
+  padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--glass);
@@ -877,7 +877,7 @@
   max-width: min(92vw, 680px);
   max-height: 92vh;
   margin: auto;
-  padding: 14px;
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--bg);
@@ -981,10 +981,10 @@
   position: absolute;
   bottom: 24px;
   left: 50%;
-  padding: 2px 10px;
+  padding: 2px var(--space-2);
   border-radius: 999px;
   background: var(--glass);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   transform: translateX(-50%);
   pointer-events: none;
@@ -998,7 +998,7 @@
 .swatches {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .swatch-option {
@@ -1095,9 +1095,9 @@
 
 /* A color without a tone keeps its name, as a chip. */
 .swatch-option.named {
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line-strong);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .swatch-option.named::after {
@@ -1136,9 +1136,9 @@
   justify-content: center;
   min-width: 48px;
   min-height: 48px;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-s);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1147,15 +1147,15 @@
 .pdp-purchase-row {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
-  gap: 10px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .pdp-purchase-row .add-cart {
   margin-top: 0;
   max-width: none;
   /* T-E7-87: beside the quantity, .btn's 28 px sides would leave the face too little room */
-  padding-inline: 16px;
+  padding-inline: var(--space-4);
 }
 
 /* One unit left: no quantity to pick, the button takes the whole row. */
@@ -1182,7 +1182,7 @@
 .quantity-control button {
   height: 100%;
   border-radius: 999px;
-  font-size: 18px;
+  font-size: var(--text-lg);
   color: var(--ink);
 }
 
@@ -1217,9 +1217,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-3) var(--space-5) calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   background: var(--glass);
   backdrop-filter: blur(8px);
@@ -1232,13 +1232,13 @@
 }
 
 .pdp-sticky-cta .pdp-price {
-  font-size: 16px;
+  font-size: var(--text-base);
   white-space: nowrap;
 }
 
 .pdp-sticky-picked {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1255,7 +1255,7 @@
 
 @media (max-width: 859px) {
   .pdp {
-    padding-bottom: 120px;
+    padding-bottom: var(--space-30);
   }
 }
 
@@ -1270,9 +1270,9 @@
 .shipping-estimator {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  margin-top: 10px;
-  font-size: 13px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
 }
 
 .shipping-estimator label {
@@ -1283,7 +1283,7 @@
   width: 100%;
   max-width: 320px;
   min-height: 44px;
-  padding: 0 11px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-s);
   background: var(--surface);
@@ -1294,22 +1294,22 @@
 .shipping-result {
   grid-column: 1 / -1;
   min-height: 1.5em;
-  margin-top: 6px;
+  margin-top: var(--space-2);
   color: var(--ink-soft);
 }
 
 /* E7: the collapsed sections, one line apart. */
 .pdp-sections {
-  margin-top: 14px;
+  margin-top: var(--space-4);
 }
 
 .pdp-section {
   border-top: 1px solid var(--line);
-  padding-top: 4px;
+  padding-top: var(--space-1);
 }
 
 .pdp-section p {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -1317,18 +1317,18 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent-text);
 }
 
 .pdp-section .pdp-facts {
-  padding-bottom: 12px;
+  padding-bottom: var(--space-3);
 }
 
 /* T-E8-27: the administrator's shortcut sits under the product name */
 .pdp-admin-edit {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-4);
 }
 
 /* The fixed bar must not hide the element a keyboard user tabs to (phones, while the bar shows). */

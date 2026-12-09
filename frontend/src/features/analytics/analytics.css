@@ -8,7 +8,7 @@
   background: var(--surface);
   border-top: 1px solid var(--line);
   box-shadow: 0 -8px 24px rgba(74, 58, 58, 0.08);
-  padding: 16px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-4) 0 calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 /* T-E6-25: the banner takes focus when reopened from the footer; it is not a control, so no ring (as main h1). */
@@ -19,8 +19,8 @@
 .consent-inner {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  font-size: 14px;
+  gap: var(--space-3);
+  font-size: var(--text-md);
 }
 
 .consent-current {
@@ -30,7 +30,7 @@
 .consent-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 @media (min-width: 860px) {

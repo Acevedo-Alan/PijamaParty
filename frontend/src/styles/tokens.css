@@ -142,16 +142,51 @@
   --radius-m: 16px;
   --maxw: 1180px;
 
-  /* Typography: Inter 500-700 (D-17; Quicksand before, T-E6-02), self-hosted with @fontsource, never from Google Fonts */
+  /*
+   * Typography: two families (T-E7-89). Inter 500-700 for everything functional (D-17; Quicksand before, T-E6-02),
+   * Fraunces 600 for the editorial titles: the store's section titles, the audience cards' names and the account's
+   * page titles (T-E7-84, T-E7-89). Both self-hosted with @fontsource, never from Google Fonts. Open Sans (the card
+   * sizes) and Poppins (the account) left with T-E7-89.
+   */
   --ff-display: 'Inter', sans-serif;
   --ff-body: 'Inter', sans-serif;
-  /* Section titles and the audience cards' names (D-17, T-E7-84): Fraunces 600, a warm editorial serif, self-hosted */
   --ff-editorial: 'Fraunces', Georgia, serif;
-  /* The sizes on a product card (T-E7-35): Open Sans 500, self-hosted the same way */
-  --ff-sizes: 'Open Sans', sans-serif;
-  /* The account area (T-E7-63): Poppins 500-600 for headings, Open Sans 400-700 for text, loaded by its chunk only */
-  --ff-account-heading: 'Poppins', sans-serif;
-  --ff-account-text: 'Open Sans', sans-serif;
+
+  /*
+   * The type scale (T-E7-89): every font size of the store is one of these steps, or a clamp() for a display title.
+   * 14 is the interface's base, 16 running text and form fields (no zoom on iOS), 28 the section titles.
+   * scale.test.ts fails on a font size written by hand.
+   */
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 28px;
+
+  /*
+   * The spacing scale (T-E7-89): padding, margin and gap take --space-N, N × 4 px, preferring the multiples of 8.
+   * Hairlines and optical nudges of 1 to 3 px stay as written, and so do lengths inside calc(), clamp() or env(),
+   * which derive from other sizes. scale.test.ts fails on any other spacing written by hand.
+   */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-18: 72px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-30: 120px;
 
   /*
    * Motion (E7, D-16): only transform and opacity move. The same values live in motion.ts for the Motion library;

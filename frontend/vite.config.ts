@@ -102,7 +102,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), preloadBodyFont(), earlyProduct(), serveUploads()],
   build: {
     // Fonts are always files: the CSP's font-src allows 'self' only (T-E6-03), and a small subset inlined as a data:
-    // URL (Open Sans greek-ext is under the 4 KB default) would be blocked and weigh on the render-blocking CSS.
+    // URL (a small subset is under the 4 KB default) would be blocked and weigh on the render-blocking CSS.
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
   },
   server: {

@@ -7,7 +7,7 @@
    top, and its icon sits in a soft pink circle (as the footer's networks do): the border and the gap tell the cards
    apart, so no divider is needed on a phone. */
 .benefits {
-  margin-top: 32px;
+  margin-top: var(--space-8);
 }
 
 .benefits-list {
@@ -15,7 +15,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .benefit {
@@ -23,13 +23,13 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px 22px;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .benefit::before {
@@ -44,7 +44,7 @@
   width: 48px;
   height: 48px;
   flex: none;
-  padding: 12px;
+  padding: var(--space-3);
   border-radius: 50%;
   background: var(--rose-soft);
   fill: none;
@@ -57,7 +57,7 @@
 .benefit-title {
   margin-bottom: 2px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -66,10 +66,10 @@
    Its lines are a soft --accent. On --rose-soft the texts are --ink: --ink-soft would stay under 4.5:1. */
 .site-footer {
   --footer-line: color-mix(in srgb, var(--accent) 32%, transparent);
-  margin-top: 40px;
+  margin-top: var(--space-10);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--rose-soft);
-  font-size: 14px;
+  font-size: var(--text-md);
   color: var(--ink);
 }
 
@@ -82,7 +82,7 @@
   height: 44px;
   max-width: var(--maxw);
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 var(--space-5);
 }
 
 .footer-star {
@@ -92,7 +92,7 @@
 
 .footer-star-spark {
   color: var(--chibi-key);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 
 .footer-star-spark::before {
@@ -256,11 +256,11 @@
 .site-footer-inner {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 16px;
+  gap: var(--space-6) var(--space-4);
   max-width: var(--maxw);
   margin: 0 auto;
   /* The night strip above gives the top its air (T-E7-54). */
-  padding: 12px 20px 20px;
+  padding: var(--space-3) var(--space-5) var(--space-5);
 }
 
 .footer-brand {
@@ -286,26 +286,26 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: 16px;
+    gap: var(--space-4);
   }
 }
 
 /* T-E7-25: the tagline and the networks. */
 .footer-tagline {
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .footer-social-block {
-  margin-top: 20px;
+  margin-top: var(--space-5);
 }
 
 .footer-social-block h2,
 .footer-column h2 {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   color: var(--accent-text);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
@@ -327,7 +327,7 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
+  gap: 2px var(--space-4);
 }
 
 /* T-E7-26: the opening hours, a text with its icon, lined up with the links. */
@@ -340,14 +340,14 @@
 /* Stacked from 640 px; side by side on phones, where their titles share a line. */
 @media (min-width: 640px) {
   .footer-payments-column > section + section {
-    margin-top: 20px;
+    margin-top: var(--space-5);
   }
 }
 
 .footer-links .footer-icon {
   width: 20px;
   height: 20px;
-  margin-right: 8px;
+  margin-right: var(--space-2);
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -362,8 +362,8 @@
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .footer-social a {
@@ -463,20 +463,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
-  padding-top: 16px;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--footer-line);
 }
 
 .footer-bottom p {
   width: 100%;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 @media (min-width: 640px) {
   .site-footer-inner {
-    gap: 32px;
-    padding: 16px 20px 24px;
+    gap: var(--space-8);
+    padding: var(--space-4) var(--space-5) var(--space-6);
   }
 
   .footer-bottom p {
@@ -492,7 +492,7 @@
 
   .footer-brand {
     grid-column: auto;
-    padding-right: 24px;
+    padding-right: var(--space-6);
     border-right: 1px solid var(--footer-line);
   }
 }
@@ -508,17 +508,17 @@
 @media (max-width: 859px) {
   .benefits-list {
     grid-auto-flow: row;
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .benefit {
-    gap: 14px;
-    padding: 16px;
+    gap: var(--space-4);
+    padding: var(--space-4);
   }
 
   .benefit svg {
     width: 44px;
     height: 44px;
-    padding: 11px;
+    padding: var(--space-3);
   }
 }

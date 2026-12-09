@@ -1,19 +1,19 @@
 /* "Tu opinión" on the product page (UC-24): the customer's rating and text, and its moderation status. */
 .my-review {
-  margin-top: 48px;
-  padding-top: 24px;
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--line);
   max-width: 640px;
 }
 
 .my-review h2 {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .my-review-intro,
 .my-review-status,
 .my-review-text {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   color: var(--ink-soft);
 }
 
@@ -23,11 +23,11 @@
 
 .my-review-form {
   display: grid;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .my-review-label {
-  margin-top: 8px;
+  margin-top: var(--space-2);
   font-weight: 600;
 }
 
@@ -37,14 +37,14 @@
 }
 
 .my-review-count {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   text-align: right;
 }
 
 .my-review-error,
 .my-review-notice:not(:empty) {
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .my-review-error {
@@ -59,9 +59,9 @@
 .pdp-rating {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
   min-height: 44px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   text-decoration: none;
 }
@@ -72,49 +72,49 @@
 }
 
 .product-reviews {
-  margin-top: 48px;
-  padding-top: 24px;
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--line);
   max-width: 640px;
 }
 
 .product-reviews h2 {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .product-reviews-summary {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .product-reviews-empty,
 .product-reviews-error {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   color: var(--ink-soft);
 }
 
 .product-review-list {
   list-style: none;
   display: grid;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .product-review {
-  padding-bottom: 16px;
+  padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--line);
 }
 
 .product-review-byline {
-  margin-top: 4px;
-  font-size: 14px;
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
 .product-review-text {
-  margin-top: 6px;
+  margin-top: var(--space-2);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }

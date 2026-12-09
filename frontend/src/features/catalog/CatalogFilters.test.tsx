@@ -128,7 +128,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(catalogCss).not.toMatch(/\.filters-row \{[^}]*border-bottom/);
     const chip = /\.active-chip \{([^}]*)\}/.exec(catalogCss)?.[1] ?? '';
     expect(chip).toContain('min-height: 32px;');
-    expect(chip).toContain('font-size: 12px;');
+    expect(chip).toContain('font-size: var(--text-xs);');
     expect(chip).toContain('background: var(--rose-soft);');
     expect(/\.filter-btn \{[^}]*min-height: 44px;/.test(catalogCss)).toBe(true);
     expect(catalogCss).toMatch(/\.empty-state \.btn \{\s*border-radius: var\(--radius-pill\);/);
