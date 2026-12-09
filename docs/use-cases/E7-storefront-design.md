@@ -444,8 +444,10 @@ The chibi gave the store a sleepover-in-Japan voice; these three touches carry i
 **Alternative flows**
 - The category has no other listed products: no "Completá tu look".
 - A province without shipping: "No hacemos envíos a esa provincia".
+- **Share the product (T-E7-94, chosen on 2026-12-09):** below "Consultar por WhatsApp" (or below the add button, without it), a light "Compartir" with a share icon, a text button lighter than the buying ones. Where the browser has the system's share sheet (phones), it opens it with the product's name and its address (`/producto/{slug}`, whose link preview T-E6-23 already draws); a cancelled sheet says nothing. Elsewhere it copies the address and says "Enlace copiado" for 3 seconds (a polite live region: the page's status is the stock note); if copying fails too, it says "Copiá el enlace de la barra del navegador.". Nothing about the visitor goes in it (R-05).
 
 **Acceptance criteria**
+- Given a phone with the share sheet, when "Compartir" is pressed on a product page, then the sheet opens with the product's name and address; given a computer without it, then the address is copied and "Enlace copiado" shows (T-E7-94).
 - Given a product page, when quantity 2 is chosen and added, then the cart gets 2 units of that variant (UC-08).
 - Given a quantity above the available stock, when added, then the UC-08 stock message shows.
 - Given a product page on a phone, when scrolled until the add button is off screen, then the fixed bar with the price and the button appears; pressing it adds as the main button does.

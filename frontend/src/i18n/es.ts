@@ -208,6 +208,10 @@ export const es = {
      * T-E7-87: "Agregar al carrito" in two parts, so a narrow button hides the second from view and keeps it for
      * screen readers. Together they are addToCart (addMotion.test.tsx).
      */
+    /** T-E7-94: share the product, through the system's sheet or by copying its address. */
+    share: 'Compartir',
+    shareCopied: 'Enlace copiado',
+    shareCopyFailed: 'Copiá el enlace de la barra del navegador.',
     addToCartShort: 'Agregar',
     addToCartRest: 'al carrito',
     adding: 'Agregando…',

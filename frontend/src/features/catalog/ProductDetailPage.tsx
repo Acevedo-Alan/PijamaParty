@@ -19,6 +19,7 @@ import { ProductStructuredData } from '../seo/ProductStructuredData.tsx';
 import { AddButtonLabel, addButtonState } from './AddButtonLabel.tsx';
 import { ProductBreadcrumbs } from './ProductBreadcrumbs.tsx';
 import { ProductGallery } from './ProductGallery.tsx';
+import { ProductShare } from './ProductShare.tsx';
 import { PRODUCT_PHOTO_TRANSITION, productPath } from './productTransition.ts';
 import type { ProductDetail } from './productDetailApi.ts';
 import { ProductSections } from './ProductSections.tsx';
@@ -307,6 +308,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
             priceCents={variant.priceCents}
           />
         )}
+        <ProductShare name={product.name} slug={product.slug} />
         <ProductSections product={product} />
         <ShippingByProvince />
         <PurchaseInfoSummary />
