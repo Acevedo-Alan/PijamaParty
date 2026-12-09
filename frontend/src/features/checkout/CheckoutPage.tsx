@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { AlertBox } from '../../components/AlertBox.tsx';
 import { ButtonProgress, type ProgressState } from '../../components/ButtonProgress.tsx';
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
 import { es } from '../../i18n/es.ts';
@@ -1046,7 +1047,9 @@ export function CheckoutPage() {
       )}
       {cart.data !== undefined && cart.data.items.length === 0 && (
         <div className="checkout-empty">
-          <p>{es.checkout.empty}</p>
+          {/* T-E7-88: the empty cart's sleeping chibi, as in the cart panel; decorative, the text says it. */}
+          <LazyChibi mood="asleep" pose="cart" className="checkout-empty-chibi" />
+          <p className="checkout-empty-title">{es.checkout.empty}</p>
           <p>{es.checkout.emptyHint}</p>
           <Link to="/" className="btn">
             {es.checkout.goShopping}

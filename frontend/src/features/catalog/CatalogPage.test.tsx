@@ -12,6 +12,7 @@ import {
   type ListItem,
 } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import catalogCss from './catalog.css?raw';
 
 const PRODUCTS = '/api/catalog/products';
 
@@ -104,14 +105,20 @@ describe('catalog grid (UC-01)', () => {
     expect(meta?.querySelector('.card-sizes')).toHaveTextContent('Único');
   });
 
-  it('given one named design, when listed, then its card shows the print circle alone (T-E7-71)', async () => {
-    stubCatalogApi({ listings: [listed([product('kuromi', { colors: ['Kuromi lila'] })])] });
+  it('given a product whose only color is a design or "Estampado", when listed, then its card shows no circle and screen readers still hear its color (T-E7-88)', async () => {
+    stubCatalogApi({
+      listings: [listed([product('kuromi', { colors: ['Kuromi lila'] }), product('pooh', { colors: ['Estampado'] })])],
+    });
 
     renderRoute('/');
 
-    const card = await screen.findByRole('link', { name: /Pijama kuromi/i });
-    expect(within(card).getAllByTestId('swatch')).toHaveLength(1);
-    expect(within(card).queryByText(/diseños/)).not.toBeInTheDocument();
+    const kuromi = await screen.findByRole('link', { name: /Pijama kuromi/i });
+    expect(within(kuromi).queryByTestId('swatch')).not.toBeInTheDocument();
+    expect(within(kuromi).queryByText(/diseños/)).not.toBeInTheDocument();
+    expect(within(kuromi).getByText('Color: Kuromi lila')).toBeInTheDocument();
+    const pooh = screen.getByRole('link', { name: /Pijama pooh/i });
+    expect(within(pooh).queryByTestId('swatch')).not.toBeInTheDocument();
+    expect(within(pooh).getByText('Color: Estampado')).toBeInTheDocument();
   });
 
   it('given a name typed in capitals and the size "Unico", when listed, then the card shows it in title case and "Único" (T-E7-71)', async () => {
@@ -296,6 +303,13 @@ describe('catalog grid (UC-01)', () => {
     expect(within(card).getAllByRole('presentation')).toHaveLength(1);
     const single = screen.getByRole('link', { name: /Pijama una-foto/i });
     expect(within(single).queryByTestId('second-photo')).not.toBeInTheDocument();
+  });
+
+  it('given its styles, when read, then the second photo shows on hover after a short pause and leaves at once (T-E7-88)', () => {
+    expect(catalogCss).toMatch(/\.card:hover \.card-second-photo \{\s*opacity: 1;\s*transition-delay: 120ms;\s*\}/);
+    // The delay is on the hover only: the resting rule has none, so leaving starts at once.
+    expect(/\.card-second-photo \{[^}]*transition-delay/.test(catalogCss.replace(/\.card:hover \.card-second-photo \{[^}]*\}/, '')))
+      .toBe(false);
   });
 
   it('given letter sizes loaded as XL, S, M and L, when listed, then the card shows them as S, M, L, XL', async () => {

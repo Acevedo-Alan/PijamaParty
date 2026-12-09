@@ -548,6 +548,26 @@
   gap: 12px;
 }
 
+/* T-E7-88: an empty checkout reads as the empty cart panel: the sleeping chibi over centered texts and button. */
+.checkout-empty {
+  align-items: center;
+  padding: 24px 0 48px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.checkout-empty-chibi {
+  flex: none;
+  width: 120px;
+  height: 120px;
+}
+
+.checkout-empty-title {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
 .checkout-empty .btn,
 .checkout-result .btn {
   display: inline-flex;

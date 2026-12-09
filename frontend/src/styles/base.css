@@ -127,6 +127,14 @@
     border: 1px solid var(--line-strong);
   }
 
+  /* T-E7-88: a disabled secondary button ("Aplicar" with no code yet) stays white and faded, not the beige block of
+     .btn:disabled, which read as an odd enabled button next to its field. */
+  .btn-secondary:disabled {
+    background: var(--surface);
+    color: var(--ink-soft);
+    border-color: var(--line);
+  }
+
   .link-btn {
     min-height: 44px;
     color: var(--accent-text);

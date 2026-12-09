@@ -10,6 +10,8 @@
   font-weight: 600;
   font-size: 26px;
   margin-bottom: 24px;
+  /* T-E7-88: no word left alone on the last line */
+  text-wrap: balance;
 }
 
 .product-grid {
@@ -94,8 +96,11 @@
     transition: opacity var(--dur-base) var(--ease-out);
   }
 
+  /* T-E7-88: a short pause before it shows, so sweeping the mouse across the grid does not flash every card; it
+     leaves at once. */
   .card:hover .card-second-photo {
     opacity: 1;
+    transition-delay: 120ms;
   }
 }
 

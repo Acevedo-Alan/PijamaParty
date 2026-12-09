@@ -18,6 +18,16 @@ export function ColorSwatches({ colors }: { colors: readonly string[] }) {
   const shown = designs ? [] : colors.slice(0, CARD_SWATCHES);
   const more = colors.length - shown.length;
 
+  // T-E7-88: one print ("Estampado" or a design's name) would be the generic print circle alone, which says nothing
+  // the photo does not: only screen readers hear the color. A single plain color stays, as it may be the only one left.
+  if (colors.length === 1 && (designs || tones[0] === PRINT_TONE)) {
+    return (
+      <p className="swatches-mini">
+        <span className="visually-hidden">{es.catalog.colors(colors)}</span>
+      </p>
+    );
+  }
+
   return (
     <p className="swatches-mini">
       <span className="visually-hidden">{es.catalog.colors(colors)}</span>

@@ -106,6 +106,8 @@
   font-weight: 600;
   font-size: clamp(38px, 10vw, 58px);
   line-height: 1.04;
+  /* T-E7-88: "calma" no longer alone on the last line */
+  text-wrap: balance;
 }
 
 .hero-copy p:not(.hero-eyebrow) {
@@ -115,15 +117,22 @@
   font-size: 14px;
 }
 
-/* T-E7-57: "Descubrí la colección" is the stitched button of base.css (.btn-stitched) in white over the carousel's
-   veil (white text above 4.5:1 there); on hover it fills with white and the text and stitches turn --ink. */
+/* T-E7-57: "Descubrí la colección" is the stitched button of base.css (.btn-stitched). T-E7-88: filled with white
+   from the start, --ink text and stitches on it, a white edge: as an outline it weighed less than the line above it,
+   and a phone never hovers to fill it. On hover the arrow still moves. */
 .hero-cta {
-  --stitched-color: var(--on-accent);
-  --stitched-line: var(--stitch);
+  --stitched-color: var(--ink);
+  --stitched-line: var(--stitch-on-light);
   --stitched-fill: var(--on-accent);
   --stitched-on-fill: var(--ink);
   --stitched-line-on-fill: var(--stitch-on-light);
   margin-top: 26px;
+  border-color: var(--on-accent);
+  font-weight: 600;
+}
+
+.hero-cta::before {
+  opacity: 1;
 }
 
 /* Pause first in tab order (D-14), at the bottom left; the slide picker at the bottom right */

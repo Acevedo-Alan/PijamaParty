@@ -53,7 +53,8 @@ body:has(.pdp-sticky-cta) .whatsapp-button {
 }
 
 /* T-E7-42: "Contactanos" has its own WhatsApp button, so while it is on screen this one fades out and, being
-   `visibility: hidden`, also leaves the tab order and the screen readers' list. */
+   `visibility: hidden`, also leaves the tab order and the screen readers' list. T-E7-88: the same while the carousel
+   or a product's photo runs under it (useKeepClearOfWhatsApp). */
 .whatsapp-button {
   transition:
     scale var(--dur-base) var(--ease-pop),
@@ -62,7 +63,8 @@ body:has(.pdp-sticky-cta) .whatsapp-button {
     visibility 0s;
 }
 
-html[data-contact-in-view] .whatsapp-button {
+html[data-contact-in-view] .whatsapp-button,
+html[data-whatsapp-clear] .whatsapp-button {
   opacity: 0;
   scale: 0.6;
   visibility: hidden;
@@ -92,7 +94,8 @@ html[data-contact-in-view] .whatsapp-button {
 
   .whatsapp-button:hover,
   .whatsapp-button:active,
-  html[data-contact-in-view] .whatsapp-button {
+  html[data-contact-in-view] .whatsapp-button,
+  html[data-whatsapp-clear] .whatsapp-button {
     scale: none;
   }
 }

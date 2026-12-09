@@ -15,6 +15,7 @@ import {
   withHeader,
 } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import baseCss from '../../styles/base.css?raw';
 
 /** The product page of the pink M pijama (3 in stock), with this cart in the header. */
 function stubStore(currentCart: unknown = NO_CART) {
@@ -381,6 +382,19 @@ describe('cart side panel coupon (UC-10)', () => {
     await userEvent.type(codeField(), code);
     await userEvent.click(applyButton());
   }
+
+  it('given no code typed, when the panel shows, then "Aplicar" is disabled as a white button with faded text and a light border (T-E7-88)', async () => {
+    await openWith(cart([item()]));
+
+    expect(applyButton()).toBeDisabled();
+    expect(applyButton()).toHaveClass('btn', 'btn-secondary');
+    // jsdom does not cascade the layered base.css, so the rule is checked as written.
+    expect(baseCss).toMatch(
+      /\.btn-secondary:disabled \{\s*background: var\(--surface\);\s*color: var\(--ink-soft\);\s*border-color: var\(--line\);\s*\}/,
+    );
+    // After .btn:disabled, so with the same specificity it wins.
+    expect(baseCss.indexOf('.btn-secondary:disabled')).toBeGreaterThan(baseCss.indexOf('.btn:disabled'));
+  });
 
   it('given a valid 10% coupon, when applied to a $20,000 cart, then the discount is $2,000', async () => {
     await openWith(cart([item()]));

@@ -1,10 +1,11 @@
 import { m } from 'motion/react';
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { preload } from 'react-dom';
 import { useActionMotion } from '../../components/motion/useActionMotion.ts';
 import { usePrefersReducedMotion } from '../../components/motion/usePrefersReducedMotion.ts';
 import { es } from '../../i18n/es.ts';
 import { duration, ease } from '../../styles/motion.ts';
+import { useKeepClearOfWhatsApp } from '../help/useKeepClearOfWhatsApp.ts';
 import { HERO_SLIDES, type HeroSlide } from './homeContent.ts';
 import { SakuraPetals } from './SakuraPetals.tsx';
 import { useSwipe } from './useSwipe.ts';
@@ -107,6 +108,13 @@ export function HeroCarousel({ onDiscover, slides = HERO_SLIDES }: HeroCarouselP
    */
   const lastPress = useRef(Number.NEGATIVE_INFINITY);
   const section = useRef<HTMLElement>(null);
+  // T-E7-88: the floating WhatsApp button steps aside while the carousel runs under it (its slide picker is there).
+  const [shownSection, setShownSection] = useState<HTMLElement | null>(null);
+  const attachSection = useCallback((element: HTMLElement | null) => {
+    section.current = element;
+    setShownSection(element);
+  }, []);
+  useKeepClearOfWhatsApp(shownSection);
   const pauseButton = useRef<HTMLButtonElement>(null);
   const seen = useSeen(section);
   const reduced = usePrefersReducedMotion();
@@ -174,7 +182,7 @@ export function HeroCarousel({ onDiscover, slides = HERO_SLIDES }: HeroCarouselP
 
   return (
     <section
-      ref={section}
+      ref={attachSection}
       className="hero"
       aria-roledescription={es.home.carousel.roleDescription}
       aria-label={es.home.carousel.label}

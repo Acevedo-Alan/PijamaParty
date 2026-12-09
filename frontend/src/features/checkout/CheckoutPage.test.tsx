@@ -566,6 +566,20 @@ describe('checkout in 3 steps (UC-13, T-E3-11)', { timeout: 30_000 }, () => {
     expect(page.getByRole('link', { name: es.checkout.goShopping })).toHaveAttribute('href', '/');
   });
 
+  it('given an empty cart, when the checkout opens, then the sleeping chibi shows over the texts, hidden from screen readers (T-E7-88)', async () => {
+    stubGets(NO_CART);
+    renderRoute('/checkout');
+
+    const page = within(screen.getByRole('main'));
+    const empty = (await page.findByText(es.checkout.empty)).closest('.checkout-empty');
+    const chibi = empty?.querySelector('.checkout-empty-chibi');
+    expect(chibi).toBeInTheDocument();
+    expect(empty?.firstElementChild).toBe(chibi);
+    await waitFor(() => {
+      expect(empty?.querySelector('.checkout-empty-chibi[aria-hidden="true"]')).not.toBeNull();
+    });
+  });
+
   it('given a cart with items, when the cart panel starts the purchase, then the checkout opens', async () => {
     stubGets();
     const { router } = renderRoute('/buscar');

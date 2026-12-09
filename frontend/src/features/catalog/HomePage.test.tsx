@@ -6,6 +6,7 @@ import { answer, listed, product, products, queriesTo, stubCatalogApi } from '..
 import { forgetMotionPreference, preferReducedMotion } from '../../test/reducedMotion.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import { HeroCarousel, SLIDE_MS } from './HeroCarousel.tsx';
+import catalogCss from './catalog.css?raw';
 import homeCss from './home.css?raw';
 
 const PRODUCTS = '/api/catalog/products';
@@ -237,7 +238,7 @@ describe('home page (UC-30)', () => {
   });
 });
 
-describe('"Descubrí la colección" as an embroidered outline (T-E7-57)', () => {
+describe('"Descubrí la colección", stitched and filled (T-E7-57, T-E7-88)', () => {
   const rule = (selector: string) =>
     new RegExp(`${selector.replace(/[.:()]/g, '\\$&')} \\{([^}]*)\\}`).exec(homeCss)?.[1] ?? '';
 
@@ -249,13 +250,20 @@ describe('"Descubrí la colección" as an embroidered outline (T-E7-57)', () => 
     expect(button.querySelector('.btn-stitched-arrow')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('given its styles, when read, then the stitched button takes white over the veil and fills with white, its text and stitches turning --ink', () => {
+  it('given its styles, when read, then the stitched button is filled with white from the start, a white edge around --ink text and stitches (T-E7-88)', () => {
     const cta = rule('.hero-cta');
-    expect(cta).toMatch(/--stitched-color: var\(--on-accent\);/);
-    expect(cta).toMatch(/--stitched-line: var\(--stitch\);/);
+    expect(cta).toMatch(/--stitched-color: var\(--ink\);/);
+    expect(cta).toMatch(/--stitched-line: var\(--stitch-on-light\);/);
     expect(cta).toMatch(/--stitched-fill: var\(--on-accent\);/);
     expect(cta).toMatch(/--stitched-on-fill: var\(--ink\);/);
     expect(cta).toMatch(/--stitched-line-on-fill: var\(--stitch-on-light\);/);
+    expect(cta).toMatch(/border-color: var\(--on-accent\);/);
+    expect(rule('.hero-cta::before')).toMatch(/opacity: 1;/);
+  });
+
+  it('given its styles, when read, then the carousel title and the section titles balance their lines (T-E7-88)', () => {
+    expect(rule('.hero h1')).toMatch(/text-wrap: balance;/);
+    expect(/\.section-title \{[^}]*text-wrap: balance;/.test(catalogCss)).toBe(true);
   });
 });
 
@@ -618,7 +626,11 @@ describe('carousel that waits while used or unseen, with swipe and a timed pill 
   it('given the carousel scrolled off the screen, when time passes, then it waits until it is back', () => {
     const report: { see?: (seen: boolean) => void } = {};
     vi.stubGlobal('IntersectionObserver', class {
-      constructor(callback: IntersectionObserverCallback) {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        // The carousel's own observer (a third on screen); the one of the WhatsApp button's band is not this test's.
+        if (options?.threshold === undefined) {
+          return;
+        }
         report.see = (seen) => {
           callback([{ isIntersecting: seen }] as never, {} as never);
         };
