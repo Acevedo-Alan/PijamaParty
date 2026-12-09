@@ -14,11 +14,14 @@ class ListProductsService implements ListProducts {
 
     private final LoadCategories categories;
     private final ProductListingQuery listing;
+    private final CountNewArrivals arrivals;
     private final Clock clock;
 
-    ListProductsService(LoadCategories categories, ProductListingQuery listing, Clock clock) {
+    ListProductsService(LoadCategories categories, ProductListingQuery listing, CountNewArrivals arrivals,
+                        Clock clock) {
         this.categories = categories;
         this.listing = listing;
+        this.arrivals = arrivals;
         this.clock = clock;
     }
 
@@ -44,6 +47,6 @@ class ListProductsService implements ListProducts {
             ? offset + shown.size()
             : listing.count(filter.get());
         Instant now = clock.instant();
-        return new Result.Listed(shown.stream().map(row -> row.toItem(now)).toList(), hasMore, total);
+        return new Result.Listed(NewLabel.items(shown, arrivals, now), hasMore, total);
     }
 }

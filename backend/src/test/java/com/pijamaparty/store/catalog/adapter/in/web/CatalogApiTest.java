@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.pijamaparty.store.TestcontainersConfiguration;
 import com.pijamaparty.store.platform.testing.ApiTest;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -124,11 +125,18 @@ class CatalogApiTest {
         variant(old, "M", "Rosa", 1000, 1);
         app.update("update product set created_at = now() - interval '10 days' where id = ?", recent);
         app.update("update product set created_at = now() - interval '40 days' where id = ?", old);
+        // T-E7-92: one new product in four, so the label still says something.
+        for (String name : List.of("Antiguo", "Antiquisimo")) {
+            UUID older = product(summer, name, "SUMMER", true);
+            variant(older, "M", "Rosa", 1000, 1);
+            app.update("update product set created_at = now() - interval '50 days' - make_interval(days => ?) "
+                + "where id = ?", name.length(), older);
+        }
         app.update("update product set search_vector = product_search_vector(id) where id = ?", recent);
 
         mvc.perform(get(PRODUCTS))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.items[*].name", contains("Reciente", "Viejo")))
+            .andExpect(jsonPath("$.items[*].name", contains("Reciente", "Viejo", "Antiguo", "Antiquisimo")))
             .andExpect(jsonPath("$.items[0].colors", contains("Rosa")))
             // T-E7-35: every size, the one without stock too (same position, so by text)
             .andExpect(jsonPath("$.items[0].sizes[*].size", contains("L", "M")))
@@ -140,6 +148,22 @@ class CatalogApiTest {
             .andExpect(jsonPath("$.items[0].sizes[*].size", contains("L", "M")))
             .andExpect(jsonPath("$.items[0].isNew").value(true))
             .andExpect(jsonPath("$.total").value(1));
+    }
+
+    @Test
+    void givenMoreThanAQuarterOfTheCatalogNew_whenListed_thenNoItemIsNew() throws Exception {
+        UUID recent = product(summer, "Reciente", "SUMMER", true);
+        variant(recent, "M", "Rosa", 1000, 1);
+        UUID old = product(summer, "Viejo", "SUMMER", true);
+        variant(old, "M", "Rosa", 1000, 1);
+        app.update("update product set created_at = now() - interval '10 days' where id = ?", recent);
+        app.update("update product set created_at = now() - interval '40 days' where id = ?", old);
+
+        // T-E7-92: one new product in two is the whole catalog loaded at once; the label would say nothing.
+        mvc.perform(get(PRODUCTS))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].name", contains("Reciente", "Viejo")))
+            .andExpect(jsonPath("$.items[*].isNew", contains(false, false)));
     }
 
     @Test

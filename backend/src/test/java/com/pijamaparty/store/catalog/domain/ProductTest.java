@@ -43,6 +43,19 @@ class ProductTest {
     }
 
     @Test
+    void givenHowManyListedProductsAreNew_whenAskedWhetherToLabelThem_thenOnlyUpToAQuarterOfTheCatalog() {
+        assertThat(Product.labelsNewProducts(0, 0)).isTrue();
+        assertThat(Product.labelsNewProducts(1, 4)).isTrue();
+        assertThat(Product.labelsNewProducts(25, 100)).isTrue();
+        assertThat(Product.labelsNewProducts(26, 100)).isFalse();
+        assertThat(Product.labelsNewProducts(2, 4)).isFalse();
+        // A whole catalog loaded at once: every product is new, so none is labelled.
+        assertThat(Product.labelsNewProducts(286, 286)).isFalse();
+        assertThatThrownBy(() -> Product.labelsNewProducts(5, 4)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Product.labelsNewProducts(-1, 4)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void givenAProduct_whenItsNameChanges_thenTheSlugFollowsIt() {
         Product product = product("Pijama de Algodón");
 

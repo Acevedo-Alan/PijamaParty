@@ -25,7 +25,7 @@ class CatalogListingServicesTest {
     private final InMemoryProductStore products = new InMemoryProductStore(categories);
     private final InMemoryProductListing listing = new InMemoryProductListing(categories, products);
     private final MovableClock clock = new MovableClock(T0.plus(Duration.ofDays(40)));
-    private final ListProducts list = new ListProductsService(categories, listing, clock);
+    private final ListProducts list = new ListProductsService(categories, listing, listing, clock);
     private final GetFilterOptions options = new GetFilterOptionsService(categories, listing);
 
     private final Category summer = saved(category("Verano", true));
@@ -64,15 +64,39 @@ class CatalogListingServicesTest {
     }
 
     @Test
-    void givenProductsCreated10And40DaysAgo_whenListed_thenOnlyTheFirstIsNew() {
-        stocked(product(summer.id(), "Viejo", 0, List.of("M"), List.of("Rosa"), 1000));
+    void givenOneProductCreated10DaysAgoAndThree40DaysAgo_whenListed_thenOnlyTheFirstIsNew() {
+        for (int i = 0; i < 3; i++) {
+            stocked(product(summer.id(), "Viejo " + i, i, List.of("M"), List.of("Rosa"), 1000));
+        }
         stocked(product(summer.id(), "Reciente", (int) Duration.ofDays(30).toMinutes(), List.of("M"),
             List.of("Rosa"), 1000));
 
         var listed = (ListProducts.Result.Listed) list.execute(query(Optional.empty(), List.of(), Set.of(), 0));
 
+        // One new product in four: a quarter of the catalog, so the label still says something (T-E7-92).
         assertThat(listed.products()).extracting(ProductListingItem::name, ProductListingItem::isNew)
-            .containsExactly(tuple("Reciente", true), tuple("Viejo", false));
+            .containsExactly(tuple("Reciente", true), tuple("Viejo 2", false), tuple("Viejo 1", false),
+                tuple("Viejo 0", false));
+    }
+
+    @Test
+    void givenMoreThanAQuarterOfTheCatalogNew_whenListed_thenNoProductIsLabelledNew() {
+        stocked(product(summer.id(), "Viejo 1", 0, List.of("M"), List.of("Rosa"), 1000));
+        stocked(product(summer.id(), "Viejo 2", 1, List.of("M"), List.of("Rosa"), 1000));
+        int recent = (int) Duration.ofDays(30).toMinutes();
+        stocked(product(summer.id(), "Reciente 1", recent, List.of("M"), List.of("Rosa"), 1000,
+            p -> p.season(Season.WINTER)));
+        stocked(product(summer.id(), "Reciente 2", recent + 1, List.of("M"), List.of("Rosa"), 1000,
+            p -> p.season(Season.WINTER)));
+
+        var listed = (ListProducts.Result.Listed) list.execute(query(Optional.empty(), List.of(), Set.of(), 0));
+        // A filter that shows only the new ones does not change it: the share is the whole catalog's.
+        var onlyNew = (ListProducts.Result.Listed) list.execute(
+            query(Optional.empty(), List.of(), Set.of(Season.WINTER), 0));
+
+        assertThat(listed.products()).extracting(ProductListingItem::isNew).containsOnly(false);
+        assertThat(onlyNew.products()).extracting(ProductListingItem::name).containsExactly("Reciente 2", "Reciente 1");
+        assertThat(onlyNew.products()).extracting(ProductListingItem::isNew).containsOnly(false);
     }
 
     @Test

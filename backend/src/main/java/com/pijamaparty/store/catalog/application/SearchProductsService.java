@@ -15,11 +15,14 @@ class SearchProductsService implements SearchProducts {
 
     private final LoadCategories categories;
     private final ProductSearchQuery search;
+    private final CountNewArrivals arrivals;
     private final Clock clock;
 
-    SearchProductsService(LoadCategories categories, ProductSearchQuery search, Clock clock) {
+    SearchProductsService(LoadCategories categories, ProductSearchQuery search, CountNewArrivals arrivals,
+                          Clock clock) {
         this.categories = categories;
         this.search = search;
+        this.arrivals = arrivals;
         this.clock = clock;
     }
 
@@ -49,6 +52,6 @@ class SearchProductsService implements SearchProducts {
             ? offset + shown.size()
             : search.count(text.get(), filter.get());
         Instant now = clock.instant();
-        return new Result.Listed(shown.stream().map(row -> row.toItem(now)).toList(), hasMore, total);
+        return new Result.Listed(NewLabel.items(shown, arrivals, now), hasMore, total);
     }
 }

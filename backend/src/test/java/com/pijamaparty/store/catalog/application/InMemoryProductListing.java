@@ -9,6 +9,7 @@ import com.pijamaparty.store.catalog.domain.ProductSort;
 import com.pijamaparty.store.catalog.domain.Variant;
 import com.pijamaparty.store.catalog.domain.VariantId;
 import com.pijamaparty.store.platform.domain.Money;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,7 @@ import java.util.stream.Collectors;
  * orders UUIDs (by their text).
  */
 public class InMemoryProductListing implements ProductListingQuery, FilterOptionsQuery, ListedProductSlugs, StockWatch,
-    CountPublishedProducts {
+    CountPublishedProducts, CountNewArrivals {
 
     private static final Comparator<Product> NEWEST_FIRST = Comparator.comparing(Product::createdAt)
         .thenComparing((Product product) -> product.id().value().toString())
@@ -72,6 +73,13 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
     @Override
     public long count(ProductFilter filter) {
         return listed(filter.category()).stream().filter(product -> matches(product, filter)).count();
+    }
+
+    @Override
+    public NewArrivals countSince(Instant since) {
+        List<Product> listed = listed(Optional.empty());
+        return new NewArrivals(listed.stream().filter(product -> product.createdAt().isAfter(since)).count(),
+            listed.size());
     }
 
     @Override

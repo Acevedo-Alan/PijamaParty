@@ -17,6 +17,7 @@ import com.pijamaparty.store.catalog.domain.ProductSort;
 import com.pijamaparty.store.catalog.domain.Season;
 import com.pijamaparty.store.catalog.domain.Size;
 import com.pijamaparty.store.platform.domain.Money;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -24,8 +25,8 @@ import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Contract of {@link ProductListingQuery} (UC-01, UC-02). */
-public abstract class ProductListingQueryContractTest<T extends ProductListingQuery>
+/** Contract of {@link ProductListingQuery} (UC-01, UC-02) and of {@link CountNewArrivals} over the same products. */
+public abstract class ProductListingQueryContractTest<T extends ProductListingQuery & CountNewArrivals>
     extends ListedProductsContractTest<T> {
 
     private static final List<String> M = List.of("M");
@@ -258,6 +259,23 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
         var second = two.images().get(1);
         assertThat(items.get(2).secondImage()).contains(ProductListingItem.ListingImage.of(second.storageKey(),
             second.placeholder()));
+    }
+
+    @Test
+    void givenProductsCreatedBeforeAndAfterAnInstant_whenCountingNewArrivals_thenOnlyListedOnesCountAndTheLaterAreRecent() {
+        CategoryId inactive = category("Invierno", false).id();
+        stocked(product(summer, "Viejo", 0, M, ROSA, 1000), 1);
+        stocked(product(summer, "En el instante", 10, M, ROSA, 1000), 1);
+        stocked(product(summer, "Nuevo", 11, M, ROSA, 1000), 1);
+        stored(product(summer, "Nuevo sin stock", 12, M, ROSA, 1000));
+        stocked(product(summer, "Nuevo oculto", 13, M, ROSA, 1000, p -> p.hidden()), 1);
+        stocked(product(inactive, "Nuevo de categoría inactiva", 14, M, ROSA, 1000), 1);
+        persistAndForget();
+
+        // A sold-out product is still listed; hidden ones and those of an inactive category are not.
+        assertThat(subject.countSince(T0.plus(Duration.ofMinutes(10))))
+            .isEqualTo(new CountNewArrivals.NewArrivals(2, 4));
+        assertThat(subject.countSince(T0.plus(Duration.ofDays(1)))).isEqualTo(new CountNewArrivals.NewArrivals(0, 4));
     }
 
     private List<ListedProduct> list(ProductFilter filter, ProductSort sort) {

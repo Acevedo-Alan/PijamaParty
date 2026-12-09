@@ -26,7 +26,7 @@ class CatalogSearchServicesTest {
     private final InMemoryProductListing listing = new InMemoryProductListing(categories, products);
     private final InMemoryProductSearch index = new InMemoryProductSearch(categories, products, listing);
     private final MovableClock clock = new MovableClock(ListingFixture.T0.plus(Duration.ofDays(40)));
-    private final SearchProducts search = new SearchProductsService(categories, index, clock);
+    private final SearchProducts search = new SearchProductsService(categories, index, listing, clock);
     private final SuggestProducts suggest = new SuggestProductsService(index);
     private final RefreshSearchVector refresh = new RefreshSearchVectorService(index);
 
@@ -54,6 +54,9 @@ class CatalogSearchServicesTest {
         indexed(product(summer.id(), "Pijama viejo", 0, List.of("M"), List.of("Rosa"), 1000));
         indexed(product(summer.id(), "Pijama reciente", (int) Duration.ofDays(30).toMinutes(), List.of("M"),
             List.of("Rosa", "Beige"), 1000));
+        // T-E7-92: one new product in four keeps the label; the other two are not found by the text.
+        indexed(product(summer.id(), "Remera vieja", 1, List.of("M"), List.of("Rosa"), 1000));
+        indexed(product(summer.id(), "Toallón viejo", 2, List.of("M"), List.of("Rosa"), 1000));
 
         var listed = (SearchProducts.Result.Listed) search.execute(query("pijama", Optional.empty(), List.of(), 0));
 
@@ -62,6 +65,17 @@ class CatalogSearchServicesTest {
             .containsExactlyInAnyOrder(
                 tuple("Pijama reciente", true, List.of("Rosa", "Beige")),
                 tuple("Pijama viejo", false, List.of("Rosa")));
+    }
+
+    @Test
+    void givenHalfTheCatalogNew_whenSearched_thenNoProductIsLabelledNew() {
+        indexed(product(summer.id(), "Pijama viejo", 0, List.of("M"), List.of("Rosa"), 1000));
+        indexed(product(summer.id(), "Pijama reciente", (int) Duration.ofDays(30).toMinutes(), List.of("M"),
+            List.of("Rosa"), 1000));
+
+        var listed = (SearchProducts.Result.Listed) search.execute(query("pijama", Optional.empty(), List.of(), 0));
+
+        assertThat(listed.products()).extracting(ProductListingItem::isNew).containsOnly(false);
     }
 
     @Test

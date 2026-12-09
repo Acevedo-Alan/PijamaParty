@@ -27,8 +27,12 @@ public record ListedProduct(String slug, String name, Optional<ProductListingIte
         Objects.requireNonNull(createdAt, "createdAt");
     }
 
-    public ProductListingItem toItem(Instant now) {
+    /**
+     * The item as the grid shows it at {@code now}; {@code labelsNew} says whether the store labels its new products
+     * at all (T-E7-92: not while most of the catalog is new).
+     */
+    public ProductListingItem toItem(Instant now, boolean labelsNew) {
         return new ProductListingItem(slug, name, image, secondImage, fromPrice, priceVaries, soldOut, colors, sizes,
-            Product.isNew(createdAt, now));
+            labelsNew && Product.isNew(createdAt, now));
     }
 }

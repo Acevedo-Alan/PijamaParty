@@ -124,7 +124,7 @@ PAGADO | PREPARANDO → CANCELADO
 | Correo rebotado o mal escrito: alerta en el backoffice y corrección desde el enlace de seguimiento | Decidido | CU-17 y CU-18 |
 | Sugerencia ante dominios de email mal escritos (por ejemplo gmial.com) | Propuesto | No bloquea el avance |
 | Portada de la tienda (E7) | Decidido | El banner de personajes se edita desde el backoffice (CU-32); el carrusel, las fotos de "Elegí para quién" y el logo son fijos en el frontend (D-03)
-| Etiqueta "Nuevo" (E7) | Decidido | Productos creados en los últimos 30 días, según el reloj de la aplicación (D-05)
+| Etiqueta "Nuevo" (E7) | Decidido | Productos creados en los últimos 30 días, según el reloj de la aplicación, y solo mientras sean como mucho la cuarta parte del catálogo publicado (D-05, T-E7-92)
 | Muestras de color y "Completá tu look" (E7) | Decidido | Mapa de nombres de color en el frontend; hasta 4 productos de la misma categoría, los más nuevos (D-04, D-08)
 | Contacto y envío en la ficha (E7) | Decidido | Email y WhatsApp como enlaces, sin formulario; selector de provincia para ver el costo de envío (D-07, D-09)
 | Política de cambios (E7) | Decidido (borrador hasta T-E6-21) | Cambio por otro talle o color dentro de los 30 días corridos desde la entrega, sujeto a stock, con la prenda sin uso, sin lavar y con etiquetas; el envío de ida y vuelta lo paga el cliente, salvo falla de fábrica, que paga la tienda. Aparte del arrepentimiento de 10 días (CU-29) (D-18)

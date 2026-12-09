@@ -27,6 +27,12 @@ public final class Product {
     /** D-05: how long a product carries the "Nuevo" label after it is created. */
     public static final Duration NEW_FOR = Duration.ofDays(30);
 
+    /**
+     * D-05 (T-E7-92): the "Nuevo" label shows only while the new products are at most this share of the listed
+     * catalog, one in four: when most of it is new (a whole catalog loaded at once), the label says nothing.
+     */
+    public static final int NEW_SHARE_DENOMINATOR = 4;
+
     private static final Comparator<Variant> DISPLAY_ORDER =
         Comparator.comparingInt(Variant::sizePosition).thenComparingInt(Variant::colorPosition);
 
@@ -303,6 +309,17 @@ public final class Product {
     /** D-05 for a product read without its aggregate, such as a row of the public grid. */
     public static boolean isNew(Instant createdAt, Instant now) {
         return createdAt.isAfter(now.minus(NEW_FOR));
+    }
+
+    /**
+     * D-05 (T-E7-92): whether the store labels its new products at all, given how many of the listed products are new
+     * and how many are listed: only while the new ones are at most a quarter of them.
+     */
+    public static boolean labelsNewProducts(long newProducts, long listedProducts) {
+        if (newProducts < 0 || listedProducts < newProducts) {
+            throw new IllegalArgumentException("The new products are part of the listed ones");
+        }
+        return newProducts * NEW_SHARE_DENOMINATOR <= listedProducts;
     }
 
     public Instant updatedAt() {

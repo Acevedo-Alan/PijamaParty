@@ -1,5 +1,6 @@
 package com.pijamaparty.store.catalog.adapter.out.persistence;
 
+import com.pijamaparty.store.catalog.application.CountNewArrivals;
 import com.pijamaparty.store.catalog.application.FilterOptions;
 import com.pijamaparty.store.catalog.application.FilterOptionsQuery;
 import com.pijamaparty.store.catalog.application.ListedProduct;
@@ -13,6 +14,9 @@ import com.pijamaparty.store.platform.domain.Money;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -28,7 +32,7 @@ import org.springframework.stereotype.Repository;
  * run time.
  */
 @Repository
-class JdbcProductListingQuery implements ProductListingQuery, FilterOptionsQuery {
+class JdbcProductListingQuery implements ProductListingQuery, FilterOptionsQuery, CountNewArrivals {
 
     // The same listed products as ListedProductsSql.LIST, without a text. Seasons and audiences come back as names
     // and are put in enum order here.
@@ -60,6 +64,19 @@ class JdbcProductListingQuery implements ProductListingQuery, FilterOptionsQuery
             (SELECT max(from_price_cents) FROM listed) AS max_price_cents
         """;
 
+    // T-E7-92: the listed products (as OPTIONS reads them, without a category) and those created after :since.
+    private static final String NEW_ARRIVALS = """
+        SELECT count(*) AS listed, count(*) FILTER (WHERE created_at > :since) AS recent
+        FROM (
+            SELECT p.id, p.created_at
+            FROM product p
+            JOIN category c ON c.id = p.category_id AND c.active
+            JOIN variant v ON v.product_id = p.id AND v.active AND v.price_cents IS NOT NULL
+            WHERE p.active
+            GROUP BY p.id
+        ) listed
+        """;
+
     private final NamedParameterJdbcTemplate jdbc;
 
     JdbcProductListingQuery(NamedParameterJdbcTemplate jdbc) {
@@ -75,6 +92,13 @@ class JdbcProductListingQuery implements ProductListingQuery, FilterOptionsQuery
     @Override
     public long count(ProductFilter filter) {
         return jdbc.queryForObject(ListedProductsSql.COUNT, ListedProductsSql.parameters(null, filter), Long.class);
+    }
+
+    @Override
+    public NewArrivals countSince(Instant since) {
+        var parameters = new MapSqlParameterSource("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC));
+        return jdbc.queryForObject(NEW_ARRIVALS, parameters,
+            (row, rowNumber) -> new NewArrivals(row.getLong("recent"), row.getLong("listed")));
     }
 
     @Override

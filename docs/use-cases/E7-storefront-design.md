@@ -22,7 +22,7 @@ Decided with the owner on 2026-10-19 and written into `docs/specs/00-dominio-y-r
 | D-02 | "10% OFF por transferencia" | Open | Not shown until decided. Bank transfer is not a payment method today (immediate methods only: MercadoPago and MODO); adding it would be a new use case. |
 | D-03 | Source of the home texts and photos | Decided | The character banner is edited in the back office (UC-32). The carousel, the audience photos and the logo are fixed in the frontend (photos in the build, texts in `es.ts`); changing them needs a deploy. |
 | D-04 | Color swatches | Decided | A frontend map from color name to tone; an unknown color keeps its text label on the product page; on a card it is a print circle since T-E7-71, and no circle when that print is the product's only color (T-E7-88). |
-| D-05 | "Nuevo" label | Decided | Products created in the last 30 days, computed on the server with the injected `Clock`. |
+| D-05 | "Nuevo" label | Decided | Products created in the last 30 days, computed on the server with the injected `Clock`; since T-E7-92 (owner, 2026-12-09) only while they are at most a quarter of the listed catalog (all of it, whatever the filters): when most of the catalog is new, as when it is loaded at once, no card says "Nuevo". |
 | D-06 | The card's "+" button | Decided | Dropped: adding needs a size and a color, and the card already opens the product. |
 | D-07 | Shipping by postal code (product page) | Decided | A province select showing that province's cost: shipping is priced per province (UC-12). |
 | D-08 | "Completá tu look" | Decided | Up to 4 products of the same category, newest first, without the open product, from the existing listing. |

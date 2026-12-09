@@ -1,5 +1,6 @@
 package com.pijamaparty.store.catalog.adapter.out.persistence;
 
+import com.pijamaparty.store.catalog.application.CountNewArrivals;
 import com.pijamaparty.store.catalog.application.ListedProduct;
 import com.pijamaparty.store.catalog.application.ProductListingQuery;
 import com.pijamaparty.store.catalog.application.ProductListingQueryContractTest;
@@ -9,6 +10,7 @@ import com.pijamaparty.store.catalog.domain.ProductFilter;
 import com.pijamaparty.store.catalog.domain.ProductSort;
 import com.pijamaparty.store.catalog.domain.VariantId;
 import com.pijamaparty.store.platform.testing.ApiTest;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -58,7 +60,12 @@ class JdbcProductListingQueryContractTest
 
     /** Each call in its own transaction, as a use case would run it. */
     record InTransaction(JdbcProductListingQuery adapter, TransactionTemplate transactions)
-        implements ProductListingQuery {
+        implements ProductListingQuery, CountNewArrivals {
+
+        @Override
+        public NewArrivals countSince(Instant since) {
+            return transactions.execute(status -> adapter.countSince(since));
+        }
 
         @Override
         public List<ListedProduct> list(ProductFilter filter, ProductSort sort, int offset, int limit) {
