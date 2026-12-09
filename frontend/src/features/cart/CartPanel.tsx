@@ -314,10 +314,10 @@ function Totals({ cart }: { cart: Cart }) {
 const NOTICE_MS = 4000;
 
 /**
- * UC-08 (E7): whether "Agregado al carrito" shows. Each add from the product page shows it for 4 s again; closing it or
- * the panel hides it.
+ * UC-08 (E7): whether "Agregado al carrito" shows. Each add from the product page shows it for 4 s again; closing the
+ * panel hides it.
  */
-function useAddedNotice(added: number, panelOpen: boolean) {
+function useAddedNotice(added: number, panelOpen: boolean): boolean {
   const [shown, setShown] = useState(false);
   // From zero, not from the adds so far: the panel loads on its first opening (CartPanelOnDemand), after the add that opened it.
   const [seenAdds, setSeenAdds] = useState(0);
@@ -340,12 +340,7 @@ function useAddedNotice(added: number, panelOpen: boolean) {
     };
   }, [shown, seenAdds]);
 
-  return {
-    shown,
-    hide: () => {
-      setShown(false);
-    },
-  };
+  return shown;
 }
 
 /**
@@ -359,7 +354,7 @@ export function CartPanel() {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const notice = useAddedNotice(panel.added, panel.isOpen);
+  const noticeShown = useAddedNotice(panel.added, panel.isOpen);
 
   // A removed item takes its focused button with it: the focus goes to the close button, not out of the dialog.
   const itemCount = cart.data?.items.length;
@@ -395,8 +390,9 @@ export function CartPanel() {
             </svg>
           </button>
         </header>
-        {/* Inside the panel, over its title (cart.css): the modal dialog leaves the page inert. */}
-        <Toast open={notice.shown} closeLabel={es.cart.closeNotice} onClose={notice.hide}>
+        {/* Inside the panel, over its title (cart.css): the modal dialog leaves the page inert. T-E7-87: no "×" of its
+            own, so the header keeps a single close button; it leaves by itself or with the panel. */}
+        <Toast open={noticeShown}>
           <span data-kaomoji={es.kaomoji.added}>{es.cart.addedNotice}</span>
         </Toast>
         {cart.isPending && <NightLoader className="cart-body">{es.cart.loading}</NightLoader>}

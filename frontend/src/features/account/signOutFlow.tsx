@@ -145,7 +145,7 @@ export function SignOutNotice() {
   }
   return (
     <div className="session-notice">
-      <Toast open={noticeShown} closeLabel={es.account.closeNotice} onClose={hideNotice}>
+      <Toast open={noticeShown} close={{ label: es.account.closeNotice, onClose: hideNotice }}>
         <span data-kaomoji={es.kaomoji.bye}>{es.account.signedOutNotice}</span>
       </Toast>
     </div>

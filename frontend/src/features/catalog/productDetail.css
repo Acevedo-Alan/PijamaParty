@@ -264,6 +264,8 @@
   gap: 8px;
   width: 100%;
   padding: 0 4px;
+  /* T-E7-87: one line, never "Agregar / al / carrito" */
+  white-space: nowrap;
   transition:
     transform 160ms var(--ease-standard),
     opacity 160ms var(--ease-standard);
@@ -272,6 +274,37 @@
 .add-cart-done {
   transform: translateY(100%);
   opacity: 0;
+}
+
+/*
+ * T-E7-87: in the purchase row the button is a container, so its face knows its own width. With the subtotal, the
+ * whole face needs 237 px in Chromium (bag 20, "Agregar al carrito" 119, subtotal 73, gaps, divider and its 4 px
+ * sides), and a 6-figure subtotal ("$ 180.000") 9 px more, so 250 px leaves it room; without the subtotal, about
+ * 155. Below that, "al carrito" leaves the view the way .visually-hidden does, and the button's name keeps it. Only
+ * there: the fixed bar sizes its button to its text, which a container could not do.
+ */
+.pdp-purchase-row .add-cart {
+  container-type: inline-size;
+}
+
+@container (max-width: 249px) {
+  .add-cart-face:has(.add-cart-total) .add-cart-rest {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container (max-width: 169px) {
+  .add-cart-rest {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .add-cart-bag svg {
@@ -1121,6 +1154,8 @@
 .pdp-purchase-row .add-cart {
   margin-top: 0;
   max-width: none;
+  /* T-E7-87: beside the quantity, .btn's 28 px sides would leave the face too little room */
+  padding-inline: 16px;
 }
 
 /* One unit left: no quantity to pick, the button takes the whole row. */

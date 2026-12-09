@@ -119,7 +119,7 @@ export function WelcomeNotice() {
   }
   return (
     <div className="session-notice">
-      <Toast open={open} closeLabel={es.account.closeNotice} onClose={hide}>
+      <Toast open={open} close={{ label: es.account.closeNotice, onClose: hide }}>
         <span data-kaomoji={es.kaomoji.welcome}>{es.account.welcomeNotice(name)}</span>
       </Toast>
     </div>

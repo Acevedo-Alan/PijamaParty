@@ -140,6 +140,25 @@ describe('add button morph (E7, D-16)', () => {
     expect(button.querySelector('.add-cart-total')).toHaveTextContent(/^\$\s25\.000$/);
   });
 
+  it('given a narrow add button with the subtotal, when it shows, then its face stays on one line, "al carrito" leaves the view and its name keeps it (T-E7-87)', async () => {
+    stubStore();
+    renderRoute('/producto/luna', { motion: true });
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Rosa' }));
+
+    // The two parts read as the whole name; the second is the one a narrow button hides.
+    expect(`${es.product.addToCartShort} ${es.product.addToCartRest}`).toBe(es.product.addToCart);
+    const button = screen.getByRole('button', { name: es.product.addToCart });
+    expect(button.querySelector('.add-cart-rest')).toHaveTextContent(es.product.addToCartRest);
+    // jsdom lays nothing out, so the rules are checked as written: one line, and the purchase row's button a container
+    // whose narrow widths hide the rest like .visually-hidden.
+    expect(productDetailCss).toMatch(/\.add-cart-face \{[^}]*white-space: nowrap;/);
+    expect(productDetailCss).toMatch(/\.pdp-purchase-row \.add-cart \{\s*container-type: inline-size;/);
+    expect(productDetailCss).toMatch(
+      /@container \(max-width: 249px\) \{\s*\.add-cart-face:has\(\.add-cart-total\) \.add-cart-rest \{[^}]*clip-path: inset\(50%\);/,
+    );
+  });
+
   it('given a successful add, when it is done, then the bag and the counter bounce and the panel opens after them', async () => {
     preferReducedMotion(false);
     stubStore();

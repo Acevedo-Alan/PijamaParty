@@ -77,9 +77,11 @@ function Notice() {
       </button>
       <Toast
         open={open}
-        closeLabel="Cerrar aviso"
-        onClose={() => {
-          setOpen(false);
+        close={{
+          label: 'Cerrar aviso',
+          onClose: () => {
+            setOpen(false);
+          },
         }}
       >
         Agregado al carrito
@@ -179,7 +181,7 @@ describe('notice (E7 motion)', () => {
   it('given an open notice, when shown, then screen readers get it and its button closes it', async () => {
     const onClose = vi.fn();
     render(
-      <Toast open closeLabel="Cerrar aviso" onClose={onClose}>
+      <Toast open close={{ label: 'Cerrar aviso', onClose }}>
         Agregado al carrito
       </Toast>,
     );
@@ -187,6 +189,13 @@ describe('notice (E7 motion)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Agregado al carrito');
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('given a notice without a close, when shown, then it has no button of its own (T-E7-87)', () => {
+    render(<Toast open>Agregado al carrito</Toast>);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Agregado al carrito');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('given motion allowed, when the notice appears, then it drops in from above', async () => {
@@ -211,7 +220,7 @@ describe('notice (E7 motion)', () => {
 
   it('given a closed notice, when the page shows, then the status region waits empty', () => {
     render(
-      <Toast open={false} closeLabel="Cerrar aviso" onClose={vi.fn()}>
+      <Toast open={false} close={{ label: 'Cerrar aviso', onClose: vi.fn() }}>
         Agregado al carrito
       </Toast>,
     );

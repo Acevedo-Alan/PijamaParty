@@ -204,6 +204,12 @@ export const es = {
       return parts.length === 0 ? null : parts.join(' · ');
     },
     addToCart: 'Agregar al carrito',
+    /**
+     * T-E7-87: "Agregar al carrito" in two parts, so a narrow button hides the second from view and keeps it for
+     * screen readers. Together they are addToCart (addMotion.test.tsx).
+     */
+    addToCartShort: 'Agregar',
+    addToCartRest: 'al carrito',
     adding: 'Agregando…',
     /** E7 motion: the add button confirms a successful add for a moment. */
     added: '¡Listo! En tu bolsa',
@@ -325,7 +331,6 @@ export const es = {
     freeShippingReached: '¡Tenés envío gratis!',
     /** The notice after adding from the product page (E7). */
     addedNotice: 'Agregado al carrito',
-    closeNotice: 'Cerrar aviso',
     couponCode: 'Código de cupón',
     couponPlaceholder: 'Ej. VERANO10…',
     applyCoupon: 'Aplicar',

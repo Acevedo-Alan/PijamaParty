@@ -18,6 +18,12 @@
   box-shadow: var(--shadow-toast);
 }
 
+/* T-E7-87: without its "×", the notice keeps the height the button gave it and even sides */
+.toast-bare {
+  min-height: 44px;
+  padding-right: 18px;
+}
+
 .toast .icon-btn {
   color: inherit;
 }

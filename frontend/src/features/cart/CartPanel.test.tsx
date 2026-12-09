@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/client.ts';
@@ -583,7 +583,7 @@ describe('cart side panel free shipping and notice (UC-08, E7)', () => {
     expect(within(panel()).queryByText(/para envío gratis/)).not.toBeInTheDocument();
   });
 
-  it('given a product added from the product page, when the API answers 200, then "Agregado al carrito" shows until closed', async () => {
+  it('given a product added from the product page, when the API answers 200, then "Agregado al carrito" shows over the header, whose only close button is the panel\'s (T-E7-87)', async () => {
     stubStore();
     stubAdd(cart([cartItem()]));
     renderRoute('/producto/luna');
@@ -597,8 +597,27 @@ describe('cart side panel free shipping and notice (UC-08, E7)', () => {
     // Laid over the panel's header, out of the flow, so the items keep their place and the added one stays in sight.
     expect(region?.previousElementSibling).toHaveClass('cart-head');
     expect(getComputedStyle(region as HTMLElement).position).toBe('absolute');
-    await userEvent.click(within(panel()).getByRole('button', { name: es.cart.closeNotice }));
-    expect(within(panel()).queryByText(es.cart.addedNotice)).not.toBeInTheDocument();
+    // T-E7-87: a single "×" in the header, the panel's.
+    expect(within(region as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(panel()).getAllByRole('button', { name: /cerrar/i })).toHaveLength(1);
+    expect(within(panel()).getByRole('button', { name: es.cart.close })).toBeInTheDocument();
+  });
+
+  it('given an open panel, when a press starts inside it and is released on the dimmed page, then it stays open; when it starts and ends on the dim, then it closes (T-E7-87)', async () => {
+    await openWith(cart([cartItem()]));
+    const dialog = panel();
+    const inside = within(dialog).getByRole('button', { name: es.cart.close });
+
+    // A press that starts on a control inside and slips out: the browser clicks the dialog, the common ancestor.
+    fireEvent.pointerDown(inside);
+    fireEvent.click(dialog);
+    expect(screen.getByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
+
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
+    });
   });
 
   it('given the "Agregado al carrito" notice, when 4 s pass, then it closes by itself', async () => {

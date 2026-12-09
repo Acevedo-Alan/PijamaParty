@@ -1,5 +1,6 @@
-import { useRef, useState, type MouseEvent } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation } from 'react-router';
+import { useBackdropPress } from '../../components/motion/useBackdropPress.ts';
 import { es } from '../../i18n/es.ts';
 import { searchText } from '../catalog/listingCriteria.ts';
 import { SearchBox } from './SearchBox.tsx';
@@ -28,11 +29,8 @@ export function HeaderSearch() {
     dialog.current?.close();
   }
 
-  function closeOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) {
-      close();
-    }
-  }
+  // T-E7-87: selecting the typed text and slipping onto the dim does not close it.
+  const backdropPress = useBackdropPress(close);
 
   return (
     <div className="header-search">
@@ -58,7 +56,7 @@ export function HeaderSearch() {
         onClose={() => {
           setScreenOpen(false);
         }}
-        onClick={closeOnBackdrop}
+        {...backdropPress}
       >
         {screenOpen && (
           <div className="search-screen-bar">

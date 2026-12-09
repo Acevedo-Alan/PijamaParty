@@ -1,7 +1,8 @@
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { duration, ease } from '../../styles/motion.ts';
 import { useActionMotion } from './useActionMotion.ts';
+import { useBackdropPress } from './useBackdropPress.ts';
 import './PanelDialog.css';
 
 interface PanelDialogProps {
@@ -70,11 +71,7 @@ function OpenPanel({ dialog, from, className, labelledBy, onDismiss, onClosed, c
     onDismiss();
   }
 
-  function dismissOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) {
-      onDismiss();
-    }
-  }
+  const backdropPress = useBackdropPress(onDismiss);
 
   return (
     <m.dialog
@@ -83,7 +80,7 @@ function OpenPanel({ dialog, from, className, labelledBy, onDismiss, onClosed, c
       aria-labelledby={labelledBy}
       onCancel={dismiss}
       onClose={onClosed}
-      onClick={dismissOnBackdrop}
+      {...backdropPress}
       {...motion}
     >
       {children}

@@ -37,7 +37,16 @@ export function AddButtonLabel({ state, total }: { state: ProgressState; total?:
         <span className="add-cart-bag">
           <BagIcon />
         </span>
-        {state === 'loading' ? es.product.adding : es.product.addToCart}
+        {state === 'loading' ? (
+          es.product.adding
+        ) : (
+          // T-E7-87: a narrow button hides "al carrito" from view (productDetail.css); screen readers still read it.
+          <span>
+            {/* The space outside the hidden part: accessible names drop a span's leading space. */}
+            {es.product.addToCartShort}{' '}
+            <span className="add-cart-rest">{es.product.addToCartRest}</span>
+          </span>
+        )}
         {/* The price is already on the page for screen readers, so the button keeps its name. */}
         {total !== undefined && (
           <span className="add-cart-total" aria-hidden="true">
