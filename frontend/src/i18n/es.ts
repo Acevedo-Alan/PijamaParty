@@ -208,12 +208,12 @@ export const es = {
      * T-E7-87: "Agregar al carrito" in two parts, so a narrow button hides the second from view and keeps it for
      * screen readers. Together they are addToCart (addMotion.test.tsx).
      */
+    addToCartShort: 'Agregar',
+    addToCartRest: 'al carrito',
     /** T-E7-94: share the product, through the system's sheet or by copying its address. */
     share: 'Compartir',
     shareCopied: 'Enlace copiado',
     shareCopyFailed: 'Copiá el enlace de la barra del navegador.',
-    addToCartShort: 'Agregar',
-    addToCartRest: 'al carrito',
     adding: 'Agregando…',
     /** E7 motion: the add button confirms a successful add for a moment. */
     added: '¡Listo! En tu bolsa',
@@ -335,16 +335,16 @@ export const es = {
     freeShippingReached: '¡Tenés envío gratis!',
     /** The notice after adding from the product page (E7). */
     addedNotice: 'Agregado al carrito',
-    couponCode: 'Código de cupón',
-    couponPlaceholder: 'Ej. VERANO10…',
-    applyCoupon: 'Aplicar',
-    /** The applied coupon, e.g. "Cupón PIJAMA10". */
     /** T-E7-93: the notice after removing an item, with the button that puts it back. */
     removedNotice: (name: string) => `Quitaste ${name}`,
     undoRemove: 'Deshacer',
     undoRemoveLabel: (name: string) => `Volver a agregar ${name}`,
     undoNoStock: 'No pudimos volver a agregarlo: ya no hay stock.',
     undoFailed: 'No pudimos volver a agregarlo. Probá de nuevo.',
+    couponCode: 'Código de cupón',
+    couponPlaceholder: 'Ej. VERANO10…',
+    applyCoupon: 'Aplicar',
+    /** The applied coupon, e.g. "Cupón PIJAMA10". */
     coupon: (code: string) => `Cupón ${code}`,
     removeCoupon: 'Quitar',
     removeCouponLabel: (code: string) => `Quitar el cupón ${code}`,
