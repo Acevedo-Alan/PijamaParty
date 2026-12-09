@@ -143,7 +143,7 @@ describe('store navigation (UC-31)', () => {
       ['Mujer', '/?publico=mujer'],
       ['Hombre', '/?publico=hombre'],
       ['Niños', '/?publico=infantil'],
-      ['Temporada Invierno', '/?temporada=invierno'],
+      ['Temporada Verano', '/?temporada=verano'],
     ]);
     expect(headerNav().queryByRole('link', { current: 'page' })).not.toBeInTheDocument();
   });
@@ -160,7 +160,7 @@ describe('store navigation (UC-31)', () => {
   it.each([
     ['/', 'Todo'],
     ['/?publico=mujer&orden=menor-precio', 'Mujer'],
-    ['/?temporada=invierno', 'Temporada Invierno'],
+    ['/?temporada=verano', 'Temporada Verano'],
   ])('given the home page at %s, when the header shows, then "%s" is the current page', (path, current) => {
     stubCatalogApi({ listings: [listed([])] });
     renderRoute(path);
@@ -168,15 +168,15 @@ describe('store navigation (UC-31)', () => {
     expect(headerNav().getByRole('link', { current: 'page' })).toHaveTextContent(current);
   });
 
-  it('given "Temporada Invierno", when chosen, then the grid asks for WINTER products only', async () => {
+  it('given "Temporada Verano", when chosen, then the grid asks for SUMMER products only (T-E7-91)', async () => {
     const get = stubCatalogApi({ listings: [listed([product('polar')])] });
     const { router } = renderRoute('/buscar');
 
-    await userEvent.click(headerNav().getByRole('link', { name: es.header.winter }));
+    await userEvent.click(headerNav().getByRole('link', { name: es.header.season }));
 
-    expect(router.state.location.search).toBe('?temporada=invierno');
+    expect(router.state.location.search).toBe('?temporada=verano');
     expect(await screen.findByRole('link', { name: /Pijama polar/i })).toBeInTheDocument();
-    expect(queriesTo(get, PRODUCTS)).toEqual([{ season: ['WINTER'], page: 0 }]);
+    expect(queriesTo(get, PRODUCTS)).toEqual([{ season: ['SUMMER'], page: 0 }]);
   });
 
   it('given the home page open, when a navigation link is chosen, then it goes to "Todos los productos" again', async () => {
@@ -220,7 +220,7 @@ describe('phone menu (UC-31)', () => {
       within(menu().getByRole('navigation', { name: es.header.navigation }))
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Todo', 'Mujer', 'Hombre', 'Niños', 'Temporada Invierno']);
+    ).toEqual(['Todo', 'Mujer', 'Hombre', 'Niños', 'Temporada Verano']);
     const shortcuts = within(await menu().findByRole('region', { name: es.header.shortcuts }));
     expect(shortcuts.getAllByRole('link')[0]).toHaveTextContent(es.account.signInLink);
     expect(shortcuts.getByRole('link', { name: es.account.signInLink })).toHaveAttribute('href', '/cuenta/ingresar');

@@ -92,25 +92,18 @@
   max-width: 620px;
 }
 
-/* White as the rest of the text: in peach, 13 px over a photo stayed under 4.5:1 even with the veil */
-.hero-eyebrow {
-  margin-bottom: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
+/* T-E7-91: the title says what the store sells, about twice as long as before, so it is a little smaller and wider,
+   four balanced lines on a phone that stay below the photo's faces (T-E7-88: no word alone on the last line). */
 .hero h1 {
-  max-width: 12ch;
+  max-width: 16ch;
   font-family: var(--ff-display);
   font-weight: 600;
-  font-size: clamp(38px, 10vw, 58px);
-  line-height: 1.04;
-  /* T-E7-88: "calma" no longer alone on the last line */
+  font-size: clamp(32px, 8.5vw, 52px);
+  line-height: 1.06;
   text-wrap: balance;
 }
 
-.hero-copy p:not(.hero-eyebrow) {
+.hero-copy p {
   max-width: 42ch;
   margin-top: var(--space-4);
   color: rgba(255, 255, 255, 0.92);
@@ -266,10 +259,10 @@
   }
 
   .hero h1 {
-    font-size: clamp(38px, 6vw, 72px);
+    font-size: clamp(36px, 4.4vw, 60px);
   }
 
-  .hero-copy p:not(.hero-eyebrow) {
+  .hero-copy p {
     font-size: var(--text-base);
   }
 

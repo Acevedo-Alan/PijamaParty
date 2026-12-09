@@ -94,9 +94,9 @@ export const es = {
         fort: 'Tres chicos en pijama se ríen dentro de un fuerte de sábanas con lucecitas.',
       },
     },
-    eyebrow: 'Nueva colección · Santa Fe',
-    title: 'Noches suaves, mañanas con calma',
-    text: 'Pijamas y ropa de descanso para bajar el ritmo y sentirte bien, todos los días.',
+    /** T-E7-91: what the store sells, said plainly (the free-shipping amount is in the announcement ticker). */
+    title: 'Pijamas con tus personajes favoritos, para toda la familia',
+    text: 'Stitch, Hello Kitty, Spider-Man y muchos más. Envíos a todo el país.',
     discover: 'Descubrí la colección',
     audienceTitle: 'Elegí para quién',
     audienceText: 'Ropa cómoda para cada integrante de la familia.',
@@ -533,7 +533,8 @@ export const es = {
     },
     all: 'Todo',
     audiences: { WOMEN: 'Mujer', MEN: 'Hombre', KIDS: 'Niños' },
-    winter: 'Temporada Invierno',
+    /** T-E7-91: the season of the navigation, summer since 2026-12-09 (winter before). */
+    season: 'Temporada Verano',
     openMenu: 'Abrir menú',
     closeMenu: 'Cerrar menú',
     account: 'Tu cuenta',
@@ -586,8 +587,6 @@ export const es = {
     shippingTitle: 'Enviamos tu compra',
     shippingText: 'Entregas dentro de Santa Fe Capital y todo el país',
     paymentsTitle: 'Todas las formas de pago',
-    securityTitle: 'Comprá con seguridad',
-    securityText: 'Tus datos siempre protegidos',
   },
   /** UC-30 (T-E7-03, D-09): "Contactanos" at the end of the home page, links only. */
   contact: {

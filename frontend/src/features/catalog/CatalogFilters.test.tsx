@@ -129,6 +129,8 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     const chip = /\.active-chip \{([^}]*)\}/.exec(catalogCss)?.[1] ?? '';
     expect(chip).toContain('min-height: 32px;');
     expect(chip).toContain('font-size: var(--text-xs);');
+    // T-E7-91: the sort is 16 px, as every field, so a phone does not zoom in when it is tapped.
+    expect(catalogCss).toMatch(/\.sort select \{[^}]*font-size: var\(--text-base\);/);
     expect(chip).toContain('background: var(--rose-soft);');
     expect(/\.filter-btn \{[^}]*min-height: 44px;/.test(catalogCss)).toBe(true);
     expect(catalogCss).toMatch(/\.empty-state \.btn \{\s*border-radius: var\(--radius-pill\);/);

@@ -7,13 +7,13 @@ export interface StoreLinkTarget {
   filters: ProductFilters;
 }
 
-/** UC-31: Todo, then the audiences (the UC-02 key `publico`), then the winter season (`temporada`). */
+/** UC-31: Todo, then the audiences (the UC-02 key `publico`), then the season (`temporada`): summer since T-E7-91. */
 export const STORE_LINKS: readonly StoreLinkTarget[] = [
   { label: es.header.all, filters: NO_FILTERS },
   { label: es.header.audiences.WOMEN, filters: { ...NO_FILTERS, audiences: ['WOMEN'] } },
   { label: es.header.audiences.MEN, filters: { ...NO_FILTERS, audiences: ['MEN'] } },
   { label: es.header.audiences.KIDS, filters: { ...NO_FILTERS, audiences: ['KIDS'] } },
-  { label: es.header.winter, filters: { ...NO_FILTERS, seasons: ['WINTER'] } },
+  { label: es.header.season, filters: { ...NO_FILTERS, seasons: ['SUMMER'] } },
 ];
 
 /** The URL query of some filters, without a sort: the links always open the default one. */

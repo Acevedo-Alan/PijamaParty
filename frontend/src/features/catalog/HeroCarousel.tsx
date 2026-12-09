@@ -273,7 +273,6 @@ export function HeroCarousel({ onDiscover, slides = HERO_SLIDES }: HeroCarouselP
       <SakuraPetals />
       <div className="hero-copy">
         <m.div {...entrance[0]}>
-          <p className="hero-eyebrow">{es.home.eyebrow}</p>
           <h1>{es.home.title}</h1>
         </m.div>
         <m.p {...entrance[1]}>{es.home.text}</m.p>

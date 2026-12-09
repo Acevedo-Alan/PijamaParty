@@ -22,8 +22,9 @@ function Benefit({ icon, title, children }: { icon: ReactNode; title: string; ch
 
 /**
  * The benefits bar right above the footer of every public page (UC-31, T-E7-21): shipping, the payment methods enabled
- * now (the server's list, never a promise the checkout does not keep) and secure buying. While the providers are
- * unknown, or when they cannot be read, the payments block is left out.
+ * now (the server's list, never a promise the checkout does not keep). While the providers are unknown, or when they
+ * cannot be read, the payments block is left out. T-E7-91: no "Comprá con seguridad", which said nothing the other
+ * two did not.
  */
 export function BenefitsBar() {
   const providers = usePaymentProviders().data ?? [];
@@ -55,17 +56,6 @@ export function BenefitsBar() {
             {es.faq.summary.payWith(paymentMethodNames(providers))}
           </Benefit>
         )}
-        <Benefit
-          title={messages.securityTitle}
-          icon={
-            <>
-              <rect x="5" y="10.5" width="14" height="10" rx="2" />
-              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2" />
-            </>
-          }
-        >
-          {messages.securityText}
-        </Benefit>
       </ul>
     </section>
   );

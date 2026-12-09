@@ -741,7 +741,8 @@
   padding: var(--space-2) var(--space-3);
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--text-md);
+  /* T-E7-91: 16 px, as every field of the store, so a phone does not zoom in when it is tapped */
+  font-size: var(--text-base);
 }
 
 /* The sliding filters panel: a modal dialog from the left edge, full height */

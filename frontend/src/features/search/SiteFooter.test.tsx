@@ -74,7 +74,7 @@ describe('store footer (UC-31)', () => {
       es.header.audiences.WOMEN,
       es.header.audiences.MEN,
       es.header.audiences.KIDS,
-      es.header.winter,
+      es.header.season,
     ]);
     const header = within(screen.getByRole('navigation', { name: es.header.navigation }));
     expect(links.map((link) => link.getAttribute('href'))).toEqual(

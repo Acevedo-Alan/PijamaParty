@@ -52,6 +52,19 @@ describe('home page (UC-30)', () => {
       .toBeInTheDocument();
   });
 
+  it('given the home page, when the carousel shows, then it says what the store sells, with no line above the title (T-E7-91)', () => {
+    render(<HeroCarousel onDiscover={vi.fn()} />);
+
+    const hero = screen.getByRole('region', { name: carousel.label });
+    expect(within(hero).getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Pijamas con tus personajes favoritos, para toda la familia',
+    );
+    expect(within(hero).getByText('Stitch, Hello Kitty, Spider-Man y muchos más. Envíos a todo el país.')).toBeInTheDocument();
+    expect(within(hero).queryByText(/Nueva colección/)).not.toBeInTheDocument();
+    // The heading is the copy's first element.
+    expect(hero.querySelector('.hero-copy')?.textContent.startsWith('Pijamas con')).toBe(true);
+  });
+
   it('given "Mujer" in "Elegí para quién", when chosen, then the grid is filtered by audience WOMEN and the URL has publico=mujer, keeping the sort', async () => {
     const get = stubCatalogApi({ listings: [listed([product('rosa')])] });
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
