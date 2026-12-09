@@ -111,7 +111,8 @@ class EmailOutboxDispatcherTest {
         assertThat(email.json().get("from").asText()).isEqualTo("Pijama Party <pedidos@pijamaparty.test>");
         assertThat(email.json().get("reply_to").asText()).isEqualTo("hola@pijamaparty.test");
         String text = email.json().get("text").asText();
-        assertThat(text).contains("Pijama Luna - Talle M - Rosa x 2", "Total: $ 23.000,00", "San Martín 1234",
+        // T-E3-35: amounts without cents when they are whole.
+        assertThat(text).contains("Pijama Luna - Talle M - Rosa x 2", "Total: $ 23.000\n", "San Martín 1234",
             "Santa Fe, Santa Fe");
         Matcher link = TRACKING_LINK.matcher(text);
         assertThat(link.find()).isTrue();
