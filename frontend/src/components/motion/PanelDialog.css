@@ -16,3 +16,11 @@
 .panel-dialog {
   will-change: transform;
 }
+
+/* T-E7-90: a side panel leaves its horizontal drags to the swipe that closes it, and keeps its vertical scroll and
+   pinch zoom. Its content too: the browser weighs touch-action only up to the nearest scroll container (the cart's
+   list of items), so set on the panel alone it would still take a sideways drag and cancel the swipe. */
+.panel-dialog:is([data-from='left'], [data-from='right']),
+.panel-dialog:is([data-from='left'], [data-from='right']) * {
+  touch-action: pan-y pinch-zoom;
+}

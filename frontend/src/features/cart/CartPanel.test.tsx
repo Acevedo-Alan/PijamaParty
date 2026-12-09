@@ -330,6 +330,68 @@ describe('cart side panel changes (UC-09)', () => {
     expect(await within(panel()).findByText(es.cart.changeError)).toHaveAttribute('role', 'alert');
   });
 
+  it('given an item at 1 with stock 5, when "+" is pressed twice before the server answers, then 2 and 3 show at once, the totals wait faded and the server gets 2 then 3 in order (T-E7-90)', async () => {
+    await openWith(cart([cartItem({ quantity: 1, available: 5 })]));
+    const answers: ((value: unknown) => void)[] = [];
+    const patch = vi.spyOn(api, 'PATCH').mockImplementation(
+      () => new Promise((resolve) => answers.push(resolve)) as never,
+    );
+    const item = () => nth(within(panel()).getAllByRole('listitem'), 0);
+    const increase = () => within(panel()).getByRole('button', { name: es.cart.increase('Pijama Luna') });
+    const totals = () => within(panel()).getByText(es.cart.total).closest('dl');
+
+    await userEvent.click(increase());
+    expect(within(item()).getByRole('group', { name: es.cart.quantityOf('Pijama Luna') })).toHaveTextContent('2');
+    expect(within(item()).getByText(/^\$\s50\.000$/)).toBeInTheDocument();
+    await userEvent.click(increase());
+    expect(within(item()).getByRole('group', { name: es.cart.quantityOf('Pijama Luna') })).toHaveTextContent('3');
+    expect(within(item()).getByText(/^\$\s75\.000$/)).toBeInTheDocument();
+    // The totals are still the server's, faded, and the purchase waits.
+    expect(totals()).toHaveAttribute('aria-busy', 'true');
+    expect(within(panel()).getByText(es.cart.total).nextElementSibling).toHaveTextContent(/^\$\s25\.000$/);
+    expect(within(panel()).getByRole('button', { name: es.cart.startCheckout })).toBeDisabled();
+
+    // One after the other: the second waits for the first answer.
+    await vi.waitFor(() => {
+      expect(patch).toHaveBeenCalledTimes(1);
+    });
+    expect(patch).toHaveBeenLastCalledWith('/api/cart/items/{id}', { params: { path: { id: 'item-1' } }, body: { quantity: 2 } });
+    act(() => {
+      answers[0]?.(cart([cartItem({ quantity: 2, available: 5 })]));
+    });
+    await vi.waitFor(() => {
+      expect(patch).toHaveBeenCalledTimes(2);
+    });
+    expect(patch).toHaveBeenLastCalledWith('/api/cart/items/{id}', { params: { path: { id: 'item-1' } }, body: { quantity: 3 } });
+    // Still on its way: 3 stays shown, not the first answer's 2.
+    expect(within(item()).getByRole('group', { name: es.cart.quantityOf('Pijama Luna') })).toHaveTextContent('3');
+    act(() => {
+      answers[1]?.(cart([cartItem({ quantity: 3, available: 5 })]));
+    });
+
+    await vi.waitFor(() => {
+      expect(totals()).toHaveAttribute('aria-busy', 'false');
+    });
+    expect(within(panel()).getByText(es.cart.total).nextElementSibling).toHaveTextContent(/^\$\s75\.000$/);
+    expect(within(panel()).getByRole('button', { name: es.cart.startCheckout })).toBeEnabled();
+  });
+
+  it('given an item at 2, when "+" is pressed and the server answers 409 with 2 available, then 2 comes back with "Solo quedan 2" (T-E7-90)', async () => {
+    await openWith(cart([cartItem({ quantity: 2, available: 5 })]), cart([cartItem({ quantity: 2, available: 2 })]));
+    let answer409: (value: unknown) => void = () => undefined;
+    vi.spyOn(api, 'PATCH').mockImplementation(() => new Promise((resolve) => (answer409 = resolve)) as never);
+    const quantity = () => within(panel()).getByRole('group', { name: es.cart.quantityOf('Pijama Luna') });
+
+    await userEvent.click(within(panel()).getByRole('button', { name: es.cart.increase('Pijama Luna') }));
+    expect(quantity()).toHaveTextContent('3');
+    act(() => {
+      answer409(answer(409, { problem: 'INSUFFICIENT_STOCK', variantId: 'M-Rosa', available: 2 }));
+    });
+
+    expect(await within(panel()).findByText(es.product.onlyLeft(2))).toBeInTheDocument();
+    expect(quantity()).toHaveTextContent('2');
+  });
+
   it('given a variant that sold out while in the cart, when the cart opens, then it is shown as unavailable', async () => {
     await openWith(cart([cartItem({ quantity: 2, status: 'UNAVAILABLE', available: 0 }), cartItem({ id: 'item-2' })]));
 
@@ -615,6 +677,80 @@ describe('cart side panel free shipping and notice (UC-08, E7)', () => {
     expect(within(region as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
     expect(within(panel()).getAllByRole('button', { name: /cerrar/i })).toHaveLength(1);
     expect(within(panel()).getByRole('button', { name: es.cart.close })).toBeInTheDocument();
+  });
+
+  describe('swipe to close (T-E7-90)', () => {
+    /** A touch drag on the panel, from x 100 to x 100 + dx (and dy down), as one primary finger. */
+    function drag(dialog: HTMLElement, dx: number, dy = 0) {
+      const touch = { pointerId: 7, pointerType: 'touch', isPrimary: true };
+      fireEvent.pointerDown(dialog, { ...touch, clientX: 100, clientY: 300 });
+      fireEvent.pointerMove(dialog, { ...touch, clientX: 100 + dx / 2, clientY: 300 + dy / 2 });
+      fireEvent.pointerMove(dialog, { ...touch, clientX: 100 + dx, clientY: 300 + dy });
+      fireEvent.pointerUp(dialog, { ...touch, clientX: 100 + dx, clientY: 300 + dy });
+    }
+
+    async function openPanel() {
+      HTMLElement.prototype.setPointerCapture = vi.fn();
+      await openWith(cart([cartItem()]));
+      const dialog = panel();
+      Object.defineProperty(dialog, 'offsetWidth', { configurable: true, value: 390 });
+      return dialog;
+    }
+
+    it('given an open cart panel, when a finger drags it past a third of its width toward its edge, then it closes', async () => {
+      const dialog = await openPanel();
+
+      drag(dialog, 200);
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
+      });
+    });
+
+    it('given an open cart panel, when a finger drags it a little, then it follows and springs back open', async () => {
+      const dialog = await openPanel();
+      const touch = { pointerId: 7, pointerType: 'touch', isPrimary: true };
+
+      fireEvent.pointerDown(dialog, { ...touch, clientX: 100, clientY: 300 });
+      fireEvent.pointerMove(dialog, { ...touch, clientX: 125, clientY: 301 });
+      // It follows the finger with `translate`, apart from the slide's `transform`.
+      expect(dialog.style.translate).toBe('25px 0');
+      fireEvent.pointerUp(dialog, { ...touch, clientX: 125, clientY: 301 });
+
+      expect(dialog.style.translate).toBe('');
+      expect(screen.getByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
+    });
+
+    it('given an open cart panel, when a finger drags it vertically or away from its edge, then it does not move', async () => {
+      const dialog = await openPanel();
+
+      drag(dialog, 15, 200);
+      drag(dialog, -200);
+
+      expect(dialog.style.translate).toBe('');
+      expect(screen.getByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
+    });
+
+    it('given an open cart panel, when a mouse drags it, then it does not move: the mouse has the close button', async () => {
+      const dialog = await openPanel();
+      const mouse = { pointerId: 1, pointerType: 'mouse', isPrimary: true };
+
+      fireEvent.pointerDown(dialog, { ...mouse, clientX: 100, clientY: 300 });
+      fireEvent.pointerMove(dialog, { ...mouse, clientX: 300, clientY: 300 });
+      fireEvent.pointerUp(dialog, { ...mouse, clientX: 300, clientY: 300 });
+
+      expect(screen.getByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
+    });
+
+    it('given an open cart panel, when the browser sends a close request (Android back, Escape), then it closes', async () => {
+      const dialog = await openPanel();
+
+      fireEvent(dialog, new Event('cancel', { cancelable: true }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
+      });
+    });
   });
 
   it('given an open panel, when a press starts inside it and is released on the dimmed page, then it stays open; when it starts and ends on the dim, then it closes (T-E7-87)', async () => {

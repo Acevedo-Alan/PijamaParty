@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type ReactNode, type RefObject, type Synthetic
 import { duration, ease } from '../../styles/motion.ts';
 import { useActionMotion } from './useActionMotion.ts';
 import { useBackdropPress } from './useBackdropPress.ts';
+import { useSwipeToClose } from './useSwipeToClose.ts';
 import './PanelDialog.css';
 
 interface PanelDialogProps {
@@ -72,15 +73,24 @@ function OpenPanel({ dialog, from, className, labelledBy, onDismiss, onClosed, c
   }
 
   const backdropPress = useBackdropPress(onDismiss);
+  // T-E7-90: a side panel also closes when a finger swipes it toward its edge.
+  const swipe = useSwipeToClose(from, onDismiss);
 
   return (
     <m.dialog
       ref={dialog}
       className={`panel-dialog ${className}${isPresent ? '' : ' closing'}`}
+      data-from={from}
       aria-labelledby={labelledBy}
+      // Android's back gesture is a close request: the browser sends `cancel`, as Escape does (T-E7-90).
       onCancel={dismiss}
       onClose={onClosed}
-      {...backdropPress}
+      {...swipe}
+      onPointerDown={(event) => {
+        backdropPress.onPointerDown(event);
+        swipe.onPointerDown?.(event);
+      }}
+      onClick={backdropPress.onClick}
       {...motion}
     >
       {children}

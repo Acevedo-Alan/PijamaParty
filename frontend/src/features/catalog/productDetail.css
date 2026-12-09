@@ -1337,3 +1337,34 @@
     scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/*
+ * T-E7-90: a listing's card photo travels to the main photo (productTransition.ts). Only that photo moves: the page
+ * keeps the route change's own entrance (T-E7-17), so the browser's crossfade of the whole page is off. The pair is
+ * clipped to the photo's round corners and fills it as the photos do (cover). Under reduced motion nothing travels.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(product-photo) {
+  overflow: clip;
+  border-radius: var(--radius-m);
+  animation-duration: var(--dur-panel);
+  animation-timing-function: var(--ease-standard);
+}
+
+::view-transition-old(product-photo),
+::view-transition-new(product-photo) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

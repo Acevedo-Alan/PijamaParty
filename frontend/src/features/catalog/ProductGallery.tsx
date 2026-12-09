@@ -18,6 +18,8 @@ interface ProductGalleryProps {
   name: string;
   /** Already ordered: the photos of the picked color come first (UC-03). */
   images: DetailImage[];
+  /** T-E7-90: the view transition name of the main photo while a listing's card travels to it. */
+  photoName?: string | undefined;
 }
 
 /**
@@ -26,7 +28,7 @@ interface ProductGalleryProps {
  * its left from 860 px. The parent remounts the gallery when the color changes, so it starts again from the first
  * photo of that color.
  */
-export function ProductGallery({ name, images }: ProductGalleryProps) {
+export function ProductGallery({ name, images, photoName }: ProductGalleryProps) {
   const [active, setActive] = useState(0);
   const [enlarged, setEnlarged] = useState(false);
   const thumbs = useRef<HTMLUListElement>(null);
@@ -67,7 +69,12 @@ export function ProductGallery({ name, images }: ProductGalleryProps) {
 
   return (
     <section className="pdp-gallery" aria-label={es.product.gallery} onKeyDown={step}>
-      <div ref={setPhoto} className="pdp-image-frame" {...swipe.handlers}>
+      <div
+        ref={setPhoto}
+        className="pdp-image-frame"
+        style={photoName === undefined ? undefined : { viewTransitionName: photoName }}
+        {...swipe.handlers}
+      >
         <div className={`pdp-track${swipe.offset === null ? '' : ' dragging'}`} style={trackStyle}>
           {images.map((image, index) => (
             <div key={image.src} className="pdp-slide" aria-hidden={index !== active}>

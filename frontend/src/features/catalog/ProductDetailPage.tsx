@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useParams } from 'react-router';
+import { useParams, useViewTransitionState } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { trackAddToCart } from '../analytics/cartEvents.ts';
@@ -19,6 +19,7 @@ import { ProductStructuredData } from '../seo/ProductStructuredData.tsx';
 import { AddButtonLabel, addButtonState } from './AddButtonLabel.tsx';
 import { ProductBreadcrumbs } from './ProductBreadcrumbs.tsx';
 import { ProductGallery } from './ProductGallery.tsx';
+import { PRODUCT_PHOTO_TRANSITION, productPath } from './productTransition.ts';
 import type { ProductDetail } from './productDetailApi.ts';
 import { ProductSections } from './ProductSections.tsx';
 import { ProductWhatsApp } from './ProductWhatsApp.tsx';
@@ -241,6 +242,8 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
   // E7: the fixed bar says what its button adds, as the picker is off screen by then.
   const picked = es.product.pickedSummary(selection.size, selection.color);
   const pickedId = useId();
+  // T-E7-90: while the store comes here from a listing's card, the main photo takes the card's name, so it travels.
+  const arriving = useViewTransitionState(productPath(product.slug));
 
   return (
     <div className="pdp-layout">
@@ -248,6 +251,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
         key={selection.color ?? ''}
         name={product.name}
         images={galleryFor(product.images, selection.color)}
+        photoName={arriving ? PRODUCT_PHOTO_TRANSITION : undefined}
       />
       {/* A live region, not a second status: the page's status is the stock note. */}
       <p className="visually-hidden" aria-live="polite">

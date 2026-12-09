@@ -167,7 +167,12 @@ export function ProductListing({
       <ul className={gridClass(view)}>
         {products.map((product, index) => (
           <m.li key={product.slug} {...staggered(entrance, steps[index] ?? 0)}>
-            <ProductCard product={product} photo={photosBelowFold ? 'lazy' : photoPriority(index)} view={view} />
+            <ProductCard
+              product={product}
+              photo={photosBelowFold ? 'lazy' : photoPriority(index)}
+              view={view}
+              travel
+            />
           </m.li>
         ))}
       </ul>

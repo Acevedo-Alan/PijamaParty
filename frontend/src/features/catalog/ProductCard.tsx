@@ -1,11 +1,13 @@
 import { memo, useState, type CSSProperties, type PointerEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useViewTransitionState } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import type { ListedProduct } from './catalogApi.ts';
 import { CardSizes } from './CardSizes.tsx';
 import { ColorSwatches } from './ColorSwatches.tsx';
+import { PRODUCT_PHOTO_TRANSITION, productPath } from './productTransition.ts';
+import { usePrefetchProduct } from './usePrefetchProduct.ts';
 import type { ListingView } from './useListingView.ts';
 import { useSwipe } from './useSwipe.ts';
 
@@ -24,19 +26,40 @@ export type CardPhotoPriority = 'lazy' | 'eager' | 'high';
  * view the labels leave the small photo for small words beside the colors, the price sits at the photo's bottom
  * edge, and a light chevron ends the row.
  */
-export const ProductCard = memo(function ProductCard({
-  product,
-  photo = 'lazy',
-  view = 'grid',
-  headingLevel = 2,
-}: {
+interface ProductCardProps {
   product: ListedProduct;
   photo?: CardPhotoPriority;
   view?: ListingView;
   /** One level below the title of the section the card sits in (a card in "Completá tu look" is an h3). */
   headingLevel?: 2 | 3;
-}) {
+  /**
+   * T-E7-90: opening the product, the card's photo travels to the product page's main photo (a view transition). Only
+   * the listing's cards do: a card on the product page itself, or in the cart panel, would share the photo's name
+   * with the page's own gallery.
+   */
+  travel?: boolean;
+}
+
+export const ProductCard = memo(function ProductCard(props: ProductCardProps) {
+  return props.travel === true ? <TravelingCard {...props} /> : <CardBody {...props} photoName={undefined} />;
+});
+
+/** A listing's card: its photo is named for the view transition while the store goes to its product (T-E7-90). */
+function TravelingCard(props: ProductCardProps) {
+  const transitioning = useViewTransitionState(productPath(props.product.slug));
+  return <CardBody {...props} photoName={transitioning ? PRODUCT_PHOTO_TRANSITION : undefined} />;
+}
+
+function CardBody({
+  product,
+  photo = 'lazy',
+  view = 'grid',
+  headingLevel = 2,
+  travel = false,
+  photoName,
+}: ProductCardProps & { photoName: string | undefined }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
+  const prefetch = usePrefetchProduct(product.slug);
   const { slug, name, image, secondImage, fromPriceCents, priceVaries, soldOut, colors, sizes, isNew } = product;
   // T-E7-79: one label per card, so they never stack; "Agotado" wins over "Nuevo".
   const label = soldOut ? 'sold-out' : isNew ? 'new' : null;
@@ -46,12 +69,16 @@ export const ProductCard = memo(function ProductCard({
   // The second photo is requested on touch devices only once a finger touches this card's photo (T-E7-32).
   const [touched, setTouched] = useState(false);
   const swipe = useSwipe(shown, swipeable ? 2 : 1, setShown);
-  const mediaStyle = swipeable
-    ? ({ '--photo': shown, '--drag': `${String(swipe.offset ?? 0)}px` } as CSSProperties)
-    : undefined;
+  const mediaStyle: CSSProperties | undefined =
+    swipeable || photoName !== undefined
+      ? {
+          ...(swipeable && ({ '--photo': shown, '--drag': `${String(swipe.offset ?? 0)}px` } as CSSProperties)),
+          ...(photoName !== undefined && { viewTransitionName: photoName }),
+        }
+      : undefined;
 
   return (
-    <Link to={`/producto/${encodeURIComponent(slug)}`} className="card">
+    <Link to={productPath(slug)} className="card" viewTransition={travel} {...prefetch}>
       <div
         className={`card-media${swipeable ? ' swipeable' : ''}${swipe.offset === null ? '' : ' dragging'}`}
         style={mediaStyle}
@@ -135,4 +162,4 @@ export const ProductCard = memo(function ProductCard({
       )}
     </Link>
   );
-});
+}

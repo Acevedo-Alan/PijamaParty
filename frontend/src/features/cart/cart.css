@@ -356,3 +356,13 @@ html:has(.cart-panel[open]) {
   padding: 0 0 0 var(--space-4);
   pointer-events: auto;
 }
+
+/* T-E7-90: while a quantity change is on its way, the totals are the server's last ones: faded, back at once when it
+   answers (opacity only, D-16). */
+.cart-totals {
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+
+.cart-totals[data-pending] {
+  opacity: 0.5;
+}

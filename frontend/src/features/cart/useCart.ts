@@ -39,13 +39,20 @@ export function useAddToCart() {
 /** A new quantity for an item (0 removes it), or null to remove it with DELETE. */
 export type ItemChange = { quantity: number } | null;
 
+/** The key of every item change: while one is on its way, the cart's totals are not final (T-E7-90). */
+export const CART_CHANGE_KEY = ['cart', 'change'] as const;
+
 /**
  * UC-09: changes or removes one item. The answer is the new cart; when the stock or the cart changed elsewhere the
- * cart is read again, so the panel shows the current state.
+ * cart is read again, so the panel shows the current state. T-E7-90: the changes of one item share a scope, so they
+ * reach the server one after the other, in the order they were pressed, and a later answer never comes before an
+ * earlier one.
  */
 export function useChangeItem(itemId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [...CART_CHANGE_KEY, itemId],
+    scope: { id: `cart-item-${itemId}` },
     mutationFn: (change: ItemChange) =>
       change === null ? removeItem(itemId) : changeQuantity(itemId, change.quantity),
     onSuccess: (answer) => {

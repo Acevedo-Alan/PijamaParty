@@ -1,3 +1,4 @@
+import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
@@ -13,6 +14,7 @@ import { isCouponOutdone, type Cart, type CartItem, type CouponRefusal } from '.
 import { useCartPanel } from './CartPanelContext.tsx';
 import { FreeShippingProgress } from './FreeShippingProgress.tsx';
 import {
+  CART_CHANGE_KEY,
   useAcknowledgePrices,
   useApplyCoupon,
   useCart,
@@ -45,16 +47,41 @@ function ChangeProblem({ item, change }: { item: CartItem; change: ReturnType<ty
   return null;
 }
 
-/** The quantity of an item with "−" (at 1 it removes the item), "+" up to the available stock, and "Quitar". */
-function QuantityControl({ item, name }: { item: CartItem; name: string }) {
+/**
+ * T-E7-90: an item's quantity as the customer set it. "−" (down to 1) and "+" show the new quantity at once and send
+ * it; the changes of the item queue up (useChangeItem's scope), so it can be pressed again before the server answers.
+ * Once none is on its way, the server's quantity shows again: after a refusal or a failure, that is the rollback.
+ */
+function useItemQuantity(item: CartItem) {
   const change = useChangeItem(item.id);
-  // While a change is saving the buttons stay focusable (aria-disabled) so the focus is not lost; presses are ignored.
-  const busy = change.isPending ? true : undefined;
-  function setQuantity(quantity: number) {
-    if (!change.isPending) {
+  const pending = useIsMutating({ mutationKey: [...CART_CHANGE_KEY, item.id] }) > 0;
+  const [target, setTarget] = useState<number | null>(null);
+  const shown = pending && target !== null ? target : item.quantity;
+  return {
+    change,
+    pending,
+    shown,
+    /** Shows and sends a quantity of 1 or more. */
+    set(quantity: number) {
+      setTarget(quantity);
       change.mutate({ quantity });
-    }
-  }
+    },
+    /** Removes the item ("−" at 1, "Quitar"), waiting for the server as before; not while a change is queued. */
+    remove(withDelete: boolean) {
+      if (!pending) {
+        setTarget(null);
+        change.mutate(withDelete ? null : { quantity: 0 });
+      }
+    },
+  };
+}
+
+/** The quantity of an item with "−" (at 1 it removes the item), "+" up to the available stock, and "Quitar". */
+function QuantityControl({ item, name, quantity }: { item: CartItem; name: string; quantity: ReturnType<typeof useItemQuantity> }) {
+  const { shown, pending } = quantity;
+  // A removal on its way, or one asked while a change is queued: the buttons stay focusable (aria-disabled) so the
+  // focus is not lost, and the presses are ignored. "−" and "+" stay live while a quantity change is queued.
+  const busy = pending ? true : undefined;
   return (
     <>
       <div className="cart-item-actions">
@@ -63,26 +90,29 @@ function QuantityControl({ item, name }: { item: CartItem; name: string }) {
             type="button"
             className="qty-btn"
             aria-label={es.cart.decrease(name)}
-            aria-disabled={busy}
+            aria-disabled={shown <= 1 ? busy : undefined}
             onClick={() => {
-              setQuantity(item.quantity - 1);
+              if (shown <= 1) {
+                quantity.remove(false);
+              } else {
+                quantity.set(shown - 1);
+              }
             }}
           >
             −
           </button>
-          <span className="cart-qty-value">{item.quantity}</span>
+          <span className="cart-qty-value">{shown}</span>
           {/* Always mounted: a change is announced with the product's name, not as a bare number. */}
           <span className="visually-hidden" role="status">
-            {es.cart.quantityOf(name)}: {item.quantity}
+            {es.cart.quantityOf(name)}: {shown}
           </span>
           <button
             type="button"
             className="qty-btn"
             aria-label={es.cart.increase(name)}
-            aria-disabled={busy}
-            disabled={item.quantity >= item.available}
+            disabled={shown >= item.available}
             onClick={() => {
-              setQuantity(item.quantity + 1);
+              quantity.set(shown + 1);
             }}
           >
             +
@@ -94,16 +124,14 @@ function QuantityControl({ item, name }: { item: CartItem; name: string }) {
           aria-label={es.cart.removeLabel(name)}
           aria-disabled={busy}
           onClick={() => {
-            if (!change.isPending) {
-              change.mutate(null);
-            }
+            quantity.remove(true);
           }}
         >
           {es.cart.remove}
         </button>
       </div>
       <p className="cart-item-problem" role="alert">
-        <ChangeProblem item={item} change={change} />
+        {!pending && <ChangeProblem item={item} change={quantity.change} />}
       </p>
     </>
   );
@@ -112,6 +140,7 @@ function QuantityControl({ item, name }: { item: CartItem; name: string }) {
 function Item({ item, onFollowLink }: { item: CartItem; onFollowLink: () => void }) {
   const { product } = item;
   const note = statusNote(item);
+  const quantity = useItemQuantity(item);
   return (
     <li className={item.status === 'UNAVAILABLE' ? 'cart-item unavailable' : 'cart-item'}>
       {product?.image != null ? (
@@ -145,11 +174,12 @@ function Item({ item, onFollowLink }: { item: CartItem; onFollowLink: () => void
           </p>
         )}
         {note !== null && <p className="cart-item-note">{note}</p>}
-        <QuantityControl item={item} name={product?.name ?? es.cart.unknownProduct} />
+        <QuantityControl item={item} name={product?.name ?? es.cart.unknownProduct} quantity={quantity} />
       </div>
-      {/* Only AVAILABLE items count in the subtotal, so only they show a line amount. */}
+      {/* Only AVAILABLE items count in the subtotal, so only they show a line amount. T-E7-90: for the quantity shown,
+          display only (R-01): the totals wait for the server's answer. */}
       {item.status === 'AVAILABLE' && (
-        <p className="cart-item-price">{formatMoney(item.unitPriceCents * item.quantity)}</p>
+        <p className="cart-item-price">{formatMoney(item.unitPriceCents * quantity.shown)}</p>
       )}
     </li>
   );
@@ -287,9 +317,10 @@ function CouponField({ cart }: { cart: Cart }) {
   );
 }
 
-function Totals({ cart }: { cart: Cart }) {
+/** T-E7-90: while a change of an item is on its way, the totals are the server's last ones: faded and busy. */
+function Totals({ cart, changing }: { cart: Cart; changing: boolean }) {
   return (
-    <dl className="cart-totals">
+    <dl className="cart-totals" aria-busy={changing} data-pending={changing ? '' : undefined}>
       <div className="cart-row">
         <dt>{es.cart.subtotal}</dt>
         <dd>{formatMoney(cart.subtotalCents)}</dd>
@@ -355,6 +386,7 @@ export function CartPanel() {
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const noticeShown = useAddedNotice(panel.added, panel.isOpen);
+  const changing = useIsMutating({ mutationKey: CART_CHANGE_KEY }) > 0;
 
   // A removed item takes its focused button with it: the focus goes to the close button, not out of the dialog.
   const itemCount = cart.data?.items.length;
@@ -437,11 +469,11 @@ export function CartPanel() {
               {cart.data.items.some((item) => item.previousUnitPriceCents !== null) && <PriceChangeNotice />}
               <FreeShippingProgress totalCents={cart.data.totalCents} />
               <CouponField cart={cart.data} />
-              <Totals cart={cart.data} />
+              <Totals cart={cart.data} changing={changing} />
               <button
                 type="button"
                 className="btn cart-checkout"
-                disabled={!cart.data.items.some((item) => item.status === 'AVAILABLE')}
+                disabled={changing || !cart.data.items.some((item) => item.status === 'AVAILABLE')}
                 onClick={() => {
                   panel.close();
                   void navigate('/checkout');
