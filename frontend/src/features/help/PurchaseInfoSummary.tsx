@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { usePaymentProviders } from '../checkout/useCheckout.ts';
 import { FAQ_PATH } from './FaqLink.tsx';
 import { paymentMethodNames } from './paymentMethods.ts';
+import { useKeepClearOfWhatsApp } from './useKeepClearOfWhatsApp.ts';
 import { useShippingRates } from './useShippingRates.ts';
 import './help.css';
 
@@ -29,9 +30,12 @@ function Badge({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 export function PurchaseInfoSummary() {
   const threshold = useShippingRates().data?.freeShippingThresholdCents ?? null;
   const providers = usePaymentProviders().data ?? [];
+  // T-E7-95: on a phone the icons span the width, so the floating WhatsApp button steps aside while they pass under it.
+  const [badges, setBadges] = useState<HTMLUListElement | null>(null);
+  useKeepClearOfWhatsApp(badges, { phonesOnly: true });
   return (
     <section className="purchase-info" aria-label={messages.label}>
-      <ul className="trust-badges">
+      <ul ref={setBadges} className="trust-badges">
         {threshold !== null && (
           <Badge
             icon={

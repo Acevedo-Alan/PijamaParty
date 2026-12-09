@@ -1,7 +1,10 @@
 import { act, render } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { HeroCarousel } from '../catalog/HeroCarousel.tsx';
+import { PurchaseInfoSummary } from './PurchaseInfoSummary.tsx';
 import { ProductGallery } from '../catalog/ProductGallery.tsx';
 import whatsAppCss from './whatsAppButton.css?raw';
 import { useKeepClearOfWhatsApp, WHATSAPP_CLEAR } from './useKeepClearOfWhatsApp.ts';
@@ -138,6 +141,25 @@ describe('the floating WhatsApp button steps aside (T-E7-88)', () => {
     const watched = observed.filter((each) => each.rootMargin === '-85% 0px 0px 0px').map((each) => each.element);
     expect(watched.some((element) => element.classList.contains('hero'))).toBe(true);
     expect(watched.some((element) => element.classList.contains('pdp-image-frame'))).toBe(true);
+  });
+
+  it('given the product page\'s trust icons on a phone, when they run under the button, then it steps aside (T-E7-95)', () => {
+    screenIs(true);
+    const observed = stubObserver();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <PurchaseInfoSummary />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const icons = observed.find((each) => each.element.classList.contains('trust-badges'));
+    expect(icons?.rootMargin).toBe('-85% 0px 0px 0px');
+    icons?.report(true);
+    expect(cleared()).toBe(true);
+    icons?.report(false);
+    expect(cleared()).toBe(false);
   });
 
   it('given its styles, when read, then the attribute hides the button as "Contactanos" does', () => {
