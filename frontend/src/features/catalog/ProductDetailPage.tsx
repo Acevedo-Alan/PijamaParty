@@ -259,7 +259,11 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
         {photoNotice}
       </p>
       <div className="pdp-info">
-        <h1>{product.name}</h1>
+        {/* T-E7-97: "Compartir" beside the name, so it leaves no empty band lower down. */}
+        <div className="pdp-title-row">
+          <h1>{product.name}</h1>
+          <ProductShare name={product.name} slug={product.slug} />
+        </div>
         <AdminEditLink productId={product.id} />
         {REVIEWS_SHOWN && <RatingSummary slug={product.slug} />}
         <Price price={price} />
@@ -308,9 +312,9 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
             priceCents={variant.priceCents}
           />
         )}
-        <ProductShare name={product.name} slug={product.slug} />
-        <ProductSections product={product} />
+        {/* T-E7-97: the shipping cost before the sections: whoever weighs buying needs it before the returns. */}
         <ShippingByProvince />
+        <ProductSections product={product} />
         <PurchaseInfoSummary />
       </div>
       <StickyAddToCart target={addButton}>

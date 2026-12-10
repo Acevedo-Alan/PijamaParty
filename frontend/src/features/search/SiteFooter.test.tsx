@@ -161,6 +161,22 @@ describe('store footer (UC-31)', () => {
     expect(links[0]).toHaveClass('social-link');
   });
 
+  it('given the WhatsApp number, when the footer is checked, then Redes sociales adds a WhatsApp icon with the blooming circle, opening the chat in a new tab', async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000', instagramUrl: 'https://www.instagram.com/pijamaparty/' });
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+
+    renderRoute('/');
+
+    await screen.findByRole('link', { name: /Pijama rosa/i });
+    const links = column(messages.social).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([messages.instagram, messages.whatsApp]);
+    const whatsApp = links[1];
+    expect(whatsApp).toHaveAttribute('href', 'https://wa.me/5493424000000');
+    expect(whatsApp).toHaveAttribute('target', '_blank');
+    expect(whatsApp).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(whatsApp).toHaveClass('social-link');
+  });
+
   it('given a contact email and WhatsApp number, when the footer is checked, then Contacto links the chat in a new tab and a new email', async () => {
     setStoreContact({ email: 'hola@example.com', whatsAppNumber: '5493424000000' });
     stubCatalogApi({ listings: [listed([product('rosa')])] });

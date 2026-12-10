@@ -284,6 +284,8 @@ interface FilterPanelProps {
   category: string | undefined;
   filters: ProductFilters;
   onApply: (filters: ProductFilters) => void;
+  /** The only filter applied already names the listing (T-E7-108): no chip repeats it. */
+  namedByHeading?: boolean;
 }
 
 /**
@@ -291,7 +293,7 @@ interface FilterPanelProps {
  * keeps the focus inside, closes with Escape and hides the page from screen readers. The choices apply with "Show
  * results"; closing discards them.
  */
-export function FilterPanel({ category, filters, onApply }: FilterPanelProps) {
+export function FilterPanel({ category, filters, onApply, namedByHeading = false }: FilterPanelProps) {
   const [isOpen, setOpen] = useState(false);
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -371,7 +373,7 @@ export function FilterPanel({ category, filters, onApply }: FilterPanelProps) {
         filters={filters}
         onOpen={open}
       />
-      <ActiveFilters filters={filters} onApply={onApply} />
+      <ActiveFilters filters={filters} onApply={onApply} hidden={namedByHeading} />
       <PanelDialog
         open={isOpen}
         ref={dialog}

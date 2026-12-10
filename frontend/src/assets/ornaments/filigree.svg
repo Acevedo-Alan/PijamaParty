@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 20" width="200" height="20">
+  <!-- T-E7-99: the store's filigree divider, after the emails' (T-E3-37): a diamond between two curls, rose leaves and
+       a fine line with dots. Bordó #a83f57, the accent text tone and soft rose #d998a9. Decorative. -->
+  <defs>
+    <g id="half" fill="none" stroke-linecap="round">
+      <path d="M110 10 C116 4 126 3 130 7 C133 10 131 14 127 14 C124 14 123 11 125 10" stroke="#a83f57" stroke-width="1.5" />
+      <path d="M137 10 C141 5 148 4 152 7 C148 10 142 11 137 10 Z" fill="#d998a9" />
+      <path d="M137 10 C141 15 148 16 152 13 C148 10 142 9 137 10 Z" fill="#d998a9" />
+      <path d="M154 10 C168 8 182 11 198 10" stroke="#d998a9" stroke-width="1.2" />
+      <circle cx="168" cy="9.4" r="1.4" fill="#a83f57" />
+      <circle cx="188" cy="10.4" r="1" fill="#d998a9" />
+    </g>
+  </defs>
+  <use href="#half" />
+  <use href="#half" transform="matrix(-1 0 0 1 200 0)" />
+  <rect x="95" y="5" width="10" height="10" transform="rotate(45 100 10)" fill="#a83f57" />
+  <rect x="98" y="8" width="4" height="4" transform="rotate(45 100 10)" fill="#fff8f0" />
+</svg>

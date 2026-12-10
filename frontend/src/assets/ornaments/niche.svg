@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 52" width="40" height="52">
+  <!-- T-E7-104: the Renaissance niche over the title of the size guide and "Cómo comprar": a round arch inside a second
+       one, a keystone on top and a rosette in it, after the filigree's (T-E7-99) two colors. Bordó #a83f57 and soft
+       rose #d998a9. Decorative. -->
+  <path d="M4 50 V22 A16 16 0 0 1 36 22 V50" fill="none" stroke="#a83f57" stroke-width="1.3" stroke-linecap="round" />
+  <path d="M8.5 50 V22 A11.5 11.5 0 0 1 31.5 22 V50" fill="none" stroke="#d998a9" stroke-width="1" stroke-linecap="round" />
+  <path d="M20 2.2 L22.2 5.2 L20 8.2 L17.8 5.2 Z" fill="#a83f57" />
+  <g transform="translate(20 25)" fill="#d998a9">
+    <ellipse cx="0" cy="-5.5" rx="2" ry="3.4" />
+    <ellipse cx="0" cy="-5.5" rx="2" ry="3.4" transform="rotate(60)" />
+    <ellipse cx="0" cy="-5.5" rx="2" ry="3.4" transform="rotate(120)" />
+    <ellipse cx="0" cy="-5.5" rx="2" ry="3.4" transform="rotate(180)" />
+    <ellipse cx="0" cy="-5.5" rx="2" ry="3.4" transform="rotate(240)" />
+    <ellipse cx="0" cy="-5.5" rx="2" ry="3.4" transform="rotate(300)" />
+    <circle r="2.4" fill="#a83f57" />
+  </g>
+  <path d="M2 50 H38" stroke="#a83f57" stroke-width="1.3" stroke-linecap="round" />
+</svg>

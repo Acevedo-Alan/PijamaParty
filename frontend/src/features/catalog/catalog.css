@@ -14,11 +14,31 @@
   text-wrap: balance;
 }
 
+/* T-E7-99: the store's filigree (the emails' drawing, T-E3-37) under every section title, on the title's own edge. */
+.section-title::after,
+.related-title::after {
+  content: '';
+  display: block;
+  width: 160px;
+  height: 16px;
+  margin-top: var(--space-2);
+  background: url('../../assets/ornaments/filigree.svg') left center / contain no-repeat;
+}
+
+/* T-E7-99: the flourish between the product page and "Completá tu look", centered, decorative. */
+.related-flourish {
+  display: block;
+  width: 240px;
+  height: auto;
+  margin: 0 auto var(--space-8);
+}
+
 .product-grid {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-4);
+  /* T-E7-98: rows twice as far apart as columns, so a price reads with its own photo, not the next row's */
+  gap: var(--space-8) var(--space-4);
 }
 
 /* T-E7-71: the grid stretches each item to its row's height; the card fills its item, so its price can sit at the bottom. */
@@ -54,6 +74,37 @@
 
 .card-media {
   position: relative;
+}
+
+/* T-E7-98: a 1 px sand ring inside the photo's rounded edge, over the photo (first and second), under the labels, so
+   white-background photos no longer bleed into the cream page and dark ones barely show it. */
+.card-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1px var(--photo-edge);
+  pointer-events: none;
+}
+
+/* T-E7-98: in the grid the colors are a small pill on the photo's corner, so they never compete with the sizes for
+   the line; with nothing to show (no colors, a lone print) there is no pill. T-E7-100: the top-right corner, clear of
+   the sizes' plaque on the bottom edge and of "Nuevo" on the top-left. */
+.card-media .swatches-mini {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  margin: 0;
+  pointer-events: none;
+}
+
+.card-media .swatches-mini:has(.dot) {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--swatch-edge);
+  border-radius: var(--radius-pill);
+  background: var(--glass);
 }
 
 .card .ph {
@@ -145,9 +196,10 @@
     transform: translateX(calc((1 - var(--photo)) * 100% + var(--drag)));
   }
 
+  /* T-E7-100: 24 px up, clear of the sizes' plaque on the photo's bottom edge */
   .card-dots {
     position: absolute;
-    bottom: 8px;
+    bottom: 24px;
     left: 50%;
     z-index: 2;
     display: flex;
@@ -288,28 +340,50 @@
   aspect-ratio: 3 / 4;
   background: var(--line);
   border-radius: var(--radius-m);
-  animation: pulse 1.2s infinite var(--ease-standard);
 }
 
 .skeleton-text {
   height: 14px;
   background: var(--line);
   border-radius: var(--radius-s);
-  animation: pulse 1.2s infinite var(--ease-standard);
 }
 
 .skeleton-text.short {
   width: 60%;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
+/*
+ * T-E7-96: a soft band of light crosses each placeholder from left to right, clipped to its corners (a pulse before).
+ * Only transform moves (D-16). Every placeholder runs the same 1.6 s from the same start, so the light sweeps a card's
+ * photo and its lines together. Under reduced motion the band is not there.
+ */
+.skeleton-ph,
+.skeleton-text {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
 
-  50% {
-    opacity: 0.4;
+.skeleton-ph::after,
+.skeleton-text::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.55) 50%, transparent 100%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-ph::after,
+  .skeleton-text::after {
+    animation: skeleton-shimmer 1.6s var(--ease-standard) infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -510,7 +584,7 @@
      the page, the last one ends before the count */
   margin: 0 0 0 calc(var(--space-2) * -1);
   /* The end padding lets the last button scroll clear of the fade */
-  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-2);
+  padding: var(--space-1) var(--space-8) var(--space-1) var(--space-2);
   overflow-x: auto;
   white-space: nowrap;
   scrollbar-width: none;
@@ -526,7 +600,7 @@
 @media (max-width: 859px) {
   .filters-bar {
     margin: 0 calc(var(--space-5) * -1);
-    padding: var(--space-2) var(--space-6) var(--space-2) var(--space-5);
+    padding: var(--space-1) var(--space-8) var(--space-1) var(--space-5);
   }
 }
 
@@ -535,10 +609,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-s);
+  position: relative;
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: 999px;
   background: var(--peach-soft);
   color: var(--ink);
   font-size: var(--text-sm);
@@ -553,6 +628,13 @@
   border-right: 1.6px solid currentColor;
   border-bottom: 1.6px solid currentColor;
   transform: rotate(45deg);
+}
+
+/* T-E7-108: 38 px of pill, 44 px of touch target with its invisible margin box */
+.filter-btn::before {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
 }
 
 .filter-btn.active {
@@ -736,13 +818,26 @@
   align-items: center;
 }
 
+/* T-E7-108: the sort is a pill of the filter buttons' height, type and edge; the chevron is drawn, with room before the
+   curve. */
 .sort select {
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
+  appearance: none;
+  min-height: 38px;
+  padding: 0 var(--space-10) 0 var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: 999px;
+  background: var(--surface) url('../../assets/ornaments/select-chevron.svg') right var(--space-4) center / 16px 16px
+    no-repeat;
   color: var(--ink);
-  /* T-E7-91: 16 px, as every field of the store, so a phone does not zoom in when it is tapped */
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+}
+
+/* T-E7-91: a field of 16 px does not make iOS zoom in when it is tapped; the other browsers keep the buttons' size. */
+@supports (-webkit-touch-callout: none) {
+  .sort select {
+    font-size: var(--text-base);
+  }
 }
 
 /* The sliding filters panel: a modal dialog from the left edge, full height */
@@ -1057,11 +1152,6 @@ html:has(.filters-panel[open]) {
     transition: none;
   }
 
-  .skeleton-ph,
-  .skeleton-text {
-    animation: none;
-  }
-
   .filter-toggle::after {
     transition: none;
   }
@@ -1184,13 +1274,26 @@ html:has(.filters-panel[open]) {
  * card's name starts at the same height; the swatches never shrink (at most 3 circles, or one and "N diseños") and
  * the sizes, if they still do not fit, are cut with "…" (screen readers hear them all).
  */
+/* T-E7-98: in the grid the sizes have the row to themselves. T-E7-100: the row rises half its height, so the sizes'
+   plaque (below) mounts on the photo's bottom edge, centered, over the photo's ring; a card without sizes keeps the
+   row's height, so the names of a row still line up. The list view keeps its colors and labels at the left and the
+   sizes, plain, at the right (T-E7-70). */
 .card-meta {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-2);
-  margin-top: var(--space-2);
+  min-height: 28px;
+  margin-top: calc(var(--space-3) * -1);
+}
+
+.list-view .card-meta {
+  position: static;
+  justify-content: space-between;
+  min-height: 0;
 }
 
 .card-meta .swatches-mini {
@@ -1199,8 +1302,8 @@ html:has(.filters-panel[open]) {
   margin-top: 0;
 }
 
-/* T-E7-35: the sizes, "S · M · L"; one without stock is struck through and dimmed. T-E7-89: in Inter, as the rest of
-   the card, with tabular figures so "4 · 10 · 12" line up from card to card (Open Sans before). */
+/* T-E7-35: the sizes, "S · M · L", only those in stock since T-E7-98 (struck through before). T-E7-89: in Inter, as
+   the rest of the card, with tabular figures so "4 · 10 · 12" line up from card to card (Open Sans before). */
 .card-sizes {
   min-width: 0;
   overflow: hidden;
@@ -1219,6 +1322,70 @@ html:has(.filters-panel[open]) {
   font-weight: 400;
 }
 
+/* T-E7-100: in the grid, the sizes are a cream plaque with a fleuron on each side (the left one mirrored), a 1 px
+   bordó edge at 35 % and an almost invisible shadow, never a sticker's; at most 92 % of the photo's width. Long sizes
+   ("Infantil/Adulto") drop the word "Talle" there, so they are not cut (screen readers keep it). */
+.card .card-sizes {
+  position: relative;
+  max-width: 92%;
+  padding: var(--space-1) calc(var(--space-2) + 14px);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  box-shadow: var(--shadow-plaque);
+}
+
+.card .card-sizes::before,
+.card .card-sizes::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 6px;
+  margin-top: -3px;
+  background: url('../../assets/ornaments/fleuron.svg') center / contain no-repeat;
+}
+
+.card .card-sizes[data-long] .card-sizes-label {
+  display: none;
+}
+
+/* The longest ("4 · 6 · 8 · 10 +2") also draws its dots closer, so it fits whole. */
+.card .card-sizes[data-long] span:not(.visually-hidden, .card-sizes-label) + span:not(.card-sizes-label)::before {
+  padding: 0 2px;
+}
+
+.list-view .card .card-sizes[data-long] span:not(.visually-hidden, .card-sizes-label) + span:not(.card-sizes-label)::before {
+  padding: 0 var(--space-1);
+}
+
+.list-view .card .card-sizes[data-long] .card-sizes-label {
+  display: inline;
+}
+
+.card .card-sizes::before {
+  left: var(--space-2);
+  transform: scaleX(-1);
+}
+
+.card .card-sizes::after {
+  right: var(--space-2);
+}
+
+.list-view .card .card-sizes {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.list-view .card .card-sizes::before,
+.list-view .card .card-sizes::after {
+  content: none;
+}
+
 /* Between sizes only: the sentence for screen readers and the label come first and are spans too, so they never count. */
 .card-sizes span:not(.visually-hidden, .card-sizes-label) + span:not(.card-sizes-label)::before {
   content: '·';
@@ -1228,7 +1395,56 @@ html:has(.filters-panel[open]) {
   display: inline-block;
 }
 
-.card-sizes .out {
-  color: var(--ink-soft);
-  text-decoration: line-through;
+/* T-E7-108: on a phone the single round button that switches the view, the same 38 px and edge as the sort and the
+   filter buttons. */
+.view-switch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--plaque-edge);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.view-switch svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* T-E7-108: less height before the first product on a phone: the title, its filigree and the toolbar closer together. */
+@media (max-width: 859px) {
+  .catalog {
+    padding-top: var(--space-5);
+  }
+
+  .section-title {
+    margin-bottom: var(--space-3);
+  }
+
+  .section-title::after {
+    width: 120px;
+    height: 12px;
+    margin-top: var(--space-1);
+  }
+
+  .listing-toolbar {
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-2);
+  }
+
+  .filters-row {
+    padding: 0;
+  }
+
+  .active-filters {
+    padding: 0 0 var(--space-1);
+  }
 }

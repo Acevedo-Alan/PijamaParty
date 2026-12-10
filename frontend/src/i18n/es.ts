@@ -577,6 +577,7 @@ export const es = {
     contact: 'Contacto',
     social: 'Redes sociales',
     instagram: 'Instagram',
+    whatsApp: 'WhatsApp',
     facebook: 'Facebook',
     tiktok: 'TikTok',
     payments: 'Medios de pago',
@@ -1291,6 +1292,10 @@ export const es = {
   /** RNF-31.6 (T-E5-12): the FAQ page and its summary on the product page. */
   faq: {
     title: 'Preguntas frecuentes',
+    /** T-E7-103: under the title. */
+    subtitle: 'Envíos, pagos y cambios en un solo lugar',
+    /** T-E7-103: the closing of the page, above the WhatsApp button (the store's number, UC-36). */
+    closing: '¿Te quedó alguna otra duda?',
     retry: 'Reintentar',
     shipping: {
       question: '¿Cuánto cuesta el envío?',

@@ -165,12 +165,12 @@ header.site[data-scrolled]::before {
   }
 
   /* The bar gives way to the pill, but the header's whole height stays the page's color from edge to edge of the screen
-     and fades out over 16 px below it, so nothing peeks over the pill or beside it (T-E7-75, T-E7-85). The pill keeps
+     and fades out over 8 px below it, so nothing peeks over the pill or beside it (T-E7-75, T-E7-85). The pill keeps
      its line and shadow, so it still floats. */
   header.site[data-scrolled]::before {
-    bottom: -16px;
+    bottom: -8px;
     /* no-repeat: the layer keeps its 1 px transparent border, where a repeated gradient would draw a solid line */
-    background: linear-gradient(to bottom, var(--bg) 0 64px, transparent 80px) no-repeat;
+    background: linear-gradient(to bottom, var(--bg) 0 64px, transparent 72px) no-repeat;
     backdrop-filter: none;
     border-bottom-color: transparent;
   }
@@ -244,6 +244,92 @@ header.site[data-scrolled]::before {
     transition:
       opacity var(--dur-slow) var(--ease-out),
       transform var(--dur-slow) var(--ease-out);
+  }
+}
+
+/* T-E7-107: the Baroque dress of the header from 860 px (asked on 2026-12-10). Everything is opaque: no translucency, no
+   blur, so the logo and the links stay sharp over any photo. At rest the bar ends in a line of the plaque's
+   color with a filigree over its middle; scrolled, the pill gets the stitched card's recipe (a 1 px edge and a dashed
+   line inside it). The link of the current page is marked in the same dress. Only opacity and transform move. */
+@media (min-width: 860px) {
+  header.site::before,
+  header.site[data-scrolled]::before {
+    backdrop-filter: none;
+  }
+
+  header.site::before {
+    background: var(--bg);
+    border-bottom-color: var(--plaque-edge);
+  }
+
+  header.site::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    width: 176px;
+    height: 14px;
+    transform: translateX(-50%);
+    background:
+      url('../../assets/ornaments/filigree.svg') center / 160px 14px no-repeat,
+      var(--bg);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  header.site[data-scrolled]::after {
+    opacity: 0;
+  }
+
+  header.site .header-row::after {
+    background: var(--bg);
+    backdrop-filter: none;
+    box-shadow:
+      0 0 0 1px var(--plaque-edge),
+      0 10px 24px -12px rgba(58, 50, 45, 0.3);
+    outline: 1px dashed var(--stitch-accent);
+    outline-offset: -4px;
+  }
+
+  /* The page the visitor chose (after clicking "Mujer", say) is marked with the ornament alone, no line around it: the
+     serif of the titles in bordó, a fleuron crowning the word and a filigree under it, which bloom from the center when the link becomes the current one (a short overshoot; under reduced motion they just show); on
+     hover the rainbow fills the pill as for the others, and the text goes back to the ink. */
+  .nav-links a[aria-current='page'] {
+    font-family: var(--ff-editorial);
+    font-weight: 600;
+    color: var(--accent-text);
+    text-decoration: none;
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      url('../../assets/ornaments/fleuron.svg') center top 2px / 24px 12px no-repeat,
+      url('../../assets/ornaments/filigree.svg') center bottom 1px / 84px 9px no-repeat;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .nav-links a[aria-current='page']::after {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 860px) and (hover: hover) {
+  .nav-links a[aria-current='page']:hover {
+    color: var(--ink);
+  }
+}
+
+@media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
+  header.site::after {
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  .nav-links a[aria-current='page']::after {
+    animation: nav-bloom 560ms var(--ease-out) both;
   }
 }
 
@@ -1006,4 +1092,29 @@ html:has(.menu-panel[open]) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* T-E7-107: the current link's ornament blooms: the fleuron and the filigree grow from the center, a little past their
+   size, and settle. Only background-size and opacity move. */
+@keyframes nav-bloom {
+  0% {
+    opacity: 0;
+    background-size:
+      0 0,
+      0 9px;
+  }
+
+  55% {
+    opacity: 1;
+    background-size:
+      30px 15px,
+      100px 9px;
+  }
+
+  100% {
+    opacity: 1;
+    background-size:
+      24px 12px,
+      84px 9px;
+  }
 }

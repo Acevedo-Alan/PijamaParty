@@ -42,13 +42,19 @@ export function ProductShare({ name, slug }: { name: string; slug: string }) {
     }
   }
 
+  // T-E7-97: a round icon button beside the name; its answer floats below it, so nothing moves when it shows.
   return (
     <div className="pdp-share">
-      <button type="button" className="pdp-share-button" onClick={() => void share()}>
+      <button
+        type="button"
+        className="pdp-share-button"
+        aria-label={es.product.share}
+        title={es.product.share}
+        onClick={() => void share()}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
         </svg>
-        {es.product.share}
       </button>
       {/* A live region, not a second status: the page's status is the stock note. */}
       <p className="pdp-share-note" aria-live="polite">

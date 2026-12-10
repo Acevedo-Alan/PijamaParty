@@ -30,6 +30,26 @@ describe('help pages (UC-31, T-E7-28)', () => {
     ]);
   });
 
+  it.each([
+    ['/como-comprar', 'help-renaissance', 'main .help-niche'],
+    ['/guia-de-talles', 'help-renaissance', 'main .help-niche'],
+    ['/cambios-y-devoluciones', 'help-baroque', 'main .help-corner'],
+    ['/terminos', 'help-legal', 'main .help-sheet'],
+    ['/privacidad', 'help-legal', 'main .help-sheet'],
+    ['/cookies', 'help-legal', 'main .help-sheet'],
+  ])('given %s, when it opens, then it has the %s look with its sheet (T-E7-104)', async (path, look, ornament) => {
+    stubCatalogApi({ listings: [listed([])] });
+
+    renderRoute(path);
+
+    const main = await screen.findByRole('main');
+    expect(main).toHaveClass(look);
+    expect(main.querySelector('.help-head .help-divider')).not.toBeNull();
+    expect(document.querySelector(ornament)).not.toBeNull();
+    // Only the Baroque look has the four corner scrolls; the sober one has none (T-E7-104).
+    expect(main.querySelectorAll('.help-corner')).toHaveLength(look === 'help-baroque' ? 4 : 0);
+  });
+
   it('given /como-comprar, when it opens, then it shows the five steps in order, its description and a link to the FAQ', async () => {
     stubCatalogApi({ listings: [listed([])] });
 

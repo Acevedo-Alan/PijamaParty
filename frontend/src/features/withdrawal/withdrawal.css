@@ -1,21 +1,11 @@
 /* UC-29 (T-E3-25): the withdrawal page; its link is in the footer (T-E7-20). */
 
-.withdrawal {
-  max-width: 560px;
-  padding-top: var(--space-6);
-  padding-bottom: var(--space-12);
-}
-
-.withdrawal h1 {
-  font-family: var(--ff-display);
-  font-weight: 500;
-  font-size: var(--text-3xl);
-  margin-bottom: var(--space-4);
-}
-
-.withdrawal-intro {
-  margin-bottom: var(--space-6);
-  color: var(--ink-soft);
+/* T-E7-104: the page takes the FAQ's look (help.css, .help-baroque); here, only the form inside its sheet: 440 px wide
+   and centered, so the fields do not stretch across the whole sheet. */
+.withdrawal-form,
+.withdrawal-done {
+  max-width: 440px;
+  margin-inline: auto;
 }
 
 .withdrawal-form label {
@@ -49,11 +39,9 @@
   color: var(--danger);
 }
 
+/* Inside the card already: no second box around the code. */
 .withdrawal-done {
-  padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: var(--surface);
+  text-align: center;
 }
 
 .withdrawal-code {

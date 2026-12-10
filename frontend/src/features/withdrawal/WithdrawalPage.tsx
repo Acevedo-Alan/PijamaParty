@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { es } from '../../i18n/es.ts';
-import { PageMeta } from '../seo/PageMeta.tsx';
+import { HelpPage } from '../help/HelpPages.tsx';
 import { requestWithdrawal, type WithdrawalAnswer } from './withdrawalApi.ts';
 import './withdrawal.css';
 
@@ -58,11 +58,14 @@ export function WithdrawalPage() {
 
   const incomplete = form.orderNumber.trim() === '' || form.email.trim() === '';
   return (
-    <main className="wrap withdrawal">
-      <title>{`${es.withdrawal.title} | ${es.store.name}`}</title>
-      <PageMeta description={es.seo.withdrawalDescription} />
-      <h1>{es.withdrawal.title}</h1>
-      <p className="withdrawal-intro">{es.withdrawal.intro}</p>
+    // T-E7-104: the FAQ's look (T-E7-103): the title with its line under it, the sheet with its corner scrolls and the closing.
+    <HelpPage
+      title={es.withdrawal.title}
+      description={es.seo.withdrawalDescription}
+      look="baroque"
+      subtitle={es.withdrawal.intro}
+      closing
+    >
       {code !== null ? (
         <div className="withdrawal-done" ref={done} tabIndex={-1} role="status">
           <p>{answer?.status === 'alreadyRequested' ? es.withdrawal.alreadyRequested : es.withdrawal.requested}</p>
@@ -110,6 +113,6 @@ export function WithdrawalPage() {
           </p>
         </form>
       )}
-    </main>
+    </HelpPage>
   );
 }

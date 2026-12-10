@@ -1,44 +1,213 @@
 /* RNF-31.6 (T-E5-12): the FAQ page and the purchase summary of the product page. */
 
 .faq {
-  max-width: 640px;
+  max-width: 680px;
   padding-top: var(--space-6);
   padding-bottom: var(--space-12);
 }
 
-.faq h1 {
-  font-family: var(--ff-display);
-  font-weight: 500;
-  font-size: var(--text-3xl);
-  margin-bottom: var(--space-4);
+/* T-E7-103: on a phone the page's sides give a little back, so the sheet and its table have the room. */
+@media (max-width: 639px) {
+  main.faq {
+    padding-inline: var(--space-3);
+  }
 }
 
-.faq details {
+/* T-E7-103: the head, centered: the title in the editorial serif of the section titles, a line under it, and the
+   store's filigree at half strength (the same drawing as under "Calculá el envío", T-E7-101). */
+.faq-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--space-6);
+  text-align: center;
+}
+
+.faq h1 {
+  font-family: var(--ff-editorial);
+  font-weight: 600;
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.faq-subtitle {
+  margin-top: var(--space-2);
+  max-width: 36ch;
+  font-size: var(--text-base);
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.faq-filigree {
+  display: block;
+  width: 160px;
+  height: 16px;
+  margin-top: var(--space-3);
+  background: url('../../assets/ornaments/filigree.svg') center / contain no-repeat;
+  opacity: 0.5;
+}
+
+/* T-E7-103: the sheet, as the shipping card of the product page (T-E7-101): the page's white, a 1 px soft bordó edge
+   and, 6 px inside it, a line of stitches. The scrolls sit in its corners, inside the stitches. */
+.faq-sheet {
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-10) var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.faq-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border: 1px dashed var(--stitch-accent);
+  border-radius: calc(var(--radius-m) - 6px);
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .faq-sheet {
+    padding-inline: var(--space-8);
+  }
+}
+
+.faq-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  background: url('../../assets/ornaments/corner.svg') center / contain no-repeat;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.faq-corner.tl {
+  top: 10px;
+  left: 10px;
+}
+
+.faq-corner.tr {
+  top: 10px;
+  right: 10px;
+  transform: scaleX(-1);
+}
+
+.faq-corner.bl {
+  bottom: 10px;
+  left: 10px;
+  transform: scaleY(-1);
+}
+
+.faq-corner.br {
+  right: 10px;
+  bottom: 10px;
+  transform: scale(-1);
+}
+
+.faq details + details {
   border-top: 1px solid var(--line);
 }
 
-.faq details:last-of-type {
-  border-bottom: 1px solid var(--line);
-}
-
+/* T-E7-103: a question says it opens: a thin plus at its right end that turns into a cross while it is open; the open
+   one takes the brand's bordó and a small diamond before it. */
 .faq summary {
   display: flex;
   align-items: center;
-  min-height: 48px;
+  gap: var(--space-3);
+  min-height: 52px;
   font-weight: 600;
   cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+  color: var(--ink-soft);
+}
+
+.faq details[open] > summary {
+  color: var(--accent-text);
+}
+
+.faq details[open] > summary::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: calc(var(--space-1) * -1);
+  background: var(--accent);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  transform: scale(1.4);
+}
+
+.faq details[open] > summary::after {
+  color: var(--accent-text);
+  transform: rotate(45deg);
+}
+
+.faq summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq summary,
+  .faq summary::after {
+    transition:
+      color var(--dur-base) var(--ease-standard),
+      transform var(--dur-base) var(--ease-standard);
+  }
+
+  /* The answer unfolds where the browser can animate its height (Chromium from 131); elsewhere it just opens. */
+  @supports selector(::details-content) {
+    .faq details {
+      interpolate-size: allow-keywords;
+    }
+
+    .faq details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size var(--dur-base) var(--ease-standard),
+        content-visibility var(--dur-base) allow-discrete;
+    }
+
+    .faq details[open]::details-content {
+      block-size: auto;
+    }
+  }
 }
 
 .faq-answer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding-bottom: var(--space-4);
   font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
+/* T-E7-103: the free-shipping note in a warm, faint band, so it is not one more flat line under the table. */
 .faq-highlight {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--peach-soft);
   font-weight: 600;
   color: var(--ink);
 }
@@ -50,7 +219,8 @@
   padding-left: var(--space-5);
 }
 
-/* The table scrolls sideways inside its box, never the page. */
+/* The table scrolls sideways inside its box, never the page. T-E7-103: the province wraps and the cost does not, so
+   it fits a phone's sheet without scrolling; the costs, and their heading, on the right edge in tabular figures. */
 .faq-table {
   overflow-x: auto;
 }
@@ -62,10 +232,16 @@
 
 .faq-table th,
 .faq-table td {
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
   text-align: left;
+}
+
+.faq-table th:last-child,
+.faq-table td {
+  text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .faq-table thead th {
@@ -75,6 +251,38 @@
 
 .faq-table tbody th {
   font-weight: 600;
+  color: var(--ink);
+}
+
+.faq-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--peach-soft) 55%, transparent);
+}
+
+@media (hover: hover) {
+  .faq-table tbody tr:hover {
+    background: var(--rose-soft);
+  }
+}
+
+/* T-E7-103: the closing: a faint filigree, the question and the WhatsApp pill. */
+.faq-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  text-align: center;
+}
+
+.faq-closing .faq-filigree {
+  margin-top: 0;
+}
+
+.faq-closing p {
+  font-family: var(--ff-editorial);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .faq-error {
@@ -84,7 +292,9 @@
   gap: var(--space-2) var(--space-4);
 }
 
-/* RNF-31.6 as the trust icons of E7 (D-12): one column per line, the FAQ link below. */
+/* RNF-31.6 as the trust icons of E7 (D-12), the FAQ link below. T-E7-97: on a phone three columns squeezed the text
+   (five lines in one, two in another), so below 860 px they are a compact list in a soft card, each icon beside its
+   text, left-aligned; from 860 px one column per line, as before. */
 .purchase-info {
   margin-top: var(--space-4);
   text-align: center;
@@ -93,20 +303,40 @@
 .trust-badges {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  text-align: left;
 }
 
 .trust-badge {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
+  gap: var(--space-3);
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
+@media (min-width: 860px) {
+  .trust-badges {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: center;
+  }
+
+  .trust-badge {
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+  }
+}
+
 .trust-badge svg {
+  flex: none;
   width: 24px;
   height: 24px;
   fill: none;
@@ -157,6 +387,14 @@
 
 .contact .section-title {
   margin-bottom: var(--space-3);
+}
+
+/* T-E7-99: while the card is centered (below 640 px), its title's filigree is centered too. */
+@media (max-width: 639px) {
+  .contact .section-title::after {
+    margin-inline: auto;
+    background-position: center;
+  }
 }
 
 .contact p {
@@ -230,20 +468,192 @@
 
 /* UC-31 (T-E7-28): the help pages, "Cómo comprar", "Cambios y devoluciones" and "Términos y condiciones". */
 .help-page {
-  max-width: 640px;
+  max-width: 680px;
   padding-top: var(--space-6);
   padding-bottom: var(--space-12);
   font-size: var(--text-base);
   color: var(--ink-soft);
 }
 
+/* T-E7-104: the head, centered, as the FAQ's (T-E7-103): the editorial serif and a divider under the title. */
+.help-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--space-6);
+  text-align: center;
+}
+
 .help-page h1 {
-  margin-bottom: var(--space-4);
-  font-family: var(--ff-display);
-  font-weight: 500;
+  font-family: var(--ff-editorial);
+  font-weight: 600;
   font-size: var(--text-3xl);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: var(--ink);
   text-wrap: balance;
+}
+
+.help-subtitle {
+  margin-top: var(--space-2);
+  max-width: 36ch;
+  font-size: var(--text-base);
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.help-divider {
+  display: block;
+  width: 160px;
+  height: 16px;
+  margin-top: var(--space-3);
+  background: url('../../assets/ornaments/filigree.svg') center / contain no-repeat;
+  opacity: 0.5;
+}
+
+@media (max-width: 639px) {
+  main.help-page {
+    padding-inline: var(--space-3);
+  }
+}
+
+/* T-E7-104: the sheet that holds the text; each look dresses it below. */
+.help-sheet {
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+@media (min-width: 640px) {
+  .help-sheet {
+    padding-inline: var(--space-8);
+  }
+}
+
+/* The sober look: the legal texts. A thin line frame, no stitches, no scrolls; the title keeps its filigree. */
+.help-legal .help-sheet {
+  border-color: var(--line-strong);
+  padding-block: var(--space-8);
+}
+
+.help-legal .help-divider {
+  opacity: 0.4;
+}
+
+/* The Baroque look: the FAQ's sheet (T-E7-103), a line of stitches 6 px inside the edge and a scroll in each corner. */
+.help-baroque .help-sheet {
+  padding-block: var(--space-10);
+}
+
+.help-baroque .help-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border: 1px dashed var(--stitch-accent);
+  border-radius: calc(var(--radius-m) - 6px);
+  pointer-events: none;
+}
+
+.help-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  background: url('../../assets/ornaments/corner.svg') center / contain no-repeat;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.help-corner.tl {
+  top: 10px;
+  left: 10px;
+}
+
+.help-corner.tr {
+  top: 10px;
+  right: 10px;
+  transform: scaleX(-1);
+}
+
+.help-corner.bl {
+  bottom: 10px;
+  left: 10px;
+  transform: scaleY(-1);
+}
+
+.help-corner.br {
+  right: 10px;
+  bottom: 10px;
+  transform: scale(-1);
+}
+
+.help-baroque h2 {
+  font-family: var(--ff-editorial);
+  font-weight: 600;
+}
+
+.help-baroque .help-sheet section + section {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+
+/* The Renaissance look: symmetry. An arched niche with a rosette over the title, a laurel as its divider, a sheet with
+   a double rule (one line and, 4 px inside, a fainter one) and Roman numerals for the steps. */
+.help-niche {
+  display: block;
+  width: 40px;
+  height: 52px;
+  margin-bottom: var(--space-2);
+  background: url('../../assets/ornaments/niche.svg') center / contain no-repeat;
+  opacity: 0.85;
+}
+
+.help-renaissance .help-divider {
+  width: 200px;
+  height: 20px;
+  background-image: url('../../assets/ornaments/laurel.svg');
+  opacity: 0.6;
+}
+
+.help-renaissance .help-sheet {
+  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--line);
+  padding-block: var(--space-8);
+}
+
+.help-renaissance h2 {
+  font-family: var(--ff-editorial);
+  font-weight: 600;
+}
+
+.help-renaissance .help-steps li::before {
+  content: counter(step, upper-roman);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--plaque-edge);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--line);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+}
+
+.help-renaissance .help-steps li {
+  padding-left: calc(var(--space-12) + var(--space-1));
+}
+
+/* The size guides: each table between two double rules, the headings in small capitals of the serif. */
+.help-renaissance .size-guide-table table {
+  border-top: 3px double var(--plaque-edge);
+  border-bottom: 3px double var(--plaque-edge);
+}
+
+.help-renaissance .size-guide-table thead th {
+  font-family: var(--ff-editorial);
+  font-weight: 600;
 }
 
 .help-page h2 {

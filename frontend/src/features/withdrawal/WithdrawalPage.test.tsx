@@ -5,6 +5,7 @@ import { api } from '../../api/client.ts';
 import { es } from '../../i18n/es.ts';
 import { answer, listed, stubCatalogApi } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import { clearStoreContact, setStoreContact } from '../../test/storeContact.ts';
 
 const CODE = 'ARR-7K2M9QXZ';
 
@@ -21,6 +22,25 @@ async function sendForm(orderNumber = '#1001', email = 'ana@example.com') {
 describe('withdrawal button (UC-29, T-E3-25)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    clearStoreContact();
+  });
+
+  it('given the FAQ look and the store WhatsApp number, when the page opens, then the form sits on the sheet and the page closes with the chat link (T-E7-104)', async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000' });
+    stubCatalogApi({ listings: [listed([])] });
+
+    renderRoute('/arrepentimiento');
+
+    const main = await screen.findByRole('main');
+    expect(main).toHaveClass('help-baroque');
+    expect(main.querySelectorAll('.help-corner')).toHaveLength(4);
+    expect(main.querySelector('.help-sheet .withdrawal-form')).not.toBeNull();
+    expect(screen.getByText(es.withdrawal.intro)).toBeInTheDocument();
+    const closing = await screen.findByRole('region', { name: es.faq.closing });
+    expect(within(closing).getByRole('link', { name: es.contact.whatsApp })).toHaveAttribute(
+      'href',
+      'https://wa.me/5493424000000',
+    );
   });
 
   it('given a paid order, when the form is sent with its number and email, then the procedure code is shown', async () => {

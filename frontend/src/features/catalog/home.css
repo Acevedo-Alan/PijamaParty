@@ -302,6 +302,17 @@
   font-size: var(--text-md);
 }
 
+/* T-E7-108: on a phone the buttons say it already, and the line costs height above the first product. */
+@media (max-width: 859px) {
+  .home .catalog {
+    padding-top: var(--space-10);
+  }
+
+  .section-sub {
+    display: none;
+  }
+}
+
 /* T-E7-76: scrolled to, the heading stops below the header (the 64 px pill, or the phone's bar), and the section keeps
    as much empty page above it (.home .catalog), so nothing of the section above shows behind or around the header. */
 .listing-heading {

@@ -52,13 +52,15 @@ function findFilterButton(): HTMLElement | null {
 interface ActiveFiltersProps {
   filters: ProductFilters;
   onApply: (filters: ProductFilters) => void;
+  /** The filter is the listing's title already (T-E7-108): the chip would repeat it. */
+  hidden?: boolean;
 }
 
 /**
  * The applied filters as chips above the grid (changes to UC-02): each one removes its value at once, and "Clear all"
  * removes them all; the sort stays. Nothing shows without filters.
  */
-export function ActiveFilters({ filters, onApply }: ActiveFiltersProps) {
+export function ActiveFilters({ filters, onApply, hidden = false }: ActiveFiltersProps) {
   const row = useRef<HTMLDivElement>(null);
   /**
    * The position of the removed chip and how many chips there were: once fewer show, the focus goes to the chip now
@@ -78,7 +80,7 @@ export function ActiveFilters({ filters, onApply }: ActiveFiltersProps) {
     target?.focus();
   });
 
-  if (applied.length === 0) {
+  if (applied.length === 0 || hidden) {
     return null;
   }
 

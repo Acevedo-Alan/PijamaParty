@@ -1,6 +1,7 @@
 import { FilterPanel } from './FilterPanel.tsx';
 import type { ListingCriteria, ProductFilters, ProductSort } from './listingCriteria.ts';
 import { ResultCount } from './ProductListing.tsx';
+import { storeLinkLabel } from './storeLinks.ts';
 import { SortSelect } from './SortSelect.tsx';
 import { useProductListing } from './useProductListing.ts';
 import type { ListingView } from './useListingView.ts';
@@ -40,7 +41,12 @@ export function ListingToolbar({
   const empty = useLoadedEmpty(category, criteria);
   return (
     <div className="listing-toolbar">
-      <FilterPanel category={category} filters={criteria.filters} onApply={onFilters} />
+      <FilterPanel
+        category={category}
+        filters={criteria.filters}
+        namedByHeading={!searching && category === undefined && storeLinkLabel(criteria.filters) !== undefined}
+        onApply={onFilters}
+      />
       <ResultCount category={category} criteria={criteria} />
       {!empty && (
         <>

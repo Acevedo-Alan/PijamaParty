@@ -24,6 +24,8 @@ import {
 import { forgetMotionPreference, preferReducedMotion } from '../../test/reducedMotion.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import { clearStoreContact, setStoreContact } from '../../test/storeContact.ts';
+import helpCss from '../help/help.css?raw';
+import catalogCss from './catalog.css?raw';
 import productDetailCss from './productDetail.css?raw';
 
 /** The listing of UC-01, which "Completá tu look" reads (D-08). */
@@ -812,16 +814,20 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     expect(screen.queryByRole('combobox', { name: es.product.shipping })).not.toBeInTheDocument();
   });
 
-  it('given a product, when its sections open, then the composition has material and season and the returns link to the FAQ', async () => {
+  it('given a product, when its sections open, then the composition has material and season on two rows and the returns link opens the returns policy (T-E7-97)', async () => {
     stubPage();
     renderRoute('/producto/luna');
 
     await userEvent.click(await screen.findByRole('button', { name: es.product.composition }));
     expect(screen.getByText('Algodón')).toBeVisible();
     expect(screen.getByText(es.filters.seasons.WINTER)).toBeVisible();
+    expect(/\.pdp-facts \{[^}]*grid-template-columns: max-content minmax\(0, 1fr\);/.test(productDetailCss)).toBe(true);
 
     await userEvent.click(screen.getByRole('button', { name: es.product.returns }));
-    expect(screen.getByRole('link', { name: es.product.returnsLink })).toHaveAttribute('href', '/preguntas-frecuentes');
+    expect(screen.getByRole('link', { name: es.product.returnsLink })).toHaveAttribute('href', '/cambios-y-devoluciones');
+    // The trust icons' link keeps the FAQ: two links, two places.
+    expect(within(screen.getByRole('region', { name: es.faq.summary.label })).getByRole('link', { name: es.faq.summary.link }))
+      .toHaveAttribute('href', '/preguntas-frecuentes');
   });
 });
 
@@ -852,6 +858,20 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(queriesTo(get, LISTING_PATH)).toEqual([{ category: 'pijamas-largos', page: 0 }]);
   });
 
+  it('given related products, when a product page opens, then the store\'s flourish, decorative, sits right above "Completá tu look", whose title carries the filigree (T-E7-99)', async () => {
+    stubPage(NO_SHIPPING_RATES, productDetail(), category(2));
+
+    renderRoute('/producto/luna');
+
+    const related = await screen.findByRole('region', { name: es.product.related });
+    const flourish = related.querySelector('img.related-flourish');
+    expect(flourish).toHaveAttribute('alt', '');
+    expect(flourish?.nextElementSibling).toBe(within(related).getByRole('heading', { name: es.product.related }));
+    expect(catalogCss).toMatch(
+      /\.section-title::after,\s*\.related-title::after \{[^}]*width: 160px;[^}]*background: url\('[^']*filigree\.svg'\)/,
+    );
+  });
+
   it('given related products, when a product page opens, then "Completá tu look" sits below the info column (UC-03)', async () => {
     stubPage(NO_SHIPPING_RATES, productDetail(), category(2));
 
@@ -863,7 +883,7 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(info?.compareDocumentPosition(related)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('given a product page, when it opens, then the collapsed sections come right after the add button and the shipping cost after them (UC-03)', async () => {
+  it('given a product page, when it opens, then the shipping card comes after the add button and before the collapsed sections, "Compartir" sits beside the name and the trust icons come last (T-E7-97)', async () => {
     stubPage(answer(200, { zones: [{ province: 'SANTA_FE', costCents: 0 }], freeShippingThresholdCents: null }));
 
     renderRoute('/producto/luna');
@@ -871,8 +891,28 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     const province = await screen.findByRole('combobox', { name: es.product.shipping });
     const add = screen.getByRole('button', { name: es.product.addToCart });
     const composition = screen.getByRole('button', { name: es.product.composition });
-    expect(add.compareDocumentPosition(composition)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(composition.compareDocumentPosition(province)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const summary = screen.getByRole('region', { name: es.faq.summary.label });
+    expect(add.compareDocumentPosition(province)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(province.compareDocumentPosition(composition)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(composition.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The province in a card of its own, a pill as tall as the buying buttons.
+    expect(province.closest('.shipping-estimator')).not.toBeNull();
+    // T-E7-101: the stitched buttons' look: cream, a thin bordó edge, stitches inside it, the title in Fraunces with
+    // the filigree under it.
+    expect(/\.shipping-estimator \{[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: var\(--radius-m\);[^}]*background: var\(--bg\);/.test(productDetailCss)).toBe(true);
+    expect(/\.shipping-estimator::before \{[^}]*inset: 5px;[^}]*border: 1px dashed var\(--stitch-accent\);/.test(productDetailCss)).toBe(true);
+    expect(/\.shipping-estimator label \{[^}]*font-family: var\(--ff-editorial\);/.test(productDetailCss)).toBe(true);
+    expect(/\.shipping-estimator label::after \{[^}]*background: url\('[^']*filigree\.svg'\)/.test(productDetailCss)).toBe(true);
+    expect(/\.shipping-estimator select \{[^}]*min-height: 48px;[^}]*border-radius: var\(--radius-pill\);/.test(productDetailCss)).toBe(true);
+    // "Compartir" in the title row.
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title.closest('.pdp-title-row')?.querySelector('button')).toHaveAccessibleName(es.product.share);
+  });
+
+  it('given the trust icons, when styled, then a phone lists them in a card, each icon beside its text, and a computer keeps three columns (T-E7-97)', () => {
+    expect(helpCss).toMatch(/\.trust-badges \{[^}]*border: 1px solid var\(--line\);[^}]*text-align: left;/);
+    expect(helpCss).toMatch(/\.trust-badge \{[^}]*display: flex;[^}]*align-items: center;/);
+    expect(helpCss).toMatch(/@media \(min-width: 860px\) \{\s*\.trust-badges \{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(96px, 1fr\)\);/);
   });
 
   it('given a category with no other products, when a product page opens, then "Completá tu look" is not shown', async () => {

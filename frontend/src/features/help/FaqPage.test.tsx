@@ -14,6 +14,7 @@ import {
   withHeader,
 } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import { clearStoreContact, setStoreContact } from '../../test/storeContact.ts';
 
 const messages = es.faq;
 
@@ -45,6 +46,7 @@ async function shippingTable() {
 describe('the FAQ page (RNF-31.6, T-E5-12)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    clearStoreContact();
   });
 
   it('given costs for Santa Fe and Córdoba only, when the page opens, then the table lists just those two', async () => {
@@ -123,6 +125,53 @@ describe('the FAQ page (RNF-31.6, T-E5-12)', () => {
       .toHaveAttribute('href', '/cambios-y-devoluciones');
     const main = within(screen.getByRole('main'));
     expect(main.getByRole('link', { name: es.withdrawal.link })).toHaveAttribute('href', '/arrepentimiento');
+  });
+
+  it('given the page, when it opens, then the title has its subtitle and the questions sit on one sheet (T-E7-103)', async () => {
+    stubPage(MERCADOPAGO_ONLY, NO_SHIPPING_RATES);
+
+    const { container } = renderRoute('/preguntas-frecuentes');
+
+    expect(await screen.findByText(messages.subtitle)).toBeInTheDocument();
+    const sheet = container.querySelector('.faq-sheet');
+    expect(sheet?.querySelectorAll('details')).toHaveLength(4);
+    expect(sheet?.querySelectorAll('.faq-corner')).toHaveLength(4);
+  });
+
+  it('given the shipping costs, when the table shows, then the cost column is the right one and the note is a band (T-E7-103)', async () => {
+    stubPage(MERCADOPAGO_ONLY, rates([{ province: 'SANTA_FE', costCents: 350_000 }], 8_000_000));
+
+    renderRoute('/preguntas-frecuentes');
+
+    const table = await shippingTable();
+    expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      messages.shipping.province,
+      messages.shipping.cost,
+    ]);
+    expect(screen.getByText(messages.shipping.freeFrom(shown(8_000_000)))).toHaveClass('faq-highlight');
+  });
+
+  it('given the store WhatsApp number, when the page opens, then it closes with a question and the chat link (T-E7-103)', async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000' });
+    stubPage(MERCADOPAGO_ONLY, NO_SHIPPING_RATES);
+
+    renderRoute('/preguntas-frecuentes');
+
+    const closing = await screen.findByRole('region', { name: messages.closing });
+    const chat = within(closing).getByRole('link', { name: es.contact.whatsApp });
+    expect(chat).toHaveAttribute('href', 'https://wa.me/5493424000000');
+    expect(chat).toHaveAttribute('target', '_blank');
+    expect(chat).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(within(closing).getByText(messages.closing)).toBeInTheDocument();
+  });
+
+  it('given no WhatsApp number, when the page opens, then there is no closing (T-E7-103)', async () => {
+    stubPage(MERCADOPAGO_ONLY, NO_SHIPPING_RATES);
+
+    renderRoute('/preguntas-frecuentes');
+
+    await screen.findByText(messages.subtitle);
+    expect(screen.queryByRole('region', { name: messages.closing })).not.toBeInTheDocument();
   });
 
   it('given any public page, when it opens, then its footer links the FAQ', async () => {

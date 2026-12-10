@@ -5,6 +5,7 @@ import { usePaymentProviders } from '../checkout/useCheckout.ts';
 import { PageMeta } from '../seo/PageMeta.tsx';
 import { WITHDRAWAL_PATH } from '../withdrawal/WithdrawalLink.tsx';
 import { RETURNS_POLICY_PATH } from './FaqLink.tsx';
+import { HelpClosing } from './HelpClosing.tsx';
 import { useShippingRates } from './useShippingRates.ts';
 import './help.css';
 
@@ -96,7 +97,18 @@ export function FaqPage() {
     <main className="wrap faq">
       <title>{`${messages.title} | ${es.store.name}`}</title>
       <PageMeta description={es.seo.faqDescription} />
-      <h1>{messages.title}</h1>
+      {/* T-E7-103: the title in the editorial serif, its line under it and the store's filigree. */}
+      <div className="faq-head">
+        <h1>{messages.title}</h1>
+        <p className="faq-subtitle">{messages.subtitle}</p>
+        <span className="faq-filigree" aria-hidden="true" />
+      </div>
+      {/* T-E7-103: the questions on one sheet, with a double edge and a scroll at each corner. */}
+      <div className="faq-sheet">
+        <span className="faq-corner tl" aria-hidden="true" />
+        <span className="faq-corner tr" aria-hidden="true" />
+        <span className="faq-corner bl" aria-hidden="true" />
+        <span className="faq-corner br" aria-hidden="true" />
       <details open>
         <summary>{messages.shipping.question}</summary>
         <div className="faq-answer">
@@ -127,6 +139,9 @@ export function FaqPage() {
           </p>
         </div>
       </details>
+      </div>
+      {/* T-E7-103: the page does not end flat: one more way to ask. */}
+      <HelpClosing />
     </main>
   );
 }

@@ -131,18 +131,23 @@ function CardBody({
             <span className={`badge ${label}`}>{labelText}</span>
           </div>
         )}
+        {/* T-E7-98: in the grid the colors are a pill on the photo's corner, leaving the sizes their own row. */}
+        {view === 'grid' && <ColorSwatches colors={colors} />}
       </div>
-      {(colors.length > 0 || sizes.length > 0 || (view === 'list' && label !== null)) && (
-        <div className="card-meta">
-          {view === 'list' ? (
-            // T-E7-70: on a 96 px thumbnail the label would hide the print, so it is a word beside the colors.
+      {view === 'list' ? (
+        (colors.length > 0 || sizes.length > 0 || label !== null) && (
+          <div className="card-meta">
+            {/* T-E7-70: on a 96 px thumbnail the label would hide the print, so it is a word beside the colors. */}
             <div className="card-meta-start">
               <ColorSwatches colors={colors} />
               {label !== null && <span className={`card-tag ${label}`}>{labelText}</span>}
             </div>
-          ) : (
-            <ColorSwatches colors={colors} />
-          )}
+            <CardSizes sizes={sizes} />
+          </div>
+        )
+      ) : (
+        // Kept even without sizes in stock, so the names of a row start at one height.
+        <div className="card-meta">
           <CardSizes sizes={sizes} />
         </div>
       )}

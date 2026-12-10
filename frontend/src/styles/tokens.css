@@ -79,6 +79,11 @@
   /* The lighter veil behind the cart panel */
   --scrim-soft: rgb(58 50 45 / 0.35);
   --scrim-panel: rgb(74 58 58 / 0.4);
+  /* T-E7-98: the 1 px sand ring inside a card's photo, so white-background photos do not bleed into the cream page */
+  --photo-edge: rgb(74 58 58 / 0.12);
+  /* T-E7-100: the 1 px edge of a card's sizes plaque, the ornaments' bordó at 35 %, and its almost invisible shadow */
+  --plaque-edge: rgb(168 63 87 / 0.35);
+  --shadow-plaque: 0 1px 2px rgb(74 58 58 / 0.06);
   --card-dot-fill: rgb(255 255 255 / 0.7);
   --card-dot-edge: rgb(58 50 45 / 0.18);
   --wash: rgb(255 255 255 / 0.35);

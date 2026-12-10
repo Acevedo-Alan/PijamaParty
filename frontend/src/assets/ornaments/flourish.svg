@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" width="240" height="48">
+  <!-- T-E7-99: the store's baroque floral flourish, after the emails' (T-E3-37): a five-petal flower between two scrolls
+       with leaves, tails and dots. Bordó #a83f57, the accent text tone and soft rose #d998a9. Decorative. -->
+  <defs>
+    <g id="half" fill="none" stroke="#a83f57" stroke-width="1.6" stroke-linecap="round">
+      <path d="M128 21 C140 11 154 7 166 11 C177 15 178 29 167 32 C159 34 154 26 160 22 C163 20 167 22 166 25" />
+      <path d="M128 27 C140 37 154 41 166 37 C171 35 174 31 175 27" />
+      <path d="M176 24 C190 19 204 28 220 23 C226 21 231 24 236 24" />
+      <path d="M146 12 C151 7 158 7 162 10 C157 13 151 14 146 12 Z" fill="#d998a9" stroke="none" />
+      <path d="M146 36 C151 41 158 41 162 38 C157 35 151 34 146 36 Z" fill="#d998a9" stroke="none" />
+      <path d="M184 22 C188 15 196 13 201 15 C197 20 190 22 184 22 Z" fill="#a83f57" stroke="none" />
+      <path d="M184 26 C188 33 196 35 201 33 C197 28 190 26 184 26 Z" fill="#a83f57" stroke="none" />
+      <circle cx="209" cy="24.5" r="1.8" fill="#a83f57" stroke="none" />
+      <circle cx="228" cy="23.6" r="1.3" fill="#d998a9" stroke="none" />
+    </g>
+  </defs>
+  <use href="#half" />
+  <use href="#half" transform="matrix(-1 0 0 1 240 0)" />
+  <g fill="#d998a9">
+    <ellipse cx="120" cy="14" rx="4.2" ry="8" />
+    <ellipse cx="120" cy="14" rx="4.2" ry="8" transform="rotate(72 120 24)" />
+    <ellipse cx="120" cy="14" rx="4.2" ry="8" transform="rotate(144 120 24)" />
+    <ellipse cx="120" cy="14" rx="4.2" ry="8" transform="rotate(216 120 24)" />
+    <ellipse cx="120" cy="14" rx="4.2" ry="8" transform="rotate(288 120 24)" />
+  </g>
+  <g fill="#a83f57">
+    <ellipse cx="120" cy="17" rx="2.4" ry="5" transform="rotate(36 120 24)" />
+    <ellipse cx="120" cy="17" rx="2.4" ry="5" transform="rotate(108 120 24)" />
+    <ellipse cx="120" cy="17" rx="2.4" ry="5" transform="rotate(180 120 24)" />
+    <ellipse cx="120" cy="17" rx="2.4" ry="5" transform="rotate(252 120 24)" />
+    <ellipse cx="120" cy="17" rx="2.4" ry="5" transform="rotate(324 120 24)" />
+    <circle cx="120" cy="24" r="3" />
+  </g>
+  <circle cx="120" cy="24" r="1.3" fill="#fff8f0" />
+</svg>

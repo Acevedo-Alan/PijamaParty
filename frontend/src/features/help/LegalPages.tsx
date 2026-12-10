@@ -8,7 +8,7 @@ import { HelpPage } from './HelpPages.tsx';
 export function PrivacyPage() {
   const messages = es.privacy;
   return (
-    <HelpPage title={messages.title} description={es.seo.privacyDescription}>
+    <HelpPage title={messages.title} description={es.seo.privacyDescription} look="legal">
       <p className="help-intro">{messages.intro}</p>
       {Object.values(messages.sections).map(({ title, text }) => (
         <section key={title}>
@@ -29,7 +29,7 @@ export function CookiesPolicyPage() {
   const messages = es.cookiesPolicy;
   const analytics = hasAnalytics(analyticsIds());
   return (
-    <HelpPage title={messages.title} description={es.seo.cookiesDescription}>
+    <HelpPage title={messages.title} description={es.seo.cookiesDescription} look="legal">
       <p className="help-intro">{messages.intro}</p>
       <section aria-labelledby="cookies-necessary">
         <h2 id="cookies-necessary">{messages.necessaryTitle}</h2>
@@ -69,7 +69,7 @@ export function CookiesPolicyPage() {
 export function DataDeletionPage() {
   const messages = es.dataDeletion;
   return (
-    <HelpPage title={messages.title} description={es.seo.dataDeletionDescription}>
+    <HelpPage title={messages.title} description={es.seo.dataDeletionDescription} look="legal">
       <p className="help-intro">{messages.intro}</p>
       <section aria-labelledby="deletion-steps">
         <h2 id="deletion-steps">{messages.stepsTitle}</h2>

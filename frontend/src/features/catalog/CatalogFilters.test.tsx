@@ -129,10 +129,11 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     const chip = /\.active-chip \{([^}]*)\}/.exec(catalogCss)?.[1] ?? '';
     expect(chip).toContain('min-height: 32px;');
     expect(chip).toContain('font-size: var(--text-xs);');
-    // T-E7-91: the sort is 16 px, as every field, so a phone does not zoom in when it is tapped.
-    expect(catalogCss).toMatch(/\.sort select \{[^}]*font-size: var\(--text-base\);/);
+    // T-E7-108: the sort has the filter buttons' height, type and edge; only iOS keeps the 16 px of T-E7-91, so it does not zoom in.
+    expect(catalogCss).toMatch(/\.sort select \{[^}]*min-height: 38px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;[^}]*font-size: var\(--text-sm\);/);
+    expect(catalogCss).toMatch(/@supports \(-webkit-touch-callout: none\) \{\s*\.sort select \{\s*font-size: var\(--text-base\);/);
     expect(chip).toContain('background: var(--rose-soft);');
-    expect(/\.filter-btn \{[^}]*min-height: 44px;/.test(catalogCss)).toBe(true);
+    expect(/\.filter-btn \{[^}]*min-height: 38px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;/.test(catalogCss)).toBe(true);
     expect(catalogCss).toMatch(/\.empty-state \.btn \{\s*border-radius: var\(--radius-pill\);/);
     // From 860 px the sort and the view share the buttons' row.
     expect(catalogCss).toMatch(/@media \(min-width: 860px\) \{\s*\.listing-toolbar \{[\s\S]*?\.listing-toolbar > \.sort \{\s*grid-area: 1 \/ 3;/);
@@ -436,5 +437,58 @@ describe('filter bar (T-E7-06, changes to UC-02)', () => {
     renderRoute('/?material=Polar');
 
     expect(await screen.findByRole('button', { name: 'Material (1)' })).toBeInTheDocument();
+  });
+});
+
+describe('the listing toolbar on a phone (T-E7-108)', { timeout: 30_000 }, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('given a header link\'s filter that names the listing, when it opens, then no chip repeats it', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+    renderRoute('/?temporada=verano');
+    await screen.findByRole('link', { name: /Pijama rosa/i });
+    expect(screen.queryByRole('group', { name: es.filters.applied })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: es.header.season })).toBeInTheDocument();
+  });
+
+  it('given the season filter and a size, when the listing opens, then the heading no longer names the season and both chips show', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+    renderRoute('/?temporada=verano&talle=M');
+
+    const applied = await screen.findByRole('group', { name: es.filters.applied });
+    expect(within(applied).getAllByRole('button', { name: /^Quitar/ })).toHaveLength(2);
+    expect(within(applied).getByRole('button', { name: es.filters.clearAll })).toBeInTheDocument();
+  });
+
+  it('given a category with the season filter, when it opens, then the chip shows: the heading is the category, not the season', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+    renderRoute('/categoria/pijamas?temporada=verano');
+
+    const applied = await screen.findByRole('group', { name: es.filters.applied });
+    expect(within(applied).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('given a phone, when the listing shows, then one round button names the view it switches to and switches both ways', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({
+          matches: query === '(max-width: 859px)',
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+    renderRoute('/');
+
+    await userEvent.click(await screen.findByRole('button', { name: es.catalog.listView }));
+
+    expect(await screen.findByRole('button', { name: es.catalog.gridView })).toHaveClass('view-switch');
+    expect(screen.queryByRole('button', { name: es.catalog.listView })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: es.catalog.view })).not.toBeInTheDocument();
   });
 });

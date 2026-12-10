@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
+import flourish from '../../assets/ornaments/flourish.svg';
 import { es } from '../../i18n/es.ts';
 import { newestPageQuery } from './newestPage.ts';
 import { ProductCard } from './ProductCard.tsx';
@@ -23,6 +24,8 @@ export function RelatedProducts({ category, slug }: { category: string; slug: st
 
   return (
     <section className="related" aria-labelledby={titleId}>
+      {/* T-E7-99: the store's flourish, between the product and its related ones; decorative. */}
+      <img className="related-flourish" src={flourish} alt="" width={240} height={48} loading="lazy" decoding="async" />
       <h2 id={titleId} className="related-title">
         {es.product.related}
       </h2>

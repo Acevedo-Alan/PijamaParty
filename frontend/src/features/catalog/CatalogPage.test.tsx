@@ -89,20 +89,23 @@ describe('catalog grid (UC-01)', () => {
     expect(within(card).getByText('Colores: Rosa, Lila, Beige, Salvia, Negro, Celeste y Bordo')).toBeInTheDocument();
   });
 
-  it('given two named designs, when listed, then one print circle and "2 diseños" share the sizes\' line, without the names (T-E7-71)', async () => {
+  it('given two named designs, when listed, then one print circle and "2 diseños" are a pill on the photo, without the names, and the sizes keep their own row (T-E7-71, T-E7-98)', async () => {
     const colors = ['Snoopy en su casita', 'Snoopy y amigos'];
     stubCatalogApi({ listings: [listed([product('snoopy', { colors, sizes: [{ size: 'Unico', inStock: true }] })])] });
 
     renderRoute('/');
 
     const card = await screen.findByRole('link', { name: /Pijama snoopy/i });
-    const meta = card.querySelector('.card-meta');
     expect(within(card).getAllByTestId('swatch')).toHaveLength(1);
     expect(within(card).getByText(es.catalog.designs(2))).toHaveAttribute('aria-hidden', 'true');
     expect(within(card).queryByText('Snoopy en su casita')).not.toBeInTheDocument();
     expect(within(card).getByText('Colores: Snoopy en su casita y Snoopy y amigos')).toBeInTheDocument();
-    expect(meta?.querySelector('.swatches-mini')).not.toBeNull();
-    expect(meta?.querySelector('.card-sizes')).toHaveTextContent('Único');
+    expect(card.querySelector('.card-media .swatches-mini')).not.toBeNull();
+    expect(card.querySelector('.card-meta .swatches-mini')).toBeNull();
+    expect(card.querySelector('.card-meta .card-sizes')).toHaveTextContent('Único');
+    // T-E7-100: the top-right corner, clear of the sizes' plaque.
+    expect(catalogCss).toMatch(/\.card-media \.swatches-mini \{[^}]*position: absolute;[^}]*top: var\(--space-2\);[^}]*right: var\(--space-2\);/);
+    expect(catalogCss).toMatch(/\.card-media \.swatches-mini:has\(\.dot\) \{[^}]*border-radius: var\(--radius-pill\);/);
   });
 
   it('given a product whose only color is a design or "Estampado", when listed, then its card shows no circle and screen readers still hear its color (T-E7-88)', async () => {
@@ -305,6 +308,29 @@ describe('catalog grid (UC-01)', () => {
     expect(within(single).queryByTestId('second-photo')).not.toBeInTheDocument();
   });
 
+  it('given a listing on its way, when it loads, then the card placeholders show, and a band of light crosses them by transform only, still under reduced motion (T-E7-96)', async () => {
+    // A listing that never answers keeps the placeholders on screen.
+    stubCatalogApi({ listings: [new Promise(() => undefined)] });
+
+    renderRoute('/categoria/verano');
+
+    const placeholders = await vi.waitFor(() => {
+      const cards = document.querySelectorAll('.skeleton-card');
+      expect(cards.length).toBeGreaterThan(0);
+      return cards;
+    });
+    expect(placeholders[0]?.querySelector('.skeleton-ph')).not.toBeNull();
+    expect(placeholders[0]?.querySelectorAll('.skeleton-text')).toHaveLength(2);
+
+    expect(catalogCss).toMatch(/\.skeleton-ph::after,\s*\.skeleton-text::after \{[^}]*transform: translateX\(-100%\);/);
+    expect(catalogCss).toMatch(/@keyframes skeleton-shimmer \{\s*to \{\s*transform: translateX\(100%\);\s*\}\s*\}/);
+    // Only with motion allowed: the band never moves under reduced motion.
+    expect(catalogCss).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.skeleton-ph::after,\s*\.skeleton-text::after \{\s*animation: skeleton-shimmer 1\.6s/,
+    );
+    expect(catalogCss).not.toMatch(/animation: pulse/);
+  });
+
   it('given its styles, when read, then the second photo shows on hover after a short pause and leaves at once (T-E7-88)', () => {
     expect(catalogCss).toMatch(/\.card:hover \.card-second-photo \{\s*opacity: 1;\s*transition-delay: 120ms;\s*\}/);
     // The delay is on the hover only: the resting rule has none, so leaving starts at once.
@@ -329,7 +355,7 @@ describe('catalog grid (UC-01)', () => {
     expect(card).toHaveAccessibleName(expect.stringContaining(es.catalog.sizes(['S', 'M', 'L', 'XL'])) as string);
   });
 
-  it('given sizes S, M and L with M out of stock, when listed, then the card shows all three with M struck through (T-E7-35)', async () => {
+  it('given sizes S, M and L with M out of stock, when listed, then the card shows only S and L, in a row of their own (T-E7-98)', async () => {
     const sizes = [
       { size: 'S', inStock: true },
       { size: 'M', inStock: false },
@@ -342,12 +368,59 @@ describe('catalog grid (UC-01)', () => {
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     expect(card).toHaveAccessibleName(expect.stringContaining(es.catalog.sizes(['S', 'L'])) as string);
     const shown = card.querySelectorAll('.card-sizes span[aria-hidden]:not(.card-sizes-label)');
-    expect([...shown].map((size) => [size.textContent, size.classList.contains('out')])).toEqual([
-      ['S', false],
-      ['M', true],
-      ['L', false],
-    ]);
+    expect([...shown].map((size) => size.textContent)).toEqual(['S', 'L']);
+    expect(card.querySelector('.card-sizes .out')).toBeNull();
     expect(card.querySelector('.card-sizes-label')).toHaveTextContent(es.catalog.sizesLabel);
+    // The sizes have their row to themselves (centered on the photo's edge since T-E7-100; left-aligned in T-E7-98).
+    expect(card.querySelector('.card-meta')?.children).toHaveLength(1);
+  });
+
+  it('given sizes 6 and 8 with stock only in 8, when listed, then the card says "Talle 8"; a sold-out product shows no sizes (T-E7-98)', async () => {
+    stubCatalogApi({
+      listings: [
+        listed([
+          product('uno', { sizes: [{ size: '6', inStock: false }, { size: '8', inStock: true }] }),
+          product('agotado', { soldOut: true, sizes: [{ size: '6', inStock: false }] }),
+        ]),
+      ],
+    });
+
+    renderRoute('/');
+
+    const one = await screen.findByRole('link', { name: /Pijama uno/i });
+    expect(one.querySelector('.card-sizes')?.textContent).toMatch(new RegExp(`${es.catalog.sizeLabel}\\s*8$`));
+    expect(screen.getByRole('link', { name: /Pijama agotado/i }).querySelector('.card-sizes')).toBeNull();
+  });
+
+  it('given sizes in stock, when listed in the grid, then they are a cream plaque on the photo\'s bottom edge with a fleuron on each side, and long sizes drop the visible "Talle" (T-E7-100)', async () => {
+    stubCatalogApi({
+      listings: [
+        listed([
+          product('corto', { sizes: [{ size: '4', inStock: true }, { size: '8', inStock: true }] }),
+          product('largo', { sizes: [{ size: 'Infantil/Adulto', inStock: true }] }),
+        ]),
+      ],
+    });
+
+    renderRoute('/');
+
+    const short = (await screen.findByRole('link', { name: /Pijama corto/i })).querySelector('.card-sizes');
+    const long = screen.getByRole('link', { name: /Pijama largo/i }).querySelector('.card-sizes');
+    expect(short).not.toHaveAttribute('data-long');
+    expect(long).toHaveAttribute('data-long');
+    // Screen readers still hear "Talles: …" whole.
+    expect(long?.querySelector('.visually-hidden')).toHaveTextContent(es.catalog.sizes(['Infantil/Adulto']));
+    // Mounted half over the photo: the row rises half its height; a plaque of cream, a thin bordó edge and fleurons.
+    expect(catalogCss).toMatch(/\.card-meta \{[^}]*justify-content: center;[^}]*margin-top: calc\(var\(--space-3\) \* -1\);/);
+    expect(catalogCss).toMatch(/\.card \.card-sizes \{[^}]*max-width: 92%;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*background: var\(--bg\);/);
+    expect(catalogCss).toMatch(/\.card \.card-sizes::before,\s*\.card \.card-sizes::after \{[^}]*background: url\('[^']*fleuron\.svg'\)/);
+    expect(catalogCss).toMatch(/\.card \.card-sizes::before \{[^}]*transform: scaleX\(-1\);/);
+    expect(catalogCss).toMatch(/\.card \.card-sizes\[data-long\] \.card-sizes-label \{\s*display: none;/);
+  });
+
+  it('given the grid, when styled, then rows are 32 px apart and columns 16, and each photo has its 1 px sand ring over it (T-E7-98)', () => {
+    expect(catalogCss).toMatch(/\.product-grid \{[^}]*gap: var\(--space-8\) var\(--space-4\);/);
+    expect(catalogCss).toMatch(/\.card-media::after \{[^}]*box-shadow: inset 0 0 0 1px var\(--photo-edge\);[^}]*pointer-events: none;/);
   });
 
   it('given numeric sizes loaded as 12, 14 and 4, when listed, then the card shows them as 4, 12, 14', async () => {

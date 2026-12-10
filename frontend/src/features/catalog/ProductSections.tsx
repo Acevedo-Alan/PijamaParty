@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
 import { Collapsible } from '../../components/Collapsible.tsx';
 import { es } from '../../i18n/es.ts';
-import { FAQ_PATH } from '../help/FaqLink.tsx';
+import { RETURNS_POLICY_PATH } from '../help/FaqLink.tsx';
 import type { ProductDetail } from './productDetailApi.ts';
 
 /**
- * E7: the collapsed sections below the add button: the composition, and exchanges and returns with the link to the
- * FAQ. The size guide opens from the size label instead (T-E7-36).
+ * E7: the collapsed sections below the shipping cost: the composition, and exchanges and returns with the link to the
+ * returns policy (T-E7-97). The size guide opens from the size label instead (T-E7-36).
  */
 export function ProductSections({ product }: { product: ProductDetail }) {
   return (
@@ -27,7 +27,8 @@ export function ProductSections({ product }: { product: ProductDetail }) {
       </Collapsible>
       <Collapsible title={es.product.returns} className="pdp-section">
         <p>{es.product.returnsText}</p>
-        <Link to={FAQ_PATH}>{es.product.returnsLink}</Link>
+        {/* T-E7-97: the returns policy itself; the trust icons' link below keeps the FAQ. */}
+        <Link to={RETURNS_POLICY_PATH}>{es.product.returnsLink}</Link>
       </Collapsible>
     </div>
   );

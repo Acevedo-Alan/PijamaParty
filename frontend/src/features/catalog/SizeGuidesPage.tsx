@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { FAQ_PATH } from '../help/FaqLink.tsx';
-import { PageMeta } from '../seo/PageMeta.tsx';
+import { HelpPage } from '../help/HelpPages.tsx';
 import { SizeGuideTable } from './SizeGuideSection.tsx';
 import { fetchSizeGuides } from './sizeGuidesApi.ts';
 import '../help/help.css';
@@ -46,12 +46,9 @@ function SizeGuides() {
  */
 export function SizeGuidesPage() {
   return (
-    <main className="wrap help-page">
-      <title>{`${messages.title} | ${es.store.name}`}</title>
-      <PageMeta description={es.seo.sizeGuidesDescription} />
-      <h1>{messages.title}</h1>
+    <HelpPage title={messages.title} description={es.seo.sizeGuidesDescription} look="renaissance">
       <p className="help-intro">{messages.intro}</p>
       <SizeGuides />
-    </main>
+    </HelpPage>
   );
 }

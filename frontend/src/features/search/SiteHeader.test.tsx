@@ -415,6 +415,18 @@ describe('header on scroll (T-E7-15, T-E7-16, UC-31)', () => {
     expect(Number(strip?.[3])).toBe(64 + Number(strip?.[1]));
   });
 
+  it('given a computer, when the header shows, then it is opaque with a filigree over its line at rest and a stitched pill scrolled, and the current link has a diamond (T-E7-107)', () => {
+    // jsdom draws nothing: the Baroque dress is read from the stylesheet, in the block of T-E7-107 (from 860 px).
+    const block = /T-E7-107[\s\S]*?\n@media \(min-width: 860px\) \{([\s\S]*?)\n\}\n/.exec(searchCss)?.[1] ?? '';
+    expect(block).toContain('backdrop-filter: none');
+    expect(block).toMatch(/header\.site::before \{\s*background: var\(--bg\);\s*border-bottom-color: var\(--plaque-edge\)/);
+    expect(block).toContain("url('../../assets/ornaments/filigree.svg')");
+    expect(block).toContain('outline: 1px dashed var(--stitch-accent)');
+    expect(block).toMatch(/\.nav-links a\[aria-current='page'\]::after \{\s*opacity: 1;/);
+    expect(block).not.toContain('a:hover::after');
+    expect(block).not.toMatch(/color-mix|opacity: 0\.[0-7]/);
+  });
+
   /** jsdom does not scroll: the position is set and the event sent, as the browser does. */
   function scrollPageTo(y: number) {
     Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
