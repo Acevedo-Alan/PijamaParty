@@ -255,6 +255,7 @@ function StepsToggle({ open, stepsId, onToggle }: { open: boolean; stepsId: stri
     <Button
       variant="ghost"
       size="sm"
+      className="min-h-11"
       aria-expanded={open}
       aria-controls={stepsId}
       onClick={() => {
