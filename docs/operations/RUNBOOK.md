@@ -122,6 +122,22 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
 - The database is tuned for the 4 GB server (`max_connections=30`, `shared_buffers=512MB`). At fewer than 20 orders a
   day the limit to watch is memory: `docker stats --no-stream`.
 
+## 10. DNS records of the web
+
+The zone lives at the DNS provider the owner delegated the domain to at nic.ar (Cloudflare, DNS only). Every record of
+the web is **DNS only (grey cloud, no proxy)**: Caddy must reach Let's Encrypt itself and see the real client address.
+Create these before the first start, because Caddy asks for each certificate when it starts:
+
+| Type | Name | Value |
+|---|---|---|
+| `A` | `@` | The server's IPv4 address |
+| `AAAA` | `@` | The server's IPv6 address (optional) |
+| `CNAME` | `www` | `@` (the bare domain; or an `A` record to the same address) |
+
+`www.DOMAIN` is only a redirect: Caddy answers it with `301` to `https://DOMAIN` keeping the path and the query string
+(`deploy/caddy/Caddyfile`). Without the `www` record the redirect is never reached and Caddy cannot get its certificate;
+the rest of the store is not affected. The mail records (SPF, DKIM, DMARC) come from Resend's dashboard when the sending domain is verified (T-E6-15).
+
 ## Gaps to close
 
 These have no procedure in the repository yet. Add each one here when its task is done, and delete the line:

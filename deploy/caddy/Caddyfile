@@ -50,7 +50,13 @@
 	}
 }
 
-# One domain (E0 plan): the frontend build at /, the API at /api/*, uploaded images at /uploads/*. No CORS, and
+# www is not a second store: it sends the visitor to the bare domain with a permanent redirect, keeping the path and the
+# query string ({uri} carries both). Caddy gets its own certificate for it, so the DNS needs the www record too (RUNBOOK).
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+# One domain (E0 plan): the frontend build at /,the API at /api/*, uploaded images at /uploads/*. No CORS, and
 # cookies stay first-party. HTTPS certificates are automatic for {$DOMAIN}.
 {$DOMAIN} {
 	encode zstd gzip
