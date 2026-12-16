@@ -244,7 +244,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
   const picked = es.product.pickedSummary(selection.size, selection.color);
   const pickedId = useId();
   // T-E7-90: while the store comes here from a listing's card, the main photo takes the card's name, so it travels.
-  const arriving = useViewTransitionState(productPath(product.slug));
+  const arriving = useViewTransitionState(productPath(product.slug)); // eslint-disable-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up
 
   return (
     <div className="pdp-layout">

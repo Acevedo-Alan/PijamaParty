@@ -33,7 +33,7 @@
     "openapi-fetch": "0.17.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-router": "8.4.0",
+    "react-router": "8.5.5",
     "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
@@ -55,7 +55,7 @@
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "typescript-eslint": "8.71.1",
-    "vite": "8.3.4",
+    "vite": "8.3.8",
     "vitest": "5.0.3"
   }
 }

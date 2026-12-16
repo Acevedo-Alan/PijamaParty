@@ -46,7 +46,7 @@ export const ProductCard = memo(function ProductCard(props: ProductCardProps) {
 
 /** A listing's card: its photo is named for the view transition while the store goes to its product (T-E7-90). */
 function TravelingCard(props: ProductCardProps) {
-  const transitioning = useViewTransitionState(productPath(props.product.slug));
+  const transitioning = useViewTransitionState(productPath(props.product.slug)); // eslint-disable-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up
   return <CardBody {...props} photoName={transitioning ? PRODUCT_PHOTO_TRANSITION : undefined} />;
 }
 
@@ -78,6 +78,7 @@ function CardBody({
       : undefined;
 
   return (
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up
     <Link to={productPath(slug)} className="card" viewTransition={travel} {...prefetch}>
       <div
         className={`card-media${swipeable ? ' swipeable' : ''}${swipe.offset === null ? '' : ' dragging'}`}
