@@ -32,6 +32,7 @@ folder instead, so no other host user can reach them:
 ```
 chmod 700 deploy/secrets      # owned by the deploy user
 chmod 444 deploy/secrets/DB_*
+chmod 444 deploy/secrets/ADMIN_INITIAL_PASSWORD
 chmod 444 deploy/secrets/SECOND_FACTOR_KEY
 chmod 444 deploy/secrets/MERCADOPAGO_ACCESS_TOKEN
 chmod 444 deploy/secrets/MERCADOPAGO_PUBLIC_KEY
