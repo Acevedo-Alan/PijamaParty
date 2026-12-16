@@ -7,3 +7,5 @@
 708d43d2141759f7ff1021db3642a7dad1612550:backend/src/test/java/com/pijamaparty/store/platform/persistence/ProdMigrationsTest.java:generic-api-key:25
 # A made-up Resend API key for the email sender's contract test (T-E3-09)
 511b599bd8b9895d92c02b68f6fe82d9a76e5552:backend/src/test/java/com/pijamaparty/store/notifications/adapter/out/resend/ResendEmailSenderContractTest.java:generic-api-key:26
+# A made-up MercadoPago public key ("TEST-public-key") so the production profile starts in the migrations test (T-E3-29)
+bae25aa977eaf4877c0ec7fbcca970c2ab59f246:backend/src/test/java/com/pijamaparty/store/platform/persistence/ProdMigrationsTest.java:generic-api-key:26
