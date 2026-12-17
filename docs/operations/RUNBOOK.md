@@ -138,6 +138,62 @@ Create these before the first start, because Caddy asks for each certificate whe
 (`deploy/caddy/Caddyfile`). Without the `www` record the redirect is never reached and Caddy cannot get its certificate;
 the rest of the store is not affected. The mail records (SPF, DKIM, DMARC) come from Resend's dashboard when the sending domain is verified (T-E6-15).
 
+## 11. Backups and restore
+
+`deploy/backup/backup.sh` (T-E0-10, T-E6-04) copies the database and the product photos off the server every day.
+It uses [restic](https://restic.net) from its Docker image, so the server needs nothing but Docker, and the copies go
+to **any restic repository** (S3-compatible storage, Backblaze B2, SFTP, a mounted disk): the choice is one line in a
+file. restic encrypts everything on the server before it leaves, with a password only the owner of the copies holds.
+
+What one run does, in order: `pg_dump` as `tienda_backup` (custom format) to a private temporary file and a check that
+`pg_restore` can read it; the dump and the `uploads` volume go into the repository as two snapshots (tags `db` and
+`uploads`); snapshots beyond the last `BACKUP_KEEP_DAYS` days (14) with a backup are forgotten and pruned; a sample (5%)
+of the stored data is read back and verified. Any failed step ends the run with a non-zero exit (the systemd unit shows
+as failed) and, if `BACKUP_PING_URL` is set, reports `/fail` to the monitor. The pre-deploy dumps of `deploy.sh` stay as
+they are, on the server, as a second, short-lived safety net.
+
+### Set up (once)
+
+1. Create the storage and its credentials (what the owner or you provide is listed in the answer of T-E0-10).
+2. `cp deploy/backup/backup.env.example deploy/secrets/backup.env`, fill it (`chmod 600`) and keep **RESTIC_PASSWORD in a
+   second place off the server**: lost, the backups cannot be read, and a dead server takes the only other copy.
+3. `deploy/backup/backup.sh --init` (creates the repository), then `deploy/backup/backup.sh --check`.
+4. Run it once by hand (`deploy/backup/backup.sh`) and look at the snapshots: `deploy/backup/restore.sh list`.
+5. Schedule it: edit `User` and the paths in `deploy/backup/pijamaparty-backup.service`, then
+   `sudo cp deploy/backup/pijamaparty-backup.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload &&
+   sudo systemctl enable --now pijamaparty-backup.timer`. It runs at 05:15 store time, after the app's nightly jobs.
+   `systemctl list-timers pijamaparty-backup.timer` shows the next run; `journalctl -u pijamaparty-backup` the last one.
+6. Create the check at the monitor (Healthchecks-style, period 1 day, grace 2 hours) and put its URL in
+   `BACKUP_PING_URL`: it also alerts when no run happens at all (server down, timer stopped).
+
+### Check that a restore works (monthly)
+
+`deploy/backup/restore.sh verify` reads the repository back, restores the latest dump into a scratch database, compares
+its number of tables and last migration with the live database, and drops the scratch database. It changes nothing else.
+Do it after the first backup and then once a month; a backup that was never restored is a hope, not a backup.
+
+### Restore
+
+Both restores turn maintenance mode on and leave it on: look at the store, then `rm deploy/maintenance/maintenance.on`.
+`snapshot` is an id from `restore.sh list` (of the right kind) or `latest`.
+
+- **Database** (`deploy/backup/restore.sh db [snapshot] --yes`): restores the dump into a new database beside the live one
+  (the live one is untouched if this fails), stops the API, swaps the two, runs the migrations of the checked-out code on
+  the restored one and starts the API (`--no-start` leaves it stopped). The database as it was before is kept under the
+  name `NAME_before_restore_TIMESTAMP`; the script prints the command to drop it once the store has been checked. On a
+  **new server**: do the first start (`deploy/deploy.sh` with the secrets and `.env`) so the roles and the empty database
+  exist, then run this.
+- **Photos** (`deploy/backup/restore.sh uploads [snapshot] --yes`): writes the photos of the snapshot into the `uploads`
+  volume. It adds and overwrites files, it deletes none.
+- After either, open the home page, a product with photos and the back office, and place a test order.
+- Whole server lost: new server (section 4 and `deploy/secrets/README.md`), `backup.env` with the **same**
+  `RESTIC_REPOSITORY` and `RESTIC_PASSWORD`, `restore.sh db`, `restore.sh uploads`. The `SECOND_FACTOR_KEY` secret must be
+  the same as before (it is not in the backup: keep it with the other secrets), or the administrator has to be reset
+  (section 8).
+
+Not covered by the backup: `.env`, `deploy/secrets/` (keep your own copy), the Caddy certificates (Caddy asks for new
+ones) and the pre-deploy dumps.
+
 ## Gaps to close
 
 These have no procedure in the repository yet. Add each one here when its task is done, and delete the line:
@@ -147,8 +203,7 @@ These have no procedure in the repository yet. Add each one here when its task i
 | Provisioning the server, Docker, firewall and SSH key access | T-E0-07 |
 | DNS and the HTTPS certificate check | T-E0-08 |
 | First deploy with the script (T-E0-09 wrote it; it needs the server) | T-E0-07, T-E0-09 |
-| Daily `pg_dump` (with `tienda_backup`) and copy of `uploads` off the server, 14 days of retention | T-E0-10, T-E6-04 |
-| **Restore procedure and a tested restore** (database, photos; with maintenance mode) | T-E6-04 |
+| **Storage for the backups chosen, the first backup run and the first `restore.sh verify` on the real server** (the scripts and the procedure are in section 11) | T-E0-10, T-E6-04 |
 | Resetting the administrator's forgotten password (UC-04 defines none; decide the flow first) | to be assigned |
 | Uptime monitoring and alerts on `/api/health` and the home page | T-E6-05 |
 | What to do if the hosting provider fails (single server) | T-E6-12, with the real provider |

@@ -1,0 +1,12 @@
+# Every day at 05:15 store time: after the app's own nightly jobs (03:00 to 04:30), the quietest hour.
+[Unit]
+Description=Daily Pijama Party backup
+
+[Timer]
+OnCalendar=*-*-* 05:15:00 America/Argentina/Buenos_Aires
+# A server that was off at 05:15 backs up when it starts.
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

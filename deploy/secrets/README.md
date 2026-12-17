@@ -44,3 +44,10 @@ chmod 444 deploy/secrets/RESEND_WEBHOOK_SECRET
 chmod 444 deploy/secrets/GOOGLE_CLIENT_SECRET
 chmod 444 deploy/secrets/FACEBOOK_CLIENT_SECRET
 ```
+
+## Backups
+
+`backup.env` is not a Docker secret: `deploy/backup/backup.sh` and `restore.sh` read it from this folder (git-ignored too).
+Copy `deploy/backup/backup.env.example`, fill it and `chmod 600` it: where the encrypted copies go (`RESTIC_REPOSITORY`),
+the password that encrypts them (`RESTIC_PASSWORD`, which must also be kept **off the server**), the storage's own
+credentials and, optionally, the monitor's ping URL. See `docs/operations/RUNBOOK.md`, section 11.

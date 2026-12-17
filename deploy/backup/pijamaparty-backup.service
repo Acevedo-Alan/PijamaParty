@@ -1,0 +1,15 @@
+# Daily backup (T-E0-10). Install: see docs/operations/RUNBOOK.md, "Backups".
+[Unit]
+Description=Pijama Party backup (database and photos to the restic repository)
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# Edit User and the path to the folder of the clone. The user must be in the docker group.
+User=deploy
+WorkingDirectory=/home/deploy/PijamaParty
+ExecStart=/home/deploy/PijamaParty/deploy/backup/backup.sh
+# A backup that hangs must end and be reported, not block tomorrow's.
+TimeoutStartSec=2h
+Nice=10
