@@ -6,11 +6,12 @@ This runbook documents what the repository contains today. Steps that depend on 
 [Gaps](#gaps-to-close) instead of being invented; each one names the task that closes it. Commands run from the
 repository root on the server, with `deploy/secrets/` filled (see `deploy/secrets/README.md`) and `.env` set.
 
-`COMPOSE` below stands for `docker compose -f deploy/docker-compose.yml --env-file .env`.
+`COMPOSE` below stands for `docker compose -f deploy/docker-compose.yml --env-file .env --env-file deploy/state/image-tag.env`
+(the second file, written by `deploy/deploy.sh`, says which image tag runs; see section 4).
 
 ## 1. The stack
 
-One server (4 GB RAM), four containers (`deploy/docker-compose.yml`):
+One server (2 GB RAM, 2 vCPU; section 12), four containers (`deploy/docker-compose.yml`):
 
 | Service | What it does | Notes |
 |---|---|---|
@@ -29,7 +30,7 @@ later does **not** change the role: use `ALTER ROLE`.
 ## 2. Start, stop, restart
 
 ```
-$COMPOSE up -d --build --wait        # build and start everything; waits for the health checks
+$COMPOSE up -d --no-build --wait     # start everything with the images already loaded; waits for the health checks
 $COMPOSE ps                          # state of each service
 $COMPOSE restart api                 # restart one service (caddy, api, db)
 $COMPOSE stop                        # stop all; data stays in the volumes
@@ -50,16 +51,43 @@ $COMPOSE down                        # remove the containers; volumes stay. Neve
 
 ## 4. Deploy a new version
 
-One command, from any folder of the server: `deploy/deploy.sh` (T-E0-09). `--check` only verifies that `.env`, the secret
-files and the compose file are in place; `--no-pull` deploys the commit already checked out. It pulls the code (`git pull
---ff-only`), builds the images with the site still up, takes a `pg_dump` into `deploy/backups/` (the last 5 are kept), turns
-maintenance mode on, starts everything (`migrate` runs Flyway first, then `api`, then `caddy`), turns maintenance mode off
-and checks `GET /api/health` through Caddy.
+The server does not build anything (it has 2 GB; section 12). The images are built on **your PC** (Windows, Git Bash,
+Docker Desktop running), tagged with the first 12 characters of the commit hash, sent over SSH and started on the server.
 
-If it fails after maintenance mode went on, it **leaves maintenance mode on**, prints the last lines of the `migrate` and
-`api` logs, the previous commit and the backup file, and does not roll back by itself (Flyway may already have changed the
-schema). Fix it and run the script again, or go back to the previous commit and restore the backup. Afterwards open the
-home page and one product and sign in to the back office.
+**One-time setup**
+- On the PC: copy `deploy/ship.env.example` to `deploy/ship.env` (git-ignored) and set `SHIP_HOST` (`user@host` or a
+  `Host` alias of `~/.ssh/config`), `SHIP_DIR` (the repository's folder on the server) and, if you use analytics, the two
+  `VITE_` ids (they are build-time values: the server's `.env` does not carry them).
+- On the server: the SSH user can run `docker` (member of the `docker` group) and the repository is cloned in `SHIP_DIR`
+  with `.env` and `deploy/secrets/` filled. The key login works without a password (`SHIP_SSH="ssh -o BatchMode=yes"`).
+
+**Each deploy**
+1. Commit and `git push` (the server pulls the same commit: its compose file, scripts and maintenance
+   page must match the images).
+2. On the PC, from the repository: `deploy/ship.sh`. It refuses uncommitted changes to tracked files; builds
+   `pijamaparty/api`, `pijamaparty/caddy` and `pijamaparty/migrate` for `linux/amd64`; checks each image's architecture and
+   that every non-empty `VITE_` value is inside the built site (it stops otherwise); sends them with
+   `docker save | gzip | ssh | docker load` (about 450 MB per deploy: the layers do not shrink, `docker load` always receives them all);
+   and runs `deploy/deploy.sh --tag <tag>` on the server. `--no-deploy` stops after the load; `--no-send` only builds.
+3. `deploy/deploy.sh` on the server (it can also be run by hand: `deploy/deploy.sh --tag <tag>`): checks `.env`, the secret
+   files and the working tree, pulls the code (`git pull --ff-only`; `--no-pull` skips it), requires that the three images of
+   the tag exist and are for this machine's architecture and that the tag is the checked-out commit, takes a `pg_dump` into
+   `deploy/backups/` (the last 5 are kept), turns maintenance mode on, starts everything with `up -d --no-build --wait`
+   (`migrate` runs Flyway first, then `api`, then `caddy`), turns maintenance mode off and checks `GET /api/health` through
+   Caddy. It records the tag in `deploy/state/image-tag.env` (the previous one in `image-tag.previous`) and removes the images
+   of older tags: the current and the previous ones stay. `--check` only verifies that everything is in place.
+
+If a step fails **before** maintenance mode (no images, a dirty tree, a failed dump) nothing changed. If it fails after, it
+**leaves maintenance mode on**, prints the last lines of the `migrate` and `api` logs, the previous commit and the backup
+file, and does not roll back by itself (Flyway may already have changed the schema). Fix it and run it again, or go back.
+
+**Going back to the previous version:** `deploy/rollback.sh` (or `deploy/rollback.sh <tag>` for another tag still on the
+server; `docker image ls pijamaparty/api` lists them). It does not build, migrate or touch the code or the database: maintenance
+on, `api` and `caddy` restarted with the other tag, health check, maintenance off. Running it again goes forward again. It
+**refuses when the Flyway migrations differ** between the two commits, since the older code may not work with the newer
+schema; if the migration is backward compatible (only adds), `--force` overrides it. Otherwise: `deploy/deploy.sh` of a fixed
+commit, or the pre-deploy dump with the restore of section 11. After a rollback the checkout is still at the newer commit: before
+the next deploy fix it forward, do not `git reset`.
 
 Schema changes only come through Flyway migrations; never edit the database by hand to "fix" a version.
 
@@ -87,7 +115,7 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
   never changes the administrator's password.
 - MODO is off unless `MODO_ENABLED=true`; Google and Facebook sign-in are each off while their client id is empty.
 - Analytics ids (`VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`) are read **when the image is built**: changing them
-  needs `up -d --build`.
+  needs a new build with `deploy/ship.sh` (the values come from `deploy/ship.env` on the PC).
 
 ## 7. Payments and email (what to check when an order looks wrong)
 
@@ -119,7 +147,7 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
 
 - `docker system df` shows the space used by images, containers and volumes; `docker image prune` removes unused
   images after several deploys. Do not prune volumes.
-- The database is tuned for the 4 GB server (`max_connections=30`, `shared_buffers=512MB`). At fewer than 20 orders a
+- The database is tuned for the 2 GB server (`max_connections=30`, `shared_buffers=128MB`, 400 MB container limit; section 12). At fewer than 20 orders a
   day the limit to watch is memory: `docker stats --no-stream`.
 
 ## 10. DNS records of the web
@@ -218,20 +246,25 @@ unit, saturation, rate limits): everything passes, the p95 of the catalog is 48 
 conversions busy gets 503 with `Retry-After`, as designed) but the catalog's p95 rises to about 0.9 s: do not upload
 many photos while the backup runs (05:15) or at the busiest hours.
 
-**Do not build the images on this server.** Building (`docker compose build`) took the Docker host from 0.7 GB to
-1.7 GB used (about 1 GB more, with Maven and Vite each taking what they want), and 509 s (api) plus 236 s (caddy) on an
-8-core PC. With the 1.2 GB the stack reserves, a 2 GB server would run out of memory and kill the running containers.
-Ways out, in order of preference:
+**The images are not built on this server** (section 4). Building (`docker compose build`) took the Docker host from
+0.7 GB to 1.7 GB used (about 1 GB more, with Maven and Vite each taking what they want), and 509 s (api) plus 236 s (caddy)
+on an 8-core PC: with the 1.2 GB the stack reserves, a 2 GB server would run out of memory and kill the running containers.
+`deploy/ship.sh` builds on the PC and sends the three images (about 450 MB compressed). A CI that builds and pushes to a
+registry would replace the sending step; it is not done (the CI has never run, billing lock).
 
-1. **Build in CI and pull** (recommended): a workflow builds `api`, `caddy` and `migrate` on the CI runner (7 GB), pushes
-   them to a registry (GitHub Container Registry, private, free for this size) tagged with the commit, and `deploy.sh`
-   runs `docker compose pull` instead of `build`, with `image: ghcr.io/<owner>/pijamaparty-<service>:${TAG}` in
-   the compose file. The server needs a read-only token to the registry. Not implemented: it needs the registry and the
-   token, and the CI has never run (billing lock).
-2. **Build on your PC and send:** `docker save | gzip | ssh server docker load` for the three images (about 330 MB
-   compressed). No registry, but a manual step every deploy.
-3. **A 2 GB swap file on the host** (`fallocate -l 2G /swapfile`, `mkswap`, `swapon`, `vm.swappiness=10`) as a safety net
-   in any case; slow, but a build or a spike finishes instead of killing processes. Containers still cannot use it.
+**Swap of 2 GB on the host** (once, as root, before the first deploy). The containers cannot use it (`memswap_limit`), but the
+operating system, Docker and `sshd` can, and a spike there then slows the server instead of killing something:
+
+```
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+echo 'vm.swappiness=10' > /etc/sysctl.d/99-swap.conf && sysctl --system
+swapon --show && free -m          # check: 2 GB of swap, almost all free
+```
+
+`fallocate` does not work for a swap file on some file systems (btrfs, some XFS setups): use
+`dd if=/dev/zero of=/swapfile bs=1M count=2048` there. If `free -m` shows swap in use in normal days, the server is too
+small. The swap is not a place for the database: `db` has the 400 MB limit with no swap.
 
 Not measured: a real 2 vCPU server (the test pinned the containers to two cores of an 8-core PC, so the CPU-bound
 times are optimistic), the OS and `dockerd` share of the 2 GB (about 300 to 400 MB expected), and the restore of a
