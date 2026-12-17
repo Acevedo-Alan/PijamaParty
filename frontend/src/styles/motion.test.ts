@@ -12,8 +12,12 @@ const ALLOWED = new Set([
   // The tick that draws itself in the add button (E7 "Motion", T-E7-41): an 18 px SVG stroke, named in the use case.
   'stroke-dashoffset',
 ]);
-/** The one exception: the collapsible section grows its row, which no transform can do. */
+/** Hover and focus colors are simple effects that stay in CSS (D-16): they repaint, they never move a layout. */
+const COLORS = new Set(['color', 'text-decoration-color']);
+/** An exception: the collapsible section grows its row, which no transform can do. */
 const EXCEPTIONS = new Set(['../components/Collapsible.css']);
+/** The other exception: a help answer unfolds by its height where the browser can (Chromium from 131). */
+const PROPERTY_EXCEPTIONS = new Map([['../features/help/help.css', new Set(['block-size', 'content-visibility'])]]);
 
 describe('stylesheets (D-16, T-E8-25)', () => {
   it('given every stylesheet, when its transitions are read, then each one moves only transform or opacity', () => {
@@ -25,7 +29,9 @@ describe('stylesheets (D-16, T-E8-25)', () => {
       for (const [, value] of css.matchAll(/(?<![\w-])transition:\s*([^;]+);/g)) {
         for (const part of (value ?? '').split(/,(?![^()]*\))/)) {
           const property = part.trim().split(/\s+/)[0] ?? '';
-          if (!ALLOWED.has(property)) {
+          const allowed =
+            ALLOWED.has(property) || COLORS.has(property) || PROPERTY_EXCEPTIONS.get(file)?.has(property) === true;
+          if (!allowed) {
             offenders.push(`${file}: ${property}`);
           }
         }
