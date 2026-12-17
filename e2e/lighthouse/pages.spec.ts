@@ -138,6 +138,22 @@ test('photos are kept a year and index.html is checked on every visit', async ()
   }
 });
 
+test('the build is served Brotli or gzip compressed, and only the home page preloads its first photo (T-E6-28)', async () => {
+  const home = await browser.request.get('/', { headers: { 'Accept-Encoding': 'br' } });
+  expect(home.headers()['content-encoding']).toBe('br');
+  const html = await home.text();
+  expect(html).toMatch(/<link rel="preload" as="image" href="[^"]*hero-family-640[^"]*" imagesrcset="[^"]*hero-family-768[^"]*" imagesizes="100vw" fetchpriority="high" media="\(max-width: 699\.98px\)"/);
+  expect(html).toMatch(/<link rel="preload" as="image" [^>]*media="\(min-width: 700px\)"/);
+
+  const other = await browser.request.get('/buscar', { headers: { 'Accept-Encoding': 'br' } });
+  expect(await other.text()).not.toContain('as="image"');
+
+  const script = /src="(\/assets\/index-[^"]+\.js)"/.exec(html)?.[1];
+  expect(script).toBeDefined();
+  expect((await browser.request.get(script!, { headers: { 'Accept-Encoding': 'br, gzip' } })).headers()['content-encoding']).toBe('br');
+  expect((await browser.request.get(script!, { headers: { 'Accept-Encoding': 'gzip' } })).headers()['content-encoding']).toBe('gzip');
+});
+
 test('the home page paints in under 3 seconds on a phone with 4G', async () => {
   expectWithinBudget(await measure('/', 'home'));
 });

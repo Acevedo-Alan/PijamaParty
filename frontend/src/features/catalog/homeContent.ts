@@ -5,6 +5,7 @@ import men1280 from '../../assets/home/audience-men-1280.webp';
 import women640 from '../../assets/home/audience-women-640.webp';
 import women1280 from '../../assets/home/audience-women-1280.webp';
 import family640 from '../../assets/home/hero-family-640.webp';
+import family768 from '../../assets/home/hero-family-768.webp';
 import family896 from '../../assets/home/hero-family-896.webp';
 import familyWide1280 from '../../assets/home/hero-family-wide-1280.webp';
 import familyWide1920 from '../../assets/home/hero-family-wide-1920.webp';
@@ -53,11 +54,13 @@ export interface AudienceCard {
 }
 
 /**
- * The first slide's photo, made at 896 px: no larger file is built from it, an upscaled copy would only weigh more.
+ * The first slide's photo, made at 896 px: no larger file is built from it, an upscaled copy would only weigh more. The
+ * 768 px copy is for the phones in between (about 40% lighter than the 896 one): the first photo is the home page's
+ * largest paint (T-E6-28, RNF-11).
  */
 const FAMILY_PHOTO: HomePhoto = {
   src: family640,
-  srcSet: `${family640} 640w, ${family896} 896w`,
+  srcSet: `${family640} 640w, ${family768} 768w, ${family896} 896w`,
   alt: es.home.carousel.photos.family,
   wide: { src: familyWide1280, srcSet: `${familyWide1280} 1280w, ${familyWide1920} 1920w` },
 };

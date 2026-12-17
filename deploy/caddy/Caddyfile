@@ -140,8 +140,16 @@ www.{$DOMAIN} {
 	# Hashed build files are kept a year; index.html is checked on every visit, so a deploy shows at once (T-E6-02).
 	handle {
 		root * /srv/www
+		# T-E6-28 (RNF-11): the home page is index.html plus the preload of its largest photo (frontend/vite.config.ts,
+		# preloadHeroPhoto); every other page gets the plain index.html below.
+		@home path /
+		rewrite @home /home.html
 		try_files {path} /index.html
-		file_server
+		# T-E6-28: the build's .br and .gz copies (frontend/scripts/precompress.ts) are served as they are, smaller than
+		# what encode makes on the fly; encode still compresses what has no copy.
+		file_server {
+			precompressed br gzip
+		}
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 		@notAssets not path /assets/*

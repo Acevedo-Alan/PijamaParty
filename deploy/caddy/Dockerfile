@@ -7,7 +7,9 @@ COPY frontend/ ./
 # RNF-25: analytics ids are build-time values (empty: no analytics and no consent banner)
 ARG VITE_GA4_MEASUREMENT_ID=
 ARG VITE_META_PIXEL_ID=
-RUN VITE_GA4_MEASUREMENT_ID="$VITE_GA4_MEASUREMENT_ID" VITE_META_PIXEL_ID="$VITE_META_PIXEL_ID" npm run build
+# T-E6-28: Brotli and gzip copies of the text files, which Caddy serves as they are (Caddyfile, precompressed)
+RUN VITE_GA4_MEASUREMENT_ID="$VITE_GA4_MEASUREMENT_ID" VITE_META_PIXEL_ID="$VITE_META_PIXEL_ID" npm run build \
+    && npm run precompress
 
 FROM caddy:2.11.7-alpine
 COPY deploy/caddy/Caddyfile /etc/caddy/Caddyfile

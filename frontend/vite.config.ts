@@ -35,6 +35,58 @@ function preloadBodyFont(): Plugin {
   };
 }
 
+/** The first carousel photo of the home page (homeContent.ts, FAMILY_PHOTO): its phone files, then its wide ones. */
+const HERO_PHONE_FILES = [
+  /^assets\/hero-family-640-[^/]+\.webp$/,
+  /^assets\/hero-family-768-[^/]+\.webp$/,
+  /^assets\/hero-family-896-[^/]+\.webp$/,
+];
+const HERO_WIDE_FILES = [/^assets\/hero-family-wide-1280-[^/]+\.webp$/, /^assets\/hero-family-wide-1920-[^/]+\.webp$/];
+
+/**
+ * T-E6-28 (RNF-11): the home page's largest paint is the carousel's first photo, which the app asks for only after
+ * its code ran. Caddy answers `/` (and only `/`) with this copy of index.html, which preloads that photo from the
+ * HTML, so its download starts with the page's code instead of after it. The tags mirror what the carousel preloads
+ * (HeroCarousel.tsx): the same files, `sizes` and media, each screen the photo it shows. Any other page is served
+ * the plain index.html, so a product page or a listing does not download a photo it does not show. The file names
+ * carry a hash, so the file is written at build time; a build without the photos fails.
+ */
+function preloadHeroPhoto(): Plugin {
+  const NARROW_MEDIA = '(max-width: 699.98px)';
+  const WIDE_MEDIA = '(min-width: 700px)';
+  const bundleFile = (names: string[], pattern: RegExp): string => {
+    const found = names.find((name) => pattern.test(name));
+    if (found === undefined) {
+      throw new Error(`The home photo ${String(pattern)} is not in the build`);
+    }
+    return `/${found}`;
+  };
+  const tag = (files: string[], widths: number[], media: string): string => {
+    const first = files[0] ?? '';
+    const srcset = files.map((file, index) => `${file} ${String(widths[index])}w`).join(', ');
+    return `<link rel="preload" as="image" href="${first}" imagesrcset="${srcset}" imagesizes="100vw" fetchpriority="high" media="${media}" />`;
+  };
+  return {
+    name: 'preload-hero-photo',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const index = bundle['index.html'];
+      if (index === undefined || index.type !== 'asset' || typeof index.source !== 'string') {
+        throw new Error('index.html is not in the build');
+      }
+      const names = Object.keys(bundle);
+      const phone = HERO_PHONE_FILES.map((pattern) => bundleFile(names, pattern));
+      const wide = HERO_WIDE_FILES.map((pattern) => bundleFile(names, pattern));
+      const tags = `${tag(phone, [640, 768, 896], NARROW_MEDIA)}\n    ${tag(wide, [1280, 1920], WIDE_MEDIA)}\n  `;
+      if (!index.source.includes('</head>')) {
+        throw new Error('index.html has no </head> to put the preloads before');
+      }
+      this.emitFile({ type: 'asset', fileName: 'home.html', source: index.source.replace('</head>', `${tags}</head>`) });
+    },
+  };
+}
+
 /**
  * T-E6-02 (RNF-11): the product request that starts while the app's bundle downloads (src/earlyProduct.ts). It has to
  * be a file of its own: left as a second script of index.html the build folds it into the main bundle, where it would
@@ -99,7 +151,7 @@ function serveUploads(): Plugin {
 // no CORS and cookies stay first-party. In dev, Vite proxies /api to the local backend and serves the uploads.
 export default defineConfig({
   // Tailwind only builds what the back office stylesheet imports (D-E8-12): the storefront's CSS stays as it is.
-  plugins: [react(), tailwindcss(), preloadBodyFont(), earlyProduct(), serveUploads()],
+  plugins: [react(), tailwindcss(), preloadBodyFont(), preloadHeroPhoto(), earlyProduct(), serveUploads()],
   build: {
     // Fonts are always files: the CSP's font-src allows 'self' only (T-E6-03), and a small subset inlined as a data:
     // URL (a small subset is under the 4 KB default) would be blocked and weigh on the render-blocking CSS.
