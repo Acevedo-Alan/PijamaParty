@@ -41,13 +41,28 @@ A walking skeleton deployed locally (and later on the real server) in which the 
 **Order of the steps** (each one stops the script, with a message, if it fails):
 1. **Checks** (`--check` runs only these and changes nothing): `.env` exists with `DOMAIN`; every file that `docker-compose.yml` lists under `secrets:` exists in `deploy/secrets/`; the working tree has no uncommitted changes; `docker compose config` is valid.
 2. **Update the code:** `git pull --ff-only` (skipped with `--no-pull`, for a commit already checked out). The previous and the new commit are printed.
-3. **Build** the images with the site still up (`docker compose build`): a build that fails changes nothing.
+3. **Images** (changed on 2026-12-17, see "Build off the server" below): the script no longer builds. It checks that the three images tagged with the commit exist in the server's Docker (`pijamaparty/api`, `pijamaparty/caddy`, `pijamaparty/migrate`) and are `linux/amd64`; if any is missing it stops, before any change, and says to run `deploy/ship.sh`.
 4. **Backup before migrating:** when the `db` container is running, `pg_dump -Fc` as `tienda_backup` (the secret is already mounted in `db`) into `deploy/backups/pre-deploy-<UTC timestamp>-<previous commit>.dump`; the last 5 are kept. A failed dump stops the deploy before any change. The first deploy (no `db` yet) skips it. This is not the daily off-server backup (T-E0-10).
 5. **Maintenance on:** creates `deploy/maintenance/maintenance.on` (RNF-31.7).
-6. **Start:** `docker compose up -d --wait`: `migrate` runs Flyway, then `api` starts, then `caddy`.
+6. **Start:** `docker compose up -d --no-build --wait` (the tag is written to `deploy/state/image-tag.env` first, the previous one to `deploy/state/image-tag.previous`): `migrate` runs Flyway, then `api` starts, then `caddy`.
 7. **Maintenance off and smoke test:** removes the file and requests `GET /api/health` through Caddy (10 tries, 3 s apart; `-k` when `DOMAIN` is `localhost`, with `HTTPS_PORT` from `.env`).
 
 **When a step after 5 fails** (decided): the script **leaves maintenance mode on**, prints the last 40 lines of the `migrate` and `api` logs, the previous commit and the backup file, and exits with a non-zero code. It never rolls the code back by itself: Flyway may already have changed the schema, and the previous code can fail against it. The owner fixes and runs the script again, or returns to the previous commit and restores the backup by hand (RUNBOOK, T-E6-04).
+
+## Build off the server (T-E0-09, 2026-12-17)
+
+The 2 GB server cannot build the images (T-E6-14: the build asks about 1 GB more than the stack leaves free). They are built on the owner's PC and sent over SSH.
+
+- **`deploy/ship.sh`** (PC, Git Bash): requires a clean working tree; the tag is the first 12 characters of the commit hash. Builds `pijamaparty/api`, `pijamaparty/caddy` and `pijamaparty/migrate` with `--platform linux/amd64`, passing `VITE_GA4_MEASUREMENT_ID` and `VITE_META_PIXEL_ID` from `deploy/ship.env` as build arguments (they are build-time values, RNF-25). Verifies that each image is `linux/amd64` and that a non-empty `VITE_` value is inside the built site. Sends the three with `docker save | gzip | ssh <host> 'gunzip | docker load'` and runs `deploy/deploy.sh --tag <tag>` over SSH. `--no-deploy` stops after the load.
+- **`deploy/deploy.sh --tag <tag>`**: as above, with the images already on the server. Without `--tag` it uses the 12 characters of the commit checked out after the pull, and refuses a tag that is not the checked-out commit (the compose file, the maintenance page and the scripts must match the images). After a healthy deploy it keeps the images of the current and the previous tags and removes older ones.
+- **`deploy/rollback.sh [tag]`**: puts the previous images back (or the given tag) without building, migrating or touching the code: maintenance on, `up -d --no-build --no-deps api caddy`, smoke test, maintenance off. It refuses when the Flyway migrations changed between the two commits, because the older code may not work with the newer schema; `--force` overrides it, and the way out is then the pre-deploy dump (RUNBOOK).
+- Compose services have `image: pijamaparty/<service>:${IMAGE_TAG:-local}`, `platform: linux/amd64` and `pull_policy: never`, so a missing image fails instead of being pulled from the Internet; `up --build` still builds locally.
+
+**Acceptance criteria**
+- Given a built tag, when `ship.sh` ends, then the three images exist on the server with that tag, are `linux/amd64`, and the home page of the site carries the `VITE_` ids it was built with.
+- Given a tag whose images are not on the server, when `deploy.sh` runs, then it stops before maintenance mode and nothing changes.
+- Given two deployed tags, when `rollback.sh` runs, then the containers run the previous tag, the site answers 200 and `image-tag.env` and `image-tag.previous` swap.
+- Given a migration between the two commits, when `rollback.sh` runs without `--force`, then it changes nothing and says why.
 
 **Acceptance criteria**
 - Given a missing secret file, when the script runs, then it lists the missing files and changes nothing.

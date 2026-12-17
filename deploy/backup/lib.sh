@@ -20,6 +20,8 @@ RESTIC_IMAGE="${RESTIC_IMAGE:-restic/restic@sha256:39d9072fb5651c80d75c7a811612e
 SNAPSHOT_HOST="pijamaparty"
 PROJECT="${COMPOSE_PROJECT_NAME:-pijamaparty}"
 COMPOSE=(docker compose -f deploy/docker-compose.yml --env-file "$ENV_FILE")
+# The image tag that deploy/deploy.sh started (without it compose would look for the "local" images)
+[ ! -f deploy/state/image-tag.env ] || COMPOSE+=(--env-file deploy/state/image-tag.env)
 FLAG=deploy/maintenance/maintenance.on
 
 say() { printf '==> %s\n' "$*"; }

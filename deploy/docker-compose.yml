@@ -1,7 +1,10 @@
-# Production (T-E0-06): caddy, api, db and a one-shot migrate step, on the single 4 GB server. From the repository
+# Production (T-E0-06): caddy, api, db and a one-shot migrate step, on the single 2 GB server. From the repository
 # root, with deploy/secrets/ filled (see deploy/secrets/README.md) and DOMAIN in .env:
 #   docker compose -f deploy/docker-compose.yml --env-file .env up -d --build --wait
-# or, on the server, the script that also backs up and turns maintenance mode on (T-E0-09): deploy/deploy.sh
+# builds the images where it runs (a PC, a test). On the server nothing is built: deploy/ship.sh, on the owner's PC, builds
+# the images tagged with the commit and sends them, and deploy/deploy.sh (T-E0-09) starts them with --no-build.
+# IMAGE_TAG comes from deploy/state/image-tag.env, written by deploy.sh; pull_policy: never makes a missing image an
+# error instead of a download from the Internet.
 name: pijamaparty
 
 x-db-connection: &db-connection
@@ -9,7 +12,7 @@ x-db-connection: &db-connection
   DB_PORT: "5432"
   DB_NAME: ${DB_NAME:-pijamaparty}
 
-# Memory (2 GB server, 2 vCPU): the limits below add up to 1,696 MB, leaving the rest for the system, Docker and the page cache.
+# Memory (2 GB server, 2 vCPU): the limits below add up to 1,648 MB, leaving the rest for the system, Docker and the page cache.
 #   caddy 96 + api 704 + db 400 + migrate 256 (one shot, at deploy) + the backup's restic 192 (deploy/backup/lib.sh) = 1,648 MB.
 # mem_limit is the container's hard cap; memswap_limit equal to it forbids swap, so a container over its limit is OOM-killed and restarted
 # (restart: unless-stopped) instead of dragging the whole server into swap.
@@ -27,6 +30,9 @@ x-hardening: &hardening
 services:
   caddy:
     <<: *hardening
+    image: pijamaparty/caddy:${IMAGE_TAG:-local}
+    platform: linux/amd64
+    pull_policy: never
     build:
       context: ..
       dockerfile: deploy/caddy/Dockerfile
@@ -61,6 +67,9 @@ services:
 
   api:
     <<: *hardening
+    image: pijamaparty/api:${IMAGE_TAG:-local}
+    platform: linux/amd64
+    pull_policy: never
     build:
       context: ../backend
     restart: unless-stopped
@@ -122,6 +131,9 @@ services:
   # Migrations as tienda_owner; the API never holds the owner credentials (RNF-27, RNF-29.10).
   migrate:
     <<: *hardening
+    image: pijamaparty/migrate:${IMAGE_TAG:-local}
+    platform: linux/amd64
+    pull_policy: never
     build:
       context: ..
       dockerfile: deploy/migrate/Dockerfile

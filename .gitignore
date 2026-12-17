@@ -61,3 +61,7 @@ deploy/backups/
 
 # T-E6-14 on the 2 GB server: scratch of e2e/load-limits/run.sh (env file, photos, logs, restic repository)
 e2e/load-limits/.work/
+
+# Image tags of the running stack and the previous one (deploy/deploy.sh), and the PC-side settings of deploy/ship.sh
+deploy/state/
+deploy/ship.env
