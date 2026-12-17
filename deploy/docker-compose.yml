@@ -9,6 +9,11 @@ x-db-connection: &db-connection
   DB_PORT: "5432"
   DB_NAME: ${DB_NAME:-pijamaparty}
 
+# Memory (2 GB server, 2 vCPU): the limits below add up to 1,696 MB, leaving the rest for the system, Docker and the page cache.
+#   caddy 96 + api 704 + db 400 + migrate 256 (one shot, at deploy) + the backup's restic 192 (deploy/backup/lib.sh) = 1,648 MB.
+# mem_limit is the container's hard cap; memswap_limit equal to it forbids swap, so a container over its limit is OOM-killed and restarted
+# (restart: unless-stopped) instead of dragging the whole server into swap.
+
 # Bounded json-file logs (the single server must not fill its disk) and no privilege gain through setuid binaries.
 x-hardening: &hardening
   logging:
@@ -29,10 +34,14 @@ services:
         VITE_GA4_MEASUREMENT_ID: ${VITE_GA4_MEASUREMENT_ID:-}
         VITE_META_PIXEL_ID: ${VITE_META_PIXEL_ID:-}
     restart: unless-stopped
+    mem_limit: 96m
+    memswap_limit: 96m
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      # Go's own soft limit, a little under the container's: the collector works harder before the kernel kills it
+      GOMEMLIMIT: 80MiB
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
@@ -55,11 +64,19 @@ services:
     build:
       context: ../backend
     restart: unless-stopped
+    mem_limit: 704m
+    memswap_limit: 704m
     cap_drop: [ALL]
     # No ports: only Caddy reaches the API (RNF-22).
     environment:
       <<: *db-connection
       SPRING_PROFILES_ACTIVE: prod
+      # RNF-21 on the 2 GB server: heap, class metadata, code cache and thread stacks all bounded, so the JVM's total stays
+      # near 580 MB and the rest of the 704 MB is for the libvips processes (2 conversions at a time, one thread each).
+      JAVA_TOOL_OPTIONS: >-
+        -Xms96m -Xmx256m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=40m -Xss512k
+        -XX:MaxDirectMemorySize=96m -Djdk.nio.maxCachedBufferSize=262144 -XX:+ExitOnOutOfMemoryError -Duser.timezone=America/Argentina/Buenos_Aires
+      VIPS_CONCURRENCY: "1"
       DB_APP_USER: tienda_app
       TRUSTED_PROXY_REGEX: 172\.30\.0\.10
       # UC-04: the first administrator, created at startup only when none exists (password: Docker secret below)
@@ -109,10 +126,14 @@ services:
       context: ..
       dockerfile: deploy/migrate/Dockerfile
     restart: "no"
+    mem_limit: 256m
+    memswap_limit: 256m
     cap_drop: [ALL]
     environment:
       <<: *db-connection
       DB_OWNER_USER: tienda_owner
+      # Flyway's JVM, for a one-shot step: a small heap is enough for the migrations
+      JAVA_TOOL_OPTIONS: -Xmx128m -XX:+UseSerialGC -XX:MaxMetaspaceSize=96m -XX:ReservedCodeCacheSize=32m
     secrets:
       - DB_OWNER_PASSWORD
     networks: [data]
@@ -124,6 +145,8 @@ services:
     <<: *hardening
     image: postgres:17-alpine
     restart: unless-stopped
+    mem_limit: 400m
+    memswap_limit: 400m
     environment:
       POSTGRES_DB: ${DB_NAME:-pijamaparty}
       POSTGRES_USER: postgres
@@ -142,7 +165,21 @@ services:
       - -c
       - idle_in_transaction_session_timeout=30s
       - -c
-      - shared_buffers=512MB
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - wal_buffers=4MB
+      - -c
+      - max_wal_size=256MB
+      - -c
+      - checkpoint_timeout=10min
+      - -c
+      - autovacuum_max_workers=2
       # R-05: a failing statement logs no DETAIL ("Key (email)=...", "Failing row contains ..."): no personal data
       # in the server log. Clients still get the full error.
       - -c

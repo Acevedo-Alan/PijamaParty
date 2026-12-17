@@ -32,6 +32,7 @@ Los valores numéricos son un punto de partida para un servidor de 4 GB y menos 
 
 - Si el pool de conexiones se agota o la cola se llena, la API responde `503` con `Retry-After` en `problem+json`; nunca queda colgada.
 - Presupuesto aproximado de memoria en 4 GB: sistema operativo y Caddy ~0,6 GB, JVM ~1,1 GB, PostgreSQL ~1 GB, margen ~1,3 GB.
+- En un servidor de 2 GB y 2 vCPU (T-E6-14, 2026-12-17) los contenedores tienen tope duro de memoria que suma 1,7 GB como máximo y no usan swap: API 704 MB (`-Xmx256m`), PostgreSQL 400 MB (`shared_buffers` de 128 MB), Caddy 96 MB. Medido con la prueba de carga completa, sin cortes por memoria. Las imágenes no se compilan en ese servidor. Detalle y cifras en `docs/operations/RUNBOOK.md`, sección 12.
 
 ## RNF-22 Rate limiting
 

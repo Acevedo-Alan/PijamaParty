@@ -57,7 +57,9 @@ MOUNTS=()
 restic() {
     local repo args
     repo="$(file_value RESTIC_REPOSITORY)"
-    args=(run --rm -i --env-file "$BACKUP_ENV" -e RESTIC_CACHE_DIR=/cache -v pijamaparty-restic-cache:/cache)
+    # RESTIC_MEMORY: the container's cap (the 2 GB server's budget, deploy/docker-compose.yml); GOGC and one core keep restic inside it.
+    args=(run --rm -i --memory "${RESTIC_MEMORY:-192m}" --memory-swap "${RESTIC_MEMORY:-192m}" --env-file "$BACKUP_ENV"
+        -e RESTIC_CACHE_DIR=/cache -e GOMAXPROCS=1 -e GOGC=50 -v pijamaparty-restic-cache:/cache)
     if [[ "$repo" == /* ]]; then
         args+=(-v "${RESTIC_LOCAL_DIR:-$repo}:$repo")
     fi

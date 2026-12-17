@@ -194,6 +194,49 @@ Both restores turn maintenance mode on and leave it on: look at the store, then 
 Not covered by the backup: `.env`, `deploy/secrets/` (keep your own copy), the Caddy certificates (Caddy asks for new
 ones) and the pre-deploy dumps.
 
+## 12. Running on a 2 GB, 2 vCPU server
+
+`deploy/docker-compose.yml` is sized for it (T-E6-14, measured locally on 2026-12-17 with `e2e/load-limits/run.sh`): the
+containers cannot use swap (`memswap_limit` equals `mem_limit`), so one that goes over its limit is killed and restarted
+alone instead of dragging the server down.
+
+| Container | Limit | Measured peak (kernel, page cache included) | Notes |
+|---|---|---|---|
+| `caddy` | 96 MB | 89 MB (36 MB working set) | the peak is cached photos; reclaimable |
+| `api` | 704 MB | 572 MB (517 MB working set), 307 MB idle | `-Xmx256m`, Metaspace 160 MB, code cache 40 MB, direct buffers 96 MB, serial GC |
+| `db` | 400 MB | 168 MB (110 MB working set) | `shared_buffers` 128 MB, `max_connections` 30 |
+| `migrate` (deploy only) | 256 MB | not measured apart | Flyway, `-Xmx128m` |
+| restic (backup only) | 192 MB | 82 MB | 200 MB of photos plus the dump |
+
+The limits add up to 1,648 MB with everything running at once, which never happens (`migrate` ends before the backup
+hour). What was learned the hard way: Metaspace at 112 MB killed the API (`OutOfMemoryError: Metaspace`), and direct
+buffers at 48 MB made six simultaneous 10 MB uploads fail with 500. The values in the file are the ones that survived.
+
+Measured with the load test (50 shoppers, 10 checkouts with repeated keys, 5 webhooks at once, 20 buyers for the last
+unit, saturation, rate limits): everything passes, the p95 of the catalog is 48 ms and there are no OOM kills. With six
+24-megapixel photos uploaded and the backup running during the 50 shoppers, nothing fails (an upload that finds both
+conversions busy gets 503 with `Retry-After`, as designed) but the catalog's p95 rises to about 0.9 s: do not upload
+many photos while the backup runs (05:15) or at the busiest hours.
+
+**Do not build the images on this server.** Building (`docker compose build`) took the Docker host from 0.7 GB to
+1.7 GB used (about 1 GB more, with Maven and Vite each taking what they want), and 509 s (api) plus 236 s (caddy) on an
+8-core PC. With the 1.2 GB the stack reserves, a 2 GB server would run out of memory and kill the running containers.
+Ways out, in order of preference:
+
+1. **Build in CI and pull** (recommended): a workflow builds `api`, `caddy` and `migrate` on the CI runner (7 GB), pushes
+   them to a registry (GitHub Container Registry, private, free for this size) tagged with the commit, and `deploy.sh`
+   runs `docker compose pull` instead of `build`, with `image: ghcr.io/<owner>/pijamaparty-<service>:${TAG}` in
+   the compose file. The server needs a read-only token to the registry. Not implemented: it needs the registry and the
+   token, and the CI has never run (billing lock).
+2. **Build on your PC and send:** `docker save | gzip | ssh server docker load` for the three images (about 330 MB
+   compressed). No registry, but a manual step every deploy.
+3. **A 2 GB swap file on the host** (`fallocate -l 2G /swapfile`, `mkswap`, `swapon`, `vm.swappiness=10`) as a safety net
+   in any case; slow, but a build or a spike finishes instead of killing processes. Containers still cannot use it.
+
+Not measured: a real 2 vCPU server (the test pinned the containers to two cores of an 8-core PC, so the CPU-bound
+times are optimistic), the OS and `dockerd` share of the 2 GB (about 300 to 400 MB expected), and the restore of a
+backup under memory limits.
+
 ## Gaps to close
 
 These have no procedure in the repository yet. Add each one here when its task is done, and delete the line:

@@ -1,0 +1,20 @@
+# T-E6-14 on the 2 GB, 2 vCPU server: the production stack (deploy/docker-compose.yml, with its memory limits) as the
+# load test runs it locally, together with deploy/docker-compose.yml:
+#   docker compose -p ppload -f deploy/docker-compose.yml -f e2e/load-limits/compose.yml --env-file <env> up -d --build --wait
+# Test-only changes: the two containers that matter are pinned to two CPUs (the server's), the provider stubs of
+# e2e/stubs on the host stand in for MercadoPago and Resend, the outbox runs every 5 seconds as in the e2e profile, and
+# Caddy takes the name k6.ts joins (the load test reaches the stack through its network).
+services:
+  caddy:
+    container_name: pijamaparty-lighthouse-caddy
+    cpuset: "0,1"
+  api:
+    cpuset: "0,1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      STORE_PAYMENTS_MERCADOPAGO_BASE_URL: http://host.docker.internal:8091
+      STORE_NOTIFICATIONS_RESEND_BASE_URL: http://host.docker.internal:8092
+      STORE_NOTIFICATIONS_OUTBOX_CRON: "*/5 * * * * *"
+  db:
+    cpuset: "0,1"

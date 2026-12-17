@@ -23,8 +23,9 @@ COPY --from=build /build/extracted/snapshot-dependencies/ ./
 COPY --from=build /build/extracted/application/ ./
 USER store
 EXPOSE 8080
-# RNF-21: 768 MB heap on the 4 GB server; a JVM out of memory exits so Docker restarts it.
-ENV JAVA_TOOL_OPTIONS="-Xmx768m -XX:+ExitOnOutOfMemoryError -Duser.timezone=America/Argentina/Buenos_Aires"
+# RNF-21: a JVM out of memory exits so Docker restarts it. The heap and the other memory areas are set for the server in
+# deploy/docker-compose.yml (JAVA_TOOL_OPTIONS there replaces this value); without it, a quarter of the container's memory.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=25 -XX:+ExitOnOutOfMemoryError -Duser.timezone=America/Argentina/Buenos_Aires"
 HEALTHCHECK --interval=15s --timeout=3s --start-period=60s --retries=3 \
     CMD wget -q -O /dev/null http://localhost:8080/api/health || exit 1
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
