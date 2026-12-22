@@ -325,6 +325,22 @@ Each task's open decisions are settled with the owner when the task starts and w
 
 ---
 
+## T-E6-30 Deploys do not break the tabs already open
+
+**Decided on 2026-12-22:** a tab opened before a deploy asks, on its next page, for a file the new build no longer has. It got `index.html` in its place and the error page of T-E6-25, with "Recargar".
+
+- When the error comes from a missing file of the app (`vite:preloadError`), `RouteErrorPage` reads `/index.html` again (5 s at most). If it no longer names the tab's scripts, a new build is out: the page shows "Cargando…" and reloads at the address the visitor was going to. Otherwise the error page shows as before.
+- It never reloads in a loop: once reloaded, the tab runs the server's build.
+- Caddy answers `404` with `Cache-Control: no-store` for a file missing under `/assets/`.
+
+**Acceptance criteria**
+- Given a tab opened before a deploy, when the visitor opens a page whose file no longer exists, then the page reloads once and shows it.
+- Given a missing file and no new build, or no connection, when the page fails, then the error page shows and nothing reloads.
+- Given an error of the page itself, when it shows, then nothing reloads.
+- Given a path under `/assets/` that is not in the build, when it is asked for, then the answer is `404` and is not kept.
+
+---
+
 ## Remaining tasks
 
 Written when each one starts, with its decisions. Known inputs so far:
