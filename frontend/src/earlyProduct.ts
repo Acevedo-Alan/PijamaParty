@@ -19,6 +19,9 @@ declare global {
 /** The `sizes` of the gallery's main photo, the same as ProductGallery.tsx (a test keeps them equal). */
 export const MAIN_PHOTO_SIZES = '(min-width: 1180px) 534px, (min-width: 860px) calc(52vw - 76px), calc(100vw - 72px)';
 
+/** The time limit of api/timeLimit.ts, repeated here because this file imports nothing (a test keeps them equal). */
+export const EARLY_LIMIT_MS = 15_000;
+
 interface PhotoFile {
   width?: number;
   url?: string;
@@ -71,7 +74,14 @@ const match = /^\/producto\/([^/]+)\/?$/.exec(window.location.pathname);
 if (match?.[1] !== undefined) {
   try {
     const slug = decodeURIComponent(match[1]);
-    const response = fetch(`/api/catalog/products/${encodeURIComponent(slug)}`, { credentials: 'same-origin' });
+    const limit = new AbortController();
+    setTimeout(() => {
+      limit.abort(new DOMException('No answer in time', 'TimeoutError'));
+    }, EARLY_LIMIT_MS);
+    const response = fetch(`/api/catalog/products/${encodeURIComponent(slug)}`, {
+      credentials: 'same-origin',
+      signal: limit.signal,
+    });
     window.earlyProduct = { slug, response };
     response.then((answer) => {
       if (answer.ok) {

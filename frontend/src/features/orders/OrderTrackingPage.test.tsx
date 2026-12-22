@@ -242,6 +242,7 @@ describe("tracking link (UC-14, T-E3-08)", () => {
 
     expect(post).toHaveBeenCalledWith("/api/orders/{token}/retry-payment", {
       params: { path: { token: TOKEN } },
+      fetch: expect.any(Function) as unknown,
     });
     expect(goToPayment).toHaveBeenCalledWith(PAYMENT_URL);
   });

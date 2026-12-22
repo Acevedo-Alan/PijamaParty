@@ -326,6 +326,7 @@ describe('checkout in 3 steps (UC-13, T-E3-11)', { timeout: 30_000 }, () => {
     expect(goToPayment).not.toHaveBeenCalled();
     expect(post).toHaveBeenCalledWith('/api/checkout', {
       params: { header: { 'Idempotency-Key': expect.stringMatching(UUID) as unknown } },
+      fetch: expect.any(Function) as unknown,
       body: {
         buyer: {
           firstName: 'Ana',
@@ -852,6 +853,7 @@ describe('checkout with prefilled data (UC-21, T-E4-06)', { timeout: 30_000 }, (
     await waitFor(() => {
       expect(post).toHaveBeenCalledWith('/api/checkout', {
         params: { header: { 'Idempotency-Key': expect.stringMatching(UUID) as unknown } },
+        fetch: expect.any(Function) as unknown,
         body: {
           buyer: {
             firstName: 'Ana',
@@ -900,6 +902,7 @@ describe('checkout with prefilled data (UC-21, T-E4-06)', { timeout: 30_000 }, (
     await waitFor(() => {
       expect(post).toHaveBeenCalledWith('/api/checkout', {
         params: { header: { 'Idempotency-Key': expect.stringMatching(UUID) as unknown } },
+        fetch: expect.any(Function) as unknown,
         body: {
           buyer: {
             firstName: 'Ana',

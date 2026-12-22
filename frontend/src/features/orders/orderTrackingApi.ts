@@ -1,4 +1,5 @@
 import { api } from '../../api/client.ts';
+import { fetchWithin, PAYMENT_LIMIT_MS } from '../../api/timeLimit.ts';
 import type { components } from '../../api/schema.d.ts';
 import { toImage, type ListingImage } from '../catalog/catalogApi.ts';
 
@@ -144,6 +145,7 @@ export async function fetchTrackedOrder(token: string, signal?: AbortSignal): Pr
 export async function retryPayment(token: string): Promise<RetryAnswer> {
   const { data, response } = await api.POST('/api/orders/{token}/retry-payment', {
     params: { path: { token } },
+    fetch: fetchWithin(PAYMENT_LIMIT_MS),
   });
   if (data?.payOnSite === true) {
     return { status: 'onSite' };

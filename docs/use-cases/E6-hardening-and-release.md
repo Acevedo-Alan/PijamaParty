@@ -310,6 +310,21 @@ Each task's open decisions are settled with the owner when the task starts and w
 
 ---
 
+## T-E6-29 Time limits of the browser's requests (RNF-21)
+
+**Decided on 2026-12-22:** a request that hangs left the page loading with no message. Every request of the generated client gives up after 15 s, reading the body included; confirming the order and paying again (`retry-payment`) after 30 s, since they wait for the payment provider. The card charge has no limit, and photo uploads (their own transport) do not change.
+
+- `frontend/src/api/timeLimit.ts` wraps `fetch`; a request that needs another limit passes its own `fetch`. The early product request of `index.html` has the same 15 s.
+- A query that ran out of time is not retried on its own, so the error with "Reintentar" shows after 15 s, not 30. Other failures keep their single retry.
+- A write that ran out of time shows the same error as a lost connection. The server may still have done it: the confirmation is safe to repeat (same `Idempotency-Key`).
+
+**Acceptance criteria**
+- Given an API that does not answer, when a page asks for its data, then after 15 s it shows its error with "Reintentar", and pressing it asks again.
+- Given a confirmation without an answer, when 30 s pass, then the buyer can try again with the same `Idempotency-Key` (UC-13).
+- Given a card charge, when it takes longer than 30 s, then the page keeps waiting for its answer.
+
+---
+
 ## Remaining tasks
 
 Written when each one starts, with its decisions. Known inputs so far:

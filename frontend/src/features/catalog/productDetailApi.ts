@@ -1,4 +1,5 @@
 import { api } from '../../api/client.ts';
+import { isTimeout } from '../../api/timeLimit.ts';
 import type { components } from '../../api/schema.d.ts';
 import { toImage, type ListingImage } from './catalogApi.ts';
 import { displayProductName } from './displayText.ts';
@@ -116,7 +117,8 @@ function toDetail(data: DetailResponse): ProductDetail {
 
 /**
  * The answer that index.html asked for before the app loaded (earlyProduct.ts), once and only for that product. A
- * failed or unusable early request returns undefined and the caller asks again.
+ * failed or unusable early request returns undefined and the caller asks again; one that ran out of time fails, so the
+ * visitor does not wait twice (T-E6-29).
  */
 async function takeEarlyAnswer(slug: string): Promise<ProductDetailAnswer | undefined> {
   const early = window.earlyProduct;
@@ -133,7 +135,10 @@ async function takeEarlyAnswer(slug: string): Promise<ProductDetailAnswer | unde
       return undefined;
     }
     return { status: 'found', product: toDetail((await response.json()) as DetailResponse) };
-  } catch {
+  } catch (error) {
+    if (isTimeout(error)) {
+      throw error;
+    }
     return undefined;
   }
 }

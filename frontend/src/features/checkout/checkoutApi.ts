@@ -1,4 +1,5 @@
 import { api } from '../../api/client.ts';
+import { fetchWithin, PAYMENT_LIMIT_MS } from '../../api/timeLimit.ts';
 import type { components } from '../../api/schema.d.ts';
 import type { CouponStatus } from '../cart/cartApi.ts';
 import { isProvince, type PaymentProvider, type Province } from './checkoutForm.ts';
@@ -74,7 +75,7 @@ export interface PlacedOrder {
 
 /**
  * POST /api/checkout. Every refusal of UC-13 and UC-14 is an expected answer; `unknown` means no answer was read
- * (a network error or a server failure) or the first request with the key is still being processed, so the same
+ * (a network error, no answer in time or a server failure) or the first request with the key is still being processed, so the same
  * Idempotency-Key may be repeated.
  */
 export type PlaceOrderAnswer =
@@ -129,7 +130,11 @@ function toRefusal(problem: unknown): PlaceOrderAnswer {
 export async function placeOrder(idempotencyKey: string, body: PlaceOrderRequest): Promise<PlaceOrderAnswer> {
   let result;
   try {
-    result = await api.POST('/api/checkout', { params: { header: { 'Idempotency-Key': idempotencyKey } }, body });
+    result = await api.POST('/api/checkout', {
+      params: { header: { 'Idempotency-Key': idempotencyKey } },
+      body,
+      fetch: fetchWithin(PAYMENT_LIMIT_MS),
+    });
   } catch {
     return { status: 'unknown' };
   }

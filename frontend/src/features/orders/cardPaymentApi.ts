@@ -1,4 +1,5 @@
 import { api } from '../../api/client.ts';
+import { fetchWithoutLimit } from '../../api/timeLimit.ts';
 import type { components } from '../../api/schema.d.ts';
 
 /** Why MercadoPago rejected a card (UC-14, T-E3-29); the page says each one plainly. */
@@ -56,6 +57,8 @@ export async function payWithCard(token: string, idempotencyKey: string, card: C
       identificationType: card.identificationType,
       identificationNumber: card.identificationNumber,
     },
+    // A charge is never given up from here: its answer is waited for.
+    fetch: fetchWithoutLimit,
   });
   if (data !== undefined) {
     switch (data.status) {
