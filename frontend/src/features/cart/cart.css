@@ -26,10 +26,6 @@
 }
 
 /* The sliding panel: a modal dialog from the right edge, full height, over the dimmed page */
-html:has(.cart-panel[open]) {
-  overflow: hidden;
-}
-
 .cart-panel {
   width: min(400px, 92vw);
   max-width: none;

@@ -60,12 +60,15 @@ function useScrollToTopOnNavigation(pathname: string, hash: string) {
   }, [pathname]);
 }
 
+/** Where the skip link points: the page, after the header. */
+const PAGE_ID = 'main';
+
 /** WCAG 2.4.1: the first stop of the keyboard, which skips the header and goes to the page. */
 function SkipLink() {
   return (
     <a
       className="skip-link"
-      href="#main"
+      href={`#${PAGE_ID}`}
       onClick={(event) => {
         event.preventDefault();
         focusPage();
@@ -99,7 +102,7 @@ export function StoreLayout() {
           <AccountDeletedNotice />
           {/* A new path is a new page, which enters; a new query on the same page (filters, sort) is not. The account
               area's pages share one entry: the area stays and enters its own content (T-E7-60). */}
-          <PageEntrance key={isAccountAreaPath(pathname) ? 'account-area' : pathname}>
+          <PageEntrance id={PAGE_ID} key={isAccountAreaPath(pathname) ? 'account-area' : pathname}>
             <Outlet />
           </PageEntrance>
           <SiteFooter />

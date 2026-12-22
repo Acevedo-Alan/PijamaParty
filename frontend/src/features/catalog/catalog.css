@@ -841,10 +841,6 @@
 }
 
 /* The sliding filters panel: a modal dialog from the left edge, full height */
-html:has(.filters-panel[open]) {
-  overflow: hidden;
-}
-
 .filters-panel {
   width: min(400px, 100vw - 40px);
   max-width: none;

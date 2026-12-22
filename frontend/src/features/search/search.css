@@ -576,10 +576,6 @@ header.site[data-scrolled]::before {
    screen, as wide as the screen up to 440 px. Its top row holds the title (or "Volver") and the close button; below,
    the first level and the level that slides in over it from the right (drill-down), each scrolling on its own when it
    does not fit. */
-html:has(.menu-panel[open]) {
-  overflow: hidden;
-}
-
 .menu-panel {
   width: min(440px, 100vw);
   max-width: none;

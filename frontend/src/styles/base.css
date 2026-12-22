@@ -30,6 +30,11 @@
     scrollbar-gutter: stable;
   }
 
+  /* T-E7-110: behind any open dialog (cart, menu, filters, search, size guide, enlarged photo) the page stays still. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   body {
     font-family: var(--ff-body);
     color: var(--ink);

@@ -19,6 +19,7 @@ describe('the store layout and keyboard users (RNF-31.4, WCAG 2.4.1, 2.4.2, 2.4.
     await userEvent.tab();
     const skip = screen.getByRole('link', { name: es.skipToContent });
     expect(skip).toHaveFocus();
+    expect(document.querySelector(skip.getAttribute('href') ?? '')).toContainElement(heading);
     await userEvent.keyboard('{Enter}');
 
     expect(heading).toHaveFocus();
