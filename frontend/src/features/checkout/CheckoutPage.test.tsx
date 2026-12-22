@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/client.ts';
@@ -7,6 +7,7 @@ import { formatMoney } from '../../i18n/formatMoney.ts';
 import { cart, cartItem } from '../../test/cartApi.ts';
 import { answer, NO_CART, withHeader } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import { forgetAccount } from '../account/forgetAccount.ts';
 import { goToPayment } from '../orders/redirect.ts';
 import { keptTrackingToken } from './trackingTokenStore.ts';
 
@@ -968,5 +969,147 @@ describe('checkout with prefilled data (UC-21, T-E4-06)', { timeout: 30_000 }, (
 
     expect(await screen.findByLabelText(es.checkout.saveAddress)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: es.checkout.signIn })).not.toBeInTheDocument();
+  });
+});
+
+const DRAFT_KEY = 'pijamaparty.checkout.draft';
+
+describe('checkout steps in the history and draft in the tab (T-E3-38)', { timeout: 30_000 }, () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('given the review, when the browser goes back and forward, then each step shows with its data and its heading focused', async () => {
+    stubGets();
+    const { router } = renderRoute('/checkout');
+    await goToReview();
+
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('heading', { name: es.checkout.paymentTitle })).toHaveFocus();
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('heading', { name: es.checkout.shippingTitle })).toHaveFocus();
+    expect(field(es.checkout.fields.nationalId)).toHaveValue('30123456');
+    await act(() => router.navigate(1));
+    expect(await screen.findByRole('heading', { name: es.checkout.paymentTitle })).toHaveFocus();
+    expect(router.state.location.pathname).toBe('/checkout');
+  });
+
+  it('given "Editar" on the review, when the browser goes back from step 1, then it leaves the checkout', async () => {
+    stubGets();
+    const { router } = renderRoute('/buscar');
+    await act(() => router.navigate('/checkout'));
+    await goToReview();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: es.checkout.editLabel(es.checkout.contactAndShipping) }),
+    );
+    expect(await screen.findByRole('heading', { name: es.checkout.shippingTitle })).toHaveFocus();
+    await waitFor(() => {
+      expect(router.state.location.state).toBeNull();
+    });
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.pathname).toBe('/buscar');
+  });
+
+  it('given step 1 changed after going back, when the browser goes forward, then step 1 stays until "Continuar"', async () => {
+    stubGets();
+    const { router } = renderRoute('/checkout');
+    await goToPaymentStep();
+    await act(() => router.navigate(-1));
+    await userEvent.clear(await screen.findByLabelText(es.checkout.fields.nationalId));
+
+    await act(() => router.navigate(1));
+
+    expect(screen.getByRole('heading', { name: es.checkout.shippingTitle })).toBeInTheDocument();
+    await userEvent.type(field(es.checkout.fields.nationalId), '30123456');
+    expect(screen.getByRole('heading', { name: es.checkout.shippingTitle })).toBeInTheDocument();
+    await userEvent.click(next());
+    expect(await screen.findByRole('heading', { name: es.checkout.paymentTitle })).toBeInTheDocument();
+  });
+
+  it('given the review left for another page, when the buyer goes back, then step 1 has the data except the DNI', async () => {
+    stubGets();
+    const { router } = renderRoute('/checkout');
+    await goToReview();
+    expect(sessionStorage.getItem(DRAFT_KEY)).not.toContain('30123456');
+    expect(sessionStorage.getItem(DRAFT_KEY)).not.toContain('nationalId');
+
+    await act(() => router.navigate('/terminos'));
+    await act(() => router.navigate(-1));
+
+    expect(await screen.findByLabelText(es.checkout.fields.email)).toHaveValue('ana@example.com');
+    expect(field(es.checkout.fields.street)).toHaveValue('San Martín');
+    expect(field(es.checkout.fields.province)).toHaveValue('SANTA_FE');
+    expect(field(es.checkout.fields.nationalId)).toHaveValue('');
+    await waitFor(() => {
+      expect(router.state.location.state).toBeNull();
+    });
+  });
+
+  it('given a draft, when the order is placed, then nothing of it stays in the browser', async () => {
+    stubGets();
+    stubPost(placed(null, true));
+    const { router } = renderRoute('/checkout');
+    await goToReview();
+    expect(sessionStorage.getItem(DRAFT_KEY)).toContain('ana@example.com');
+
+    await acceptAndConfirm();
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/pedido/${TOKEN}`);
+    });
+    expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it('given a saved address chosen, when the customer comes back, then the same address is chosen', async () => {
+    stubCustomerGets([savedAddress(1, 'Rivadavia', false), savedAddress(2, 'San Martín', true)]);
+    const { router } = renderRoute('/checkout');
+    await userEvent.click(await screen.findByRole('radio', { name: /^Rivadavia 1234/ }));
+
+    await act(() => router.navigate('/terminos'));
+    await act(() => router.navigate(-1));
+
+    await waitFor(() => {
+      expect(addressChoice(/^Rivadavia 1234/)).toBeChecked();
+    });
+  });
+
+  it('given a customer on the checkout, when it signs out, then nothing of the draft stays or comes back', async () => {
+    stubCustomerGets([]);
+    const { client } = renderRoute('/checkout');
+    await waitFor(() => {
+      expect(sessionStorage.getItem(DRAFT_KEY)).toContain('ana@example.com');
+    });
+
+    act(() => {
+      forgetAccount(client);
+    });
+    await userEvent.type(field(es.checkout.fields.street), 'Mitre');
+
+    expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it('given step 2, when "Iniciar compra" is pressed in the cart panel, then the buyer stays on step 2', async () => {
+    stubGets();
+    renderRoute('/checkout');
+    await goToPaymentStep();
+
+    await userEvent.click(screen.getByRole('button', { name: es.checkout.backToCart }));
+    await userEvent.click(await screen.findByRole('button', { name: es.cart.startCheckout }));
+
+    expect(screen.getByRole('heading', { name: es.checkout.paymentTitle })).toBeInTheDocument();
+  });
+
+  it('given a draft that cannot be read, when the checkout opens, then it starts empty', async () => {
+    sessionStorage.setItem(DRAFT_KEY, '{"form":{"email":7,"province":"MARTE"},"provider":"OTRO"');
+    stubGets();
+    renderRoute('/checkout');
+
+    expect(await screen.findByLabelText(es.checkout.fields.email)).toHaveValue('');
   });
 });

@@ -1,6 +1,6 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
@@ -477,6 +477,7 @@ export function CartPanel() {
   const panel = useCartPanel();
   const cart = useCart();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -593,7 +594,10 @@ export function CartPanel() {
                 disabled={changing || !cart.data.items.some((item) => item.status === 'AVAILABLE')}
                 onClick={() => {
                   panel.close();
-                  void navigate('/checkout');
+                  // Already there (T-E3-38): the buyer stays on the step it was.
+                  if (pathname !== '/checkout') {
+                    void navigate('/checkout');
+                  }
                 }}
               >
                 {es.cart.startCheckout}

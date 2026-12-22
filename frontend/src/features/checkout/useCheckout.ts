@@ -3,6 +3,7 @@ import { atLeast, PROGRESS_MIN_MS } from '../../components/minimumWait.ts';
 import { EMPTY_CART, type Cart } from '../cart/cartApi.ts';
 import { CART_KEY } from '../cart/useCart.ts';
 import { fetchPaymentProviders, fetchShippingCost, placeOrder } from './checkoutApi.ts';
+import { forgetCheckoutDraft } from './checkoutDraftStore.ts';
 import type { Province } from './checkoutForm.ts';
 import { keepTrackingToken } from './trackingTokenStore.ts';
 
@@ -30,7 +31,7 @@ export function usePaymentProviders() {
 }
 
 /**
- * POST /api/checkout. A placed order keeps its token for the return from the provider; a refusal about the cart
+ * POST /api/checkout. A placed order keeps its token for the return from the provider and forgets the draft (T-E3-38); a refusal about the cart
  * reads it again, so the page shows why. The answer waits for the pay button's progress bar (E7 motion).
  */
 export function usePlaceOrder() {
@@ -42,6 +43,7 @@ export function usePlaceOrder() {
       switch (answer.status) {
         case 'placed':
           keepTrackingToken(answer.order.trackingToken);
+          forgetCheckoutDraft();
           break;
         case 'emptyCart':
         case 'cartNotReady':

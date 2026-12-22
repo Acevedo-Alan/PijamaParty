@@ -37,9 +37,9 @@ import {
 } from './checkoutForm.ts';
 import { suggestEmail } from './emailSuggestion.ts';
 import { useEmptiedCart, usePaymentProviders, usePlaceOrder, useShippingCost } from './useCheckout.ts';
+import { keepCheckoutDraft, keptCheckoutDraft } from './checkoutDraftStore.ts';
+import { useCheckoutSteps, type CheckoutSteps, type Step } from './useCheckoutSteps.ts';
 import './checkout.css';
-
-type Step = 1 | 2 | 3;
 
 /** What the checkout events carry of the cart (RNF-25): its AVAILABLE items by SKU and the server's total. */
 function forAnalytics(cart: Cart): CheckoutForAnalytics {
@@ -387,8 +387,14 @@ interface Attempt {
   key: string;
 }
 
-/** What should take the focus after the next render: the step's heading or a field. */
-type FocusTarget = { kind: 'heading' } | { kind: 'field'; field: FormField } | { kind: 'terms' };
+/** What should take the focus once its step shows: a field of step 1 or the terms of step 3. */
+type FocusTarget = { kind: 'field'; field: FormField } | { kind: 'terms' };
+
+/** Why the last confirmation was refused, and the step that shows it. */
+interface Refusal {
+  step: Step;
+  message: string | null;
+}
 
 /**
  * T-E8-23: typing in the form re-renders the wizard on every key; the steps, the summary and its items only depend on
@@ -398,20 +404,24 @@ const MemoSteps = memo(Steps);
 const MemoSummary = memo(Summary);
 const MemoSummaryItem = memo(SummaryItem);
 
-function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) {
+function CheckoutWizard({ cart, steps, onLeave }: { cart: Cart; steps: CheckoutSteps; onLeave: () => void }) {
   const navigate = useNavigate();
   const place = usePlaceOrder();
   const emptied = useEmptiedCart();
-  const [step, setStep] = useState<Step>(1);
-  const [form, setForm] = useState<ShippingForm>(EMPTY_FORM);
+  const { step, advance, returnTo } = steps;
+  // T-E3-38: what this tab kept of a checkout left halfway.
+  const [draft] = useState(keptCheckoutDraft);
+  const [form, setForm] = useState<ShippingForm>(draft?.form ?? EMPTY_FORM);
   const [invalid, setInvalid] = useState<readonly FormField[]>([]);
-  const [chosenProvider, setChosenProvider] = useState<PaymentProvider>('MERCADOPAGO');
+  const [chosenProvider, setChosenProvider] = useState<PaymentProvider>(draft?.provider ?? 'MERCADOPAGO');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const refusalShown = refusal?.step === step ? refusal.message : null;
   // The target waits in a ref until the render that shows it; the counter asks for that render.
   const focusTarget = useRef<FocusTarget | null>(null);
   const [focusRequests, setFocusRequests] = useState(0);
+  const focusedStep = useRef(step);
   const attempt = useRef<Attempt | null>(null);
   const paymentInfoSent = useRef(false);
   // T-E3-24: the email suggested under the field, and the typed email whose suggestion already stopped going on.
@@ -453,25 +463,44 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
   }
   if (signedIn && Array.isArray(book.data) && !addressPrefilled) {
     setAddressPrefilled(true);
-    const primary = book.data.find((each) => each.primary);
-    if (primary !== undefined && ADDRESS_FIELDS.every((each) => form[each] === '')) {
-      setChosenAddress(primary.id);
-      setForm((current) => withAddress(current, primary));
+    const start = book.data.find((each) => each.id === draft?.addressId) ?? book.data.find((each) => each.primary);
+    if (start !== undefined && ADDRESS_FIELDS.every((each) => form[each] === '')) {
+      setChosenAddress(start.id);
+      setForm((current) => withAddress(current, start));
     }
   }
 
+  // T-E3-38: kept as it changes, except once the account it came from is left (UC-19).
+  const wasSignedIn = useRef(false);
   useEffect(() => {
+    if (signedIn) {
+      wasSignedIn.current = true;
+    } else if (customer === null && wasSignedIn.current) {
+      return;
+    }
+    keepCheckoutDraft({
+      form: typingAddress ? form : withoutAddress(form),
+      // Until the address book answers, the kept choice stays.
+      addressId: typingAddress ? (addressPrefilled ? null : (draft?.addressId ?? null)) : chosenAddress,
+      provider: chosenProvider,
+    });
+  }, [form, typingAddress, addressPrefilled, chosenAddress, chosenProvider, draft, signedIn, customer]);
+
+  // A step that shows takes the focus at its heading, or at what must be fixed in it; "back" and "forward" of the
+  // browser change the step too.
+  useEffect(() => {
+    const changed = focusedStep.current !== step;
+    focusedStep.current = step;
     const target = focusTarget.current;
     focusTarget.current = null;
     if (target === null) {
-      return;
-    }
-    if (target.kind === 'heading') {
-      heading.current?.focus();
+      if (changed) {
+        heading.current?.focus();
+      }
     } else {
       document.getElementById(target.kind === 'terms' ? `${prefix}-terms` : `${prefix}-${target.field}`)?.focus();
     }
-  }, [focusRequests, prefix]);
+  }, [focusRequests, step, prefix]);
 
   function setFocusTarget(target: FocusTarget) {
     // A field of a saved address to fix is shown again, with the address as it was.
@@ -483,18 +512,25 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
   }
 
   function chooseAddress(address: SavedAddress | null) {
+    returnTo(1);
     setChosenAddress(address?.id ?? null);
     setForm((current) => (address === null ? withoutAddress(current) : withAddress(current, address)));
     setInvalid((current) => current.filter((each) => !ADDRESS_FIELDS.includes(each)));
   }
 
-  function goTo(next: Step) {
-    setStep(next);
+  function goOn(next: Step) {
     setRefusal(null);
-    setFocusTarget({ kind: 'heading' });
+    advance(next);
   }
 
+  function goBack(previous: Step) {
+    setRefusal(null);
+    returnTo(previous);
+  }
+
+  // A change in step 1 is checked by "Continuar" before the later steps show again.
   function change(field: FormField, value: string) {
+    returnTo(1);
     setForm((current) => ({ ...current, [field]: value }));
     setInvalid((current) => current.filter((each) => each !== field));
     if (field === 'email') {
@@ -509,6 +545,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
 
   function changeProvince(event: ChangeEvent<HTMLSelectElement>) {
     const { value } = event.target;
+    returnTo(1);
     setForm((current) => ({ ...current, province: isProvince(value) ? value : '' }));
     setInvalid((current) => current.filter((each) => each !== 'province'));
   }
@@ -536,7 +573,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
       return;
     }
     if (ready && shipping.data?.status === 'quoted') {
-      goTo(2);
+      goOn(2);
     } else if (ready) {
       // The quote is still coming or failed: the shipping note and its retry sit by the province, so the press answers.
       setFocusTarget({ kind: 'field', field: 'province' });
@@ -549,7 +586,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
       paymentInfoSent.current = true;
       trackAddPaymentInfo(forAnalytics(cart), PAYMENT_TYPES[provider]);
     }
-    goTo(3);
+    goOn(3);
   }
 
   function settle(answer: PlaceOrderAnswer) {
@@ -573,13 +610,15 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
       case 'invalidBuyerData': {
         const fields = toFormFields(answer.fields);
         setInvalid(fields);
-        setStep(1);
+        returnTo(1);
         const [first] = fields;
-        setFocusTarget(first === undefined ? { kind: 'heading' } : { kind: 'field', field: first });
+        if (first !== undefined) {
+          setFocusTarget({ kind: 'field', field: first });
+        }
         return;
       }
       case 'noShipping':
-        setStep(1);
+        returnTo(1);
         setFocusTarget({ kind: 'field', field: 'province' });
         return;
       case 'termsNotAccepted':
@@ -589,12 +628,11 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
         return;
       case 'paymentProviderNotEnabled':
         setChosenProvider('MERCADOPAGO');
-        setStep(2);
-        setRefusal(refusalMessage(answer));
-        setFocusTarget({ kind: 'heading' });
+        returnTo(2);
+        setRefusal({ step: 2, message: refusalMessage(answer) });
         return;
       default:
-        setRefusal(refusalMessage(answer));
+        setRefusal({ step: 3, message: refusalMessage(answer) });
     }
   }
 
@@ -609,7 +647,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
       return;
     }
     if (!isProvince(form.province)) {
-      goTo(1);
+      goBack(1);
       return;
     }
     const body = toPlaceOrderRequest(form, form.province, provider, true, canSaveAddress && saveAddress);
@@ -619,7 +657,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
     setRefusal(null);
     // An unexpected answer or a network failure throws: the buyer still gets a message (the attempt keeps its key).
     place.mutate({ key: current.key, body }, { onSuccess: settle, onError: () => {
-      setRefusal(es.checkout.refused.unknown);
+      setRefusal({ step: 3, message: es.checkout.refused.unknown });
     } });
   }
 
@@ -851,13 +889,13 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
                 </label>
               ))}
             </fieldset>
-            <AlertBox message={refusal} />
+            <AlertBox message={refusalShown} />
             <div className="checkout-actions">
               <button
                 type="button"
                 className="link-btn"
                 onClick={() => {
-                  goTo(1);
+                  goBack(1);
                 }}
               >
                 {es.checkout.back}
@@ -882,7 +920,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
             <ReviewBlock
               title={es.checkout.contactAndShipping}
               onEdit={() => {
-                goTo(1);
+                goBack(1);
               }}
             >
               {/* T-E7-45: who buys, then where and how it goes, under faint subtitles. */}
@@ -911,7 +949,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
             <ReviewBlock
               title={es.checkout.paymentMethod}
               onEdit={() => {
-                goTo(2);
+                goBack(2);
               }}
             >
               <p>{es.checkout.providers[provider].name}</p>
@@ -947,7 +985,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
                 </p>
               )}
             </div>
-            <AlertBox message={refusal} />
+            <AlertBox message={refusalShown} />
             {/* T-E7-38: the final action as wide as the form, with the total, and where the payment happens. */}
             <div className="checkout-final">
               <button
@@ -972,7 +1010,7 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
                 type="button"
                 className="link-btn"
                 onClick={() => {
-                  goTo(2);
+                  goBack(2);
                 }}
               >
                 {es.checkout.back}
@@ -989,6 +1027,8 @@ function CheckoutWizard({ cart, onLeave }: { cart: Cart; onLeave: () => void }) 
 /** UC-13 (T-E3-11): the checkout at /checkout, in three steps, over the visitor's cart as the server prices it. */
 export function CheckoutPage() {
   const cart = useCart();
+  const steps = useCheckoutSteps();
+  const { returnTo } = steps;
   const [leaving, setLeaving] = useState(false);
   const checkoutBegun = useRef(false);
 
@@ -1003,6 +1043,14 @@ export function CheckoutPage() {
       trackBeginCheckout(checkout);
     }
   }, [cart.data]);
+
+  // An emptied cart ends the purchase in course: with items again, it starts at step 1.
+  const emptied = !leaving && cart.data?.items.length === 0;
+  useEffect(() => {
+    if (emptied) {
+      returnTo(1);
+    }
+  }, [emptied, returnTo]);
 
   // Back from the provider with the page restored as it was left (back-forward cache): it shows the cart again.
   useEffect(() => {
@@ -1059,6 +1107,7 @@ export function CheckoutPage() {
       {cart.data !== undefined && cart.data.items.length > 0 && (
         <CheckoutWizard
           cart={cart.data}
+          steps={steps}
           onLeave={() => {
             setLeaving(true);
           }}

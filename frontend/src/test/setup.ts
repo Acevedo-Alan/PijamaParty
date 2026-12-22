@@ -20,8 +20,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  // What a test stored (consent, "Vistos recientemente") never leaks into the next one.
+  // What a test stored (consent, "Vistos recientemente", the checkout's draft) never leaks into the next one.
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 // jsdom has no modal dialogs (no top layer): opening and closing only toggle the open attribute.

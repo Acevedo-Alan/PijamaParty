@@ -23,7 +23,7 @@ const loadedRoutes = await Promise.all(routes.map(loaded));
 
 /**
  * Renders the app at a path with a fresh query cache that never retries, so a failed request shows at once. The
- * router is returned to check the URL the app navigates to. Without `motion` nothing animates, as before Motion's
+ * router is returned to check the URL the app navigates to, and the query cache to act on it. Without `motion` nothing animates, as before Motion's
  * features load; with it the app animates as in main.tsx. `state` is the router state the page is opened with, as a
  * navigate(path, { state }) of the app leaves it.
  */
@@ -36,5 +36,5 @@ export function renderRoute(path: string, { motion = false, state }: { motion?: 
   const view = render(
     <QueryClientProvider client={client}>{motion ? <MotionProvider>{app}</MotionProvider> : app}</QueryClientProvider>,
   );
-  return { ...view, router };
+  return { ...view, router, client };
 }

@@ -43,6 +43,8 @@
 - Para confirmar hay que aceptar los términos; el pedido guarda la versión vigente.
 - Al crearse el pedido, el carrito se vacía: el pedido es la copia de lo comprado y el pago se reintenta desde el enlace de seguimiento.
 - Si al abrir el checkout hay ítems sin stock o cambios de precio sin aceptar, se avisa y el botón "Revisar carrito" abre el carrito para corregirlo (decidido en T-E3-11). El cupón se carga en el carrito; en el checkout solo se ve y se puede quitar.
+- El botón "atrás" del navegador vuelve al paso anterior del checkout, con lo ya escrito (decidido el 2026-12-22, T-E3-38).
+- Lo escrito en el checkout se conserva solo en esa pestaña, sin el DNI, hasta confirmar el pedido, cerrar la sesión o cerrar la pestaña (decidido el 2026-12-22, T-E3-38).
 - Al volver de MercadoPago o de MODO, la tienda abre la página de seguimiento del pedido. Si el pago fue aprobado y la confirmación todavía no llegó, muestra "Estamos confirmando tu pago" y vuelve a consultar durante unos minutos (decidido en T-E3-11). Si se vuelve en otra pestaña o dispositivo, se avisa que la confirmación llega por email.
 
 **Criterios de aceptación**
@@ -50,6 +52,8 @@
 - Dado un DNI con formato inválido, cuando se valida, entonces se rechaza.
 - Dado un carrito con una variante sin stock, cuando se abre el checkout, entonces se avisa y se debe quitar el ítem para continuar.
 - Dado un cliente que vuelve al paso anterior, cuando cambia la provincia, entonces el costo de envío y el total se recalculan.
+- Dado un cliente en el paso 2 o 3, cuando toca "atrás" en el navegador, entonces ve el paso anterior con sus datos.
+- Dados datos ya escritos, cuando se recarga la página, entonces siguen ahí, salvo el DNI.
 - Dados más de 5 intentos de checkout por minuto desde el mismo carrito e IP, cuando llega otro, entonces recibe `429` con `Retry-After`.
 - Dado un email con un dominio comúnmente mal escrito (por ejemplo `gmial.com`), cuando el cliente avanza, entonces se le sugiere corregirlo sin bloquear el avance.
 
