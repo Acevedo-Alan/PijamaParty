@@ -14,6 +14,7 @@ import { FAQ_PATH, SIZE_GUIDES_PATH } from '../help/FaqLink.tsx';
 import { whatsAppUrl } from '../help/storeContact.ts';
 import { useStoreContact } from '../help/useStoreContact.ts';
 import { SocialIconLinks } from './SiteFooter.tsx';
+import { StoreLogo } from './StoreLogo.tsx';
 import { StoreNavigationLink, useStoreLinks, type StoreLink } from './StoreNavigation.tsx';
 import { useShopCategories } from './useShopCategories.ts';
 
@@ -119,7 +120,7 @@ function MenuHelp({ onChoose }: { onChoose: () => void }) {
           </li>
         )}
       </ul>
-      <SocialIconLinks className="menu-social" />
+      <SocialIconLinks className="menu-social" withLabel />
     </section>
   );
 }
@@ -212,9 +213,14 @@ function MenuContents({
   return (
     <div className="menu-sheet">
       <div className="menu-head">
-        <h2 id={titleId} className={inLevel ? 'visually-hidden' : 'menu-title'}>
+        <h2 id={titleId} className="visually-hidden">
           {es.header.menuTitle}
         </h2>
+        {!inLevel && (
+          <span className="menu-logo" aria-hidden="true">
+            <StoreLogo />
+          </span>
+        )}
         {inLevel && (
           <button ref={back} type="button" className="menu-back" aria-label={es.header.backLabel} onClick={goBack}>
             <Chevron direction="left" />

@@ -159,7 +159,16 @@ function useLinkedNetworks(withWhatsApp: boolean): (SocialNetwork & { url: strin
  * The linked networks as icon links in a row, in a list of the given class (the footer's or the phone menu's). On hover
  * or keyboard focus a pink circle blooms from the center behind the icon (`social-link`, T-E7-40).
  */
-export function SocialIconLinks({ className, withWhatsApp = false }: { className: string; withWhatsApp?: boolean }) {
+export function SocialIconLinks({
+  className,
+  withWhatsApp = false,
+  withLabel = false,
+}: {
+  className: string;
+  withWhatsApp?: boolean;
+  /** The network's name beside its icon (the phone menu, T-E7-109). */
+  withLabel?: boolean;
+}) {
   const links = useLinkedNetworks(withWhatsApp);
   if (links.length === 0) {
     return null;
@@ -177,6 +186,7 @@ export function SocialIconLinks({ className, withWhatsApp = false }: { className
             title={link.name}
           >
             {link.icon}
+            {withLabel && <span>{link.name}</span>}
           </a>
         </li>
       ))}

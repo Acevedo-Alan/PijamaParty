@@ -239,6 +239,29 @@ describe('phone menu (UC-31)', () => {
     expect(close.compareDocumentPosition(navigation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('given the open menu, when it shows, then its top row has the logo, the categories are in the serif without a chevron but "Todo", and the help closes it in a band (T-E7-109)', async () => {
+    stubCatalogApi({ listings: [listed([])] });
+    setStoreContact({ whatsAppNumber: '5493424000000', instagramUrl: 'https://www.instagram.com/pijamaparty/' });
+    renderRoute('/buscar');
+    await userEvent.click(await menuButton());
+
+    const head = menu().getByRole('button', { name: es.header.closeMenu }).closest('.menu-head') as HTMLElement;
+    expect(head.querySelector('.menu-logo img')).not.toBeNull();
+    const networks = menu().getByRole('region', { name: es.header.help });
+    const instagram = within(networks).getByRole('link', { name: es.footer.instagram });
+    expect(instagram).toHaveTextContent(es.footer.instagram);
+    expect(menu().getByRole('link', { name: es.header.audiences.KIDS }).querySelector('.menu-chevron')).toBeNull();
+  });
+
+  it('given the menu styles, when read, then the panel is cream, the links are serif in sentence case, the current one has a diamond and a line, and the shortcuts are parted by a filigree (T-E7-109)', () => {
+    expect(searchCss).toMatch(/\.menu-panel \{[^}]*background: var\(--bg\);/);
+    expect(searchCss).toMatch(/\.menu-links > li > a,\s*\.menu-drill \{[^}]*font-family: var\(--ff-editorial\);/);
+    expect(/\.menu-links > li > a,\s*\.menu-drill \{[^}]*text-transform/.test(searchCss)).toBe(false);
+    expect(searchCss).toMatch(/\.menu-links a\[aria-current='page'\]::after \{[^}]*transform: rotate\(45deg\);/);
+    expect(searchCss).toMatch(/\.menu-shortcuts::before \{[^}]*filigree\.svg/);
+    expect(searchCss).toMatch(/\.menu-help \{[^}]*background: var\(--peach-soft\);/);
+  });
+
   it('given the open menu, when Escape is pressed, then it closes and the focus goes back to the menu button', async () => {
     stubCatalogApi({ listings: [listed([])] });
     renderRoute('/buscar');
