@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { atLeast, PROGRESS_MIN_MS } from '../../components/minimumWait.ts';
 import { EMPTY_CART, type Cart } from '../cart/cartApi.ts';
+import { announceCartChange } from '../cart/otherTabs.ts';
 import { CART_KEY } from '../cart/useCart.ts';
 import { fetchPaymentProviders, fetchShippingCost, placeOrder } from './checkoutApi.ts';
 import { forgetCheckoutDraft } from './checkoutDraftStore.ts';
@@ -44,6 +45,8 @@ export function usePlaceOrder() {
         case 'placed':
           keepTrackingToken(answer.order.trackingToken);
           forgetCheckoutDraft();
+          // The order emptied the cart, also for the other tabs (T-E2-14).
+          announceCartChange();
           break;
         case 'emptyCart':
         case 'cartNotReady':

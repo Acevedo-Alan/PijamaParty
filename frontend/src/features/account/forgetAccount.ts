@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { announceCartChange } from '../cart/otherTabs.ts';
 import { CART_KEY } from '../cart/useCart.ts';
 import { forgetCheckoutDraft } from '../checkout/checkoutDraftStore.ts';
 import { MY_REVIEWS_KEY } from '../reviews/myReviewApi.ts';
@@ -19,4 +20,5 @@ export function forgetAccount(queryClient: QueryClient): void {
   queryClient.removeQueries({ queryKey: SIGN_IN_METHODS_KEY });
   queryClient.removeQueries({ queryKey: MY_REVIEWS_KEY });
   void queryClient.invalidateQueries({ queryKey: CART_KEY });
+  announceCartChange();
 }

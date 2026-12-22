@@ -42,11 +42,13 @@
 - En el panel, cada ítem tiene botones "−" y "+" alrededor de la cantidad, y "Quitar". "+" no deja pasar del stock disponible y "−" con cantidad 1 quita el ítem.
 - Un ítem con menos stock que su cantidad dice "Solo quedan N" y pide bajar la cantidad. Un ítem agotado se ve atenuado y dice "Sin stock". Ninguno de los dos muestra importe, porque no suma al subtotal.
 - Si cambió el precio de un ítem, se ve el precio anterior tachado junto al nuevo, y un aviso arriba de los totales con un botón "Entendido" que lo confirma.
+- Con la tienda abierta en varias pestañas, un cambio del carrito en una se ve en las demás sin recargar (decidido el 2026-12-22, T-E2-14).
 
 **Criterios de aceptación**
 - Dado un ítem en el carrito, cuando se cambia la cantidad a 0, entonces se elimina.
 - Dada una variante que se agotó mientras estaba en el carrito, cuando se abre el carrito, entonces se muestra como no disponible.
 - Dado un cambio de precio en el catálogo, cuando se abre el carrito, entonces el total usa el precio nuevo y se avisa del cambio.
+- Dada la tienda abierta en dos pestañas, cuando se cambia el carrito en una, entonces la otra muestra el carrito nuevo.
 
 ## CU-10 Aplicar cupón por código
 

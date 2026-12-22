@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   acknowledgePrices,
   addToCart,
@@ -7,10 +7,19 @@ import {
   fetchCart,
   removeCoupon,
   removeItem,
+  type Cart,
 } from './cartApi.ts';
+import { CART_KEY } from './cartKey.ts';
 import { useCartPanel } from './CartPanelContext.tsx';
+import { announceCartChange } from './otherTabs.ts';
 
-export const CART_KEY = ['cart'] as const;
+export { CART_KEY } from './cartKey.ts';
+
+/** The cart a change answered with: shown here, and read again by the browser's other tabs (T-E2-14). */
+function showChangedCart(queryClient: QueryClient, cart: Cart): void {
+  queryClient.setQueryData(CART_KEY, cart);
+  announceCartChange();
+}
 
 /** The visitor's cart as the server prices it (UC-08, UC-09). */
 export function useCart() {
@@ -29,7 +38,7 @@ export function useAddToCart() {
       addToCart(variantId, quantity),
     onSuccess: (answer) => {
       if (answer.status === 'added') {
-        queryClient.setQueryData(CART_KEY, answer.cart);
+        showChangedCart(queryClient, answer.cart);
         panel.showAdded();
       }
     },
@@ -46,7 +55,7 @@ export function useRestoreItem() {
     mutationFn: ({ variantId, quantity }: { variantId: string; quantity: number }) => addToCart(variantId, quantity),
     onSuccess: (answer) => {
       if (answer.status === 'added') {
-        queryClient.setQueryData(CART_KEY, answer.cart);
+        showChangedCart(queryClient, answer.cart);
       }
     },
   });
@@ -73,7 +82,7 @@ export function useChangeItem(itemId: string) {
       change === null ? removeItem(itemId) : changeQuantity(itemId, change.quantity),
     onSuccess: (answer) => {
       if (answer.status === 'changed') {
-        queryClient.setQueryData(CART_KEY, answer.cart);
+        showChangedCart(queryClient, answer.cart);
       } else {
         void queryClient.invalidateQueries({ queryKey: CART_KEY });
       }
@@ -87,7 +96,7 @@ export function useAcknowledgePrices() {
   return useMutation({
     mutationFn: acknowledgePrices,
     onSuccess: (cart) => {
-      queryClient.setQueryData(CART_KEY, cart);
+      showChangedCart(queryClient, cart);
     },
   });
 }
@@ -99,7 +108,7 @@ export function useApplyCoupon() {
     mutationFn: applyCoupon,
     onSuccess: (answer) => {
       if (answer.status === 'applied') {
-        queryClient.setQueryData(CART_KEY, answer.cart);
+        showChangedCart(queryClient, answer.cart);
       } else if (answer.status === 'emptyCart') {
         void queryClient.invalidateQueries({ queryKey: CART_KEY });
       }
@@ -113,7 +122,7 @@ export function useRemoveCoupon() {
   return useMutation({
     mutationFn: removeCoupon,
     onSuccess: (cart) => {
-      queryClient.setQueryData(CART_KEY, cart);
+      showChangedCart(queryClient, cart);
     },
   });
 }

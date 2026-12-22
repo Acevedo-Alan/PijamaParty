@@ -10,6 +10,7 @@ import { WelcomeProvider } from '../account/welcome.tsx';
 import { isAccountAreaPath } from '../account/AccountLink.tsx';
 import { CartPanelOnDemand } from '../cart/CartPanelOnDemand.tsx';
 import { CartPanelProvider } from '../cart/CartPanelContext.tsx';
+import { useCartOfOtherTabs } from '../cart/otherTabs.ts';
 import { WhatsAppButton } from '../help/WhatsAppButton.tsx';
 import { NoIndex } from '../seo/NoIndex.tsx';
 import { isPrivatePath } from '../seo/privatePaths.ts';
@@ -88,6 +89,7 @@ export function StoreLayout() {
   const { pathname, hash } = useLocation();
   useFocusPageOnNavigation(pathname);
   useScrollToTopOnNavigation(pathname, hash);
+  useCartOfOtherTabs();
   return (
     <CartPanelProvider>
       {/* T-E7-66: every "Salir" of the header, the phone menu and the account area goes through it. */}

@@ -90,12 +90,14 @@ In this stage the cart **does not reserve stock**; the reservation happens when 
 - Given an item in the cart, when its quantity is changed to 0, then it is removed.
 - Given a variant that sold out while in the cart, when the cart opens, then it is shown as unavailable.
 - Given a price change in the catalog, when the cart opens, then the total uses the new price and the change is announced.
+- Given the store open in two tabs, when the cart changes in one, then the other shows the new cart without a reload (T-E2-14).
 
 **Design notes**
 - Inbound ports: `GetCart`, `ChangeItemQuantity`, `RemoveItem` (one class per use case).
 - Endpoints: `GET /api/cart` (current cart with totals), `PATCH /api/cart/items/{id} {quantity}`, `DELETE /api/cart/items/{id}`. Every response returns the full cart state.
 - `PATCH` answers like `POST /api/cart/items`: `200` with the full cart; `409` `problem+json` when the new quantity is above the available stock (with `variantId` and `available`); `404` for an item that is not in the actor's cart; `400` for a quantity outside 0 to 1,000,000; `403` as in UC-08. A variant the catalog no longer sells has 0 available, so it can only be set to 0 or removed. Quantity 0 removes the item without checking stock. `DELETE` answers `200` with the full cart, `404` or `403`.
 - Two tabs changing the same cart: the last action wins, and the server always returns the full state. A change locks the cart row, so two changes of one cart run one after the other.
+- **Other tabs of the browser (T-E2-14, decided 2026-12-22):** when a change of the cart succeeds (an item, a coupon, the prices acknowledged, an order placed, signing in with the form or out), the tab writes a random mark in `localStorage` (`pp-cart-changed`); it says that the cart changed, never what it holds. The other tabs of the store then read `GET /api/cart` again: at once, or when they show again if the phone had put them to sleep. With storage refused, they show the change when reloaded, as before.
 - The price warning compares the current variant price with `cart_item.last_seen_price_cents` (T-E2-03).
 - Every cart response (T-E2-03) prices the cart with the current catalog prices and stock. Each item has `unitPriceCents` (the current price; the last seen price when the catalog no longer sells it), `previousUnitPriceCents` (the last seen price when the current one differs, otherwise `null`), `available` (the units that can be bought now) and `status`:
   - `AVAILABLE`: the catalog sells it and its quantity is within the stock.
