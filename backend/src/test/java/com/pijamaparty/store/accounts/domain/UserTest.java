@@ -14,6 +14,28 @@ class UserTest {
     private static final Instant NOW = Instant.parse("2026-10-10T15:00:00Z");
 
     @Test
+    void givenTheAdministrator_whenChangingItsPassword_thenOnlyThePasswordAndItsDateChange() {
+        User user = administrator();
+        user.registerFailedSignIn(NOW);
+        var replacement = new PasswordHash("{bcrypt}another");
+
+        user.changePassword(replacement, NOW.plusSeconds(60));
+
+        assertThat(user.passwordHash()).contains(replacement);
+        assertThat(user.updatedAt()).isEqualTo(NOW.plusSeconds(60));
+        assertThat(user.failedSignInAttempts()).isOne();
+    }
+
+    @Test
+    void givenACustomer_whenChangingItsPasswordAsTheAdministratorDoes_thenItIsRejected() {
+        User customer = User.newCustomer(UserId.of(UUID.randomUUID()), Email.parse("ana@example.com").orElseThrow(),
+            "Ana", new PasswordHash("{bcrypt}one"), NOW);
+
+        assertThatThrownBy(() -> customer.changePassword(new PasswordHash("{bcrypt}another"), NOW))
+            .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void givenFourConsecutiveFailures_whenTheFifthHappens_thenTheAccountIsLockedFor15Minutes() {
         User user = administrator();
         for (int i = 0; i < 4; i++) {

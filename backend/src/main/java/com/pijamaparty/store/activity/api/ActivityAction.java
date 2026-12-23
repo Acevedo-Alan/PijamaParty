@@ -50,7 +50,8 @@ public enum ActivityAction {
 
     ADMIN_SIGNED_IN(ActivityArea.ACCOUNT),
     SECOND_FACTOR_ENROLLED(ActivityArea.ACCOUNT),
-    RECOVERY_CODE_USED(ActivityArea.ACCOUNT);
+    RECOVERY_CODE_USED(ActivityArea.ACCOUNT),
+    ADMIN_PASSWORD_CHANGED(ActivityArea.ACCOUNT);
 
     private final ActivityArea area;
 

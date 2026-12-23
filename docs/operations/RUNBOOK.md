@@ -136,8 +136,15 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
 
 ## 8. The administrator
 
-- **Forgot the password**: no procedure exists (see Gaps). The first administrator is created from `ADMIN_EMAIL`,
-  `ADMIN_NAME` and `ADMIN_INITIAL_PASSWORD` only when none exists, so changing those later does nothing.
+- **Change the password** (T-E1-25): in the back office, "Seguridad" (`/admin/seguridad`). It asks for the current
+  password, the new one twice (12 characters at least, 72 bytes at most) and a code of the authenticator app or a
+  recovery code. The session that changes it stays open and every other one ends; "Actividad" records it. Do it right
+  after the first sign-in, so the value of `ADMIN_INITIAL_PASSWORD` stops working. It allows 5 attempts per 15 minutes.
+  Rolling back to a version before T-E1-25 (`deploy/rollback.sh --force`) works with V47 in place and
+  keeps the new password, but once a change is recorded "Actividad" fails there: that version does not know the action.
+- **Forgot the password**: the screen above needs the current one, the store's "¿Olvidaste tu contraseña?" is for
+  customers only, and no reset exists yet: decide its flow in UC-04 first. The first administrator is created from
+  `ADMIN_EMAIL`, `ADMIN_NAME` and `ADMIN_INITIAL_PASSWORD` only when none exists, so changing those later does nothing.
 - **Account locked**: after 5 wrong passwords the account is locked; the sign-in screen says until when (UC-04).
 - **Lost the phone and the recovery codes**: in `.env` set `ADMIN_RESET_SECOND_FACTOR=true`, run
   `$COMPOSE up -d --force-recreate api`, sign in (the back office offers to enrol the second factor again and shows
@@ -313,7 +320,6 @@ These have no procedure in the repository yet. Add each one here when its task i
 | DNS and the HTTPS certificate check | T-E0-08 |
 | First deploy with the script (T-E0-09 wrote it; it needs the server) | T-E0-07, T-E0-09 |
 | **Storage for the backups chosen, the first backup run and the first `restore.sh verify` on the real server** (the scripts and the procedure are in section 11) | T-E0-10, T-E6-04 |
-| Resetting the administrator's forgotten password (UC-04 defines none; decide the flow first) | to be assigned |
 | Uptime monitoring and alerts on `/api/health` and the home page | T-E6-05 |
 | What to do if the hosting provider fails (single server) | T-E6-12, with the real provider |
 | Real-server checks of idempotency, rate limits and email (SPF, DKIM, DMARC) | T-E6-15 |

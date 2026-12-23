@@ -92,6 +92,12 @@ class UserEntity {
         updatedAt = user.updatedAt();
     }
 
+    /** The only state the administrator may change of itself (the database enforces the same, V47). */
+    void copyPasswordFrom(User user) {
+        passwordHash = user.passwordHash().map(PasswordHash::value).orElse(null);
+        updatedAt = user.updatedAt();
+    }
+
     User toDomain() {
         return User.restore(UserId.of(id), new Email(email), emailVerified,
             passwordHash == null ? null : new PasswordHash(passwordHash), name, phone, role, failedLoginAttempts,

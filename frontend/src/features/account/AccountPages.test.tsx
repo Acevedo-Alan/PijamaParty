@@ -7,6 +7,7 @@ import { formatTime } from '../../i18n/formatDate.ts';
 import { cart, cartItem } from '../../test/cartApi.ts';
 import { answer, NO_CART, withHeader } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import { clearAdmin, markAdmin, maybeAdmin } from '../admin/adminHint.ts';
 
 const TOKEN = 'A'.repeat(42) + '1';
 const ANA = { id: '00000000-0000-0000-0000-000000000001', email: 'ana@example.com', name: 'Ana Pérez' };
@@ -38,6 +39,7 @@ async function fillSignIn(email = 'ana@example.com', password = 'ocho1234') {
 describe('customer registration, email verification and sign-in (UC-19, T-E4-02)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    clearAdmin();
   });
 
   it('given a visitor, when it registers, then it is told where the verification link went and is not signed in', async () => {
@@ -200,6 +202,39 @@ describe('customer registration, email verification and sign-in (UC-19, T-E4-02)
     });
     expect(router.state.location.pathname).toBe('/cuenta/ingresar');
     expect(screen.getByLabelText(es.account.password)).toHaveValue('');
+  });
+
+  it('given the back office open in this browser, when the sign-in page opens, then it says so and links to it instead of the form (T-E1-25)', async () => {
+    markAdmin();
+    const get = vi.spyOn(api, 'GET').mockImplementation(withHeader((path) =>
+      Promise.resolve(path === '/api/admin/auth/me' ? answer(200, { id: 'a1', name: 'Dueña' }) : NO_CART)));
+    renderRoute('/cuenta');
+
+    expect(await screen.findByRole('heading', { level: 1, name: es.account.signIn.backOffice.title })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: es.account.signIn.backOffice.open })).toHaveAttribute('href', '/admin');
+    expect(screen.getByRole('link', { name: es.account.signIn.backOffice.password })).toHaveAttribute('href', '/admin/seguridad');
+    expect(screen.queryByLabelText(es.account.password)).toBeNull();
+    expect(get).toHaveBeenCalledWith('/api/admin/auth/me', expect.anything());
+  });
+
+  it('given a browser whose back-office session ended, when the sign-in page opens, then the form stays and the hint goes (T-E1-25)', async () => {
+    markAdmin();
+    vi.spyOn(api, 'GET').mockImplementation(withHeader((path) =>
+      Promise.resolve(path === '/api/admin/auth/me' ? answer(401) : NO_CART)));
+    renderRoute('/cuenta/ingresar');
+
+    await waitFor(() => {
+      expect(maybeAdmin()).toBe(false);
+    });
+    expect(screen.getByLabelText(es.account.password)).toBeInTheDocument();
+  });
+
+  it('given a visitor who never opened the back office, when the sign-in page opens, then nothing asks for an administrator (T-E1-25)', async () => {
+    const get = stubStore();
+    renderRoute('/cuenta/ingresar');
+
+    expect(await screen.findByLabelText(es.account.password)).toBeInTheDocument();
+    expect(get).not.toHaveBeenCalledWith('/api/admin/auth/me', expect.anything());
   });
 
   it('given a locked account, when signing in, then it says until when', async () => {

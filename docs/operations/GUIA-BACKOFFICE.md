@@ -15,6 +15,7 @@ Esta guía explica, paso a paso, cómo manejar la tienda desde el backoffice. Us
 - Si te equivocás 5 veces con la contraseña, la cuenta se bloquea por seguridad; la pantalla te dice hasta qué hora.
 - La sesión dura 60 minutos. Si vence, ingresás de nuevo y seguís.
 - Si perdiste el teléfono **y** los códigos de recuperación, avisale a quien administra el servidor: tiene un procedimiento para que actives la verificación de nuevo.
+- Para cambiar la contraseña, entrá a **Seguridad** (en el menú, grupo **Tienda**). Escribí la actual, la nueva dos veces (12 caracteres o más) y un código de la app de autenticación, y tocá **Cambiar contraseña**. Se cierra la sesión en los demás dispositivos.
 - Para salir, tocá **Cerrar sesión** (abajo del menú). **Ver tienda** abre la tienda como la ve un cliente.
 
 ## 2. Moverte por el backoffice
@@ -27,7 +28,7 @@ El menú tiene estas secciones:
 | **Ventas** | Pedidos, Arrepentimientos, Clientes |
 | **Catálogo** | Productos, Categorías, Stock |
 | **Marketing** | Cupones, Reseñas, Portada |
-| **Tienda** | Envíos, Datos de la tienda, Actividad |
+| **Tienda** | Envíos, Datos de la tienda, Actividad, Seguridad |
 
 - Al lado de **Pedidos** aparece un número: son los pedidos pagados que todavía no preparaste.
 - **Buscar en todo** (arriba; en la computadora, `Ctrl K`) encuentra pedidos por número, productos y clientes por nombre o email, desde cualquier pantalla.

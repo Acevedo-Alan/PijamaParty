@@ -139,6 +139,7 @@
 **Alternative flows**
 - Wrong credentials: a generic message that does not reveal which field failed.
 - Locked account: a message with the unlock time.
+- Change of password (T-E1-25): signed in, the administrator types its current password, a new one and a code of the authenticator app (or a recovery code); the new password replaces the old one.
 
 **Business rules**
 - Only users with role `ADMIN` reach `/admin`.
@@ -155,6 +156,9 @@
 - Given wrong credentials, when trying, then a generic message is shown.
 - Given a user with role `CUSTOMER`, when opening `/admin`, then access is denied.
 - Given more than 5 sign-in attempts in a minute from the same IP, when another arrives, then it receives `429` with `Retry-After`.
+- Given a signed-in administrator, when it changes its password with the current one and a valid code, then only the new password signs in, the session it used stays open and every other one ends.
+- Given a wrong current password, a wrong or used code, or a new password that breaks the rules, when changing the password, then nothing changes and the message says which one it was.
+- Given an administrator's session, when the store's sign-in page opens, then it says the back office is open and links to it, instead of asking a customer's credentials.
 
 **Design notes**
 - Inbound ports: `SignInAdministrator` (the password; sealed result `PasswordAccepted(nextStep)`, `InvalidCredentials`, `Locked(until)`), then `VerifySecondFactor`, or `StartSecondFactorEnrollment` and `ConfirmSecondFactorEnrollment` (T-E1-16); `ResetAdministratorSecondFactor` at startup.
@@ -193,6 +197,17 @@
   - Ports: `TotpVerifier` (the step a code matches, if any), `TotpSecretGenerator`, `SecondFactorCipher` (encrypt and decrypt the secret), `RecoveryCodeGenerator`, `RecoveryCodes` (replace and consume, as `SYSTEM`) and `EnrollmentQrCode`; the sign-in store also finds and locks the user by id.
   - Rate limits: the `login-ip` policy (5 per minute per IP) also covers `POST /api/admin/auth/second-factor` and `POST /api/admin/auth/enrollment`.
   - Back office: after the password, the sign-in page asks for the 6-digit code (with a note that a recovery code also works). On enrollment it shows the QR, the secret as text for typing it by hand, and the code field; then the recovery codes, with "Download" (a `.txt` file) and a checkbox "I saved them" required before going on.
+- Change of password (T-E1-25):
+  - `PUT /api/admin/auth/password` `{currentPassword, newPassword, code}`, as the signed-in administrator: `204`. `code` is a TOTP code or an unused recovery code, spent as in the sign-in. Refusals: `422` `PASSWORD_TOO_SHORT` (under 12 characters) or `PASSWORD_TOO_LONG` (over 72 bytes); `423` with `lockedUntil` while the sign-in is locked; `403` `WRONG_PASSWORD`; `403` `INVALID_CODE` (wrong, used or not a code); `401` without an administrator's session.
+  - Checked in that order, so a wrong password never spends a code. The new password is hashed outside any transaction (RNF-21).
+  - A wrong password or code does not count toward the lock of the sign-in (as in UC-28), so a stolen session cannot lock the owner out; the policy `admin-password` (5 per 15 minutes per user) limits the guesses instead.
+  - The code is spent as `SYSTEM`, as in the sign-in; then the password changes in its own transaction as the administrator itself, with the row locked and only if the password is still the one that was checked. A failure between both spends the code and changes nothing.
+  - After the commit every other session of the administrator ends (Spring Session, by principal name); the one that asked stays open.
+  - Recorded in the activity log as `ADMIN_PASSWORD_CHANGED` (UC-37), without fields.
+  - Schema (V47): the policy `app_user_admin_update` lets `ADMIN` update its own row only, and the update guard lets it change only `password_hash` and `updated_at`.
+  - Back office: "Seguridad" (`/admin/seguridad`), in the "Tienda" group of the menu, with the new password typed twice.
+  - Store: `/cuenta/ingresar` asks who is signed in to the back office only in a browser that had a back-office session (the hint of T-E8-27). To sign in there as a customer, first "Cerrar sesión" in the back office: both share the session.
+  - A forgotten password is out of this use case: the change needs the current one.
 - Back office layout (T-E1-21, RNF-26): every screen works from 360 px wide without horizontal scrolling. Forms are one column on small screens; every link, button and switch is at least 44 px tall; long names, SKUs and notes wrap instead of widening the page. Lists are cards on small screens and, from 860 px, rows with their values aligned in columns (products: name, category and variants, state; stock history: quantity, reason, date and user). Photos go two per row at 360 px. Checked with a 360 px browser run of every screen (no horizontal overflow, no target under 44 px); the real devices come in T-E6-17.
 
 ---

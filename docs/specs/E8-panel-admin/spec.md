@@ -82,7 +82,7 @@ Arriba del resumen, la tarjeta "Tu tienda, lista": la chibi de la tienda, con un
 
 ### CU-47 Ayuda de cada pantalla con la chibi (pedido del dueño, 2026-11-25)
 
-En cada una de las 13 pantallas del menú del backoffice, junto al título, un botón "?" abre una tarjetita con la chibi y dos o tres líneas sobre cómo funciona esa pantalla (por ejemplo, en Pedidos: un pedido pagado se prepara, se marca como enviado con el número de seguimiento y después como entregado). Se cierra con "Entendido", con Escape o tocando afuera. Los textos son fijos y solo cuentan lo que la pantalla hace; no se guarda nada.
+En cada una de las 14 pantallas del menú del backoffice, junto al título, un botón "?" abre una tarjetita con la chibi y dos o tres líneas sobre cómo funciona esa pantalla (por ejemplo, en Pedidos: un pedido pagado se prepara, se marca como enviado con el número de seguimiento y después como entregado). Se cierra con "Entendido", con Escape o tocando afuera. Los textos son fijos y solo cuentan lo que la pantalla hace; no se guarda nada.
 
 ### Cambios a casos existentes
 

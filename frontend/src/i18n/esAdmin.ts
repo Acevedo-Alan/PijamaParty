@@ -211,6 +211,7 @@ export const esAdmin = {
   storeSettings: 'Datos de la tienda',
   home: 'Portada',
   activity: 'Actividad',
+  security: 'Seguridad',
   viewStore: 'Ver tienda',
   signOut: 'Cerrar sesión',
   loading: 'Cargando…',
@@ -459,6 +460,39 @@ export const esAdmin = {
     invalidThreshold: 'Un monto de $ 0,01 a $ 10.000.000.',
   },
   /** UC-36 (T-E8-04): the store's contact data, networks, header strip and low-stock threshold. */
+  /** UC-04 (T-E1-25): the administrator changes its password. */
+  securityPage: {
+    intro: 'La contraseña con la que entrás a este backoffice.',
+    passwordTitle: 'Cambiar contraseña',
+    labels: {
+      current: 'Contraseña actual',
+      replacement: 'Contraseña nueva',
+      repeated: 'Repetí la contraseña nueva',
+      code: 'Código de verificación',
+    },
+    hints: {
+      current: undefined,
+      replacement: '12 caracteres o más.',
+      repeated: undefined,
+      code: 'Los 6 números de tu app de autenticación, o un código de recuperación.',
+    },
+    missing: {
+      current: 'Escribí tu contraseña actual.',
+      replacement: 'Escribí la contraseña nueva.',
+      repeated: 'Escribí otra vez la contraseña nueva.',
+      code: 'Escribí el código.',
+    },
+    tooShort: 'Usá al menos 12 caracteres.',
+    tooLong: 'Es demasiado larga. Usá hasta 72 caracteres; los acentos y la ñ cuentan doble.',
+    different: 'Las dos contraseñas nuevas no son iguales.',
+    wrongPassword: 'Esa no es tu contraseña actual.',
+    invalidCode: 'El código no es correcto o ya se usó. Si ingresaste recién, esperá el siguiente de la app.',
+    locked: (time: string) => `Por seguridad bloqueamos el ingreso hasta las ${time}. Probá de nuevo después.`,
+    tooManyAttempts: 'Hiciste muchos intentos. Probá de nuevo en unos minutos.',
+    error: 'No pudimos confirmar el cambio. Revisá la conexión y probá de nuevo.',
+    submit: 'Cambiar contraseña',
+    changed: 'Listo, cambiaste tu contraseña. Cerramos la sesión en tus otros dispositivos.',
+  },
   storeSettingsPage: {
     title: 'Datos de la tienda',
     intro: 'Lo que la tienda muestra para contactarte. Un dato vacío no aparece en la tienda.',
@@ -664,6 +698,7 @@ export const esAdmin = {
       ADMIN_SIGNED_IN: 'Ingreso al backoffice',
       SECOND_FACTOR_ENROLLED: 'Segundo factor configurado',
       RECOVERY_CODE_USED: 'Código de recuperación usado',
+      ADMIN_PASSWORD_CHANGED: 'Contraseña del backoffice cambiada',
     },
     /** What an entry without a label of its own is about, so it still links to its section. */
     subjects: {
@@ -1135,6 +1170,10 @@ export const esAdmin = {
       activity: [
         'Cada cambio hecho en el panel queda anotado acá, de lo más nuevo a lo más viejo.',
         'Filtrá por tipo y por fecha.',
+      ],
+      security: [
+        'Cambiá tu contraseña con la actual y un código de tu app de autenticación.',
+        'Al cambiarla se cierra la sesión en tus otros dispositivos; en este seguís adentro.',
       ],
     },
   },

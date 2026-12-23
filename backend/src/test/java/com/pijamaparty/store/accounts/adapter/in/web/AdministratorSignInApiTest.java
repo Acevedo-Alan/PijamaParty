@@ -52,6 +52,8 @@ class AdministratorSignInApiTest {
     private static final String ME = "/api/admin/auth/me";
     private static final String SECOND_FACTOR = "/api/admin/auth/second-factor";
     private static final String ENROLLMENT = "/api/admin/auth/enrollment";
+    private static final String PASSWORD_CHANGE = "/api/admin/auth/password";
+    private static final String NEW_PASSWORD = "a brand new passphrase";
 
     private final TestRestTemplate http;
     private final ObjectMapper json;
@@ -280,6 +282,77 @@ class AdministratorSignInApiTest {
         assertThat(json(browser.post(LOGIN, credentials("owner@example.com", PASSWORD))).get("nextStep").asText())
             .isEqualTo("ENROLLMENT");
         assertThat(owner.queryForObject("select count(*) from admin_recovery_code", Integer.class)).isZero();
+    }
+
+    @Test
+    void givenASignedInAdministrator_whenItChangesItsPassword_thenOnlyTheNewOneSignsInAndTheOtherSessionsEnd() {
+        String hashBefore = owner.queryForObject("select password_hash from app_user", String.class);
+        String secret = enrolled();
+        var browser = new Browser(http);
+        signIn(browser, recoveryCodes.getFirst());
+        var anotherDevice = new Browser(http);
+        signIn(anotherDevice, recoveryCodes.get(1));
+        try {
+            ResponseEntity<String> changed = browser.put(PASSWORD_CHANGE,
+                passwordChange(PASSWORD, NEW_PASSWORD, appCode(secret, 1)));
+
+            assertThat(changed.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(browser.get(ME).getStatusCode()).as("the session that changed it").isEqualTo(HttpStatus.OK);
+            assertThat(anotherDevice.get(ME).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            var next = new Browser(http);
+            next.get("/api/health");
+            assertThat(next.post(LOGIN, credentials("owner@example.com", PASSWORD)).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(next.post(LOGIN, credentials("owner@example.com", NEW_PASSWORD)).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        } finally {
+            owner.update("update app_user set password_hash = ?", hashBefore);
+        }
+    }
+
+    @Test
+    void givenASignedInAdministrator_whenTheChangeOfPasswordIsRefused_thenTheProblemSaysWhyAndTheSessionStays() {
+        enrolled();
+        var browser = new Browser(http);
+        signIn(browser, recoveryCodes.getFirst());
+
+        refused(browser, passwordChange("not my password", NEW_PASSWORD, "000000"), HttpStatus.FORBIDDEN,
+            "WRONG_PASSWORD");
+        refused(browser, passwordChange(PASSWORD, NEW_PASSWORD, recoveryCodes.getFirst()), HttpStatus.FORBIDDEN,
+            "INVALID_CODE");
+        refused(browser, passwordChange(PASSWORD, "short", recoveryCodes.get(1)), HttpStatus.UNPROCESSABLE_ENTITY,
+            "PASSWORD_TOO_SHORT");
+        refused(browser, passwordChange(PASSWORD, "x".repeat(73), recoveryCodes.get(1)),
+            HttpStatus.UNPROCESSABLE_ENTITY, "PASSWORD_TOO_LONG");
+        assertThat(browser.put(PASSWORD_CHANGE, "{}").getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        assertThat(browser.get(ME).getStatusCode()).isEqualTo(HttpStatus.OK);
+        owner.update("update app_user set locked_until = now() + interval '10 minutes'");
+        ResponseEntity<String> locked = browser.put(PASSWORD_CHANGE,
+            passwordChange(PASSWORD, NEW_PASSWORD, recoveryCodes.get(1)));
+        assertThat(locked.getStatusCode()).isEqualTo(HttpStatus.LOCKED);
+        assertThat(json(locked).get("lockedUntil").asText()).isNotBlank();
+    }
+
+    @Test
+    void givenNoSession_whenChangingThePassword_thenItIsNotSignedIn() {
+        var browser = new Browser(http);
+        browser.get("/api/health");
+
+        assertThat(browser.put(PASSWORD_CHANGE, passwordChange(PASSWORD, NEW_PASSWORD, "123456")).getStatusCode())
+            .isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    private void refused(Browser browser, String body, HttpStatus status, String problem) {
+        ResponseEntity<String> response = browser.put(PASSWORD_CHANGE, body);
+        assertThat(response.getStatusCode()).as(problem).isEqualTo(status);
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(json(response).get("problem").asText()).isEqualTo(problem);
+    }
+
+    private static String passwordChange(String current, String replacement, String code) {
+        return "{\"currentPassword\":\"" + current + "\",\"newPassword\":\"" + replacement + "\",\"code\":\"" + code
+            + "\"}";
     }
 
     /** Enrolls the administrator's authenticator app through the API; keeps the codes; returns the secret. */

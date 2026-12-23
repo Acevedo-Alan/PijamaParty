@@ -1,15 +1,12 @@
 package com.pijamaparty.store.accounts.application;
 
-import com.pijamaparty.store.accounts.domain.SecondFactor;
 import com.pijamaparty.store.accounts.domain.SecondFactorCode;
-import com.pijamaparty.store.accounts.domain.TotpSecret;
 import com.pijamaparty.store.accounts.domain.User;
 import com.pijamaparty.store.accounts.domain.UserRole;
 import com.pijamaparty.store.activity.api.ActivityAction;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.OptionalLong;
 import org.springframework.stereotype.Service;
 
 /**
@@ -21,18 +18,14 @@ import org.springframework.stereotype.Service;
 class VerifySecondFactorService implements VerifySecondFactor {
 
     private final UserSignInStore users;
-    private final RecoveryCodes recoveryCodes;
-    private final SecondFactorCipher cipher;
-    private final TotpVerifier totp;
+    private final SecondFactorCheck secondFactor;
     private final AccountActivity activity;
     private final Clock clock;
 
     VerifySecondFactorService(UserSignInStore users, RecoveryCodes recoveryCodes, SecondFactorCipher cipher,
                               TotpVerifier totp, AccountActivity activity, Clock clock) {
         this.users = users;
-        this.recoveryCodes = recoveryCodes;
-        this.cipher = cipher;
-        this.totp = totp;
+        this.secondFactor = new SecondFactorCheck(recoveryCodes, cipher, totp);
         this.activity = activity;
         this.clock = clock;
     }
@@ -54,11 +47,7 @@ class VerifySecondFactorService implements VerifySecondFactor {
         if (user.isLockedAt(now)) {
             return new Result.Locked(user.lockedUntil().orElseThrow());
         }
-        boolean accepted = code.map(value -> switch (value) {
-            case SecondFactorCode.Totp digits -> acceptTotp(user, digits, now);
-            case SecondFactorCode.Recovery recovery -> acceptRecovery(user, recovery, now);
-        }).orElse(false);
-        if (accepted) {
+        if (code.filter(value -> secondFactor.accepts(user, value, now)).isPresent()) {
             // UC-37: every sign-in is recorded, and a recovery code used for it besides.
             activity.record(AdministratorEntries.entry(user.id(), ActivityAction.ADMIN_SIGNED_IN));
             if (code.get() instanceof SecondFactorCode.Recovery) {
@@ -69,24 +58,5 @@ class VerifySecondFactorService implements VerifySecondFactor {
         return user.registerFailedSignIn(now)
             .<Result>map(Result.Locked::new)
             .orElseGet(Result.InvalidCode::new);
-    }
-
-    private boolean acceptTotp(User user, SecondFactorCode.Totp code, Instant now) {
-        SecondFactor secondFactor = user.secondFactor().orElseThrow();
-        Optional<TotpSecret> secret = cipher.decrypt(secondFactor.secret());
-        if (secret.isEmpty()) {
-            // A secret this key cannot read (key changed): nothing can match; a reset enrolls again.
-            return false;
-        }
-        OptionalLong step = totp.matchingStep(secret.get(), code, now);
-        return step.isPresent() && user.acceptCodeAt(step.getAsLong(), now) == User.CodeOutcome.ACCEPTED;
-    }
-
-    private boolean acceptRecovery(User user, SecondFactorCode.Recovery code, Instant now) {
-        if (!recoveryCodes.consume(user.id(), code.hash(), now)) {
-            return false;
-        }
-        user.registerSuccessfulSignIn(now);
-        return true;
     }
 }

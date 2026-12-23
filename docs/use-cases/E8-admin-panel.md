@@ -264,7 +264,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   | `CONTENT` | Home banner updated, published, hidden, photo replaced (UC-32). |
   | `SETTINGS` | Store settings changed (UC-36). |
   | `CUSTOMERS` | Customer profile viewed (UC-34). |
-  | `ACCOUNT` | Administrator signed in. Second factor enrolled. Recovery code used (UC-04). |
+  | `ACCOUNT` | Administrator signed in. Second factor enrolled. Recovery code used. Password changed (UC-04). |
 
 - **Each entry:** when (from the `Clock`); the administrator's user id; the area and the action; the subject (its type and id, plus a label that is never personal data: product or category name, SKU, coupon code, order number `#1001`, withdrawal code, province); and the changed fields, each with its before and after value as display text, at most 20 fields of at most 200 characters each.
 - **Never recorded:** buyer or customer names, emails, phones, national IDs or addresses; the free-text note of a stock adjustment (it may contain personal data, UC-07); review texts; passwords, second-factor secrets, codes, tokens or idempotency keys; photo file names.
@@ -326,6 +326,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   | `STORE_SETTINGS_CHANGED` | `STORE_SETTINGS` without an id or label (T-E8-04) | only the ones that changed: `email`, `whatsAppNumber`, `openingHours`, `address`, `instagramUrl`, `facebookUrl`, `tiktokUrl`, `announcement` (each as stored; none: empty) and `lowStockThreshold` (a count) |
   | `ADMIN_SIGNED_IN` | `ADMINISTRATOR` (the administrator's id, no label) | none |
   | `RECOVERY_CODE_USED`, `SECOND_FACTOR_ENROLLED` | `ADMINISTRATOR` | none; recorded next to the `ADMIN_SIGNED_IN` of the same sign-in, so every sign-in has one |
+  | `ADMIN_PASSWORD_CHANGED` | `ADMINISTRATOR` | none (T-E1-25) |
 
   Nothing is recorded when the write changes nothing: an adjustment answered from an earlier one with the same key, correcting a tracking number to the same one, resolving a resolved withdrawal, saving a coupon with the same terms, activating an active coupon or deactivating an inactive one, approving an approved review or rejecting a rejected one, saving the same zone costs or threshold, saving the same store settings. A refused write (a `409`, a `422`, deleting a coupon that has uses) records nothing either.
 - **Variant SKUs for stock entries:** `inventory` cannot depend on `catalog` (`catalog` already depends on `inventory::api`), so `inventory.api.VariantSkus` declares the lookup and `catalog` implements it over its own store (dependency inversion, ARCHITECTURE.md section 3, rule 3).
@@ -542,7 +543,7 @@ The card took the summary's whole first screen, so the day's figures were out of
 **Preconditions:** the administrator is signed in (UC-04).
 
 **Main flow**
-1. On any of the 13 screens of the back-office menu, a "?" button sits right after the screen's title.
+1. On any of the 14 screens of the back-office menu, a "?" button sits right after the screen's title.
 2. The administrator presses it: a small card opens under it with the store's chibi (pose `guide`, mood `idle`), the screen's name and two or three short lines on how that screen works.
 3. "Entendido", Escape, a press outside the card or pressing "?" again closes it.
 
@@ -569,7 +570,7 @@ The card took the summary's whole first screen, so the day's figures were out of
 **Acceptance criteria**
 - Given the Pedidos screen, when "?" is pressed, then a card with the chibi and the Pedidos lines opens under it, "?" reports it expanded, and "Entendido" closes it and gives the focus back to "?".
 - Given the card open, when Escape is pressed or the page is pressed outside it, then it closes.
-- Given each of the 13 screens of the menu, when it opens, then its title is followed by its own "?", named "Ayuda: {screen}", and the title keeps its name.
+- Given each of the 14 screens of the menu, when it opens, then its title is followed by its own "?", named "Ayuda: {screen}", and the title keeps its name.
 
 **Design notes**
 - **Component:** `ScreenTitle` in `features/admin` renders the `h1` and `ScreenHelp`, the "?" (a 44 px ghost icon button, `aria-expanded`, `aria-controls`) and the card (a disclosure, not a dialog: the focus stays on "?" and Tab reaches the card next; absolutely placed under the title, `min(360px, 100vw - 32px)` wide). The chibi is `LazyChibi`, so its chunk loads only when a card opens.

@@ -229,6 +229,13 @@ store:
         keys: [sign-in-email]
         capacity: 5
         period: 1m
+      # UC-04 (T-E1-25): changes of the administrator's password per user, for the guesses a stolen session could make
+      - name: admin-password
+        paths: [/api/admin/auth/password]
+        methods: [PUT]
+        keys: [user]
+        capacity: 5
+        period: 15m
       # UC-19 (T-E4-10): registrations and password recoveries per IP, in one bucket; each one may send an email. The
       # email given for a provider account without one (UC-27, T-E4-14) may send one too
       - name: account-email

@@ -251,6 +251,16 @@ public final class User {
         return true;
     }
 
+    /** UC-04 (T-E1-25): the administrator replaces its password; the sign-in's counter and lock stay as they are. */
+    public void changePassword(PasswordHash newPasswordHash, Instant now) {
+        Objects.requireNonNull(newPasswordHash, "newPasswordHash");
+        if (role != UserRole.ADMIN) {
+            throw new IllegalStateException("only the administrator changes its password knowing the current one");
+        }
+        passwordHash = newPasswordHash;
+        updatedAt = now;
+    }
+
     /** Records a wrong password. Returns the end of the lock when this failure locks the account. */
     public Optional<Instant> registerFailedSignIn(Instant now) {
         if (isLockedAt(now)) {

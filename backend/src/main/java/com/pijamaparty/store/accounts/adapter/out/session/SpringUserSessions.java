@@ -1,5 +1,6 @@
 package com.pijamaparty.store.accounts.adapter.out.session;
 
+import com.pijamaparty.store.accounts.application.EndOtherUserSessions;
 import com.pijamaparty.store.accounts.application.EndUserSessions;
 import com.pijamaparty.store.platform.domain.UserId;
 import org.springframework.session.FindByIndexNameSessionRepository;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Component;
  * ({@code SessionAuthentication}, RNF-27).
  */
 @Component
-class SpringUserSessions implements EndUserSessions {
+class SpringUserSessions implements EndUserSessions, EndOtherUserSessions {
 
     private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
@@ -22,5 +23,12 @@ class SpringUserSessions implements EndUserSessions {
     @Override
     public void endAll(UserId user) {
         sessions.findByPrincipalName(user.toString()).keySet().forEach(sessions::deleteById);
+    }
+
+    @Override
+    public void endOthers(UserId user, String keptSession) {
+        sessions.findByPrincipalName(user.toString()).keySet().stream()
+            .filter(session -> !session.equals(keptSession))
+            .forEach(sessions::deleteById);
     }
 }

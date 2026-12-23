@@ -180,6 +180,10 @@ export const routes: RouteObject[] = [
         path: 'actividad',
         lazy: async () => ({ Component: (await import('./features/admin/ActivityPage.tsx')).ActivityPage }),
       },
+      {
+        path: 'seguridad',
+        lazy: async () => ({ Component: (await import('./features/admin/SecurityPage.tsx')).SecurityPage }),
+      },
       { path: '*', element: <NotFoundPage withContact={false} /> },
     ],
   },

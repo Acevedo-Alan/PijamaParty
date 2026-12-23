@@ -237,6 +237,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the administrator's password
+         * @description With the current password and a code of the authenticator app or a recovery code, which is spent. Every other session of the administrator ends; this one stays. Requires the CSRF token.
+         */
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/reviews/{productId}": {
         parameters: {
             query?: never;
@@ -2356,6 +2376,11 @@ export interface components {
             position?: number;
             active?: boolean;
         };
+        ChangeAdministratorPasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
+            code: string;
+        };
         ReviewRequest: {
             /** Format: int32 */
             rating?: number;
@@ -3245,7 +3270,7 @@ export interface components {
             /** @enum {string} */
             area?: "CATALOG" | "STOCK" | "ORDERS" | "PROMOTIONS" | "REVIEWS" | "SHIPPING" | "CONTENT" | "SETTINGS" | "CUSTOMERS" | "ACCOUNT";
             /** @enum {string} */
-            action?: "CATEGORY_CREATED" | "CATEGORY_RENAMED" | "CATEGORIES_REORDERED" | "CATEGORY_DEACTIVATED" | "CATEGORY_ACTIVATED" | "CATEGORY_DELETED" | "PRODUCT_CREATED" | "PRODUCT_UPDATED" | "PRODUCT_PUBLISHED" | "PRODUCT_HIDDEN" | "VARIANTS_GENERATED" | "VARIANT_UPDATED" | "PRODUCT_IMAGE_UPLOADED" | "PRODUCT_IMAGES_REORDERED" | "PRODUCT_IMAGE_DELETED" | "SIZE_GUIDE_SAVED" | "SIZE_GUIDE_DELETED" | "STOCK_ADJUSTED" | "ORDER_STATUS_CHANGED" | "TRACKING_NUMBER_CORRECTED" | "WITHDRAWAL_RESOLVED" | "COUPON_CREATED" | "COUPON_UPDATED" | "COUPON_ACTIVATED" | "COUPON_DEACTIVATED" | "COUPON_DELETED" | "REVIEW_APPROVED" | "REVIEW_REJECTED" | "REVIEW_DELETED" | "SHIPPING_ZONES_CHANGED" | "FREE_SHIPPING_THRESHOLD_CHANGED" | "HOME_BANNER_UPDATED" | "HOME_BANNER_PUBLISHED" | "HOME_BANNER_HIDDEN" | "HOME_BANNER_PHOTO_REPLACED" | "STORE_SETTINGS_CHANGED" | "CUSTOMER_VIEWED" | "ADMIN_SIGNED_IN" | "SECOND_FACTOR_ENROLLED" | "RECOVERY_CODE_USED";
+            action?: "CATEGORY_CREATED" | "CATEGORY_RENAMED" | "CATEGORIES_REORDERED" | "CATEGORY_DEACTIVATED" | "CATEGORY_ACTIVATED" | "CATEGORY_DELETED" | "PRODUCT_CREATED" | "PRODUCT_UPDATED" | "PRODUCT_PUBLISHED" | "PRODUCT_HIDDEN" | "VARIANTS_GENERATED" | "VARIANT_UPDATED" | "PRODUCT_IMAGE_UPLOADED" | "PRODUCT_IMAGES_REORDERED" | "PRODUCT_IMAGE_DELETED" | "SIZE_GUIDE_SAVED" | "SIZE_GUIDE_DELETED" | "STOCK_ADJUSTED" | "ORDER_STATUS_CHANGED" | "TRACKING_NUMBER_CORRECTED" | "WITHDRAWAL_RESOLVED" | "COUPON_CREATED" | "COUPON_UPDATED" | "COUPON_ACTIVATED" | "COUPON_DEACTIVATED" | "COUPON_DELETED" | "REVIEW_APPROVED" | "REVIEW_REJECTED" | "REVIEW_DELETED" | "SHIPPING_ZONES_CHANGED" | "FREE_SHIPPING_THRESHOLD_CHANGED" | "HOME_BANNER_UPDATED" | "HOME_BANNER_PUBLISHED" | "HOME_BANNER_HIDDEN" | "HOME_BANNER_PHOTO_REPLACED" | "STORE_SETTINGS_CHANGED" | "CUSTOMER_VIEWED" | "ADMIN_SIGNED_IN" | "SECOND_FACTOR_ENROLLED" | "RECOVERY_CODE_USED" | "ADMIN_PASSWORD_CHANGED";
             subject?: components["schemas"]["ActivitySubjectResponse"];
             changes?: components["schemas"]["ActivityChangeResponse"][];
         };
@@ -4192,6 +4217,75 @@ export interface operations {
             };
             /** @description The order does not name every category exactly once */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeAdministratorPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+            /** @description Not signed in as the administrator */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description WRONG_PASSWORD (the current one), or INVALID_CODE (wrong, reused or used) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description PASSWORD_TOO_SHORT (under 12 characters) or PASSWORD_TOO_LONG (over 72 bytes) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The sign-in is locked; lockedUntil says until when */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Over 5 attempts per 15 minutes (RNF-22); Retry-After says when to retry */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

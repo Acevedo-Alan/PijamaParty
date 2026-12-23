@@ -7,7 +7,7 @@ import com.pijamaparty.store.activity.api.SubjectType;
 import com.pijamaparty.store.platform.domain.UserId;
 
 /**
- * UC-37: the activity entries of the administrator's sign-ins, about the administrator, without a label and without
+ * UC-37: the activity entries of the administrator's sign-ins and changes of password, about the administrator, without a label and without
  * fields: never a code, a secret or an email (T-E8-03).
  */
 final class AdministratorEntries {

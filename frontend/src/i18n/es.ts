@@ -826,6 +826,14 @@ export const es = {
       error: 'No pudimos ingresar. Probá de nuevo.',
       forgotPassword: '¿Olvidaste tu contraseña?',
       passwordReset: '¡Listo! Cambiaste tu contraseña. Ya podés ingresar con la nueva.',
+      /** T-E1-25: with the back office open in this browser, whose session is not a customer's. */
+      backOffice: {
+        title: 'Estás en el backoffice',
+        intro: 'Este ingreso es para clientes de la tienda, y vos ya ingresaste como administrador.',
+        open: 'Ir al backoffice',
+        password: 'Cambiar mi contraseña',
+        asCustomer: 'Para ingresar como cliente, primero cerrá sesión en el backoffice.',
+      },
     },
     recover: {
       title: 'Recuperar contraseña',

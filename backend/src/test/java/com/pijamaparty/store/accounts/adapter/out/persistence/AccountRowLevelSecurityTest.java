@@ -152,7 +152,8 @@ class AccountRowLevelSecurityTest {
                 EnumSet.of(Account.CUSTOMER_B), EnumSet.of(Account.CUSTOMER_B), EnumSet.of(Account.CUSTOMER_B), false,
                 EnumSet.of(Account.CUSTOMER_B), EnumSet.of(Account.CUSTOMER_B), false),
             new Caller("guest", Optional.of(GUEST), NONE, NONE, NONE, NONE, false, NONE, NONE, false),
-            new Caller("administrator", Optional.of(ADMIN), ALL, NONE, CUSTOMERS, NONE, false,
+            // Since V47 (T-E1-25) the administrator updates its own row, and its guard only lets the password change.
+            new Caller("administrator", Optional.of(ADMIN), ALL, EnumSet.of(Account.ADMIN), CUSTOMERS, NONE, false,
                 CUSTOMERS, NONE, false),
             new Caller("system", Optional.of(SYSTEM), ALL, ALL, NONE, NONE, true, CUSTOMERS, NONE, true),
             new Caller("no context", Optional.empty(), NONE, NONE, NONE, NONE, false, NONE, NONE, false));

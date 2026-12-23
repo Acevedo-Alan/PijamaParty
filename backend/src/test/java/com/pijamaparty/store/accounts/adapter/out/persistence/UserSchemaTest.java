@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pijamaparty.store.TestcontainersConfiguration;
 import com.pijamaparty.store.platform.domain.Actor;
+import com.pijamaparty.store.platform.domain.UserId;
 import com.pijamaparty.store.platform.testing.ApiTest;
 import com.pijamaparty.store.platform.testing.RlsPolicyTester;
 import java.util.List;
@@ -145,6 +146,43 @@ class UserSchemaTest {
             """, ADMIN_ID.value()));
 
         assertThat(updated).isOne();
+    }
+
+    @Test
+    void givenTheAdministrator_whenChangingItsOwnPassword_thenItIsAllowed() {
+        // V47 (T-E1-25)
+        String replacement = "{bcrypt}$2a$12$" + "c".repeat(53);
+
+        int updated = rls.as(ADMIN, sql -> sql.update(
+            "update app_user set password_hash = ?, updated_at = now() where id = ?", replacement, ADMIN_ID.value()));
+
+        assertThat(updated).isOne();
+        assertThat(owner.queryForObject("select password_hash from app_user where id = ?", String.class,
+            ADMIN_ID.value())).isEqualTo(replacement);
+    }
+
+    @Test
+    void givenTheAdministrator_whenChangingAnythingElseOfItself_thenItIsRejected() {
+        for (String change : List.of("email = 'evil@example.com'", "email_verified = false", "name = 'Other'",
+                "phone = '3425551234'", "role = 'CUSTOMER'", "failed_login_attempts = 3", "locked_until = now()",
+                "totp_secret = null, totp_enabled_at = null, totp_last_step = null, locked_until = now()",
+                "created_at = now()")) {
+            assertThatThrownBy(() -> rls.as(ADMIN, sql -> sql.update(
+                    "update app_user set " + change + " where id = ?", ADMIN_ID.value())))
+                .as(change).isInstanceOf(DataAccessException.class)
+                .hasStackTraceContaining("the administrator may only update its password");
+        }
+    }
+
+    @Test
+    void givenTheAdministratorOrTheWrongOne_whenChangingAnotherUsersPassword_thenNothingChanges() {
+        String replacement = "{bcrypt}$2a$12$" + "d".repeat(53);
+        Actor another = Actor.admin(UserId.of(UUID.randomUUID()));
+
+        assertThat(rls.<Integer>as(ADMIN, sql -> sql.update("update app_user set password_hash = ? where id = ?",
+            replacement, CUSTOMER_A_ID.value()))).isZero();
+        assertThat(rls.<Integer>as(another, sql -> sql.update("update app_user set password_hash = ? where id = ?",
+            replacement, ADMIN_ID.value()))).isZero();
     }
 
     @Test

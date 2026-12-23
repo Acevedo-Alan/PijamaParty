@@ -68,6 +68,7 @@ describe('back-office navigation (E8a, T-E8-05)', () => {
       esAdmin.shipping,
       esAdmin.storeSettings,
       esAdmin.activity,
+      esAdmin.security,
       esAdmin.viewStore,
     ]);
     expect(menu.getByRole('button', { name: esAdmin.signOut })).toBeInTheDocument();

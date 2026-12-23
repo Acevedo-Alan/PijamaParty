@@ -1,6 +1,6 @@
 import { api } from '../../api/client.ts';
 import type { components } from '../../api/schema.d.ts';
-import { problemProperty } from './adminSession.ts';
+import { ensureSignedIn, problemProperty } from './adminSession.ts';
 
 type AdministratorResponse = components['schemas']['AdministratorResponse'];
 
@@ -150,6 +150,40 @@ export async function confirmEnrollment(code: string): Promise<EnrollmentAnswer>
     administrator: toAdministrator(data.administrator),
     recoveryCodes: data.recoveryCodes ?? [],
   };
+}
+
+/** What the change of password can answer (T-E1-25). */
+export type PasswordChangeAnswer =
+  | { status: 'changed' }
+  | { status: 'wrongPassword' }
+  | { status: 'invalidCode' }
+  | { status: 'tooShort' }
+  | { status: 'tooLong' }
+  | Refusal;
+
+const PASSWORD_PROBLEMS: Readonly<Partial<Record<string, PasswordChangeAnswer>>> = {
+  WRONG_PASSWORD: { status: 'wrongPassword' },
+  INVALID_CODE: { status: 'invalidCode' },
+  PASSWORD_TOO_SHORT: { status: 'tooShort' },
+  PASSWORD_TOO_LONG: { status: 'tooLong' },
+};
+
+/** PUT /api/admin/auth/password (T-E1-25): with the current password and a code of the app or a recovery code. */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+  code: string,
+): Promise<PasswordChangeAnswer> {
+  const { error, response } = await api.PUT('/api/admin/auth/password', { body: { currentPassword, newPassword, code } });
+  ensureSignedIn(response);
+  if (response.ok) {
+    return { status: 'changed' };
+  }
+  const refused = refusal(response, error) ?? PASSWORD_PROBLEMS[String(problemProperty(error, 'problem'))];
+  if (refused === undefined) {
+    throw failed('Password change', response);
+  }
+  return refused;
 }
 
 export async function signOut(): Promise<void> {

@@ -3,8 +3,10 @@ package com.pijamaparty.store.activity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pijamaparty.store.TestcontainersConfiguration;
+import com.pijamaparty.store.accounts.application.ChangeAdministratorPassword;
 import com.pijamaparty.store.accounts.application.ConfirmSecondFactorEnrollment;
 import com.pijamaparty.store.accounts.application.StartSecondFactorEnrollment;
+import com.pijamaparty.store.accounts.application.PasswordHasher;
 import com.pijamaparty.store.accounts.application.VerifySecondFactor;
 import com.pijamaparty.store.activity.api.ActivityAction;
 import com.pijamaparty.store.backoffice.application.GetCustomerProfile;
@@ -345,6 +347,26 @@ class ActivityPersonalDataTest {
         neverRecorded.addAll(enrolled.recoveryCodes());
         backOffice.verifySecondFactor.execute(new VerifySecondFactor.Command(administrator,
             enrolled.recoveryCodes().getFirst()));
+        changePassword(administrator, enrolled.recoveryCodes().get(1));
+    }
+
+    /** T-E1-25: as the administrator itself; the database is shared, so its password goes back to what it was. */
+    private void changePassword(UserId administrator, String code) {
+        String before = owner.queryForObject("select password_hash from app_user where id = ?", String.class,
+            administrator.value());
+        String current = "the current passphrase";
+        String replacement = "the replacement passphrase";
+        neverRecorded.addAll(List.of(current, replacement));
+        owner.update("update app_user set password_hash = ? where id = ?",
+            backOffice.passwords.hash(current).value(), administrator.value());
+        try {
+            Actor actor = Actor.admin(administrator);
+            CurrentActor.runAs(actor, () -> assertThat(backOffice.changePassword.execute(
+                new ChangeAdministratorPassword.Command(actor, current, replacement, code, "this-session")))
+                .isEqualTo(new ChangeAdministratorPassword.Result.Changed()));
+        } finally {
+            owner.update("update app_user set password_hash = ? where id = ?", before, administrator.value());
+        }
     }
 
     /** The store's administrator, added when no other test left one; its email and name are personal data too. */
@@ -423,7 +445,8 @@ class ActivityPersonalDataTest {
                       RejectReview rejectReview, DeleteReview deleteReview, ReplaceShippingZoneRates replaceZones,
                       SetFreeShippingThreshold setThreshold, UpdateStoreSettings updateSettings,
                       StartSecondFactorEnrollment startEnrollment,
-                      ConfirmSecondFactorEnrollment confirmEnrollment, VerifySecondFactor verifySecondFactor) {
+                      ConfirmSecondFactorEnrollment confirmEnrollment, VerifySecondFactor verifySecondFactor,
+                      ChangeAdministratorPassword changePassword, PasswordHasher passwords) {
     }
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -462,11 +485,12 @@ class ActivityPersonalDataTest {
                               UpdateStoreSettings updateSettings,
                               StartSecondFactorEnrollment startEnrollment,
                               ConfirmSecondFactorEnrollment confirmEnrollment,
-                              VerifySecondFactor verifySecondFactor) {
+                              VerifySecondFactor verifySecondFactor,
+                              ChangeAdministratorPassword changePassword, PasswordHasher passwords) {
             return new BackOffice(adjustStock, changeStatus, correctTrackingNumber, resolveWithdrawal, createCoupon,
                 updateCoupon, activateCoupon, deactivateCoupon, deleteCoupon, approveReview, rejectReview,
                 deleteReview, replaceZones, setThreshold, updateSettings, startEnrollment, confirmEnrollment,
-                verifySecondFactor);
+                verifySecondFactor, changePassword, passwords);
         }
     }
 }

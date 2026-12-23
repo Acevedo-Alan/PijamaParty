@@ -48,6 +48,7 @@ class AdminWriteActivityTest {
             new Records(ActivityAction.ADMIN_SIGNED_IN, ActivityAction.RECOVERY_CODE_USED)),
         Map.entry("POST /api/admin/auth/enrollment",
             new Records(ActivityAction.ADMIN_SIGNED_IN, ActivityAction.SECOND_FACTOR_ENROLLED)),
+        Map.entry("PUT /api/admin/auth/password", new Records(ActivityAction.ADMIN_PASSWORD_CHANGED)),
         Map.entry("POST /api/admin/auth/logout", new Exempt("ends the session; changes nothing of the store")),
         // UC-46: what the setup guide shows the owner, not the store, as the summary's 5-minute switch.
         Map.entry("PUT /api/admin/setup-guide/omitted/{item}",

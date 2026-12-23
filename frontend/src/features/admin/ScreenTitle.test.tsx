@@ -8,7 +8,7 @@ import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.screenHelp;
 
-/** The 13 screens of the menu (AdminNav.tsx). */
+/** The 14 screens of the menu (AdminNav.tsx). */
 const SCREENS = [
   '/admin',
   '/admin/pedidos',
@@ -23,6 +23,7 @@ const SCREENS = [
   '/admin/envios',
   '/admin/datos-de-la-tienda',
   '/admin/actividad',
+  '/admin/seguridad',
 ];
 
 /** Signed in; every other read fails, as the title and its "?" are all these tests look at. */

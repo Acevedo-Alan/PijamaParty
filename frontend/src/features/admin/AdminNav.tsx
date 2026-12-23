@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   LogOut,
   Package,
+  ShieldCheck,
   ShoppingBag,
   Star,
   Store,
@@ -76,6 +77,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/admin/envios', label: esAdmin.shipping, icon: Truck },
       { to: '/admin/datos-de-la-tienda', label: esAdmin.storeSettings, icon: Store },
       { to: '/admin/actividad', label: esAdmin.activity, icon: Activity },
+      { to: '/admin/seguridad', label: esAdmin.security, icon: ShieldCheck },
     ],
   },
 ];

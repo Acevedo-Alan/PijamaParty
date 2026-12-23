@@ -91,6 +91,22 @@ class BackOfficeRateLimitTest {
             .isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
+    /** T-E1-25. The longest wait wins, so the other test's use of the back-office policy does not matter here. */
+    @Test
+    void givenFiveChangesOfPassword_whenTheSixthArrives_thenItWaitsMinutes() {
+        var admin = signedInAdministrator();
+        String wrong = "{\"currentPassword\":\"not my password\",\"newPassword\":\"a brand new passphrase\","
+            + "\"code\":\"000000\"}";
+        for (int i = 0; i < 5; i++) {
+            admin.exchange(HttpMethod.PUT, "/api/admin/auth/password", wrong);
+        }
+
+        ResponseEntity<String> limited = admin.exchange(HttpMethod.PUT, "/api/admin/auth/password", wrong);
+
+        assertThat(limited.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(Long.parseLong(limited.getHeaders().getFirst(HttpHeaders.RETRY_AFTER))).isGreaterThan(60);
+    }
+
     /**
      * Enrolls the second factor, which opens the session. None of these requests counts for the policy: the session
      * was not signed in yet when each one arrived.

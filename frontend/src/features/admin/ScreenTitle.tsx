@@ -6,7 +6,7 @@ import { esAdmin } from '../../i18n/esAdmin.ts';
 
 const messages = esAdmin.screenHelp;
 
-/** The 13 screens of the back-office menu, each with its own lines (UC-47). */
+/** The 14 screens of the back-office menu, each with its own lines (UC-47). */
 export type HelpScreen = keyof typeof messages.screens;
 
 /**

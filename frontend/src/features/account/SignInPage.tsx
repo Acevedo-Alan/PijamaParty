@@ -3,6 +3,7 @@ import { useId, useState, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { formatTime } from '../../i18n/formatDate.ts';
+import { useMaybeAdminSession } from '../admin/useMaybeAdminSession.ts';
 import { announceCartChange } from '../cart/otherTabs.ts';
 import { CART_KEY } from '../cart/useCart.ts';
 import { RECOVER_PATH, REGISTER_PATH } from './AccountLink.tsx';
@@ -42,8 +43,31 @@ function problemOf(answer: SignInAnswer | undefined, failed: boolean): string | 
   }
 }
 
-/** UC-19 (T-E4-02): the customer signs in with email and password, once its email is verified. */
+/** UC-04 (T-E1-25): the store's sign-in, opened by an administrator with the back office open. */
+function BackOfficeOpen() {
+  return (
+    <AuthCard title={messages.backOffice.title} intro={messages.backOffice.intro} pose="signIn">
+      <p>
+        <Link to="/admin" className="btn">
+          {messages.backOffice.open}
+        </Link>
+      </p>
+      <p>
+        <Link to="/admin/seguridad">{messages.backOffice.password}</Link>
+      </p>
+      <p className="account-hint">{messages.backOffice.asCustomer}</p>
+    </AuthCard>
+  );
+}
+
+/** The customer area sends here whoever is not signed in as a customer, the administrator included. */
 export function SignInPage() {
+  const administrator = useMaybeAdminSession({ fresh: true });
+  return administrator ? <BackOfficeOpen /> : <CustomerSignIn />;
+}
+
+/** UC-19 (T-E4-02): the customer signs in with email and password, once its email is verified. */
+function CustomerSignIn() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { greet } = useWelcome();

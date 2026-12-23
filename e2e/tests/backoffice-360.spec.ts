@@ -116,6 +116,7 @@ test('every new back-office screen works at 360 px', async ({ browser, page }, i
     { name: 'stock', path: '/admin/stock', heading: 'Stock' },
     { name: 'datos-de-la-tienda', path: '/admin/datos-de-la-tienda', heading: 'Datos de la tienda' },
     { name: 'actividad', path: '/admin/actividad', heading: 'Actividad' },
+    { name: 'seguridad', path: '/admin/seguridad', heading: 'Seguridad' },
   ];
   for (const screen of screens) {
     await admin.goto(screen.path);
