@@ -104,11 +104,31 @@ www.{$DOMAIN} {
 	# JavaScript, so only their bots get the API's preview page of /producto/{slug}. Instagram's previews come from
 	# facebookexternalhit; the in-app browsers of Instagram and Facebook (Instagram, FBAN, FBAV) get the store as usual.
 	# Tested against this image by e2e/lighthouse/previews.spec.ts.
+	# The user agent expression has its own name (bot): without one it takes the matcher's and may replace the captured slug.
 	@linkPreview {
 		path_regexp linkPreview ^/producto/([a-z0-9]+(?:-[a-z0-9]+)*)/?$
-		header_regexp User-Agent (?i)(facebookexternalhit|facebookcatalog|whatsapp|twitterbot|telegrambot)
+		header_regexp bot User-Agent (?i)(facebookexternalhit|facebookcatalog|whatsapp|twitterbot|telegrambot)
 	}
 	header /producto/* Vary User-Agent
+	# T-E6-31: the same for the home page and the categories.
+	@homePreview {
+		path /
+		header_regexp bot User-Agent (?i)(facebookexternalhit|facebookcatalog|whatsapp|twitterbot|telegrambot)
+	}
+	@categoryPreview {
+		path_regexp categoryPreview ^/categoria/([a-z0-9]+(?:-[a-z0-9]+)*)/?$
+		header_regexp bot User-Agent (?i)(facebookexternalhit|facebookcatalog|whatsapp|twitterbot|telegrambot)
+	}
+	header / Vary User-Agent
+	header /categoria/* Vary User-Agent
+	handle @homePreview {
+		rewrite * /api/catalog/preview
+		import api
+	}
+	handle @categoryPreview {
+		rewrite * /api/catalog/categories/{re.categoryPreview.1}/preview
+		import api
+	}
 	handle @linkPreview {
 		rewrite * /api/catalog/products/{re.linkPreview.1}/preview
 		import api

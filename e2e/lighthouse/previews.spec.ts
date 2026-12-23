@@ -66,6 +66,38 @@ for (const [bot, userAgent] of Object.entries(PREVIEW_BOTS)) {
   });
 }
 
+for (const [bot, userAgent] of Object.entries(PREVIEW_BOTS)) {
+  test(`the ${bot} link previews of the home page and a category get their name and photo (T-E6-31)`, async ({ request }) => {
+    const headers = { 'User-Agent': userAgent };
+    const { items } = (await (await request.get('/api/catalog/categories')).json()) as {
+      items: { slug: string; name: string }[];
+    };
+    // Every test product shares its category, whose newest photo may be another test's.
+    const [category] = items;
+    const pages = [
+      { path: '/?utm_source=ig', url: /^https:\/\/[^/]+\/$|^http:\/\/[^/]+\/$/, title: 'Pijama Party Santa Fe', image: /\/preview-home\.jpg$/ },
+      {
+        path: `/categoria/${category!.slug}?talle=M`,
+        url: new RegExp(`/categoria/${category!.slug}$`),
+        title: `${category!.name} | Pijama Party Santa Fe`,
+        image: /\/uploads\/[^/]+-1200\.webp$|\/preview-home\.jpg$/,
+      },
+    ];
+    for (const { path, url, title, image } of pages) {
+      const response = await request.get(path, { headers });
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['vary']).toContain('User-Agent');
+      const html = await response.text();
+      expect(tag(html, 'og:title')).toBe(title);
+      expect(tag(html, 'og:url')).toMatch(url);
+      expect(tag(html, 'og:image')).toMatch(image);
+      const photo = await request.get(new URL(tag(html, 'og:image')!).pathname, { headers });
+      expect(photo.status()).toBe(200);
+      expect(photo.headers()['content-type']).toMatch(/^image\/(jpeg|webp)$/);
+    }
+  });
+}
+
 test('a link preview of a product nobody can see shows the store', async ({ request }) => {
   const response = await request.get('/producto/no-such-product', {
     headers: { 'User-Agent': PREVIEW_BOTS.whatsapp },
@@ -77,12 +109,14 @@ test('a link preview of a product nobody can see shows the store', async ({ requ
 
 for (const [shopper, userAgent] of Object.entries(SHOPPERS)) {
   test(`a shopper on ${shopper} gets the store's single-page app`, async ({ request }) => {
-    const response = await request.get(`/producto/${product.slug}`, { headers: { 'User-Agent': userAgent } });
+    for (const path of [`/producto/${product.slug}`, '/', '/categoria/cualquiera']) {
+      const response = await request.get(path, { headers: { 'User-Agent': userAgent } });
 
-    expect(response.status()).toBe(200);
-    expect(response.headers()['vary']).toContain('User-Agent');
-    const html = await response.text();
-    expect(html).toContain('<div id="root"></div>');
-    expect(tag(html, 'og:type')).toBeUndefined();
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['vary']).toContain('User-Agent');
+      const html = await response.text();
+      expect(html).toContain('<div id="root"></div>');
+      expect(tag(html, 'og:type')).toBeUndefined();
+    }
   });
 }

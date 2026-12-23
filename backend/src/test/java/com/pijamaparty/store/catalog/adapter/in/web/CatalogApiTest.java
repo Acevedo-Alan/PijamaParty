@@ -374,7 +374,58 @@ class CatalogApiTest {
                 .andExpect(content().string(containsString("<title>Pijama Party Santa Fe</title>")))
                 .andExpect(content().string(containsString(meta("og:title", "Pijama Party Santa Fe"))))
                 .andExpect(content().string(containsString(meta("og:url", STOREFRONT + "/"))))
+                .andExpect(content().string(containsString(meta("og:image", STOREFRONT + "/preview-home.jpg"))))
                 .andExpect(content().string(not(containsString("Oculto"))));
+        }
+    }
+
+    @Test
+    void whenTheHomePreviewIsRequested_thenItHasTheStoresNameDescriptionAndPhoto() throws Exception {
+        mvc.perform(get("/api/catalog/preview"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+            .andExpect(content().string(containsString(meta("og:type", "website"))))
+            .andExpect(content().string(containsString(meta("og:title", "Pijama Party Santa Fe"))))
+            .andExpect(content().string(containsString(meta("og:description", "Pijamas y ropa de dormir para mujer, "
+                + "hombre y niños. Tienda online de Pijama Party Santa Fe."))))
+            .andExpect(content().string(containsString(meta("og:url", STOREFRONT + "/"))))
+            .andExpect(content().string(containsString(meta("og:image", STOREFRONT + "/preview-home.jpg"))))
+            .andExpect(content().string(containsString(
+                "<meta name=\"twitter:card\" content=\"summary_large_image\">")));
+    }
+
+    @Test
+    void givenACategory_whenItsPreviewIsRequested_thenItShowsItsFirstPhotoOrElseTheHomeOne() throws Exception {
+        UUID older = product(summer, "Con foto", "SUMMER", true);
+        variant(older, "M", "Rosa", 1000, 1);
+        variant(product(summer, "Sin foto", "SUMMER", true), "M", "Rosa", 1000, 1);
+        String url = "/api/catalog/categories/verano/preview";
+        String name = owner.queryForObject("select name from category where slug = 'verano'", String.class);
+
+        mvc.perform(get(url))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(meta("og:title", name + " | Pijama Party Santa Fe"))))
+            .andExpect(content().string(containsString(meta("og:description",
+                name + ": pijamas y ropa de dormir de Pijama Party Santa Fe."))))
+            .andExpect(content().string(containsString(meta("og:url", STOREFRONT + "/categoria/verano"))))
+            .andExpect(content().string(containsString(meta("og:image", STOREFRONT + "/preview-home.jpg"))));
+
+        String photo = image(older);
+        mvc.perform(get(url))
+            .andExpect(content().string(containsString(
+                meta("og:image", STOREFRONT + "/uploads/" + photo + "-1200.webp"))))
+            .andExpect(content().string(containsString(meta("og:image:alt", "Con foto"))));
+    }
+
+    @Test
+    void givenAnInactiveOrUnknownCategory_whenItsPreviewIsRequested_thenTheStoreIsPreviewedWith404() throws Exception {
+        category("oculta", false);
+
+        for (String slug : new String[] {"oculta", "no-existe"}) {
+            mvc.perform(get("/api/catalog/categories/" + slug + "/preview"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString(meta("og:title", "Pijama Party Santa Fe"))))
+                .andExpect(content().string(containsString(meta("og:url", STOREFRONT + "/"))));
         }
     }
 

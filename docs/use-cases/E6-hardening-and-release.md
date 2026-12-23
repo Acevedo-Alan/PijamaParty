@@ -168,11 +168,11 @@ Each task's open decisions are settled with the owner when the task starts and w
   - `og:image`: the absolute URL of the product's first photo, in the 1200 px file (the largest one if the photo is smaller), with `og:image:alt` set to the product's name; no image tag without photos. `twitter:card` is `summary_large_image` with a photo and `summary` without one.
   - `product:price:amount` (pesos with two decimals, `12500.00`) and `product:price:currency` `ARS`.
   - The body has the name, the price and a link to the product's URL, for a visitor whose browser happens to carry a bot's user agent.
-- **A product visitors cannot see** (unknown, hidden, of an inactive category or unsellable; UC-03's `NotFound`): `404` with the store's name as title and `og:title`, and `og:url` of the home page, so the preview shows the store instead of an error.
+- **A product visitors cannot see** (unknown, hidden, of an inactive category or unsellable; UC-03's `NotFound`): `404` with the store's name as title and `og:title`, and `og:url` of the home page (since T-E6-31, the home page's whole preview, with its photo), so the preview shows the store instead of an error.
 - Every text is escaped as HTML, and the Spanish texts come from `messages.properties`. No personal data is involved.
 - **Caddy** (`deploy/caddy/Caddyfile`): a path `^/producto/{slug}/?$` (the slug format of `Slug`) whose `User-Agent` holds `facebookexternalhit`, `facebookcatalog`, `WhatsApp`, `Twitterbot` or `TelegramBot` is rewritten to the endpoint and proxied like the rest of the API. Instagram's previews come from `facebookexternalhit`. The in-app browsers of Instagram and Facebook carry `Instagram`, `FBAN` or `FBAV`, not those names, so shoppers inside those apps get the store as usual. Answers under `/producto/` carry `Vary: User-Agent`.
 - **Photos are WebP only (RNF-29.4).** Whether Facebook and WhatsApp show a WebP preview is not checked here: it needs the real domain and real phones (T-E6-16). If one of them does not show it, a JPEG file only for previews is the fix, decided then.
-- **Not covered:** the home page and the category listings keep the general tags of `index.html`; the request was product links.
+- **Not covered then:** the home page and the category listings; T-E6-31 added them.
 
 **As built (2026-10-19)**
 - `ProductPreviewController` in `catalog.adapter.in.web`; its texts are the `catalog.preview.*` keys of `messages.properties`. The tests are in `CatalogApiTest`.
@@ -338,6 +338,22 @@ Each task's open decisions are settled with the owner when the task starts and w
 - Given a missing file and no new build, or no connection, when the page fails, then the error page shows and nothing reloads.
 - Given an error of the page itself, when it shows, then nothing reloads.
 - Given a path under `/assets/` that is not in the build, when it is asked for, then the answer is `404` and is not kept.
+
+---
+
+## T-E6-31 Link previews of the home page and the categories (RNF-31.2)
+
+**Decided on 2026-12-22:** the store's own link and its categories' showed no photo when shared. They get a preview the way products do (T-E6-07): only for the bots, through Caddy.
+
+- `GET /api/catalog/preview` (from `/`): the store's name, the home description of T-E6-23 and the carousel's first photo, as a 1200 x 630 px JPEG (`frontend/public/preview-home.jpg`; made again by hand when that photo changes).
+- `GET /api/catalog/categories/{slug}/preview` (from `/categoria/{slug}`): `{name} | Pijama Party Santa Fe`, the category description of T-E6-23 and the photo of its first product with one, newest first as the category opens; without any, the home photo. A category visitors cannot open answers `404` with the home page's preview.
+- Both have `og:type` `website`, the page's canonical URL without filters, and `Vary: User-Agent`. `LinkPreviewPage` writes the HTML of every preview.
+
+**Acceptance criteria**
+- Given the home page, when a preview bot asks for it, then the answer has the store's name, its description and the photo's absolute URL.
+- Given a category whose newest product has no photo, when its preview is requested, then it shows the next product's; given one without photos, then the home photo.
+- Given an inactive or unknown category, when its preview is requested, then the answer is `404` with the store's preview.
+- Given a phone browser or Instagram's in-app browser, when it opens the home page or a category, then it gets the store.
 
 ---
 
