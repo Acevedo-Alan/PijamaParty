@@ -55,11 +55,12 @@ The server does not build anything (it has 2 GB; section 12). The images are bui
 Docker Desktop running), tagged with the first 12 characters of the commit hash, sent over SSH and started on the server.
 
 **One-time setup**
-- On the PC: copy `deploy/ship.env.example` to `deploy/ship.env` (git-ignored) and set `SHIP_HOST` (`user@host` or a
-  `Host` alias of `~/.ssh/config`), `SHIP_DIR` (the repository's folder on the server) and, if you use analytics, the two
-  `VITE_` ids (they are build-time values: the server's `.env` does not carry them).
-- On the server: the SSH user can run `docker` (member of the `docker` group) and the repository is cloned in `SHIP_DIR`
-  with `.env` and `deploy/secrets/` filled. The key login works without a password (`SHIP_SSH="ssh -o BatchMode=yes"`).
+- On the PC: copy `deploy/ship.env.example` to `deploy/ship.env` (git-ignored) and set `SHIP_HOST` (the server's
+  address, or a `Host` alias of `~/.ssh/config`), `SHIP_USER` (`deploy`), `SHIP_PORT` (`5688`; 22 when empty), `SHIP_DIR` (the
+  repository's folder on the server) and, if you use analytics, the two `VITE_` ids (they
+  are build-time values: the server's `.env` does not carry them).
+- On the server (section 13): the SSH user can run `docker` (member of the `docker` group) and the repository is cloned in
+  `SHIP_DIR` with `.env` and `deploy/secrets/` filled. The key login works without a password (`SHIP_SSH="ssh -o BatchMode=yes"`).
 
 **Each deploy**
 1. Commit and `git push` (the server pulls the same commit: its compose file, scripts and maintenance
@@ -252,7 +253,8 @@ on an 8-core PC: with the 1.2 GB the stack reserves, a 2 GB server would run out
 `deploy/ship.sh` builds on the PC and sends the three images (about 450 MB compressed). A CI that builds and pushes to a
 registry would replace the sending step; it is not done (the CI has never run, billing lock).
 
-**Swap of 2 GB on the host** (once, as root, before the first deploy). The containers cannot use it (`memswap_limit`), but the
+**Swap of 2 GB on the host**: already done on the production server (checked on 2026-12-23: `/swapfile` of 2 GB, in
+`/etc/fstab`, `vm.swappiness=10`). For a new server, once, as root, before the first deploy. The containers cannot use it (`memswap_limit`), but the
 operating system, Docker and `sshd` can, and a spike there then slows the server instead of killing something:
 
 ```
@@ -269,6 +271,38 @@ small. The swap is not a place for the database: `db` has the 400 MB limit with 
 Not measured: a real 2 vCPU server (the test pinned the containers to two cores of an 8-core PC, so the CPU-bound
 times are optimistic), the OS and `dockerd` share of the 2 GB (about 300 to 400 MB expected), and the restore of a
 backup under memory limits.
+
+## 13. Access to the server and firewall
+
+- **SSH** is reached on port **5688**, not 22 (`sshd` also listens on 22, but the firewall blocks it), and only accepts keys
+  (ed25519): `ssh -p 5688 deploy@SERVER`. For `scp` the port
+  goes in capitals (`scp -P 5688`). `deploy/ship.sh` takes it from `SHIP_PORT` (section 4); `deploy.sh` and `rollback.sh` run
+  on the server and open no SSH connection.
+- **User `deploy`**: it has no password, and neither passwords nor `root` can sign in over SSH. It is in the `docker` group,
+  which is equivalent to root: guard its key as you would root's. It has no `sudo`, so the steps of this runbook that need
+  root (`sudo`, `ufw`, `apt`, the systemd units of section 11) are done as `root` from the hosting provider's console.
+- **Firewall (`ufw`)**: everything incoming is denied except these ports.
+
+| Port | Protocol | For |
+|---|---|---|
+| 5688 | TCP | SSH |
+| 80 | TCP | HTTP: the redirect to HTTPS and the certificates |
+| 443 | TCP | HTTPS |
+| 443 | UDP | HTTP/3 |
+
+To check it: `ufw status verbose` (as root) and `systemctl is-enabled ufw`, which must say `enabled`: otherwise the rules are
+not loaded after a reboot. On 2026-12-23 it said `disabled` on the production server; fix it as root with
+`systemctl enable ufw`. To set it up on a new server, as root (allow SSH **before** enabling it, or you
+lock yourself out):
+
+```
+ufw default deny incoming && ufw default allow outgoing
+ufw allow 5688/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp
+ufw enable && systemctl enable ufw && ufw status verbose
+```
+
+Docker writes its own firewall rules, so `ufw` does not close a port that a container publishes. Only `caddy` may publish
+ports (section 1); never add `ports:` to `api` or `db`.
 
 ## Gaps to close
 

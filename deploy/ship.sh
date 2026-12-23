@@ -31,10 +31,11 @@ done
 say() { printf '==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-# Value of KEY in the settings file (no sourcing: a value may hold spaces).
+# Value of KEY in the settings file (no sourcing: a value may hold spaces; a file saved on Windows may end lines in CRLF).
 setting() {
     local line
     line="$(grep -E "^$1=" "$SHIP_ENV" 2> /dev/null | tail -n 1 || true)"
+    line="${line%$'\r'}"
     line="${line#*=}"
     line="${line%\"}"
     printf '%s' "${line#\"}"
@@ -53,10 +54,23 @@ pixel="$(setting VITE_META_PIXEL_ID)"
 if $send; then
     host="$(setting SHIP_HOST)"
     dir="$(setting SHIP_DIR)"
+    user="$(setting SHIP_USER)"
+    port="$(setting SHIP_PORT)"
     ssh_command="$(setting SHIP_SSH)"
     [ -n "$host" ] || fail "SHIP_HOST is not set in $SHIP_ENV (copy deploy/ship.env.example)."
     [ -n "$dir" ] || fail "SHIP_DIR is not set in $SHIP_ENV."
+    if [ -n "$user" ]; then
+        case "$host" in *@*) fail "SHIP_HOST already names a user: leave SHIP_USER empty or remove it from SHIP_HOST." ;; esac
+        host="$user@$host"
+    fi
     ssh_command="${ssh_command:-ssh}"
+    # Without SHIP_PORT ssh uses its own default: 22, or the Port of a Host alias of ~/.ssh/config
+    if [ -n "$port" ]; then
+        if ! [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$port" -gt 65535 ]; then
+            fail "SHIP_PORT must be a number from 1 to 65535."
+        fi
+        ssh_command="$ssh_command -p $port"
+    fi
 fi
 upstream="$(git rev-parse '@{u}' 2> /dev/null || true)"
 if $deploy && [ "$upstream" != "$revision" ]; then
@@ -98,7 +112,7 @@ done
 $send || { say "Built and verified $tag (nothing sent)."; exit 0; }
 
 # --- 4. Send ---------------------------------------------------------------------------------------------------------
-say "Sending the images to $host (docker save | gzip | ssh | docker load)"
+say "Sending the images to $host, port ${port:-of SSH by default} (docker save | gzip | ssh | docker load)"
 # shellcheck disable=SC2086  # SHIP_SSH is a command with its options
 docker save "pijamaparty/api:$tag" "pijamaparty/caddy:$tag" "pijamaparty/migrate:$tag" | gzip \
     | $ssh_command "$host" 'gunzip | docker load'
