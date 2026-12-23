@@ -291,8 +291,7 @@ backup under memory limits.
 | 443 | UDP | HTTP/3 |
 
 To check it: `ufw status verbose` (as root) and `systemctl is-enabled ufw`, which must say `enabled`: otherwise the rules are
-not loaded after a reboot. On 2026-12-23 it said `disabled` on the production server; fix it as root with
-`systemctl enable ufw`. To set it up on a new server, as root (allow SSH **before** enabling it, or you
+not loaded after a reboot (`systemctl enable ufw`, as root, fixes it). To set it up on a new server, as root (allow SSH **before** enabling it, or you
 lock yourself out):
 
 ```
