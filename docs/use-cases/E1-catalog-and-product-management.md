@@ -280,6 +280,7 @@
 **Acceptance criteria**
 - Given 3 sizes and 2 colors, when the matrix is generated, then 6 variants are created.
 - Given a 4 MB JPG, when uploaded, then lighter WebP versions and a placeholder are stored.
+- Given an uploaded photo, when its files are stored, then they are readable by every user (`0644`, in a `0755` directory), since Caddy serves them as another user without the capability to skip file permissions.
 - Given a hidden product, when published, then it appears in the catalog.
 - Given an 8 MB photo chosen on a phone, when uploaded, then it is shrunk on the device first and processed by the server like any other.
 - Given an upload cut by a lost connection, when the signal returns, then it can be retried without duplicating the photo.

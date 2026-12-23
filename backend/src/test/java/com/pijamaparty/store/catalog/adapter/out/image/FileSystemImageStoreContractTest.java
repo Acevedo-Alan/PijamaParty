@@ -5,16 +5,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pijamaparty.store.catalog.application.ImageProcessor;
 import com.pijamaparty.store.catalog.application.ImageStoreContractTest;
+import com.pijamaparty.store.catalog.domain.ProductImage;
 import com.pijamaparty.store.catalog.domain.StorageKey;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class FileSystemImageStoreContractTest extends ImageStoreContractTest<FileSystemImageStore> {
@@ -58,6 +62,26 @@ class FileSystemImageStoreContractTest extends ImageStoreContractTest<FileSystem
         store.save(key, List.of(new ImageProcessor.Rendition(400, new byte[] {1})));
 
         assertThat(uploads.resolve("nested").resolve(key.fileName(400))).exists();
+    }
+
+    /** Caddy serves them as another user: a file of 600 answers 403. */
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "no POSIX permissions")
+    void givenSavedRenditions_whenTheirPermissionsAreRead_thenEveryUserCanReadThem() throws IOException {
+        Path directory = uploads.resolve("public");
+        StorageKey key = StorageKey.of(UUID.randomUUID());
+
+        new FileSystemImageStore(directory.toString()).save(key, ProductImage.WIDTHS.stream()
+            .map(width -> new ImageProcessor.Rendition(width, new byte[] {1})).toList());
+
+        assertThat(permissions(directory)).isEqualTo("rwxr-xr-x");
+        for (int width : ProductImage.WIDTHS) {
+            assertThat(permissions(directory.resolve(key.fileName(width)))).isEqualTo("rw-r--r--");
+        }
+    }
+
+    private static String permissions(Path path) throws IOException {
+        return PosixFilePermissions.toString(Files.getPosixFilePermissions(path));
     }
 
     @Test

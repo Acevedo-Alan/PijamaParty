@@ -9,8 +9,11 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,12 +22,16 @@ import org.springframework.stereotype.Component;
 /**
  * The photos' files in the uploads volume, which Caddy serves read-only under {@code /uploads} (UC-06). Each file is
  * written under a temporary name and then moved into place, so Caddy never serves half a file; the temporary names do
- * not end in {@code .webp}, which is all Caddy serves there.
+ * not end in {@code .webp}, which is all Caddy serves there. The photos are public and Caddy runs as another user without
+ * the capability to skip file permissions, so every file is readable by all.
  */
 @Component
 class FileSystemImageStore implements ImageStore {
 
     private static final Logger log = LoggerFactory.getLogger(FileSystemImageStore.class);
+
+    private static final Set<PosixFilePermission> PUBLIC_FILE = PosixFilePermissions.fromString("rw-r--r--");
+    private static final Set<PosixFilePermission> PUBLIC_DIRECTORY = PosixFilePermissions.fromString("rwxr-xr-x");
 
     private final Path directory;
 
@@ -40,11 +47,16 @@ class FileSystemImageStore implements ImageStore {
     public void save(StorageKey key, List<ImageProcessor.Rendition> renditions) {
         List<Path> written = new ArrayList<>();
         try {
-            Files.createDirectories(directory);
+            if (Files.notExists(directory)) {
+                Files.createDirectories(directory);
+                setPermissions(directory, PUBLIC_DIRECTORY);
+            }
             for (ImageProcessor.Rendition rendition : renditions) {
                 Path temporary = Files.createTempFile(directory, ".upload-", ".tmp");
                 written.add(temporary);
                 Files.write(temporary, rendition.webp());
+                // createTempFile makes it private to this user (600), and the move keeps that
+                setPermissions(temporary, PUBLIC_FILE);
                 Path target = directory.resolve(key.fileName(rendition.width()));
                 Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
                 written.add(target);
@@ -58,6 +70,13 @@ class FileSystemImageStore implements ImageStore {
     @Override
     public void delete(StorageKey key) {
         ProductImage.WIDTHS.forEach(width -> deleteQuietly(directory.resolve(key.fileName(width))));
+    }
+
+    /** Windows (development only) has no POSIX permissions. */
+    private static void setPermissions(Path path, Set<PosixFilePermission> permissions) throws IOException {
+        if (Files.getFileStore(path).supportsFileAttributeView("posix")) {
+            Files.setPosixFilePermissions(path, permissions);
+        }
     }
 
     /** The storage key is not personal data, so it may be logged. */
