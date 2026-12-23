@@ -1,6 +1,7 @@
 package com.pijamaparty.store.settings.application;
 
 import com.pijamaparty.store.settings.domain.LowStockThreshold;
+import com.pijamaparty.store.settings.domain.SellerData;
 import com.pijamaparty.store.settings.domain.StoreSettings;
 import java.time.Instant;
 import java.util.Optional;
@@ -11,7 +12,7 @@ public class InMemoryStoreSettingsStore implements LoadStoreSettings, SaveStoreS
     /** What V42 creates, without the values of the business (D-15). */
     public static final StoreSettings EMPTY = new StoreSettings(Optional.empty(), Optional.empty(), Optional.empty(),
         Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-        LowStockThreshold.DEFAULT, 0);
+        LowStockThreshold.DEFAULT, SellerData.NONE, 0);
 
     private StoreSettings stored = EMPTY;
     private Instant updatedAt;

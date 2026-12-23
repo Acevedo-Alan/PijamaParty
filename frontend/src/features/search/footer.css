@@ -458,6 +458,26 @@
   color: var(--ink);
 }
 
+/* T-E6-30: the seller data and the consumer pages, across the whole width under the columns, side by side when both fit. */
+.footer-legal {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--footer-line);
+}
+
+.footer-legal > section {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.footer-legal-text {
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+}
+
 .footer-bottom {
   grid-column: 1 / -1;
   display: flex;

@@ -185,7 +185,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 
 **Main flow**
 1. The administrator opens "Datos de la tienda".
-2. Edits the contact email, the WhatsApp number, the opening hours, the address, the Instagram, Facebook and TikTok links, the announcement text and the low-stock threshold.
+2. Edits the contact email, the WhatsApp number, the opening hours, the address, the Instagram, Facebook and TikTok links, the announcement text, the low-stock threshold, and the seller data and official links of the footer (T-E6-30).
 3. Saves. The storefront shows the new data on its next load.
 
 **Alternative flows**
@@ -202,7 +202,14 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 - **Low-stock threshold** (D-E8-03): an integer from 0 to 1,000. 0 means only sold-out variants count as low.
 - An empty field is saved as "none", and its link is not shown in the store (UC-30, UC-31 as today).
 - **In the emails** (T-E3-33, UC-17): the footer of every email shows the WhatsApp number, the contact email and the social links that are set, read when each email is composed (`settings.api.StoreContact`); not the opening hours, the address or the announcement.
-- The seller data of the footer (RNF-30.2) and the free-shipping threshold (UC-12) are not part of this screen.
+- **Seller data and official links** (T-E6-30, decided on 2026-12-23; RNF-30.2, RNF-30.3): edited here, never written in the code, so they are loaded or corrected without a deploy. All optional and empty in a new store:
+  - Legal name (1 to 120 characters), VAT condition (1 to 60) and address (1 to 160, apart from the contact address): plain text with the rules of the hours. The VAT condition is free text, worded by the business's accountant, not a list.
+  - CUIT: 11 digits with a right check digit; spaces and dashes are removed before checking. Stored as digits, shown as `30-00000000-7`.
+  - Data Fiscal: a link of at most 300 characters to a host under `afip.gob.ar` or `arca.gob.ar`, `http` or `https` (the form's QR addresses do not answer over `https`, checked on 2026-12-23).
+  - Defensa del Consumidor and Ventanilla Federal: `https` links of at most 300 characters to a host under `gob.ar`.
+  - Each link has a path or a query after the host and no user info or port, so it can never send shoppers to another site.
+  - The footer shows them (UC-31). The store adds only the names of the data and states nothing legal of its own; the legal pages do not change with them.
+- The free-shipping threshold (UC-12) is not part of this screen.
 - Saving adds an activity entry with the fields that changed, before and after (UC-37). These are business data, not personal data.
 - **Unsaved changes** (decided on 2026-11-04, T-E8-14, as the Stock screen of UC-07): while a field differs from what was last loaded or saved, leaving the screen, reloading or closing the tab asks first ("Hay cambios sin guardar en los datos de la tienda. ¿Salir igual?"). Saving, and the redirect to sign in when the session ends, do not ask.
 
@@ -220,14 +227,17 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 - Given a threshold of 0, when the summary opens, then only sold-out variants show in "Stock bajo".
 - Given a threshold of 1,001 or -1, when saved, then it is refused with `422`.
 - Given two tabs that saved the same version, when the second saves, then it gets `409` and nothing of it is saved.
+- Given a CUIT `30-00000000-7`, when saved, then it is stored as `30000000007`; given `30-00000000-8`, then it is refused with `422` (T-E6-30).
+- Given a Data Fiscal link `http://qr.afip.gob.ar/?qr=x`, when saved, then it is accepted; given `http://qr.afip.gob.ar.evil.example/?qr=x` or a consumer link outside `gob.ar` or over `http`, then it is refused with `422` (T-E6-30).
+- Given a new store, when a visitor reads the contact data, then every seller value and official link is null (T-E6-30).
 - Given a visitor, when it calls `PUT /api/admin/store/settings`, then it gets `401`; a customer gets `403`.
 
 **Design notes**
-- **New module `settings`** (depends only on `activity`, for the entry of each save). `settings.domain.StoreSettings` aggregate with value objects `ContactEmail`, `WhatsAppNumber`, `SocialLink` (one per network, with its allowed hosts), `PlainText` (the announcement, the hours and the address, each with its maximum length) and `LowStockThreshold`, plus a `version` for the optimistic check. The table is `store_settings` (one migration): a single row with an `id` fixed by a check constraint, the columns above, `version` and `updated_at`, and check constraints backing the domain rules. It has no personal data, so there is no RLS and it joins the public list of `RowLevelSecurityCoverageTest` with that reason. Insert and delete are revoked from `tienda_app`, as `shop_setting`.
+- **New module `settings`** (depends only on `activity`, for the entry of each save). `settings.domain.StoreSettings` aggregate with value objects `ContactEmail`, `WhatsAppNumber`, `SocialLink` (one per network, with its allowed hosts), `PlainText` (the announcement, the hours and the address, each with its maximum length), `LowStockThreshold` and `SellerData` (T-E6-30: its texts, `TaxId` and `OfficialLink`, one per target with its allowed domains; columns of V48), plus a `version` for the optimistic check. The table is `store_settings` (one migration): a single row with an `id` fixed by a check constraint, the columns above, `version` and `updated_at`, and check constraints backing the domain rules. It has no personal data, so there is no RLS and it joins the public list of `RowLevelSecurityCoverageTest` with that reason. Insert and delete are revoked from `tienda_app`, as `shop_setting`.
 - **Inbound ports:** `GetPublicStoreContact` (no actor; the contact links and the announcement), `GetStoreSettings` (admin), `UpdateStoreSettings` (`Command(actor, version, fields...)`; result `Updated(settings)`, `Invalid(fields)`, `VersionChanged(current)` or `Forbidden`).
 - **`settings.api.StoreSettings`:** `lowStockThreshold()`, for `backoffice` and the Stock screen.
 - **Endpoints:**
-  - `GET /api/store/contact` → `200` `{email, whatsAppNumber, openingHours, address, instagramUrl, facebookUrl, tiktokUrl, announcement}`, with nulls for empty values (catalog rate-limit policy).
+  - `GET /api/store/contact` → `200` `{email, whatsAppNumber, openingHours, address, instagramUrl, facebookUrl, tiktokUrl, announcement, legalName, taxId, vatCondition, legalAddress, dataFiscalUrl, consumerDefenseUrl, federalClaimsUrl}`, with nulls for empty values (catalog rate-limit policy).
   - `GET /api/admin/store/settings` → `200`, everything plus `version`.
   - `PUT /api/admin/store/settings` with every field and `version` → `200`; `409` `SETTINGS_CHANGED`; `422` with the fields.
 - **Storefront:** `storeContact.ts` stops being the source. `useStoreContact()` (TanStack Query, one shared query, `staleTime` 5 minutes) feeds `ContactSection`, `WhatsAppButton`, the phone menu, `SiteFooter` (Facebook joins Instagram and TikTok in "Redes sociales") and the header strip. The strip is the ticker of T-E7-39: the announcement takes the place of "Envío gratis desde $X", and the carrier and the payment providers stay. While it loads, or when it fails, nothing that depends on it is shown, as today with empty values. The test helper `frontend/src/test/storeContact.ts` mocks the query instead.

@@ -14,6 +14,13 @@ export const SETTINGS_TEXTS = [
   'facebookUrl',
   'tiktokUrl',
   'announcement',
+  'legalName',
+  'taxId',
+  'vatCondition',
+  'legalAddress',
+  'dataFiscalUrl',
+  'consumerDefenseUrl',
+  'federalClaimsUrl',
 ] as const;
 export type SettingsText = (typeof SETTINGS_TEXTS)[number];
 

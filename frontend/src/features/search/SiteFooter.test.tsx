@@ -177,6 +177,79 @@ describe('store footer (UC-31)', () => {
     expect(whatsApp).toHaveClass('social-link');
   });
 
+  it('given the seller data and the official links, when the footer is checked, then it shows each one and the links open in a new tab (T-E6-30)', async () => {
+    setStoreContact({
+      legalName: 'Vendedor de Prueba S.A.',
+      taxId: '30000000007',
+      vatCondition: 'Responsable Inscripto',
+      legalAddress: 'Calle Falsa 123, Santa Fe',
+      dataFiscalUrl: 'http://qr.afip.gob.ar/?qr=prueba',
+      consumerDefenseUrl: 'https://www.argentina.gob.ar/defensa',
+      federalClaimsUrl: 'https://autogestion.produccion.gob.ar/consumidores',
+    });
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+
+    renderRoute('/categoria/verano');
+
+    await screen.findByRole('link', { name: /Pijama rosa/i });
+    expect(column(messages.seller).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Vendedor de Prueba S.A.',
+      'CUIT: 30-00000000-7',
+      'Condición frente al IVA: Responsable Inscripto',
+      'Domicilio: Calle Falsa 123, Santa Fe',
+      messages.dataFiscal,
+    ]);
+    const links = [...column(messages.seller).getAllByRole('link'), ...column(messages.consumers).getAllByRole('link')];
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      [messages.dataFiscal, 'http://qr.afip.gob.ar/?qr=prueba'],
+      [messages.consumerDefense, 'https://www.argentina.gob.ar/defensa'],
+      [messages.federalClaims, 'https://autogestion.produccion.gob.ar/consumidores'],
+    ]);
+    links.forEach((link) => {
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+  });
+
+  it.each([
+    ['legalName', 'Vendedor de Prueba S.A.', 'Vendedor de Prueba S.A.'],
+    ['taxId', '30000000007', 'CUIT: 30-00000000-7'],
+    ['vatCondition', 'Monotributo', 'Condición frente al IVA: Monotributo'],
+    ['legalAddress', 'Calle Falsa 123', 'Domicilio: Calle Falsa 123'],
+    ['dataFiscalUrl', 'http://qr.afip.gob.ar/?qr=prueba', messages.dataFiscal],
+  ])('given only %s, when the footer is checked, then its line is the only one, with no label of the empty ones (T-E6-30)', async (field, value, line) => {
+    setStoreContact({ [field]: value });
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+
+    renderRoute('/');
+
+    const seller = within(await screen.findByRole('region', { name: messages.seller }));
+    expect(seller.getAllByRole('listitem').map((item) => item.textContent)).toEqual([line]);
+    expect(screen.queryByRole('region', { name: messages.consumers })).not.toBeInTheDocument();
+  });
+
+  it('given only the Ventanilla Federal link, when the footer is checked, then it shows it alone and no seller block (T-E6-30)', async () => {
+    setStoreContact({ federalClaimsUrl: 'https://autogestion.produccion.gob.ar/consumidores' });
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+
+    renderRoute('/');
+
+    const consumers = within(await screen.findByRole('region', { name: messages.consumers }));
+    expect(consumers.getAllByRole('link').map((link) => link.textContent)).toEqual([messages.federalClaims]);
+    expect(screen.queryByRole('region', { name: messages.seller })).not.toBeInTheDocument();
+  });
+
+  it('given no seller data yet, when the footer is checked, then neither block nor their line show (T-E6-30)', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+
+    renderRoute('/');
+
+    await screen.findByRole('link', { name: /Pijama rosa/i });
+    expect(screen.queryByRole('region', { name: messages.seller })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: messages.consumers })).not.toBeInTheDocument();
+    expect(screen.getByRole('contentinfo').querySelector('.footer-legal')).toBeNull();
+  });
+
   it('given a contact email and WhatsApp number, when the footer is checked, then Contacto links the chat in a new tab and a new email', async () => {
     setStoreContact({ email: 'hola@example.com', whatsAppNumber: '5493424000000' });
     stubCatalogApi({ listings: [listed([product('rosa')])] });

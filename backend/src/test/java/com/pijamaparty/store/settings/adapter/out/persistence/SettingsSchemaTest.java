@@ -98,4 +98,32 @@ class SettingsSchemaTest {
         assertThatThrownBy(() -> app.update("delete from store_settings"))
             .isInstanceOf(DataAccessException.class).hasStackTraceContaining("permission denied");
     }
+
+    /** V48 (T-E6-30). */
+    @Test
+    void givenSellerData_whenStored_thenOnlyWhatFollowsItsRulesIsAccepted() {
+        assertThat(app.update("""
+            update store_settings
+            set legal_name = 'Vendedor de Prueba S.A.', tax_id = '30000000007', vat_condition = 'Responsable Inscripto',
+                legal_address = 'Calle Falsa 123, Santa Fe', data_fiscal_url = 'http://qr.afip.gob.ar/?qr=prueba,,',
+                consumer_defense_url = 'https://www.argentina.gob.ar/defensa',
+                federal_claims_url = 'https://autogestion.produccion.gob.ar/consumidores'
+            """)).isOne();
+        rejected("store_settings_legal_name_ck", () -> app.update("update store_settings set legal_name = ''"));
+        rejected("store_settings_legal_name_ck",
+            () -> app.update("update store_settings set legal_name = repeat('a', 121)"));
+        rejected("store_settings_tax_id_ck", () -> app.update("update store_settings set tax_id = '30-00000000-7'"));
+        rejected("store_settings_vat_condition_ck",
+            () -> app.update("update store_settings set vat_condition = repeat('a', 61)"));
+        rejected("store_settings_legal_address_ck",
+            () -> app.update("update store_settings set legal_address = E'Calle Falsa 123\\nSanta Fe'"));
+        rejected("store_settings_data_fiscal_url_ck",
+            () -> app.update("update store_settings set data_fiscal_url = 'http://evilafip.gob.ar/?qr=x'"));
+        rejected("store_settings_data_fiscal_url_ck",
+            () -> app.update("update store_settings set data_fiscal_url = 'http://qr.afip.gob.ar.evil.example/?qr=x'"));
+        rejected("store_settings_consumer_defense_url_ck",
+            () -> app.update("update store_settings set consumer_defense_url = 'http://www.argentina.gob.ar/x'"));
+        rejected("store_settings_federal_claims_url_ck",
+            () -> app.update("update store_settings set federal_claims_url = 'https://evil.example/www.argentina.gob.ar/x'"));
+    }
 }

@@ -7,9 +7,11 @@ import com.pijamaparty.store.activity.api.FieldChanges;
 import com.pijamaparty.store.activity.api.SubjectType;
 import com.pijamaparty.store.platform.domain.Role;
 import com.pijamaparty.store.settings.domain.ContactEmail;
+import com.pijamaparty.store.settings.domain.OfficialLink;
 import com.pijamaparty.store.settings.domain.PlainText;
 import com.pijamaparty.store.settings.domain.SocialLink;
 import com.pijamaparty.store.settings.domain.StoreSettings;
+import com.pijamaparty.store.settings.domain.TaxId;
 import com.pijamaparty.store.settings.domain.WhatsAppNumber;
 import java.time.Clock;
 import java.util.Optional;
@@ -75,7 +77,17 @@ class UpdateStoreSettingsService implements UpdateStoreSettings {
             .add("tiktokUrl", link(before.tiktok()), link(after.tiktok()))
             .add("announcement", plain(before.announcement()), plain(after.announcement()))
             .add("lowStockThreshold", String.valueOf(before.lowStockThreshold().units()),
-                String.valueOf(after.lowStockThreshold().units()));
+                String.valueOf(after.lowStockThreshold().units()))
+            .add("legalName", plain(before.seller().legalName()), plain(after.seller().legalName()))
+            .add("taxId", text(before.seller().taxId().map(TaxId::digits)),
+                text(after.seller().taxId().map(TaxId::digits)))
+            .add("vatCondition", plain(before.seller().vatCondition()), plain(after.seller().vatCondition()))
+            .add("legalAddress", plain(before.seller().legalAddress()), plain(after.seller().legalAddress()))
+            .add("dataFiscalUrl", official(before.seller().dataFiscal()), official(after.seller().dataFiscal()))
+            .add("consumerDefenseUrl", official(before.seller().consumerDefense()),
+                official(after.seller().consumerDefense()))
+            .add("federalClaimsUrl", official(before.seller().federalClaims()),
+                official(after.seller().federalClaims()));
     }
 
     private static String plain(Optional<PlainText> text) {
@@ -84,6 +96,10 @@ class UpdateStoreSettingsService implements UpdateStoreSettings {
 
     private static String link(Optional<SocialLink> link) {
         return text(link.map(SocialLink::url));
+    }
+
+    private static String official(Optional<OfficialLink> link) {
+        return text(link.map(OfficialLink::url));
     }
 
     private static String text(Optional<String> value) {

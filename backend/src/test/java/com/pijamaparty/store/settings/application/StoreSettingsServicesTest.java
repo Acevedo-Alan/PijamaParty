@@ -9,6 +9,7 @@ import com.pijamaparty.store.activity.api.SubjectType;
 import com.pijamaparty.store.platform.domain.Actor;
 import com.pijamaparty.store.platform.domain.UserId;
 import com.pijamaparty.store.settings.api.StoreContact;
+import com.pijamaparty.store.settings.domain.SellerData;
 import com.pijamaparty.store.settings.domain.StoreSettings;
 import com.pijamaparty.store.settings.domain.WhatsAppNumber;
 import java.time.Clock;
@@ -38,7 +39,8 @@ class StoreSettingsServicesTest {
     private final StoreContact contactReader = new StoreContactReader(store);
 
     private static StoreSettings.Typed typed(String whatsApp, String announcement, long threshold) {
-        return new StoreSettings.Typed(null, whatsApp, null, null, null, null, null, announcement, threshold);
+        return new StoreSettings.Typed(null, whatsApp, null, null, null, null, null, announcement, threshold,
+            SellerData.Typed.NONE);
     }
 
     @Test
@@ -109,7 +111,7 @@ class StoreSettingsServicesTest {
         SaveStoreSettings racing = (settings, at) -> {
             store.replace(new StoreSettings(settings.email(), settings.whatsAppNumber(), settings.openingHours(),
                 settings.address(), settings.instagram(), settings.facebook(), settings.tiktok(),
-                settings.announcement(), settings.lowStockThreshold(), settings.version()));
+                settings.announcement(), settings.lowStockThreshold(), settings.seller(), settings.version()));
             return false;
         };
         var racingUpdate = new UpdateStoreSettingsService(store, racing, activity, Clock.fixed(NOW, ZoneOffset.UTC));
@@ -143,7 +145,7 @@ class StoreSettingsServicesTest {
     void givenSomeContactSet_whenTheEmailsReadIt_thenTheyGetOnlyWhatIsSet() {
         update.execute(new UpdateStoreSettings.Command(ADMIN, 0, new StoreSettings.Typed("Hola@PijamaParty.example",
             "+54 9 342 400-0000", "Lunes a viernes", "San Martín 2000", "https://www.instagram.com/pijamaparty",
-            null, null, "Aviso", 3L)));
+            null, null, "Aviso", 3L, SellerData.Typed.NONE)));
 
         assertThat(contactReader.contact()).isEqualTo(new StoreContact.Contact(Optional.of("hola@pijamaparty.example"),
             Optional.of("5493424000000"), Optional.of("https://www.instagram.com/pijamaparty"), Optional.empty(),
@@ -153,5 +155,18 @@ class StoreSettingsServicesTest {
     @Test
     void givenNoContact_whenTheEmailsReadIt_thenItIsEmpty() {
         assertThat(contactReader.contact()).isEqualTo(StoreContact.Contact.NONE);
+    }
+
+    @Test
+    void givenSellerData_whenSaved_thenTheStoreReadsItAndOneEntryHasEachChangedField() {
+        update.execute(new UpdateStoreSettings.Command(ADMIN, 0, new StoreSettings.Typed(null, null, null, null, null,
+            null, null, null, 3L, new SellerData.Typed("Vendedor de Prueba S.A.", "30-00000000-7", null, null,
+                "http://qr.afip.gob.ar/?qr=prueba", null, null))));
+
+        assertThat(getContact.execute().seller()).isEqualTo(store.load().seller()).isNotEqualTo(SellerData.NONE);
+        assertThat(activity.single().changes()).containsExactly(
+            FieldChange.of("legalName", null, "Vendedor de Prueba S.A."),
+            FieldChange.of("taxId", null, "30000000007"),
+            FieldChange.of("dataFiscalUrl", null, "http://qr.afip.gob.ar/?qr=prueba"));
     }
 }
