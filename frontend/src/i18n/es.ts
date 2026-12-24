@@ -245,8 +245,11 @@ export const es = {
     noMeasure: '–',
     /** T-E7-80: under the guide's title, instead of " (cm)" after every column. */
     allInCentimeters: 'Todas las medidas están en centímetros.',
-    /** E7: the collapsed sections below the add button. */
-    composition: 'Composición',
+    /** T-E7-121: the folding sections below the add button; "Envíos y entregas" repeats the FAQ's answer. */
+    description: 'Descripción',
+    seeMore: 'Ver más',
+    seeLess: 'Ver menos',
+    deliveries: 'Envíos y entregas',
     returns: 'Cambios y devoluciones',
     returnsText: 'Tenés 10 días corridos desde que recibiste tu compra para arrepentirte, sin costo para vos.',
     returnsLink: 'Cómo cambiar o devolver un producto',

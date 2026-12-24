@@ -1,18 +1,56 @@
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { Collapsible } from '../../components/Collapsible.tsx';
+import { Foldout } from '../../components/Foldout.tsx';
 import { es } from '../../i18n/es.ts';
 import { RETURNS_POLICY_PATH } from '../help/FaqLink.tsx';
 import { isUnspecifiedMaterial } from './displayText.ts';
 import type { ProductDetail } from './productDetailApi.ts';
 
+/** From here a description is cut to its first lines (productDetail.css), with "Ver más". */
+const LONG_TEXT = 400;
+const MANY_LINES = 9;
+
+function isLong(text: string): boolean {
+  return text.length > LONG_TEXT || text.split('\n').length > MANY_LINES;
+}
+
+/** The product's own text, as it was written. Cut only for the eyes: a screen reader always reads it whole. */
+function Description({ text }: { text: string }) {
+  const [whole, setWhole] = useState(false);
+  const textId = useId();
+  if (!isLong(text)) {
+    return <p className="pdp-desc">{text}</p>;
+  }
+  return (
+    <>
+      <p id={textId} className={whole ? 'pdp-desc' : 'pdp-desc cut'}>
+        {text}
+      </p>
+      <button
+        type="button"
+        className="pdp-desc-more"
+        aria-expanded={whole}
+        aria-controls={textId}
+        onClick={() => {
+          setWhole(!whole);
+        }}
+      >
+        {whole ? es.product.seeLess : es.product.seeMore}
+      </button>
+    </>
+  );
+}
+
 /**
- * E7: the collapsed sections below the shipping cost: the composition, and exchanges and returns with the link to the
- * returns policy (T-E7-97). The size guide opens from the size label instead (T-E7-36).
+ * T-E7-121: the folding sections at the end of the purchase card, as the questions of the FAQ: the description with the
+ * material and the season, the deliveries (the FAQ's own answer) and the returns with the link to their policy
+ * (T-E7-97). The size guide opens from the size label instead (T-E7-36).
  */
 export function ProductSections({ product }: { product: ProductDetail }) {
   return (
     <div className="pdp-sections">
-      <Collapsible title={es.product.composition} className="pdp-section">
+      <Foldout title={es.product.description} defaultOpen>
+        {product.description !== '' && <Description text={product.description} />}
         <dl className="pdp-facts">
           {product.material !== '' && !isUnspecifiedMaterial(product.material) && (
             <div>
@@ -25,12 +63,16 @@ export function ProductSections({ product }: { product: ProductDetail }) {
             <dd>{es.filters.seasons[product.season]}</dd>
           </div>
         </dl>
-      </Collapsible>
-      <Collapsible title={es.product.returns} className="pdp-section">
+      </Foldout>
+      <Foldout title={es.product.deliveries}>
+        <p>{es.faq.delivery.answer}</p>
+        <p>{es.faq.delivery.tracking}</p>
+      </Foldout>
+      <Foldout title={es.product.returns}>
         <p>{es.product.returnsText}</p>
         {/* T-E7-97: the returns policy itself; the trust icons' link below keeps the FAQ. */}
         <Link to={RETURNS_POLICY_PATH}>{es.product.returnsLink}</Link>
-      </Collapsible>
+      </Foldout>
     </div>
   );
 }

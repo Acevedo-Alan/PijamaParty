@@ -17,7 +17,7 @@ const COLORS = new Set(['color', 'text-decoration-color']);
 /** An exception: the collapsible section grows its row, which no transform can do. */
 const EXCEPTIONS = new Set(['../components/Collapsible.css']);
 /** The other exception: a help answer unfolds by its height where the browser can (Chromium from 131). */
-const PROPERTY_EXCEPTIONS = new Map([['../features/help/help.css', new Set(['block-size', 'content-visibility'])]]);
+const PROPERTY_EXCEPTIONS = new Map([['../components/Foldout.css', new Set(['block-size', 'content-visibility'])]]);
 
 describe('stylesheets (D-16, T-E8-25)', () => {
   it('given every stylesheet, when its transitions are read, then each one moves only transform or opacity', () => {

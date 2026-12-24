@@ -902,26 +902,39 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     expect(screen.queryByRole('combobox', { name: es.product.shipping })).not.toBeInTheDocument();
   });
 
-  it('given an imported product without a material, when the composition opens, then only the season shows (T-E7-115)', async () => {
+  it('given a very long description, when the product opens, then it is cut until "Ver más", and a short one is not (T-E7-121)', async () => {
+    const long = 'Remera y short de algodón. '.repeat(20).trim();
+    stubPage(undefined, productDetail({ description: long }));
+    renderRoute('/producto/luna');
+
+    const more = await screen.findByRole('button', { name: es.product.seeMore, expanded: false });
+    expect(screen.getByText(long)).toHaveClass('cut');
+    await userEvent.click(more);
+
+    expect(screen.getByRole('button', { name: es.product.seeLess, expanded: true })).toHaveFocus();
+    expect(screen.getByText(long)).not.toHaveClass('cut');
+  });
+
+  it('given an imported product without a material, when its description shows, then only the season is listed (T-E7-115)', async () => {
     stubPage(undefined, productDetail({ material: 'Sin especificar' }));
     renderRoute('/producto/luna');
 
-    await userEvent.click(await screen.findByRole('button', { name: es.product.composition }));
-
-    expect(screen.getByText(es.product.season)).toBeInTheDocument();
+    expect(await screen.findByText(es.product.season)).toBeInTheDocument();
     expect(screen.queryByText(es.product.material)).not.toBeInTheDocument();
   });
 
-  it('given a product, when its sections open, then the composition has material and season on two rows and the returns link opens the returns policy (T-E7-97)', async () => {
+  it('given a product, when its sections show, then the description is open with the material and the season on two rows, and the deliveries and the returns open with texts the store already had (T-E7-97, T-E7-121)', async () => {
     stubPage();
     renderRoute('/producto/luna');
 
-    await userEvent.click(await screen.findByRole('button', { name: es.product.composition }));
-    expect(screen.getByText('Algodón')).toBeVisible();
+    expect(await screen.findByText('Algodón')).toBeVisible();
     expect(screen.getByText(es.filters.seasons.WINTER)).toBeVisible();
     expect(/\.pdp-facts \{[^}]*grid-template-columns: max-content minmax\(0, 1fr\);/.test(productDetailCss)).toBe(true);
 
-    await userEvent.click(screen.getByRole('button', { name: es.product.returns }));
+    expect(screen.getByText(es.faq.delivery.answer)).not.toBeVisible();
+    await userEvent.click(screen.getByText(es.product.deliveries));
+    expect(screen.getByText(es.faq.delivery.answer)).toBeVisible();
+    await userEvent.click(screen.getByText(es.product.returns, { selector: 'summary' }));
     expect(screen.getByRole('link', { name: es.product.returnsLink })).toHaveAttribute('href', '/cambios-y-devoluciones');
     // The trust icons' link keeps the FAQ: two links, two places.
     expect(within(screen.getByRole('region', { name: es.faq.summary.label })).getByRole('link', { name: es.faq.summary.link }))
@@ -999,18 +1012,18 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(divider?.compareDocumentPosition(card ?? document.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('given a product page, when it opens, then the shipping card comes after the add button and before the collapsed sections, "Compartir" sits beside the name and the trust icons come last (T-E7-97)', async () => {
+  it('given a product page, when it opens, then the sections close the purchase card, the shipping card comes after them, "Compartir" sits beside the name and the trust icons come last (T-E7-97)', async () => {
     stubPage(answer(200, { zones: [{ province: 'SANTA_FE', costCents: 0 }], freeShippingThresholdCents: null }));
 
     renderRoute('/producto/luna');
 
     const province = await screen.findByRole('combobox', { name: es.product.shipping });
     const add = screen.getByRole('button', { name: es.product.addToCart });
-    const composition = screen.getByRole('button', { name: es.product.composition });
+    const returns = screen.getByText(es.product.returns, { selector: 'summary' });
     const summary = screen.getByRole('region', { name: es.faq.summary.label });
-    expect(add.compareDocumentPosition(province)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(province.compareDocumentPosition(composition)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(composition.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(add.compareDocumentPosition(returns)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(returns.compareDocumentPosition(province)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(province.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // The province in a card of its own, a pill as tall as the buying buttons.
     expect(province.closest('.shipping-estimator')).not.toBeNull();
     // T-E7-101: the stitched buttons' look: cream, a thin bordó edge, stitches inside it, the title in Fraunces with

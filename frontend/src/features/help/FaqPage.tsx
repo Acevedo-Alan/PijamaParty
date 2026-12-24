@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Filigree, OrnateCard } from '../../components/OrnateCard.tsx';
+import { Foldout } from '../../components/Foldout.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { usePaymentProviders } from '../checkout/useCheckout.ts';
@@ -106,36 +107,24 @@ export function FaqPage() {
       </div>
       {/* T-E7-103: the questions on one sheet, with a double edge and a scroll at each corner. */}
       <OrnateCard>
-      <details open>
-        <summary>{messages.shipping.question}</summary>
-        <div className="faq-answer">
+        <Foldout title={messages.shipping.question} defaultOpen>
           <ShippingAnswer />
-        </div>
-      </details>
-      <details>
-        <summary>{messages.delivery.question}</summary>
-        <div className="faq-answer">
+        </Foldout>
+        <Foldout title={messages.delivery.question}>
           <p>{messages.delivery.answer}</p>
           <p>{messages.delivery.tracking}</p>
-        </div>
-      </details>
-      <details>
-        <summary>{messages.payment.question}</summary>
-        <div className="faq-answer">
+        </Foldout>
+        <Foldout title={messages.payment.question}>
           <PaymentAnswer />
-        </div>
-      </details>
-      <details>
-        <summary>{messages.returns.question}</summary>
-        <div className="faq-answer">
+        </Foldout>
+        <Foldout title={messages.returns.question}>
           <p>
             {messages.returns.withdrawal} <Link to={WITHDRAWAL_PATH}>{es.withdrawal.link}</Link>.
           </p>
           <p>
             {messages.returns.policy} <Link to={RETURNS_POLICY_PATH}>{messages.returns.policyLink}</Link>.
           </p>
-        </div>
-      </details>
+        </Foldout>
       </OrnateCard>
       {/* T-E7-103: the page does not end flat: one more way to ask. */}
       <HelpClosing />

@@ -183,12 +183,18 @@
 }
 
 .pdp-desc {
-  margin-top: var(--space-2);
-  max-width: 48ch;
-  font-size: var(--text-md);
-  color: var(--ink-soft);
+  max-width: 60ch;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* T-E7-121: a long description, cut for the eyes until "Ver más". */
+.pdp-desc.cut {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
 }
 
 /* T-E7-97: one fact per row ("Material: Lycra", then "Temporada: Verano"), never run together on one line, the values
@@ -1529,32 +1535,29 @@
   display: none;
 }
 
-/* E7: the collapsed sections, one line apart. */
+/* T-E7-121: the folding sections, at the end of the purchase card. */
 .pdp-sections {
-  margin-top: var(--space-4);
-}
-
-.pdp-section {
+  margin-top: var(--space-2);
   border-top: 1px solid var(--line);
-  padding-top: var(--space-1);
 }
 
-.pdp-section p {
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-}
-
-.pdp-section a {
+.pdp-sections a,
+.pdp-desc-more {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   min-height: 44px;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.pdp-section .pdp-facts {
-  padding-bottom: var(--space-3);
+.pdp-desc-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
 }
 
 /* T-E7-119: the administrator's bar, over the breadcrumbs, so the page below keeps the visitors' spacing */

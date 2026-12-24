@@ -134,8 +134,8 @@ function Price({ price }: { price: { cents: number; from: boolean } }) {
 }
 
 /**
- * Gallery, description, price, the size and color picker, the quantity and the add to cart of one product, then the
- * collapsed sections, the shipping by province and the trust icons (E7); "Completá tu look" below both columns.
+ * Gallery, price, the size and color picker, the quantity, the add to cart and the folding sections of one product, then
+ * the shipping by province and the trust icons (E7); "Completá tu look" below both columns.
  * The back office draws this same view with a product still being edited (UC-50), where it sends nothing.
  */
 export function ProductDetailView({ product }: { product: ProductDetail }) {
@@ -288,68 +288,66 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
       <div className="pdp-info">
         {/* T-E7-119: what is needed to buy on one ornate sheet, as the questions of the FAQ. */}
         <OrnateCard className="pdp-card">
-        {/* T-E7-97: "Compartir" beside the name, so it leaves no empty band lower down. */}
-        <div className="pdp-title-row">
-          <h1>{product.name}</h1>
-          <ProductShare name={product.name} slug={product.slug} />
-        </div>
-        <Filigree />
-        {REVIEWS_SHOWN && <RatingSummary slug={product.slug} />}
-        {price !== null && <Price price={price} />}
-        {product.description !== '' && <p className="pdp-desc">{product.description}</p>}
-        <VariantPicker
-          ref={picker}
-          sizes={product.sizes}
-          colors={product.colors}
-          variants={product.variants}
-          selection={selection}
-          showMissing={showMissing}
-          nudge={nudge}
-          sizeGuide={
-            (product.sizeGuide !== null || sizeTables.length > 0) && (
-              <SizeGuideLink guide={product.sizeGuide} tables={sizeTables} name={product.name} sizes={product.sizes} />
-            )
-          }
-          onPickSize={(size) => {
-            pick({ ...selection, size });
-          }}
-          onPickColor={(color) => {
-            if (color !== selection.color) {
-              const photos = productPhotos(product.images).filter((image) => image.color === color).length;
-              setPhotoNotice(photos > 0 ? es.product.colorPhotos(color, photos) : '');
+          {/* T-E7-97: "Compartir" beside the name, so it leaves no empty band lower down. */}
+          <div className="pdp-title-row">
+            <h1>{product.name}</h1>
+            <ProductShare name={product.name} slug={product.slug} />
+          </div>
+          <Filigree />
+          {REVIEWS_SHOWN && <RatingSummary slug={product.slug} />}
+          {price !== null && <Price price={price} />}
+          <VariantPicker
+            ref={picker}
+            sizes={product.sizes}
+            colors={product.colors}
+            variants={product.variants}
+            selection={selection}
+            showMissing={showMissing}
+            nudge={nudge}
+            sizeGuide={
+              (product.sizeGuide !== null || sizeTables.length > 0) && (
+                <SizeGuideLink guide={product.sizeGuide} tables={sizeTables} name={product.name} sizes={product.sizes} />
+              )
             }
-            pick(pickColor(product.variants, selection, color));
-          }}
-        />
-        <p className="stock-note" role="status">
-          <StockNote
-            available={variant?.available}
-            oneColor={product.colors.length === 1}
-            soldOutColor={missingPick && selection.color !== null && !hasStockFor(product.variants, selection)}
+            onPickSize={(size) => {
+              pick({ ...selection, size });
+            }}
+            onPickColor={(color) => {
+              if (color !== selection.color) {
+                const photos = productPhotos(product.images).filter((image) => image.color === color).length;
+                setPhotoNotice(photos > 0 ? es.product.colorPhotos(color, photos) : '');
+              }
+              pick(pickColor(product.variants, selection, color));
+            }}
           />
-        </p>
-        <div className={lastUnit ? 'pdp-purchase-row single' : 'pdp-purchase-row'}>
-          {!lastUnit && <QuantityInput value={units} max={variant?.available ?? 0} onChange={setQuantity} />}
-          <button ref={addButton} {...addButtonProps}>
-            {addLabel}
-          </button>
-        </div>
-        <p className="pdp-add-error" role="alert">
-          <AddProblem answer={add.data} failed={add.isError} />
-        </p>
-        {variant !== undefined && variant.available > 0 && (
-          <ProductWhatsApp
-            name={product.name}
-            slug={product.slug}
-            size={variant.size}
-            color={namedColor}
-            priceCents={variant.priceCents}
-          />
-        )}
+          <p className="stock-note" role="status">
+            <StockNote
+              available={variant?.available}
+              oneColor={product.colors.length === 1}
+              soldOutColor={missingPick && selection.color !== null && !hasStockFor(product.variants, selection)}
+            />
+          </p>
+          <div className={lastUnit ? 'pdp-purchase-row single' : 'pdp-purchase-row'}>
+            {!lastUnit && <QuantityInput value={units} max={variant?.available ?? 0} onChange={setQuantity} />}
+            <button ref={addButton} {...addButtonProps}>
+              {addLabel}
+            </button>
+          </div>
+          <p className="pdp-add-error" role="alert">
+            <AddProblem answer={add.data} failed={add.isError} />
+          </p>
+          {variant !== undefined && variant.available > 0 && (
+            <ProductWhatsApp
+              name={product.name}
+              slug={product.slug}
+              size={variant.size}
+              color={namedColor}
+              priceCents={variant.priceCents}
+            />
+          )}
+          <ProductSections product={product} />
         </OrnateCard>
-        {/* T-E7-97: the shipping cost before the sections: whoever weighs buying needs it before the returns. */}
         <ShippingByProvince />
-        <ProductSections product={product} />
         <PurchaseInfoSummary />
       </div>
       <StickyAddToCart target={addButton}>
