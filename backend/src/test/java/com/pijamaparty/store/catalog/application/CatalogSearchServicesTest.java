@@ -143,12 +143,19 @@ class CatalogSearchServicesTest {
     }
 
     @Test
-    void givenActiveAndInactiveCategories_whenListedForTheShop_thenOnlyActiveOnesComeByPosition() {
+    void givenCategoriesWithAndWithoutListedProducts_whenListedForTheShop_thenOnlyTheFirstComeByPosition() {
         Category winter = saved(Category.create(CategoryId.of(UUID.randomUUID()), new CategoryName("Invierno"),
             categories.findAll(), ListingFixture.T0));
-        saved(category("Cerrada", false));
+        Category closed = saved(category("Cerrada", false));
+        Category hidden = saved(category("Por publicar", true));
+        saved(category("Vacía", true));
+        products.save(product(winter.id(), "Abrigado", 0, List.of("M"), List.of("Rosa"), 1000));
+        products.save(product(summer.id(), "Fresco", 1, List.of("M"), List.of("Rosa"), 1000));
+        products.save(product(closed.id(), "Cerrado", 2, List.of("M"), List.of("Rosa"), 1000));
+        products.save(product(hidden.id(), "Oculto", 3, List.of("M"), List.of("Rosa"), 1000, p -> p.hidden()));
 
-        var listed = (ListShopCategories.Result.Listed) new ListShopCategoriesService(categories).execute();
+        var listed = (ListShopCategories.Result.Listed) new ListShopCategoriesService(categories,
+            new InMemoryProductListing(categories, products)).execute();
 
         assertThat(listed.categories()).containsExactly(
             new ListShopCategories.ShopCategory("verano", "Verano"),

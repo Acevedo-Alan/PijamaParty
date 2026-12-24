@@ -24,6 +24,7 @@
 
 **Business rules**
 - A product is listed when it is published, its category is active and it has an active priced variant. Hidden products and products of inactive categories never appear.
+- The shop shows a category (menu, links, sitemap and link preview) only while it has a listed product, sold out or not; it appears by itself when its first product is published and leaves with the last one (T-E1-28, owner's request of 2026-12-24). It still opens by its URL, with the message of a category without products. The back office always lists every category.
 - The "from" price is the lowest price among the product's active priced variants, with or without stock. The card says "Desde" before it only when those variants have different prices; with a single price it shows the price alone.
 - A product is sold out when none of its active priced variants has available stock (on hand − reserved).
 - Newest first by default (creation date of the product).
@@ -33,6 +34,7 @@
 - Given an inactive product, when the catalog is listed, then it does not appear.
 - Given a product whose variants are all out of stock, when listed, then it appears with "Sold out".
 - Given more than 24 matches, when the catalog opens, then 24 are shown and a button to show more.
+- Given an active category without published products, when the menu's categories or the sitemap are requested, then it is not there; when its first product is published, then it is.
 
 **Design notes**
 - Inbound query port: `ListProducts` (`catalog.application`); sealed result `Listed(items, hasMore)`, `UnknownCategory` or `InvalidFilter`. No actor: the listing is public. The category comes from `LoadCategories` by slug and must be active.
@@ -391,6 +393,60 @@
 
 ---
 
+## UC-49 Import products from a CSV (2026-12-24, owner's request)
+
+**Actor:** Administrator · **Module:** `catalog` · **Stage:** E1 (T-E1-27, T-E1-29)
+
+**Preconditions:** the administrator is signed in, with the second factor when it is on (UC-04).
+
+**Main flow**
+1. The administrator opens "Importar productos" from the product list and picks a `.csv`.
+2. The system shows a preview, and nothing has been created yet: the new products, the new categories, the products that already exist, the rows with problems with their reasons, the products whose category or price must be reviewed, that have a different price by size, or that have no description.
+3. The administrator gives the material, season and audience of the products whose row does not bring them (each is asked only when some row lacks it) and confirms. The missing categories are created (UC-05) and then the products, one after the other, with the overall progress.
+4. At the end the system says how many were created and offers two files: a report of every row (created, skipped or with problems) and the folder names the photo import expects (UC-48), slug and exact name.
+
+**Alternative flows**
+- A row has a problem, or the server refuses it: the others go on and it is listed with its reason.
+- A product cannot be sent (lost connection, busy server): the others go on, and "Reintentar" sends the failed ones again. Three in a row pause the import.
+- The administrator stops the import: the product in flight ends and the rest can go on later.
+- The same file is imported again: every product of it is reported as existing and nothing is created or changed.
+- A product with the same name was created meanwhile: it is reported as existing and left as it is.
+
+**Business rules**
+- The file is UTF-8 (with or without BOM), separated by commas, quoted as RFC 4180 says, with a header row. Columns: `nombre`, `descripcion`, `precio`, `categoria`, and optional `talles`, `colores`, `stock`, `precios_por_talle`, `material`, `temporada` and `publico`, in any order. Up to 1000 products and 5 MB. A row with another number of columns than the header is refused alone.
+- A product exists when its name gives the slug of a stored one, published or not: case, accents and punctuation do not count. It is never changed. Two rows whose names give the same slug: the first one counts and the other one is a problem.
+- Every product is created hidden, without photos and with stock 0. A `stock` value other than 0 is reported and not used: stock is loaded with its movement (UC-07).
+- Texts are stored as they come, only trimmed at both ends. Nothing is shortened: a name or description over its limit (UC-06) is a problem of the row.
+- The price has a decimal point and at most two decimals, within the limits of UC-06, and is given to every variant of a size that `precios_por_talle` does not name. A price that is not a multiple of ARS 100 is imported and marked to review.
+- `precios_por_talle` is `size=price` between commas, such as `S=28000, M=27500, L=`: the price of every variant of that size (each variant has its own price, UC-06). Nothing after the equals sign leaves the size without a price, so it is not sold until the administrator gives it one. A size that is not of the row, or named twice, or a price that is not valid is a problem of the row. The products whose sizes do not all have the same price are listed with them, in the preview and the report.
+- `material`, `temporada` and `publico` of a row win over the ones given for the file. `temporada` and `publico` are the names the store shows ("Verano", "Media estación", "Invierno"; "Mujer", "Hombre", "Infantil" or "Niños"), whatever their case and accents; any other text is a problem of the row.
+- `talles` and `colores` are separated by commas and generate the variants as in UC-06. An empty one becomes the single value "Único", so a product without sizes or colors has one variant, which keeps its price.
+- A category is the stored one whose name gives the same slug, active or not; otherwise it is created with the exact name. A name that ends in a note such as "(revisar adulto/infantil)" means the category without the note, and its products are listed to classify by hand.
+- A product, its variants and their price are created together or not at all, so importing again never meets a half-created product. Each one leaves one activity entry.
+
+**Acceptance criteria**
+- Given a file with new products and categories, when it is picked, then the preview lists both and nothing is created until confirmed.
+- Given a row without sizes or colors, when imported, then the product is hidden and has one variant "Único" / "Único" with its price and stock 0.
+- Given a row with sizes and colors, when imported, then it has every combination, each with the price.
+- Given a stored "Medias 3/4 EL ETERNAUTA" and a row "medias 3/4 el eternauta", when imported, then it is reported as existing and the stored product does not change.
+- Given rows without a price, with an invalid price, without a name, with a repeated name or with a description over 5000 characters, when previewed, then each is listed with its reason and the others are imported.
+- Given a category "Pijamas (revisar adulto/infantil)" and a stored "Pijamas", when imported, then the products go to "Pijamas" and are listed to classify.
+- Given a row with sizes S, M and L, price 28000 and `S=27500, L=`, when imported, then S costs 27500, M 28000 and L has no price; the preview and the report list the three.
+- Given `precios_por_talle` with a size the row does not have, when previewed, then the row is listed with that reason.
+- Given a row with `temporada` "Verano" and no `publico`, when imported with "Mujer" and "Invierno" for the file, then the product is of summer and for women; given a file whose rows bring the three, then none is asked.
+- Given a price of 27850.50, when imported, then it is stored exactly and marked to review.
+- Given a file already imported, when imported again, then nothing is created.
+- Given a visitor, a customer or an administrator who has not completed the second factor, when the preview or the creation is asked for, then it is refused.
+- Given the screen at 360 px, when used, then nothing scrolls sideways.
+
+**Design notes**
+- As in UC-48, the browser reads the file and sends the rows; the server decides what each row means, with the same rules in the preview and in the creation (domain service `ProductImportPlan`, `ProductImportRow`).
+- `PreviewProductImport` and `ImportProduct` (inbound). `POST /api/admin/catalog/product-imports/preview {rows}` stores nothing (400 over 1000 rows). The browser turns the names of season and audience into the codes of the API (the texts are its i18n bundle's); the server refuses a code it does not know. `POST /api/admin/catalog/product-imports {row, categoryId, material?, season?, audience?}` creates one product → `201`; `409` with the slug when it exists; `422` with the problems or fields, or an unknown category.
+- Why not the three calls of UC-06 (create, generate, price each variant): a connection lost between them would leave a product without a price, and importing again would skip it as existing.
+- Importing a product needs no `Idempotency-Key`: the unique slug makes a repeated one a `409`, which the screen reports as existing.
+
+---
+
 ## UC-07 Manage stock
 
 **Actor:** Administrator · **Module:** `inventory` (+ `accounts.api`) · **Stage:** E1
@@ -489,8 +545,8 @@
   - Suggestions: from 2 characters, 250 ms after the last keystroke, up to 5 with photo and name, in a listbox under the field (ARIA combobox: arrows move, Enter opens the highlighted one, Escape closes the list). A suggestion opens `/producto/{slug}`. A failed or slow suggestion request shows nothing; the field keeps working.
   - Enter without a highlighted suggestion opens `/buscar?q={text}` with no filters and the default sort; with fewer than 2 characters it does nothing. The full-screen search closes on either navigation.
   - `/buscar` shows "Results for \"{text}\"", the filters panel with the options of the whole shop, the sort (Relevance, the default and left out of the URL, then Newest as `orden=novedades`, Lowest and Highest price) and the grid with "Show more" as in UC-01. The text lives in the URL key `q`, cut to 100 characters, next to the filter keys of UC-02. The header field shows the text of the page.
-  - No results without filters: a message with the text and links to the active categories, plus one to the whole catalog; with filters, the no-matches message and "Clear filters" of UC-02. `/buscar` without a text, or with fewer than 2 characters, asks for at least 2 characters and runs no search.
-  - Public endpoint for those links: `GET /api/catalog/categories` → `200` `{items}`, the active categories by position, each with `slug` and `name` (inbound port `ListShopCategories`, no actor; rate-limit policy catalog).
+  - No results without filters: a message with the text and links to the categories the shop shows (UC-01), plus one to the whole catalog; with filters, the no-matches message and "Clear filters" of UC-02. `/buscar` without a text, or with fewer than 2 characters, asks for at least 2 characters and runs no search.
+  - Public endpoint for those links: `GET /api/catalog/categories` → `200` `{items}`, the active categories with a listed product (UC-01, port `ListedCategories`) by position, each with `slug` and `name` (inbound port `ListShopCategories`, no actor; rate-limit policy catalog).
   - A `q` in the URL of `/` or of a category page is ignored: only `/buscar` searches.
 - Rate limits (T-E1-15, RNF-22): a search is a `GET` of either endpoint that carries `q`. The `search` policy allows 60 per minute per IP and the request also counts for the `catalog` policy (120 per minute per IP, every `GET /api/catalog/**`), so browsing without text is limited only by the latter. Buckets refill continuously (Bucket4j greedy refill): a burst of 60, then one search per second.
 

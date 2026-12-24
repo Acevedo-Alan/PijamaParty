@@ -12,7 +12,7 @@ public interface ListSitemapPages {
 
     sealed interface Result {
 
-        /** The active categories by position, and the listed products newest first. */
+        /** The categories the shop shows, by position, and the listed products newest first. */
         record Listed(List<String> categorySlugs, List<String> productSlugs) implements Result {
 
             public Listed {

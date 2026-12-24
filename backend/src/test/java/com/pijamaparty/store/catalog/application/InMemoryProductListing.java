@@ -14,17 +14,19 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Fake of {@link ProductListingQuery}, {@link FilterOptionsQuery} and {@link ListedProductSlugs} over the category and
+ * Fake of {@link ProductListingQuery}, {@link FilterOptionsQuery}, {@link ListedProductSlugs} and
+ * {@link ListedCategories} over the category and
  * product fakes, with the inventory's available stock set by {@link #setAvailable}. Ids break ties as PostgreSQL
  * orders UUIDs (by their text).
  */
-public class InMemoryProductListing implements ProductListingQuery, FilterOptionsQuery, ListedProductSlugs, StockWatch,
-    CountPublishedProducts, CountNewArrivals {
+public class InMemoryProductListing implements ProductListingQuery, FilterOptionsQuery, ListedProductSlugs, ListedCategories,
+    StockWatch, CountPublishedProducts, CountNewArrivals {
 
     private static final Comparator<Product> NEWEST_FIRST = Comparator.comparing(Product::createdAt)
         .thenComparing((Product product) -> product.id().value().toString())
@@ -68,6 +70,12 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
             .limit(limit)
             .map(product -> product.slug().value())
             .toList();
+    }
+
+    @Override
+    public Set<CategoryId> withListedProducts() {
+        return listed(Optional.empty()).stream().map(product -> product.details().categoryId())
+            .collect(Collectors.toSet());
     }
 
     @Override

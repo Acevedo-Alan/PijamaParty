@@ -1,9 +1,11 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { SessionExpiredError } from './adminSession.ts';
 import { DropZone } from './DropZone.tsx';
 import { Feedback } from './Feedback.tsx';
+import { ImportBlock } from './ImportBlock.tsx';
+import { ImportProgress } from './ImportProgress.tsx';
 import { useBackToList } from './listReturn.ts';
 import { previewPhotoImport, type PhotoImportPreview } from './photoImportApi.ts';
 import { readPhotoZip, type RefusedFile } from './photoZip.ts';
@@ -16,26 +18,16 @@ interface Preview extends PhotoImportPreview {
   refused: RefusedFile[];
 }
 
-/** A list of the preview with its count, folded when it is only for information. */
-function Block({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
-  return (
-    <details className="import-block" open={open}>
-      <summary>{title}</summary>
-      <ul className="import-list">{children}</ul>
-    </details>
-  );
-}
-
 function RefusedFiles({ files }: { files: RefusedFile[] }) {
   return (
     files.length > 0 && (
-      <Block title={messages.refused(files.length)} open>
+      <ImportBlock title={messages.refused(files.length)} open>
         {files.map(({ path, reason }, index) => (
           <li key={`${String(index)}-${path}`}>
             <strong>{path}</strong>: {messages.refusals[reason]}
           </li>
         ))}
-      </Block>
+      </ImportBlock>
     )
   );
 }
@@ -45,7 +37,7 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
   return (
     <>
       {matched.length > 0 && (
-        <Block title={messages.matched(matched.length)} open>
+        <ImportBlock title={messages.matched(matched.length)} open>
           {matched.map(({ folder, product, toUpload, alreadyUploaded, beyondLimit }) => (
             <li key={folder}>
               <strong>{product.name}</strong>
@@ -63,10 +55,10 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
               )}
             </li>
           ))}
-        </Block>
+        </ImportBlock>
       )}
       {unknown.length + repeated.length > 0 && (
-        <Block title={messages.unknown(unknown.length + repeated.length)} open>
+        <ImportBlock title={messages.unknown(unknown.length + repeated.length)} open>
           {unknown.map(({ folder, photos }) => (
             <li key={folder}>
               <strong>{folder}</strong>: {messages.unknownFolder(photos)}
@@ -77,15 +69,15 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
               <strong>{folder}</strong>: {messages.repeatedFolder(product.name)}
             </li>
           ))}
-        </Block>
+        </ImportBlock>
       )}
       <RefusedFiles files={refused} />
       {productsWithoutPhotos.length > 0 && (
-        <Block title={messages.withoutPhotos(productsWithoutPhotos.length)}>
+        <ImportBlock title={messages.withoutPhotos(productsWithoutPhotos.length)}>
           {productsWithoutPhotos.map(({ id, name }) => (
             <li key={id}>{name}</li>
           ))}
-        </Block>
+        </ImportBlock>
       )}
     </>
   );
@@ -98,7 +90,6 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
 export function PhotoImportPage() {
   const back = useBackToList('/admin/productos');
   const hintId = useId();
-  const progressId = useId();
   const upload = usePhotoImport();
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,10 +102,6 @@ export function PhotoImportPage() {
   const { items, running } = upload;
   const started = items.length > 0;
   const total = preview?.matched.reduce((sum, { toUpload }) => sum + toUpload.length, 0) ?? 0;
-  const uploaded = items.filter((item) => item.state === 'uploaded').length;
-  const notUploaded = items.filter((item) => item.state === 'failed' || item.state === 'rejected');
-  const pending = items.filter((item) => item.state === 'failed' || item.state === 'waiting').length;
-  const now = items.find((item) => item.state === 'uploading');
 
   async function pick(file: File) {
     const turn = ++picked.current;
@@ -196,46 +183,14 @@ export function PhotoImportPage() {
         </section>
       )}
       {started && (
-        <section className="admin-section" aria-label={messages.uploading}>
-          <h2 id={progressId}>{messages.uploading}</h2>
-          <progress
-            className="import-progress"
-            max={items.length}
-            value={uploaded + notUploaded.length + (now?.progress ?? 0)}
-            aria-labelledby={progressId}
-          />
-          <p>{messages.count(uploaded, items.length)}</p>
-          {now !== undefined && <p className="admin-card-meta">{messages.now(now.product.name, now.photo.fileName)}</p>}
-          {!running && (
-            <p role="status" className={pending + notUploaded.length === 0 ? 'form-ok' : undefined}>
-              {pending + notUploaded.length === 0 ? messages.done : messages.unfinished(pending, notUploaded.length)}
-            </p>
-          )}
-          <div className="admin-actions">
-            {running && (
-              <button type="button" className="btn btn-secondary" onClick={upload.stop}>
-                {messages.stop}
-              </button>
-            )}
-            {!running && pending > 0 && (
-              <button type="button" className="btn" onClick={upload.resume}>
-                {messages.retry(pending)}
-              </button>
-            )}
-          </div>
-          {notUploaded.length > 0 && (
-            <Block title={messages.notUploaded(notUploaded.length)} open>
-              {notUploaded.map(({ product, photo, reason }) => (
-                <li key={`${product.id}-${photo.key}`}>
-                  <strong>
-                    {product.name}, {photo.fileName}
-                  </strong>
-                  : {reason}
-                </li>
-              ))}
-            </Block>
-          )}
-        </section>
+        <ImportProgress
+          queue={upload}
+          texts={messages.progress}
+          count={messages.count(items.filter((item) => item.state === 'done').length, items.length)}
+          now={({ product, photo }) => messages.now(product.name, photo.fileName)}
+          itemKey={({ product, photo }) => `${product.id}-${photo.key}`}
+          itemTitle={({ product, photo }) => `${product.name}, ${photo.fileName}`}
+        />
       )}
     </>
   );

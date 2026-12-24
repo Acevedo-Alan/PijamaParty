@@ -56,12 +56,12 @@ class StorePreviewController {
     }
 
     @GetMapping(value = "/categories/{slug}/preview", produces = MediaType.TEXT_HTML_VALUE)
-    @Operation(summary = "The link preview of an active category, for the bots of WhatsApp, Facebook, Instagram, X "
+    @Operation(summary = "The link preview of a category the shop shows, for the bots of WhatsApp, Facebook, Instagram, X "
         + "and Telegram", description = "Its name and its first photo. Caddy sends those bots here from "
         + "/categoria/{slug}.")
     @ApiResponse(responseCode = "200", description = "The preview",
         content = @Content(mediaType = "text/html", schema = @Schema(type = "string")))
-    @ApiResponse(responseCode = "404", description = "No active category has this slug: the store's own preview",
+    @ApiResponse(responseCode = "404", description = "No active category with listed products has this slug: the store's own preview",
         content = @Content(mediaType = "text/html", schema = @Schema(type = "string")))
     ResponseEntity<String> category(@PathVariable @Size(max = SLACK * Slug.MAX_LENGTH) String slug) {
         return switch (listShopCategories.execute()) {

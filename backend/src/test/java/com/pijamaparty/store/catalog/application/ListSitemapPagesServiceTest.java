@@ -17,7 +17,7 @@ class ListSitemapPagesServiceTest {
     private final InMemoryCategoryStore categories = new InMemoryCategoryStore();
     private final InMemoryProductStore products = new InMemoryProductStore(categories);
     private final InMemoryProductListing listing = new InMemoryProductListing(categories, products);
-    private final ListSitemapPages listSitemapPages = new ListSitemapPagesService(categories, listing);
+    private final ListSitemapPages listSitemapPages = new ListSitemapPagesService(categories, listing, listing);
 
     @Test
     void givenActiveAndInactiveCategoriesAndProducts_whenListingThePages_thenOnlyWhatVisitorsSeeIsListed() {
@@ -29,8 +29,11 @@ class ListSitemapPagesServiceTest {
         products.save(product(summer.id(), "Oculto", 1, List.of("M"), List.of("Rosa"), 1000, p -> p.hidden()));
         products.save(product(winter.id(), "De invierno", 2, List.of("M"), List.of("Rosa"), 1000));
 
+        // Nothing of "Niños" is published yet.
+        products.save(product(kids.id(), "Por publicar", 3, List.of("M"), List.of("Rosa"), 1000, p -> p.hidden()));
+
         assertThat(listSitemapPages.execute()).isEqualTo(new ListSitemapPages.Result.Listed(
-            List.of(summer.slug().value(), kids.slug().value()), List.of("pijama")));
+            List.of(summer.slug().value()), List.of("pijama")));
     }
 
     private Category saved(Category category) {

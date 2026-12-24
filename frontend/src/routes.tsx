@@ -137,6 +137,10 @@ export const routes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('./features/admin/NewProductPage.tsx')).NewProductPage }),
       },
       {
+        path: 'productos/importar',
+        lazy: async () => ({ Component: (await import('./features/admin/ProductImportPage.tsx')).ProductImportPage }),
+      },
+      {
         path: 'productos/importar-fotos',
         lazy: async () => ({ Component: (await import('./features/admin/PhotoImportPage.tsx')).PhotoImportPage }),
       },

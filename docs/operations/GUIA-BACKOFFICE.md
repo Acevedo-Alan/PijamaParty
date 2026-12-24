@@ -92,6 +92,18 @@ Los datos personales son confidenciales: no los compartas ni los copies fuera de
 
 Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica. En la computadora también podés arrastrar las fotos desde una carpeta y soltarlas en el recuadro.
 
+**Crear muchos productos juntos.** En **Productos**, tocá **Importar productos**.
+
+1. Prepará un archivo `.csv` en UTF-8, separado por comas, con las columnas `nombre`, `descripcion`, `precio` y `categoria`. El precio va con punto decimal y sin separador de miles. Son opcionales:
+   - `talles`, `colores` y `stock`.
+   - `precios_por_talle`, si no todos los talles valen lo mismo: `S=28000, M=27500`. Los que no nombres usan el `precio` general. Con `L=` ese talle queda sin precio y no se vende hasta que se lo pongas en la ficha.
+   - `material`, `temporada` (Verano, Media estación o Invierno) y `publico` (Mujer, Hombre o Infantil).
+2. Elegí el archivo y revisá la **vista previa**: productos y categorías nuevos, los que ya existen (no se tocan), las filas con problemas y los productos con precios distintos por talle.
+3. Si te los pide, elegí el material, la temporada y el público de los productos que no los traen en el archivo, y tocá **Crear productos**. Dejá la página abierta hasta que termine.
+4. Descargá el **reporte** y el **listado de carpetas**, que trae los nombres que usa **Importar fotos**.
+
+Los productos quedan **ocultos**, sin fotos y con stock 0. Los que no traen talles o colores quedan con una sola variante **Único**. Si el producto en realidad tiene talles, conviene completarlos en el archivo antes de importar: una variante no se puede borrar, solo desactivar. Importar otra vez el mismo archivo no duplica nada.
+
 **Subir fotos de muchos productos juntas.** En **Productos**, tocá **Importar fotos**.
 
 1. Armá una carpeta por producto. El nombre de cada carpeta tiene que ser el nombre exacto del producto, o la última parte de la dirección de su página en la tienda (por ejemplo `pijama-luna`).
@@ -107,7 +119,7 @@ Con la sesión abierta en el backoffice, la ficha del producto en la tienda mues
 
 ## 8. Categorías y guía de talles
 
-**Categorías**: **Nueva categoría** → **Crear**. Cada una tiene **Renombrar**, subir o bajar (para cambiar el orden), **Desactivar** y **Eliminar**. Una categoría con productos no se puede eliminar: desactivala. Desactivada, no aparece en la tienda.
+**Categorías**: **Nueva categoría** → **Crear**. Cada una tiene **Renombrar**, subir o bajar (para cambiar el orden), **Desactivar** y **Eliminar**. Una categoría con productos no se puede eliminar: desactivala. Desactivada, no aparece en la tienda. Tampoco aparece mientras no tenga ningún producto publicado: se muestra sola al publicar el primero.
 
 **Guía de talles** (dentro de cada categoría): armá una tabla de medidas con hasta 6 columnas (por ejemplo "Busto (cm)", "Cintura (cm)" o "Edad") y una fila por talle (hasta 20), con una nota opcional sobre cómo medirse. Se muestra en la ficha de cada producto de la categoría y en la página "Guía de talles". Una categoría sin guía no muestra el enlace. Una buena guía reduce los cambios por talle.
 

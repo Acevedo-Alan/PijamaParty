@@ -910,6 +910,7 @@ export const esAdmin = {
   productList: {
     title: 'Productos',
     create: 'Nuevo producto',
+    importProducts: 'Importar productos',
     importPhotos: 'Importar fotos',
     empty: 'Todavía no hay productos.',
     published: 'Publicado',
@@ -1008,6 +1009,111 @@ export const esAdmin = {
     },
   },
   /** UC-48: the photos of many products from a zip. */
+  /** UC-48, UC-49. */
+  importQueue: {
+    busy: 'El servidor está ocupado.',
+    notSent: 'No se pudo enviar. Revisá la conexión.',
+  },
+  /** UC-49: products from a CSV. */
+  productImport: {
+    title: 'Importar productos',
+    intro: 'Creá muchos productos juntos desde un archivo .csv. Se crean ocultos, sin fotos y con stock 0.',
+    steps: [
+      'Columnas: nombre, descripcion, precio y categoria. Son opcionales talles, colores, stock, precios_por_talle, material, temporada y publico.',
+      'En precios_por_talle va el precio de los talles que no usan el general: "S=28000, M=27500". Con "L=" ese talle queda sin precio y no se vende hasta que se lo pongas.',
+      'Temporada: Verano, Media estación o Invierno. Público: Mujer, Hombre o Infantil.',
+      'El archivo va separado por comas, en UTF-8, con punto decimal en los precios. Hasta 1000 productos y 5 MB.',
+      'Los productos que ya existen no se tocan.',
+    ],
+    file: 'Archivo .csv con los productos',
+    reading: 'Revisando el archivo…',
+    previewFailed: 'No pudimos revisar el archivo. Probá elegirlo de nuevo.',
+    fileProblems: {
+      TOO_LARGE: 'El archivo pesa más de 5 MB. Dividilo en varios.',
+      NOT_UTF8: 'El archivo no está en UTF-8. Guardalo como "CSV UTF-8" y elegilo de nuevo.',
+      BROKEN_QUOTES: 'No pudimos leer el archivo: hay comillas sin cerrar o mal puestas.',
+      MISSING_COLUMNS:
+        'La primera fila tiene que traer las columnas nombre, descripcion, precio y categoria, separadas por comas y sin repetir.',
+      NO_PRODUCTS: 'El archivo no tiene productos.',
+      TOO_MANY_PRODUCTS: 'El archivo tiene más de 1000 productos. Dividilo en varios.',
+    },
+    problems: {
+      EMPTY_NAME: 'No tiene nombre.',
+      INVALID_NAME: 'El nombre no es válido: hasta 120 caracteres, en una línea y con letras o números.',
+      REPEATED_NAME: 'Otra fila anterior tiene el mismo nombre.',
+      DESCRIPTION_TOO_LONG: 'La descripción tiene más de 5000 caracteres.',
+      INVALID_DESCRIPTION: 'La descripción tiene caracteres invisibles que no se pueden guardar.',
+      EMPTY_PRICE: 'No tiene precio.',
+      INVALID_PRICE: 'El precio no es válido: va con punto decimal, sin separador de miles, mayor que 0 y hasta 10000000.',
+      EMPTY_CATEGORY: 'No tiene categoría.',
+      INVALID_CATEGORY: 'La categoría no es válida: hasta 80 caracteres, con letras o números.',
+      INVALID_VARIANTS: 'Los talles o los colores no son válidos: están repetidos, son muy largos o son más de 20.',
+      INVALID_SIZE_PRICES:
+        'Los precios por talle no son válidos: van como "S=28000, M=27500", una vez cada talle, y solo con talles de la fila.',
+      INVALID_MATERIAL: 'El material no es válido: hasta 80 caracteres, en una línea.',
+      INVALID_SEASON: 'La temporada no es válida: va Verano, Media estación o Invierno.',
+      INVALID_AUDIENCE: 'El público no es válido: va Mujer, Hombre o Infantil.',
+    },
+    misshapen: 'La fila no tiene la misma cantidad de columnas que la primera. Revisá las comas y las comillas.',
+    unnamed: (row: number) => `Producto ${String(row)} del archivo`,
+    preview: 'Vista previa',
+    nothing: 'No hay productos nuevos para crear.',
+    summary: (products: number) =>
+      products === 1
+        ? 'Todavía no se creó nada. Hay 1 producto nuevo.'
+        : `Todavía no se creó nada. Hay ${String(products)} productos nuevos.`,
+    sharedHint: 'Se usan en los productos que no traen estos datos en el archivo. Después los podés cambiar en cada uno.',
+    defaultMaterial: 'Sin especificar',
+    pick: 'Elegí una opción',
+    confirm: (products: number) => (products === 1 ? 'Crear 1 producto' : `Crear ${String(products)} productos`),
+    created: (count: number) => `Productos nuevos (${String(count)})`,
+    meta: (category: string, price: string, sizes: string[], colors: string[]) =>
+      [category, price, `Talles: ${sizes.join(', ')}`, `Colores: ${colors.join(', ')}`].join(' · '),
+    review: {
+      category: 'categoría',
+      price: 'precio',
+      sizePrices: 'precios distintos por talle',
+      unpriced: 'talles sin precio',
+      description: 'sin descripción',
+      stock: 'stock no cargado',
+    },
+    sizePrice: (size: string, price: string | null) => `${size}: ${price ?? 'sin precio'}`,
+    reviewLine: (notes: string[]) => `Revisar: ${notes.join(', ')}`,
+    newCategories: (count: number) => `Categorías nuevas (${String(count)})`,
+    existing: (count: number) => `Ya existen y no se tocan (${String(count)})`,
+    rejected: (count: number) => `Filas con problemas (${String(count)})`,
+    toClassify: (count: number) => `Categoría a revisar (${String(count)})`,
+    goesTo: (category: string, original: string) => `va a ${category}. En el archivo dice "${original}".`,
+    toPrice: (count: number) => `Precio a revisar, no es múltiplo de $ 100 (${String(count)})`,
+    bySize: (count: number) => `Precios distintos por talle (${String(count)})`,
+    undescribed: (count: number) => `Sin descripción (${String(count)})`,
+    stockIgnored: (count: number) => `Stock del archivo que no se carga (${String(count)})`,
+    progress: {
+      title: 'Creación de productos',
+      stop: 'Detener',
+      done: 'Listo: se crearon los productos. Están ocultos.',
+      retry: (products: number) =>
+        products === 1 ? 'Reintentar 1 producto' : `Reintentar ${String(products)} productos`,
+      unfinished: (pending: number, rejected: number) =>
+        pending > 0
+          ? `Quedaron ${pending === 1 ? '1 producto' : `${String(pending)} productos`} por crear.`
+          : `Terminó. ${rejected === 1 ? '1 producto no se pudo crear' : `${String(rejected)} productos no se pudieron crear`}.`,
+      rejected: (count: number) => `Productos que no se crearon (${String(count)})`,
+    },
+    count: (created: number, total: number) => `${String(created)} de ${String(total)} creados`,
+    now: (product: string) => `Creando ${product}`,
+    categoryFailed: (category: string) => `No se pudo crear la categoría ${category}.`,
+    refused: 'El servidor no aceptó los datos.',
+    alreadyExists: 'Ya existía un producto con ese nombre.',
+    downloads: 'Archivos para descargar',
+    downloadsHint: 'El listado de carpetas trae los nombres que acepta "Importar fotos": sirve el de cualquiera de las dos columnas.',
+    downloadReport: 'Descargar reporte',
+    downloadFolders: 'Descargar listado de carpetas',
+    results: { created: 'Creado', skipped: 'Omitido', problem: 'Con problemas', notCreated: 'No se creó' },
+    reportColumns: ['producto_numero', 'nombre', 'slug', 'categoria', 'resultado', 'revisar', 'detalle', 'precios_por_talle'],
+    folderColumns: ['carpeta_slug', 'nombre_exacto'],
+    leave: 'Se están creando productos. Si salís, los que faltan no se crean. ¿Salir igual?',
+  },
   photoImport: {
     title: 'Importar fotos',
     intro: 'Subí las fotos de muchos productos juntas, en un archivo .zip con una carpeta por producto.',
@@ -1055,19 +1161,19 @@ export const esAdmin = {
     repeatedFolder: (product: string) => `otra carpeta ya es de ${product}.`,
     refused: (count: number) => `Archivos rechazados (${String(count)})`,
     withoutPhotos: (count: number) => `Productos que siguen sin fotos (${String(count)})`,
-    uploading: 'Subida de fotos',
+    progress: {
+      title: 'Subida de fotos',
+      stop: 'Detener',
+      done: 'Listo: se subieron todas las fotos.',
+      retry: (photos: number) => (photos === 1 ? 'Reintentar 1 foto' : `Reintentar ${String(photos)} fotos`),
+      unfinished: (pending: number, notUploaded: number) =>
+        pending > 0
+          ? `Quedaron ${pending === 1 ? '1 foto' : `${String(pending)} fotos`} por subir.`
+          : `Terminó. ${notUploaded === 1 ? '1 foto no se pudo subir' : `${String(notUploaded)} fotos no se pudieron subir`}.`,
+      rejected: (count: number) => `Fotos que no se subieron (${String(count)})`,
+    },
     count: (uploaded: number, total: number) => `${String(uploaded)} de ${String(total)} subidas`,
     now: (product: string, photo: string) => `Subiendo ${product}, ${photo}`,
-    stop: 'Detener',
-    retry: (photos: number) => (photos === 1 ? 'Reintentar 1 foto' : `Reintentar ${String(photos)} fotos`),
-    done: 'Listo: se subieron todas las fotos.',
-    unfinished: (pending: number, notUploaded: number) =>
-      pending > 0
-        ? `Quedaron ${pending === 1 ? '1 foto' : `${String(pending)} fotos`} por subir.`
-        : `Terminó. ${notUploaded === 1 ? '1 foto no se pudo subir' : `${String(notUploaded)} fotos no se pudieron subir`}.`,
-    notUploaded: (count: number) => `Fotos que no se subieron (${String(count)})`,
-    busy: 'El servidor está ocupado.',
-    notSent: 'No se pudo enviar. Revisá la conexión.',
     zipGone: 'No pudimos leer el .zip. Si lo moviste o lo cambiaste, elegilo de nuevo.',
     leave: 'Se están subiendo fotos. Si salís, las que faltan no se suben. ¿Salir igual?',
   },

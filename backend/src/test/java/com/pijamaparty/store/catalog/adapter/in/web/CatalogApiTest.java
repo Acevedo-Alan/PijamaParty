@@ -418,10 +418,11 @@ class CatalogApiTest {
     }
 
     @Test
-    void givenAnInactiveOrUnknownCategory_whenItsPreviewIsRequested_thenTheStoreIsPreviewedWith404() throws Exception {
+    void givenAnInactiveEmptyOrUnknownCategory_whenItsPreviewIsRequested_thenTheStoreIsPreviewedWith404() throws Exception {
         category("oculta", false);
+        category("vacia", true);
 
-        for (String slug : new String[] {"oculta", "no-existe"}) {
+        for (String slug : new String[] {"oculta", "vacia", "no-existe"}) {
             mvc.perform(get("/api/catalog/categories/" + slug + "/preview"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString(meta("og:title", "Pijama Party Santa Fe"))))
@@ -430,9 +431,10 @@ class CatalogApiTest {
     }
 
     @Test
-    void givenListedHiddenAndUnsellableProductsAndAnInactiveCategory_whenTheSitemapIsRequested_thenOnlyIndexablePages()
+    void givenListedHiddenAndUnsellableProductsAndCategoriesNotShown_whenTheSitemapIsRequested_thenOnlyIndexablePages()
         throws Exception {
         UUID winter = category("invierno", false);
+        variant(product(category("por-publicar", true), "Futuro", "SUMMER", false), "M", "Rosa", 1000, 5);
         variant(product(summer, "Pijama", "SUMMER", true), "M", "Rosa", 1000, 0);
         variant(product(summer, "Oculto", "SUMMER", false), "M", "Rosa", 1000, 5);
         product(summer, "Sin variantes", "SUMMER", true);
@@ -460,9 +462,13 @@ class CatalogApiTest {
     }
 
     @Test
-    void givenActiveAndInactiveCategories_whenAVisitorListsThem_thenOnlyTheActiveOnesAppear() throws Exception {
-        category("invierno", true);
-        category("cerrada", false);
+    void givenCategories_whenAVisitorListsThem_thenOnlyTheActiveOnesWithAPublishedProductAppear() throws Exception {
+        variant(product(summer, "Pijama", "SUMMER", true), "M", "Rosa", 1000, 0);
+        variant(product(category("invierno", true), "Abrigado", "WINTER", true), "M", "Rosa", 1000, 5);
+        variant(product(category("cerrada", false), "Cerrado", "WINTER", true), "M", "Rosa", 1000, 5);
+        variant(product(category("por-publicar", true), "Oculto", "WINTER", false), "M", "Rosa", 1000, 5);
+        product(category("sin-precio", true), "Sin variantes", "WINTER", true);
+        category("vacia", true);
 
         mvc.perform(get("/api/catalog/categories"))
             .andExpect(status().isOk())

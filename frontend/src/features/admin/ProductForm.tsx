@@ -4,11 +4,10 @@ import { esAdmin } from '../../i18n/esAdmin.ts';
 import type { Audience, Season } from '../catalog/listingCriteria.ts';
 import type { Category } from './categoriesApi.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
+import { AUDIENCES, SEASONS } from './productOptions.ts';
 import type { DetailsField, ProductDetails, SaveDetailsAnswer } from './productsApi.ts';
 
 const messages = esAdmin.productForm;
-const SEASONS: readonly Season[] = ['SUMMER', 'MID_SEASON', 'WINTER'];
-const AUDIENCES: readonly Audience[] = ['WOMEN', 'MEN', 'KIDS'];
 
 /** A field with its label and, when the server refused it, its message (UC-06 `fields`). */
 function Field({

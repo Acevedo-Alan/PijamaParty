@@ -26,5 +26,8 @@
 - [x] **T-E1-24** Eventos de analítica del catálogo: `view_item_list`, `view_item` y `search` (RNF-25).
 - [x] **T-E1-25** Cambio de contraseña del administrador desde el backoffice, y aviso en el ingreso de la tienda cuando la sesión es del backoffice (CU-04; pedido del dueño el 2026-12-23).
 - [x] **T-E1-26** Carga masiva de fotos: arrastrar y soltar en la ficha del producto, "Importar fotos" desde un zip con vista previa, y alto máximo de 1600 px (CU-06, CU-48; pedido del dueño el 2026-12-23).
+- [x] **T-E1-27** Importar productos desde un CSV con vista previa, reporte y listado de carpetas para las fotos (CU-49; pedido del dueño el 2026-12-24).
+- [x] **T-E1-28** La tienda no muestra las categorías sin productos publicados, ni en el menú ni en el mapa del sitio (CU-01, CU-26, RNF-31.1; pedido del dueño el 2026-12-24).
+- [x] **T-E1-29** Importar productos: precio por talle, y material, temporada y público por fila (CU-49; pedido del dueño el 2026-12-24).
 
 **Terminado cuando:** el dueño carga un producto con su matriz de variantes y fotos desde el celular, un visitante lo encuentra filtrando o buscando por texto, y una variante sin stock figura agotada.

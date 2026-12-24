@@ -3,7 +3,7 @@ package com.pijamaparty.store.catalog.application;
 import java.util.List;
 import java.util.Objects;
 
-/** UC-26: the categories a visitor can open, by position (the links shown when a search finds nothing). */
+/** UC-01, UC-26: the categories the shop shows, active and with listed products, by position (the menu and the links to them). */
 public interface ListShopCategories {
 
     Result execute();
