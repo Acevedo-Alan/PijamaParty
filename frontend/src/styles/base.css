@@ -317,3 +317,16 @@ main h1:focus {
     transform: translateX(100%);
   }
 }
+
+/*
+ * T-E7-49: the chibi's box above the text of an empty state (search without results, 404, no orders), centered, so a
+ * lazy chibi's placeholder already has its size. Here and not in a file of its own: shared by the store and the back
+ * office, that file would become one more stylesheet that holds the first paint of every page (T-E6-28).
+ */
+.empty-state-chibi {
+  display: block;
+  flex: none;
+  width: 120px;
+  height: 120px;
+  align-self: center;
+}

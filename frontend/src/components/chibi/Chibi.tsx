@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import './chibi.css';
-import './chibiBox.css';
 
 /**
  * What the chibi is doing: on the account pages (T-E7-47) waiting, looking at a text field, hiding its eyes from a

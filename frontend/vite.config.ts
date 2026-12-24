@@ -88,6 +88,37 @@ function preloadHeroPhoto(): Plugin {
 }
 
 /**
+ * T-E6-28 (RNF-11): what every page of the store loads goes in two files, the libraries and the store's own code, with
+ * one stylesheet. Left to itself the bundler gives each module that a lazy chunk also uses (the back office, above all)
+ * a file of its own, so a new import there added requests, even a second stylesheet, before the store's first paint.
+ */
+function firstLoadChunks() {
+  let firstLoad: Set<string> | undefined;
+  const group = (part: 'vendor' | 'store') => (id: string, bundle: { getModuleInfo: (id: string) => { importedIds: string[] } | null }) => {
+    if (firstLoad === undefined) {
+      firstLoad = new Set([resolve(import.meta.dirname, 'src/main.tsx').replaceAll('\\', '/')]);
+      // A Set grows while it is walked: this reaches every static import, and none of the lazy ones.
+      for (const module of firstLoad) {
+        for (const imported of bundle.getModuleInfo(module)?.importedIds ?? []) {
+          firstLoad.add(imported);
+        }
+      }
+    }
+    // earlyProduct.ts runs before all this, on its own.
+    if (!firstLoad.has(id) || id.endsWith('/src/earlyProduct.ts')) {
+      return null;
+    }
+    // The fonts' CSS too goes with the store's: one stylesheet holds the first paint, not two.
+    return part === (id.includes('/node_modules/') && !id.endsWith('.css') ? 'vendor' : 'store') ? part : null;
+  };
+  // The libraries first: a group also takes what its modules import, and the store's code imports them all.
+  return [
+    { name: group('vendor'), debugName: 'vendor', priority: 2 },
+    { name: group('store'), debugName: 'store', priority: 1 },
+  ];
+}
+
+/**
  * T-E6-02 (RNF-11): the product request that starts while the app's bundle downloads (src/earlyProduct.ts). It has to
  * be a file of its own: left as a second script of index.html the build folds it into the main bundle, where it would
  * run only after that downloads. In dev the module is served as it is.
@@ -156,6 +187,7 @@ export default defineConfig({
     // Fonts are always files: the CSP's font-src allows 'self' only (T-E6-03), and a small subset inlined as a data:
     // URL (a small subset is under the 4 KB default) would be blocked and weigh on the render-blocking CSS.
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    rolldownOptions: { output: { codeSplitting: { groups: firstLoadChunks() } } },
   },
   server: {
     proxy: {

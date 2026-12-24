@@ -1,5 +1,4 @@
 import { lazy, Suspense, type ComponentProps } from 'react';
-import './chibiBox.css';
 
 const Chibi = lazy(() => import('./Chibi.tsx').then(({ Chibi: component }) => ({ default: component })));
 
