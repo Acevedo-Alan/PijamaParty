@@ -123,7 +123,7 @@ export async function registerAndSignIn(page: Page, buyer: Buyer, password: stri
   await page.getByLabel('Email').fill(buyer.email);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill(password);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page.getByText(`Te enviamos un email a ${buyer.email}`, { exact: false })).toBeVisible();
+  await expect(page.getByText(buyer.email, { exact: true })).toBeVisible();
 
   let link: string | undefined;
   await expect(async () => {

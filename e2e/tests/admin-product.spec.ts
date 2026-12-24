@@ -32,8 +32,8 @@ test('a product created in the back office can be bought', async ({ browser, pag
   await admin.getByRole('button', { name: 'Crear producto' }).click();
   await expect(admin.getByRole('heading', { name: productName })).toBeVisible();
 
-  await admin.getByLabel('Talles').fill('M');
-  await admin.getByLabel('Colores').fill('Rosa, Celeste');
+  await admin.getByLabel('Talles', { exact: true }).fill('M');
+  await admin.getByLabel('Colores', { exact: true }).fill('Rosa, Celeste');
   await admin.getByRole('button', { name: 'Generar variantes' }).click();
   await expect(admin.getByText('Se crearon 2 variantes.')).toBeVisible();
 

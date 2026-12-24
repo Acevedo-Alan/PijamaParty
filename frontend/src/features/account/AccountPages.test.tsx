@@ -76,6 +76,8 @@ describe('customer registration, email verification and sign-in (UC-19, T-E4-02)
       vi.useFakeTimers({ shouldAdvanceTime: true });
       await fillRegistration();
       expect(await screen.findByRole('button', { name: /Reenviar en/ })).toBeDisabled();
+      // First the effect that starts the countdown, which a busy computer can leave for after the button shows.
+      await act(() => Promise.resolve());
       act(() => {
         vi.advanceTimersByTime(61_000);
       });
