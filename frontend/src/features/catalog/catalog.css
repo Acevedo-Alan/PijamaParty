@@ -610,7 +610,7 @@
   align-items: center;
   gap: var(--space-2);
   position: relative;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 var(--space-4);
   border: 1px solid var(--plaque-edge);
   border-radius: 999px;
@@ -822,7 +822,7 @@
    curve. */
 .sort select {
   appearance: none;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 var(--space-10) 0 var(--space-4);
   border: 1px solid var(--plaque-edge);
   border-radius: 999px;
@@ -1391,14 +1391,14 @@
   display: inline-block;
 }
 
-/* T-E7-108: on a phone the single round button that switches the view, the same 38 px and edge as the sort and the
+/* T-E7-108: on a phone the single round button that switches the view, the same 44 px (T-E7-116) and edge as the sort and the
    filter buttons. */
 .view-switch {
   display: grid;
   flex: none;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--plaque-edge);
   border-radius: 50%;
   background: var(--surface);

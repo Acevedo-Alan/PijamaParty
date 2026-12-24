@@ -130,11 +130,11 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     const chip = /\.active-chip \{([^}]*)\}/.exec(catalogCss)?.[1] ?? '';
     expect(chip).toContain('min-height: 32px;');
     expect(chip).toContain('font-size: var(--text-xs);');
-    // T-E7-108: the sort has the filter buttons' height, type and edge; only iOS keeps the 16 px of T-E7-91, so it does not zoom in.
-    expect(catalogCss).toMatch(/\.sort select \{[^}]*min-height: 38px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;[^}]*font-size: var\(--text-sm\);/);
+    // T-E7-116: 44 px, a comfortable touch target. T-E7-108: the sort has the filter buttons' height, type and edge; only iOS keeps the 16 px of T-E7-91, so it does not zoom in.
+    expect(catalogCss).toMatch(/\.sort select \{[^}]*min-height: 44px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;[^}]*font-size: var\(--text-sm\);/);
     expect(catalogCss).toMatch(/@supports \(-webkit-touch-callout: none\) \{\s*\.sort select \{\s*font-size: var\(--text-base\);/);
     expect(chip).toContain('background: var(--rose-soft);');
-    expect(/\.filter-btn \{[^}]*min-height: 38px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;/.test(catalogCss)).toBe(true);
+    expect(/\.filter-btn \{[^}]*min-height: 44px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;/.test(catalogCss)).toBe(true);
     expect(catalogCss).toMatch(/\.empty-state \.btn \{\s*border-radius: var\(--radius-pill\);/);
     // From 860 px the sort and the view share the buttons' row.
     expect(catalogCss).toMatch(/@media \(min-width: 860px\) \{\s*\.listing-toolbar \{[\s\S]*?\.listing-toolbar > \.sort \{\s*grid-area: 1 \/ 3;/);
