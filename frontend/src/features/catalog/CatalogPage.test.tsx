@@ -270,16 +270,15 @@ describe('catalog grid (UC-01)', () => {
     expect(screen.getByRole('link', { name: es.catalog.seeAll })).toHaveAttribute('href', '/');
   });
 
-  it('given an unknown or inactive category, when it opens, then the same message is shown', async () => {
+  it('given an unknown or inactive category, when it opens, then the 404 page shows (T-E7-117)', async () => {
     stubCatalogApi({ listings: [answer(404, { status: 404 })], filters: answer(404, { status: 404 }) });
 
     renderRoute('/categoria/no-existe');
 
-    expect(await screen.findByText(es.catalog.emptyCategory)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: es.catalog.seeAll })).toHaveAttribute('href', '/');
-    await waitFor(() => {
-      expect(screen.queryByRole('group', { name: es.filters.bar })).not.toBeInTheDocument();
-    });
+    expect(await screen.findByRole('heading', { level: 1, name: es.notFound.title })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: es.notFound.backToStore })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('group', { name: es.filters.bar })).not.toBeInTheDocument();
+    expect(screen.queryByText(es.catalog.emptyCategory)).not.toBeInTheDocument();
   });
 
   it('given a product without photos, when listed, then its card shows no photo', async () => {

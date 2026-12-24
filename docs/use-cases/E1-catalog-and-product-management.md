@@ -19,7 +19,7 @@
 
 **Alternative flows**
 - Category without products: show a message and a link to the full catalog.
-- Unknown or inactive category: `404`, shown as the same message.
+- Unknown or inactive category: `404`, shown as the store's own 404 page with a link to the shop (T-E7-117).
 - Product with no stock in any variant: show it with a "Sold out" label.
 
 **Business rules**
@@ -43,7 +43,7 @@
 - Endpoint: `GET /api/catalog/products?category=&page=` (category by slug) → `200` `{items, hasMore}`, each item with `slug`, `name`, `image` (or null: `placeholder` and `files` with `width` and `url`), `fromPriceCents` and `soldOut`; `400` invalid parameters; `404` unknown or inactive category. Offset pagination with page size 24, pages from 0 to 1,000; revisit if the catalog exceeds a few thousand products.
 - Rate-limit policy: catalog (120 per minute per IP), activated in T-E1-15.
 - **Edit link for the administrator (T-E8-27):** `features/catalog/AdminEditLink` asks `GET /api/admin/auth/me` (the session query of the back office) only when the browser holds the hint `pp-admin` in `localStorage`, written by the back-office layout once a session is signed in and removed when it is signed out, expired or refused; the hint only avoids a request on every visit, the server decides who is an administrator. A signed-in administrator gets a link to `/admin/productos/{product id}` (the detail already carries the id); anyone else gets nothing, and a refused check removes the hint. No new endpoint.
-- Storefront pages (T-E1-09): the whole shop at `/` and a category at `/categoria/{slug}`; each card links to `/producto/{slug}` (UC-03). These public paths are Spanish because customers read and share them; API routes stay in English. An unknown or inactive category shows the empty-category message with a link to `/`. A failed "Show more" keeps the products already shown and lets the visitor retry.
+- Storefront pages (T-E1-09): the whole shop at `/` and a category at `/categoria/{slug}`; each card links to `/producto/{slug}` (UC-03). These public paths are Spanish because customers read and share them; API routes stay in English. An unknown or inactive category shows the own 404 page (T-E7-117); an active one without products, the empty-category message with a link to `/`. A failed "Show more" keeps the products already shown and lets the visitor retry.
 
 ---
 
