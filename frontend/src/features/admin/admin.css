@@ -566,11 +566,68 @@
   text-align: right;
 }
 
-/* T-E8-09: a row of the Stock screen, a card at 360 px with its figures and its quick adjustment. The list grows by 50
-   with each "Ver más", so cards off screen skip their layout until they scroll in. */
-.stock-row {
+/* T-E8-33: the Stock screen, one card per product with one line per size. The list grows by 50 sizes with each "Ver
+   más", so cards off screen skip their layout until they scroll in. */
+.stock-group {
+  gap: 4px;
   content-visibility: auto;
-  contain-intrinsic-size: auto 340px;
+  contain-intrinsic-size: auto 160px;
+}
+
+.stock-group h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.stock-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-row {
+  position: relative;
+  padding: 6px 0;
+}
+
+.stock-row + .stock-row {
+  border-top: 1px solid var(--line);
+}
+
+/* Over the first column of the form's grid, which keeps it free. */
+.stock-variant {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: calc(100% - 204px);
+  min-height: 44px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+/* Two lines at most, so a long size ("Infantil/Adulto") reads whole beside the buttons. */
+.stock-variant-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.stock-units {
+  font-size: 13px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-units.none {
+  color: var(--danger);
 }
 
 .stock-figures {
@@ -594,35 +651,52 @@
 
 .stock-quick-adjust {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 48px 44px 44px 48px;
+  align-items: center;
+  gap: 4px;
 }
 
-.stock-quick-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.stock-quick-actions .btn {
+.stock-quick-adjust > input {
+  grid-column: 2;
+  width: 100%;
   min-height: 44px;
+  padding-inline: 4px;
+  text-align: center;
 }
 
-@media (min-width: 640px) {
-  .stock-quick-adjust {
-    grid-template-columns: 120px minmax(0, 1fr) auto;
-    align-items: end;
-  }
+.stock-quick-adjust > .btn:not(.stock-undo) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
 
-  .stock-quick-adjust [role='status'],
-  .stock-quick-adjust [role='alert'],
-  .stock-quick-adjust .stock-undo {
-    grid-column: 1 / -1;
-  }
+.stock-more-btn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
 
-  .stock-quick-adjust .stock-undo {
-    justify-self: start;
-  }
+.stock-quick-adjust > :is(p, div, [role='status'], [role='alert'], .stock-undo) {
+  grid-column: 1 / -1;
+}
+
+.stock-quick-adjust > .stock-undo {
+  justify-self: start;
+}
+
+.stock-more:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 8px;
 }
 
 .show-more-btn {

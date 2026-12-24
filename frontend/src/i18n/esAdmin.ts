@@ -1325,7 +1325,7 @@ export const esAdmin = {
   /** T-E8-09, UC-07: the Stock screen, every active variant with its units and a quick adjustment. */
   stockOverview: {
     title: 'Stock',
-    lead: 'Las variantes activas de todos los productos, de menos a más disponibles.',
+    lead: 'De menos a más disponibles. Escribí cuántas unidades y tocá + para sumarlas o − para restarlas.',
     filters: 'Buscar en el stock',
     search: 'Buscar',
     searchHint: 'Nombre del producto o SKU de la variante.',
@@ -1339,8 +1339,13 @@ export const esAdmin = {
     apply: 'Buscar',
     empty: 'Todavía no hay variantes activas.',
     emptyFiltered: 'No hay variantes con estos filtros.',
-    /** The variant of a row, e.g. "M · Rosa". */
-    variant: (size: string, color: string) => `${size} · ${color}`,
+    /** The variant of a row, e.g. "M · Rosa"; the size alone for a product without colors (T-E1-34). */
+    variant: (size: string, color: string | null) => (color === null ? size : `${size} · ${color}`),
+    availableUnits: (units: number) =>
+      units === 0 ? 'Sin stock' : `${formatNumber(units)} ${units === 1 ? 'disponible' : 'disponibles'}`,
+    /** Opens and closes the rest of a row: figures, note, SKU and history. */
+    more: 'Más',
+    less: 'Menos',
     sku: 'SKU',
     published: 'Publicado',
     hidden: 'Oculto',

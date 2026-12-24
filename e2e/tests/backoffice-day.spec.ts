@@ -84,6 +84,7 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   const adjust = admin.getByRole('form', { name: `Ajustar ${product.name}, M · Rosa` });
   await adjust.getByLabel('Cantidad').fill('2');
   const note = `Devolución de ${buyer.firstName}`;
+  await adjust.getByRole('button', { name: 'Más' }).click();
   await adjust.getByLabel('Motivo (opcional)').fill(note);
   await adjust.getByRole('button', { name: '+ Sumar' }).click();
   await expect(adjust.getByText(/^Stock actualizado: /)).toBeVisible();

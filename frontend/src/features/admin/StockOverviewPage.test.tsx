@@ -33,6 +33,14 @@ function rowOf(size: string) {
   return within(screen.getByRole('form', { name }).closest('li') as HTMLElement);
 }
 
+/** Opens "Más" of a row, unless it is open. */
+async function openMore(size: string) {
+  const more = rowOf(size).queryByRole('button', { name: messages.more });
+  if (more !== null) {
+    await userEvent.click(more);
+  }
+}
+
 function figure(card: ReturnType<typeof rowOf>, label: string) {
   return card.getByText(label).nextElementSibling;
 }
@@ -43,6 +51,7 @@ async function press(size: string, button: string, quantity: string, note = '') 
   await userEvent.clear(field);
   await userEvent.type(field, quantity);
   if (note !== '') {
+    await openMore(size);
     await userEvent.type(card.getByLabelText(messages.note), note);
   }
   await userEvent.click(card.getByRole('button', { name: button }));
@@ -58,18 +67,24 @@ describe('Stock screen (UC-07, T-E8-09)', () => {
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
       [STOCK]: [
-        answer(200, { items: [row('S', 0, 0), row('M', 4, 3, { published: false })], hasMore: true }),
+        answer(200, { items: [row('S', 0, 0), row('M', 4, 3)], hasMore: true }),
         answer(200, { items: [row('L', 9, 0)], hasMore: false }),
       ],
     });
     renderRoute('/admin/stock');
 
     await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
+    expect(screen.getAllByRole('heading', { name: 'Pijama Luna' })).toHaveLength(1);
+    expect(screen.getByText(messages.published)).toBeInTheDocument();
+    expect(rowOf('S').getByText(messages.availableUnits(0))).toBeVisible();
     const medium = rowOf('M');
+    expect(medium.getByText(messages.availableUnits(1))).toBeVisible();
+    expect(medium.queryByRole('link', { name: messages.history })).not.toBeInTheDocument();
+    await openMore('M');
+    expect(medium.getByRole('button', { name: messages.less })).toHaveAttribute('aria-expanded', 'true');
     expect(figure(medium, messages.onHand)).toHaveTextContent('4');
     expect(figure(medium, messages.reserved)).toHaveTextContent('3');
     expect(figure(medium, messages.available)).toHaveTextContent('1');
-    expect(medium.getByText(messages.hidden)).toBeInTheDocument();
     expect(medium.getByText('PP-M')).toHaveAttribute('translate', 'no');
     expect(medium.getByRole('link', { name: messages.history })).toHaveAttribute(
       'href',
@@ -82,6 +97,25 @@ describe('Stock screen (UC-07, T-E8-09)', () => {
     expect(await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('L', 'Rosa')) }))
       .toBeInTheDocument();
     expect(api.callsTo(STOCK).map((call) => call.options.params?.query)).toEqual([{ page: 0 }, { page: 1 }]);
+  });
+
+  it('given sizes of two products mixed by their units, when shown, then each product has one card with its sizes', async () => {
+    const other = { productId: 'p-2', productName: 'Bata', color: 'Único', published: false };
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      [STOCK]: answer(200, {
+        items: [row('S', 0, 0), row('Único', 1, 0, other), row('M', 4, 0)],
+        hasMore: false,
+      }),
+    });
+    renderRoute('/admin/stock');
+
+    const luna = (await screen.findByRole('heading', { name: 'Pijama Luna' })).closest('li') as HTMLElement;
+    expect(within(luna).getAllByRole('form')).toHaveLength(2);
+    const bata = within(screen.getByRole('heading', { name: 'Bata' }).closest('li') as HTMLElement);
+    expect(bata.getByText(messages.hidden)).toBeInTheDocument();
+    expect(bata.getByRole('form', { name: messages.adjust('Bata', 'Único') })).toBeInTheDocument();
   });
 
   it('given filters in the address, when the screen opens, then they are asked for; refused values are left out', async () => {
@@ -285,7 +319,9 @@ describe('Stock screen (UC-07, T-E8-09)', () => {
     });
     const { router } = renderRoute('/admin/stock?filtro=LOW');
 
-    await userEvent.click(await screen.findByRole('link', { name: messages.history }));
+    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
+    await openMore('M');
+    await userEvent.click(screen.getByRole('link', { name: messages.history }));
     const back = await screen.findByRole('link', { name: messages.backToStock });
     expect(back).toHaveAttribute('href', '/admin/stock?filtro=LOW');
     await userEvent.click(back);
@@ -364,6 +400,7 @@ describe('Stock screen (UC-07, T-E8-09)', () => {
     });
     const { router } = renderRoute('/admin/stock');
     await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
+    await openMore('M');
     await userEvent.type(rowOf('M').getByLabelText(messages.note), 'Falta contar');
     const history = rowOf('M').getByRole('link', { name: messages.history });
 

@@ -6,6 +6,7 @@ import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/
 import { FilterBar, FilterBarActions } from '../../components/ui/FilterBar.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
+import { displayColor } from '../catalog/displayText.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { parseQuantity } from './adminInput.ts';
 import { newIdempotencyKey } from './adminSession.ts';
@@ -85,7 +86,8 @@ interface StockRowProps {
 }
 
 /**
- * A row of the Stock screen with its quick adjustment (UC-07). After a saved adjustment the row shows the units of the
+ * A row of the Stock screen with its quick adjustment (UC-07), one line since T-E8-33: the variant, its available units,
+ * the quantity and the two buttons; "Más" opens the other figures, the note and the history. After a saved adjustment the row shows the units of the
  * answer until the list is read again, and keeps its place; a saved subtraction can be undone.
  */
 const StockRowItem = memo(function StockRowItem({ row, opened, onUnsaved }: StockRowProps) {
@@ -93,10 +95,12 @@ const StockRowItem = memo(function StockRowItem({ row, opened, onUnsaved }: Stoc
   const quantityId = useId();
   const quantityErrorId = useId();
   const noteId = useId();
+  const moreId = useId();
   const quantityField = useRef<HTMLInputElement>(null);
   const [quantity, setQuantity] = useState('1');
   const [quantityInvalid, setQuantityInvalid] = useState(false);
   const [note, setNote] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   // The button pressed while its adjustment is on its way.
@@ -109,7 +113,7 @@ const StockRowItem = memo(function StockRowItem({ row, opened, onUnsaved }: Stoc
   // The server's figures, but for a row saved here: its on hand from the answer, less the reserved units it shows.
   const onHand = savedHere === null ? row.onHand : savedHere.onHand;
   const available = savedHere === null ? row.available : savedHere.onHand - row.reserved;
-  const variant = messages.variant(row.size, row.color);
+  const variant = messages.variant(row.size, displayColor(row.color));
 
   // A row leaving the list (other filters, a new reading) takes its unsaved changes with it.
   useEffect(
@@ -183,30 +187,12 @@ const StockRowItem = memo(function StockRowItem({ row, opened, onUnsaved }: Stoc
   }
 
   return (
-    <li className="admin-card stock-row">
-      <div className="admin-card-head">
-        <p className="admin-card-title">{row.productName}</p>
-        <span className={row.published ? 'admin-badge published' : 'admin-badge'}>
-          {row.published ? messages.published : messages.hidden}
-        </span>
-      </div>
-      <p className="admin-card-meta">
-        {variant} · {messages.sku} <span translate="no">{row.sku}</span>
+    <li className="stock-row">
+      <p className="stock-variant">
+        {/* A long size may break after its slash ("Infantil/Adulto"). */}
+        <span className="stock-variant-name">{variant.replaceAll('/', '/\u200b')}</span>
+        <span className={available > 0 ? 'stock-units' : 'stock-units none'}>{messages.availableUnits(available)}</span>
       </p>
-      <dl className="stock-figures">
-        <div>
-          <dt>{messages.onHand}</dt>
-          <dd>{UNITS.format(onHand)}</dd>
-        </div>
-        <div>
-          <dt>{messages.reserved}</dt>
-          <dd>{UNITS.format(row.reserved)}</dd>
-        </div>
-        <div>
-          <dt>{messages.available}</dt>
-          <dd>{UNITS.format(available)}</dd>
-        </div>
-      </dl>
       <form
         className="stock-quick-adjust"
         aria-label={messages.adjust(row.productName, variant)}
@@ -214,55 +200,93 @@ const StockRowItem = memo(function StockRowItem({ row, opened, onUnsaved }: Stoc
           event.preventDefault();
         }}
       >
-        <div className="field">
-          <label htmlFor={quantityId}>{messages.quantity}</label>
-          <input
-            ref={quantityField}
-            id={quantityId}
-            name="quantity"
-            type="number"
-            inputMode="numeric"
-            autoComplete="off"
-            min={1}
-            step={1}
-            value={quantity}
-            aria-invalid={quantityInvalid || undefined}
-            aria-describedby={quantityInvalid ? quantityErrorId : undefined}
-            onChange={(event) => {
-              edit({ quantity: event.target.value });
-            }}
-          />
-          {quantityInvalid && (
-            <p id={quantityErrorId} className="form-error">
-              {messages.quantityInvalid}
-            </p>
-          )}
-        </div>
-        <div className="field">
-          <label htmlFor={noteId}>{messages.note}</label>
-          <input
-            id={noteId}
-            name="note"
-            autoComplete="off"
-            value={note}
-            maxLength={200}
-            onChange={(event) => {
-              edit({ note: event.target.value });
-            }}
-          />
-        </div>
-        <div className="stock-quick-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={saving !== null}
-            onClick={() => void save(-1)}
-          >
-            {saving === -1 ? esAdmin.stock.submitting : messages.subtract}
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={saving !== null} onClick={() => void save(1)}>
-            {saving === 1 ? esAdmin.stock.submitting : messages.add}
-          </button>
+        <label htmlFor={quantityId} className="visually-hidden">
+          {messages.quantity}
+        </label>
+        <input
+          ref={quantityField}
+          id={quantityId}
+          name="quantity"
+          type="number"
+          inputMode="numeric"
+          autoComplete="off"
+          min={1}
+          step={1}
+          value={quantity}
+          aria-invalid={quantityInvalid || undefined}
+          aria-describedby={quantityInvalid ? quantityErrorId : undefined}
+          onChange={(event) => {
+            edit({ quantity: event.target.value });
+          }}
+        />
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-label={saving === -1 ? esAdmin.stock.submitting : messages.subtract}
+          disabled={saving !== null}
+          onClick={() => void save(-1)}
+        >
+          <span aria-hidden="true">{saving === -1 ? '…' : '−'}</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          aria-label={saving === 1 ? esAdmin.stock.submitting : messages.add}
+          disabled={saving !== null}
+          onClick={() => void save(1)}
+        >
+          <span aria-hidden="true">{saving === 1 ? '…' : '+'}</span>
+        </button>
+        <button
+          type="button"
+          className="stock-more-btn"
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          onClick={() => {
+            setMoreOpen(!moreOpen);
+          }}
+        >
+          {moreOpen ? messages.less : messages.more}
+        </button>
+        {quantityInvalid && (
+          <p id={quantityErrorId} className="form-error">
+            {messages.quantityInvalid}
+          </p>
+        )}
+        <div id={moreId} className="stock-more" hidden={!moreOpen}>
+          <dl className="stock-figures">
+            <div>
+              <dt>{messages.onHand}</dt>
+              <dd>{UNITS.format(onHand)}</dd>
+            </div>
+            <div>
+              <dt>{messages.reserved}</dt>
+              <dd>{UNITS.format(row.reserved)}</dd>
+            </div>
+            <div>
+              <dt>{messages.available}</dt>
+              <dd>{UNITS.format(available)}</dd>
+            </div>
+          </dl>
+          <div className="field">
+            <label htmlFor={noteId}>{messages.note}</label>
+            <input
+              id={noteId}
+              name="note"
+              autoComplete="off"
+              value={note}
+              maxLength={200}
+              onChange={(event) => {
+                edit({ note: event.target.value });
+              }}
+            />
+          </div>
+          <p className="admin-card-meta">
+            {messages.sku} <span translate="no">{row.sku}</span>
+          </p>
+          <Link to={`/admin/productos/${row.productId}/variantes/${row.variantId}/stock`} state={opened}>
+            {messages.history}
+          </Link>
         </div>
         <Feedback notice={notice} />
         {undoable !== null && (
@@ -276,16 +300,38 @@ const StockRowItem = memo(function StockRowItem({ row, opened, onUnsaved }: Stoc
           </button>
         )}
       </form>
-      <Link to={`/admin/productos/${row.productId}/variantes/${row.variantId}/stock`} state={opened}>
-        {messages.history}
-      </Link>
     </li>
   );
 });
 
+interface ProductGroup {
+  /** The first row of the group: its product's data, and the group's key. */
+  first: StockRow;
+  rows: StockRow[];
+}
+
+/**
+ * The rows of each page gathered by product, in the order each product first appears (T-E8-33). Page by page, so
+ * "Ver más" only adds below what is on the screen: a product with more sizes in the next page shows again there.
+ */
+function groupsOf(pages: readonly { items: StockRow[] }[]): ProductGroup[] {
+  return pages.flatMap(({ items }) => {
+    const groups = new Map<string, ProductGroup>();
+    for (const row of items) {
+      const group = groups.get(row.productId);
+      if (group === undefined) {
+        groups.set(row.productId, { first: row, rows: [row] });
+      } else {
+        group.rows.push(row);
+      }
+    }
+    return [...groups.values()];
+  });
+}
+
 /**
  * UC-07 at /admin/stock (T-E8-09): every active variant of every product with its units on hand, reserved and
- * available, fewest available first, 50 at a time, filtered by stock level, search and category, all kept in the
+ * available, fewest available first and gathered by product (T-E8-33), 50 at a time, filtered by stock level, search and category, all kept in the
  * address; each row adjusts its stock in place.
  */
 export function StockOverviewPage() {
@@ -322,7 +368,7 @@ export function StockOverviewPage() {
     initialPageParam: 0,
     getNextPageParam: (last, _pages, page) => (last.hasMore ? page + 1 : undefined),
   });
-  const items = rows.data?.pages.flatMap((page) => page.items) ?? [];
+  const groups = useMemo(() => groupsOf(rows.data?.pages ?? []), [rows.data]);
   const categoryNames = new Set(categories.data?.map((category) => category.id));
   const unknownCategory = filter.categoryId !== null && !categoryNames.has(filter.categoryId);
 
@@ -420,7 +466,7 @@ export function StockOverviewPage() {
         </FilterBarActions>
       </FilterBar>
       {rows.isPending && <ListSkeleton />}
-      {rows.isError && items.length === 0 && (
+      {rows.isError && groups.length === 0 && (
         <div role="alert">
           <p>{esAdmin.loadError}</p>
           <button type="button" className="btn" onClick={() => void rows.refetch()}>
@@ -428,11 +474,23 @@ export function StockOverviewPage() {
           </button>
         </div>
       )}
-      {rows.isSuccess && items.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
-      {items.length > 0 && (
-        <ul className="admin-list stock-rows">
-          {items.map((row) => (
-            <StockRowItem key={row.variantId} row={row} opened={opened} onUnsaved={reportUnsaved} />
+      {rows.isSuccess && groups.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
+      {groups.length > 0 && (
+        <ul className="admin-list">
+          {groups.map(({ first, rows: sizes }) => (
+            <li key={first.variantId} className="admin-card stock-group">
+              <div className="admin-card-head">
+                <h2 className="admin-card-title">{first.productName}</h2>
+                <span className={first.published ? 'admin-badge published' : 'admin-badge'}>
+                  {first.published ? messages.published : messages.hidden}
+                </span>
+              </div>
+              <ul className="stock-rows">
+                {sizes.map((row) => (
+                  <StockRowItem key={row.variantId} row={row} opened={opened} onUnsaved={reportUnsaved} />
+                ))}
+              </ul>
+            </li>
           ))}
         </ul>
       )}

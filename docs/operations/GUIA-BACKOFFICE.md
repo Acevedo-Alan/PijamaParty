@@ -131,11 +131,11 @@ Con la sesión abierta en el backoffice, la ficha del producto en la tienda mues
 
 ## 9. Stock
 
-**Stock** lista todas las variantes activas, de menos a más disponibles. Para cada una ves **En mano** (lo que hay), **Reservadas** (apartadas por pedidos que todavía no se pagaron) y **Disponibles** (lo que se puede vender: en mano menos reservadas). Filtrá por **Stock bajo** o **Agotadas**.
+**Stock** muestra una tarjeta por producto con un renglón por talle, de menos a más disponibles. En cada renglón ves cuántas se pueden vender; con **Más** ves **En mano** (lo que hay), **Reservadas** (apartadas por pedidos que todavía no se pagaron) y **Disponibles** (lo que se puede vender: en mano menos reservadas). Filtrá por **Stock bajo** o **Agotadas**.
 
-- **Ajuste rápido:** escribí la **Cantidad** y tocá **+ Sumar** o **− Restar**, con un **Motivo** opcional (por ejemplo "llegó mercadería" o "contado en el inventario"). Si te equivocás, **Deshacer**.
+- **Ajuste rápido:** en el renglón del talle, escribí la cantidad y tocá **+** para sumar o **−** para restar. En **Más** podés agregar un **Motivo** (por ejemplo "llegó mercadería" o "contado en el inventario"). Si te equivocás, **Deshacer**.
 - No podés restar más de lo que hay, ni de lo que está reservado por pedidos pendientes de pago.
-- **Ver movimientos** muestra el historial de la variante: cargas, ajustes, ventas, reservas y reposiciones por cancelación.
+- **Ver movimientos** (dentro de **Más**) muestra el historial de la variante: cargas, ajustes, ventas, reservas y reposiciones por cancelación.
 - Una variante con stock 0 no se puede comprar. El umbral de "stock bajo" lo elegís en **Datos de la tienda** (3 unidades al comienzo).
 
 ## 10. Marketing
