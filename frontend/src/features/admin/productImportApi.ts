@@ -1,0 +1,117 @@
+import { api } from '../../api/client.ts';
+import type { components } from '../../api/schema.d.ts';
+import type { Audience, Season } from '../catalog/listingCriteria.ts';
+import { ensureSignedIn, problemProperty, problemText } from './adminSession.ts';
+import type { CsvProduct } from './productCsv.ts';
+
+type RowRequest = components['schemas']['ProductImportRowRequest'];
+type PlannedRow = components['schemas']['PlannedProductResponse'];
+
+export type RowProblem = NonNullable<PlannedRow['problems']>[number];
+
+/** What the file does not bring, given once for all its products. */
+export interface SharedDetails {
+  material: string;
+  season: Season;
+  audience: Audience;
+}
+
+export interface NewProduct {
+  row: CsvProduct;
+  category: { id: string | null; name: string };
+  priceCents: number;
+  sizes: string[];
+  colors: string[];
+  reviewCategory: boolean;
+  reviewPrice: boolean;
+  stockIgnored: boolean;
+}
+
+export interface ExistingProduct {
+  row: CsvProduct;
+  name: string;
+  slug: string;
+}
+
+export interface RejectedRow {
+  row: CsvProduct;
+  problems: RowProblem[];
+}
+
+export interface ProductImportPreview {
+  created: NewProduct[];
+  existing: ExistingProduct[];
+  rejected: RejectedRow[];
+  newCategories: string[];
+}
+
+function toRequest({ name, description, price, category, sizes, colors, stock }: CsvProduct): RowRequest {
+  return { name, description, price, category, sizes, colors, stock };
+}
+
+/** UC-49: asks the server what each row means; nothing is created. */
+export async function previewProductImport(rows: CsvProduct[]): Promise<ProductImportPreview> {
+  const { data, response } = await api.POST('/api/admin/catalog/product-imports/preview', {
+    body: { rows: rows.map(toRequest) },
+  });
+  ensureSignedIn(response);
+  if (data === undefined) {
+    throw new Error(`Product import preview failed with status ${String(response.status)}`);
+  }
+  const planned = data.rows ?? [];
+  if (planned.length !== rows.length) {
+    throw new Error('Incomplete product import preview');
+  }
+  const preview: ProductImportPreview = { created: [], existing: [], rejected: [], newCategories: data.newCategories ?? [] };
+  rows.forEach((row, index) => {
+    const plan = planned[index];
+    if (plan?.outcome === 'NEW' && plan.category?.name !== undefined && typeof plan.priceCents === 'number') {
+      preview.created.push({
+        row,
+        category: { id: plan.category.id ?? null, name: plan.category.name },
+        priceCents: plan.priceCents,
+        sizes: plan.sizes ?? [],
+        colors: plan.colors ?? [],
+        reviewCategory: plan.reviewCategory === true,
+        reviewPrice: plan.reviewPrice === true,
+        stockIgnored: plan.stockIgnored === true,
+      });
+    } else if (plan?.outcome === 'EXISTS' && plan.product?.name !== undefined && plan.product.slug !== undefined) {
+      preview.existing.push({ row, name: plan.product.name, slug: plan.product.slug });
+    } else if (plan?.outcome === 'REJECTED') {
+      preview.rejected.push({ row, problems: plan.problems ?? [] });
+    } else {
+      throw new Error('Incomplete row of a product import preview');
+    }
+  });
+  return preview;
+}
+
+export type ImportAnswer =
+  | { status: 'created'; name: string; slug: string }
+  | { status: 'exists'; slug: string }
+  | { status: 'invalid'; problems: RowProblem[] }
+  | { status: 'busy' };
+
+/** UC-49: creates the product of one row; one that exists is left as it is. */
+export async function importProduct(row: CsvProduct, categoryId: string, shared: SharedDetails): Promise<ImportAnswer> {
+  const { data, error, response } = await api.POST('/api/admin/catalog/product-imports', {
+    body: { row: toRequest(row), categoryId, ...shared },
+  });
+  ensureSignedIn(response);
+  switch (response.status) {
+    case 409:
+      return { status: 'exists', slug: problemText(error, 'slug') };
+    case 422: {
+      const problems = problemProperty(error, 'problems');
+      return { status: 'invalid', problems: Array.isArray(problems) ? (problems as RowProblem[]) : [] };
+    }
+    case 503:
+      return { status: 'busy' };
+    default:
+      if (data?.name === undefined || data.slug === undefined) {
+        throw new Error(`Product import failed with status ${String(response.status)}`);
+      }
+      return { status: 'created', name: data.name, slug: data.slug };
+  }
+}

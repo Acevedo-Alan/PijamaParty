@@ -88,6 +88,9 @@ export function ProductsPage() {
       <div className="admin-title-row">
         <ScreenTitle screen="products">{messages.title}</ScreenTitle>
         <div className="admin-actions">
+          <Link to="/admin/productos/importar" state={opened} className="btn btn-secondary">
+            {messages.importProducts}
+          </Link>
           <Link to="/admin/productos/importar-fotos" state={opened} className="btn btn-secondary">
             {messages.importPhotos}
           </Link>

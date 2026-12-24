@@ -108,14 +108,14 @@ describe('photo import (UC-48)', () => {
     await pickZip();
     await userEvent.click(await screen.findByRole('button', { name: messages.confirm(4) }));
 
-    expect(await screen.findByText(messages.unfinished(0, 2))).toBeInTheDocument();
+    expect(await screen.findByText(messages.progress.unfinished(0, 2))).toBeInTheDocument();
     expect(screen.getByText(messages.count(2, 4))).toBeInTheDocument();
     expect(screen.getByText('Pijama Luna, 2.jpg').closest('li')).toHaveTextContent(esAdmin.photos.problems.UNREADABLE);
     expect(screen.getByText('Pijama Luna, 3.jpg').closest('li')).toHaveTextContent(messages.refusals.DAMAGED);
     expect(send.mock.calls.map(([request]) => [request.url, request.idempotencyKey])).toEqual(
       ['1.jpg', '2.jpg', '4.jpg'].map((name) => ['/api/admin/catalog/products/p-1/images', `key-${name}`]),
     );
-    expect(screen.queryByRole('button', { name: messages.retry(1) })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: messages.progress.retry(1) })).not.toBeInTheDocument();
   });
 
   it('given the connection down, when importing, then it pauses after 3 photos and goes on with the same keys', async () => {
@@ -125,12 +125,12 @@ describe('photo import (UC-48)', () => {
     await pickZip();
     await userEvent.click(await screen.findByRole('button', { name: messages.confirm(4) }));
 
-    const retry = await screen.findByRole('button', { name: messages.retry(4) });
+    const retry = await screen.findByRole('button', { name: messages.progress.retry(4) });
     expect(send).toHaveBeenCalledTimes(3);
     send.mockResolvedValue(created);
     await userEvent.click(retry);
 
-    expect(await screen.findByText(messages.done)).toBeInTheDocument();
+    expect(await screen.findByText(messages.progress.done)).toBeInTheDocument();
     expect(send.mock.calls.slice(3).map(([request]) => request.idempotencyKey)).toEqual(names.map((name) => `key-${name}`));
   });
 
@@ -145,7 +145,7 @@ describe('photo import (UC-48)', () => {
     await pickZip();
     await userEvent.click(await screen.findByRole('button', { name: messages.confirm(1) }));
 
-    expect(await screen.findByText(messages.done)).toBeInTheDocument();
+    expect(await screen.findByText(messages.progress.done)).toBeInTheDocument();
     expect(send).toHaveBeenCalledTimes(2);
   });
 
@@ -161,13 +161,13 @@ describe('photo import (UC-48)', () => {
     );
     await pickZip();
     await userEvent.click(await screen.findByRole('button', { name: messages.confirm(4) }));
-    await userEvent.click(await screen.findByRole('button', { name: messages.stop }));
+    await userEvent.click(await screen.findByRole('button', { name: messages.progress.stop }));
     await waitFor(() => {
       expect(send).toHaveBeenCalledOnce();
     });
     finish(created);
 
-    expect(await screen.findByText(messages.unfinished(3, 0))).toBeInTheDocument();
+    expect(await screen.findByText(messages.progress.unfinished(3, 0))).toBeInTheDocument();
     expect(send).toHaveBeenCalledOnce();
   });
 

@@ -175,6 +175,33 @@
 - Dada una foto que el servidor rechaza, cuando se importa, entonces las demás se suben y esa se lista con su motivo.
 - Dado un zip ya importado, cuando se elige de nuevo, entonces sus fotos figuran como ya subidas.
 
+## CU-49 Importar productos desde un CSV
+
+**Actor:** Administrador
+
+**Flujo principal**
+1. En "Importar productos" (desde la lista de productos), el administrador elige un `.csv`.
+2. El sistema muestra una vista previa: productos y categorías nuevos, productos que ya existen, filas con problemas, y productos con la categoría o el precio a revisar. Todavía no se creó nada.
+3. Indica el material, la temporada y el público de todos los productos del archivo, que el archivo no trae, y confirma. Se crean las categorías que faltan y los productos, de a uno, con el avance.
+4. Al terminar se pueden descargar un reporte de todas las filas y el listado de carpetas que espera "Importar fotos" (CU-48).
+
+**Reglas**
+- Archivo UTF-8 separado por comas, con las columnas `nombre`, `descripcion`, `precio` y `categoria`, y las opcionales `talles`, `colores` y `stock`. Hasta 1000 productos y 5 MB.
+- Todo se crea oculto, sin fotos y con stock 0. Un stock distinto de 0 en el archivo se avisa y no se usa.
+- Un producto ya existe si el nombre coincide sin contar mayúsculas, tildes ni signos. No se crea ni se modifica. Dos filas con el mismo nombre: vale la primera.
+- Los textos se guardan como vienen, sin recortarlos: si superan el límite, la fila se informa con su motivo.
+- El precio lleva punto decimal. Si no es múltiplo de $ 100, se importa igual y queda marcado para revisar.
+- Sin talles o sin colores se usa el valor "Único", así el producto tiene una variante con su precio.
+- Una categoría que termina en una aclaración como "(revisar adulto/infantil)" se importa en la categoría sin la aclaración, y sus productos se listan para reclasificar.
+- Una fila mala no corta el lote. Importar otra vez el mismo archivo no duplica nada.
+
+**Criterios de aceptación**
+- Dado un archivo con productos y categorías nuevos, cuando se elige, entonces la vista previa los lista y no se crea nada hasta confirmar.
+- Dada una fila sin talles ni colores, cuando se importa, entonces el producto queda oculto, con una variante "Único" con su precio y stock 0.
+- Dado un producto "Medias 3/4 EL ETERNAUTA" y una fila con el mismo nombre en minúsculas, cuando se importa, entonces se informa como existente y el producto no cambia.
+- Dada una fila sin precio, sin nombre, con nombre repetido o con una descripción demasiado larga, cuando se previsualiza, entonces se lista con su motivo y las demás se importan.
+- Dado un archivo ya importado, cuando se importa de nuevo, entonces no se crea nada.
+
 ## CU-07 Gestionar stock
 
 **Actor:** Administrador

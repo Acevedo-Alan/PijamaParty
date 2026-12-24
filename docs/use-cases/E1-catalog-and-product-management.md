@@ -391,6 +391,55 @@
 
 ---
 
+## UC-49 Import products from a CSV (2026-12-24, owner's request)
+
+**Actor:** Administrator · **Module:** `catalog` · **Stage:** E1 (T-E1-27)
+
+**Preconditions:** the administrator is signed in, with the second factor when it is on (UC-04).
+
+**Main flow**
+1. The administrator opens "Importar productos" from the product list and picks a `.csv`.
+2. The system shows a preview, and nothing has been created yet: the new products, the new categories, the products that already exist, the rows with problems with their reasons, the products whose category or price must be reviewed.
+3. The administrator gives the material, season and audience every product of the file will have (the file does not bring them) and confirms. The missing categories are created (UC-05) and then the products, one after the other, with the overall progress.
+4. At the end the system says how many were created and offers two files: a report of every row (created, skipped or with problems) and the folder names the photo import expects (UC-48), slug and exact name.
+
+**Alternative flows**
+- A row has a problem, or the server refuses it: the others go on and it is listed with its reason.
+- A product cannot be sent (lost connection, busy server): the others go on, and "Reintentar" sends the failed ones again. Three in a row pause the import.
+- The administrator stops the import: the product in flight ends and the rest can go on later.
+- The same file is imported again: every product of it is reported as existing and nothing is created or changed.
+- A product with the same name was created meanwhile: it is reported as existing and left as it is.
+
+**Business rules**
+- The file is UTF-8 (with or without BOM), separated by commas, quoted as RFC 4180 says, with a header row. Columns: `nombre`, `descripcion`, `precio`, `categoria`, and optional `talles`, `colores` and `stock`, in any order. Up to 1000 products and 5 MB. A row with another number of columns than the header is refused alone.
+- A product exists when its name gives the slug of a stored one, published or not: case, accents and punctuation do not count. It is never changed. Two rows whose names give the same slug: the first one counts and the other one is a problem.
+- Every product is created hidden, without photos and with stock 0. A `stock` value other than 0 is reported and not used: stock is loaded with its movement (UC-07).
+- Texts are stored as they come, only trimmed at both ends. Nothing is shortened: a name or description over its limit (UC-06) is a problem of the row.
+- The price has a decimal point and at most two decimals, within the limits of UC-06, and is given to every variant. A price that is not a multiple of ARS 100 is imported and marked to review.
+- `talles` and `colores` are separated by commas and generate the variants as in UC-06. An empty one becomes the single value "Único", so a product without sizes or colors has one variant, which keeps its price.
+- A category is the stored one whose name gives the same slug, active or not; otherwise it is created with the exact name. A name that ends in a note such as "(revisar adulto/infantil)" means the category without the note, and its products are listed to classify by hand.
+- A product, its variants and their price are created together or not at all, so importing again never meets a half-created product. Each one leaves one activity entry.
+
+**Acceptance criteria**
+- Given a file with new products and categories, when it is picked, then the preview lists both and nothing is created until confirmed.
+- Given a row without sizes or colors, when imported, then the product is hidden and has one variant "Único" / "Único" with its price and stock 0.
+- Given a row with sizes and colors, when imported, then it has every combination, each with the price.
+- Given a stored "Medias 3/4 EL ETERNAUTA" and a row "medias 3/4 el eternauta", when imported, then it is reported as existing and the stored product does not change.
+- Given rows without a price, with an invalid price, without a name, with a repeated name or with a description over 5000 characters, when previewed, then each is listed with its reason and the others are imported.
+- Given a category "Pijamas (revisar adulto/infantil)" and a stored "Pijamas", when imported, then the products go to "Pijamas" and are listed to classify.
+- Given a price of 27850.50, when imported, then it is stored exactly and marked to review.
+- Given a file already imported, when imported again, then nothing is created.
+- Given a visitor, a customer or an administrator who has not completed the second factor, when the preview or the creation is asked for, then it is refused.
+- Given the screen at 360 px, when used, then nothing scrolls sideways.
+
+**Design notes**
+- As in UC-48, the browser reads the file and sends the rows; the server decides what each row means, with the same rules in the preview and in the creation (domain service `ProductImportPlan`, `ProductImportRow`).
+- `PreviewProductImport` and `ImportProduct` (inbound). `POST /api/admin/catalog/product-imports/preview {rows}` stores nothing (400 over 1000 rows). `POST /api/admin/catalog/product-imports {row, categoryId, material, season, audience}` creates one product → `201`; `409` with the slug when it exists; `422` with the problems or fields, or an unknown category.
+- Why not the three calls of UC-06 (create, generate, price each variant): a connection lost between them would leave a product without a price, and importing again would skip it as existing.
+- Importing a product needs no `Idempotency-Key`: the unique slug makes a repeated one a `409`, which the screen reports as existing.
+
+---
+
 ## UC-07 Manage stock
 
 **Actor:** Administrator · **Module:** `inventory` (+ `accounts.api`) · **Stage:** E1

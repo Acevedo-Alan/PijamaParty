@@ -4,9 +4,7 @@ import com.pijamaparty.store.activity.api.ActivityAction;
 import com.pijamaparty.store.activity.api.ActivityValues;
 import com.pijamaparty.store.activity.api.FieldChange;
 import com.pijamaparty.store.catalog.domain.Product;
-import com.pijamaparty.store.catalog.domain.Sku;
 import com.pijamaparty.store.catalog.domain.Variant;
-import com.pijamaparty.store.catalog.domain.VariantId;
 import com.pijamaparty.store.catalog.domain.VariantIdentities;
 import com.pijamaparty.store.catalog.domain.VariantMatrix;
 import com.pijamaparty.store.platform.application.IdGenerator;
@@ -40,17 +38,7 @@ class GenerateVariantMatrixService implements GenerateVariantMatrix {
         this.openStockLevels = openStockLevels;
         this.events = events;
         this.activity = activity;
-        this.identities = new VariantIdentities() {
-            @Override
-            public VariantId nextId() {
-                return VariantId.of(ids.newId());
-            }
-
-            @Override
-            public Sku nextSku() {
-                return skus.newSku();
-            }
-        };
+        this.identities = new GeneratedVariantIdentities(ids, skus);
         this.clock = clock;
     }
 

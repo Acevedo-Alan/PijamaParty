@@ -92,6 +92,15 @@ Los datos personales son confidenciales: no los compartas ni los copies fuera de
 
 Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica. En la computadora también podés arrastrar las fotos desde una carpeta y soltarlas en el recuadro.
 
+**Crear muchos productos juntos.** En **Productos**, tocá **Importar productos**.
+
+1. Prepará un archivo `.csv` en UTF-8, separado por comas, con las columnas `nombre`, `descripcion`, `precio` y `categoria`. `talles`, `colores` y `stock` son opcionales. El precio va con punto decimal y sin separador de miles.
+2. Elegí el archivo y revisá la **vista previa**: productos y categorías nuevos, los que ya existen (no se tocan) y las filas con problemas.
+3. Elegí el material, la temporada y el público, que se usan en todos los productos, y tocá **Crear productos**. Dejá la página abierta hasta que termine.
+4. Descargá el **reporte** y el **listado de carpetas**, que trae los nombres que usa **Importar fotos**.
+
+Los productos quedan **ocultos**, sin fotos y con stock 0. Los que no traen talles o colores quedan con una sola variante **Único**. Si el producto en realidad tiene talles, conviene completarlos en el archivo antes de importar: una variante no se puede borrar, solo desactivar. Importar otra vez el mismo archivo no duplica nada.
+
 **Subir fotos de muchos productos juntas.** En **Productos**, tocá **Importar fotos**.
 
 1. Armá una carpeta por producto. El nombre de cada carpeta tiene que ser el nombre exacto del producto, o la última parte de la dirección de su página en la tienda (por ejemplo `pijama-luna`).

@@ -874,6 +874,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/catalog/product-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the product of one row of a CSV
+         * @description Hidden, with its variants, their price and stock 0, all or nothing. An existing product is never changed. Without sizes or colors it gets the single value Único. Requires the CSRF token.
+         */
+        post: operations["importOne"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/catalog/product-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What importing a CSV of products would do
+         * @description Stores nothing. Answers one outcome per row, in order, and the categories that would be created. A product exists when a stored one has the slug of its name. Requires the CSRF token.
+         */
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/catalog/photo-imports/preview": {
         parameters: {
             query?: never;
@@ -887,7 +927,7 @@ export interface paths {
          * What importing a zip with one folder per product would do
          * @description Stores nothing. A folder names a product by its slug or its exact name. photoKeys are the Idempotency-Keys the photos will be uploaded with, in order. Requires the CSRF token.
          */
-        post: operations["preview"];
+        post: operations["preview_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1602,7 +1642,7 @@ export interface paths {
          * The link preview of a listed product, for the bots of WhatsApp, Facebook, Instagram, X and Telegram
          * @description A minimal HTML page with the Open Graph tags: name, price, description, canonical URL and first photo. Caddy sends those bots here from /producto/{slug}.
          */
-        get: operations["preview_1"];
+        get: operations["preview_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2648,6 +2688,63 @@ export interface components {
         MatrixRequest: {
             sizes: string[];
             colors: string[];
+        };
+        ProductImportRequest: {
+            row: components["schemas"]["ProductImportRowRequest"];
+            /** Format: uuid */
+            categoryId: string;
+            material: string;
+            /** @enum {string} */
+            season: "SUMMER" | "MID_SEASON" | "WINTER";
+            /** @enum {string} */
+            audience: "WOMEN" | "MEN" | "KIDS";
+        };
+        ProductImportRowRequest: {
+            name?: string;
+            description?: string;
+            price?: string;
+            category?: string;
+            sizes?: string;
+            colors?: string;
+            stock?: string;
+        };
+        ImportedProductResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            slug?: string;
+        };
+        ProductImportPreviewRequest: {
+            rows: components["schemas"]["ProductImportRowRequest"][];
+        };
+        PlannedCategoryResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        PlannedProductResponse: {
+            /** @enum {string} */
+            outcome?: "NEW" | "EXISTS" | "REJECTED";
+            problems?: ("EMPTY_NAME" | "INVALID_NAME" | "REPEATED_NAME" | "DESCRIPTION_TOO_LONG" | "INVALID_DESCRIPTION" | "EMPTY_PRICE" | "INVALID_PRICE" | "EMPTY_CATEGORY" | "INVALID_CATEGORY" | "INVALID_VARIANTS")[];
+            product?: components["schemas"]["StoredProductResponse"];
+            category?: components["schemas"]["PlannedCategoryResponse"];
+            /** Format: int64 */
+            priceCents?: number;
+            sizes?: string[];
+            colors?: string[];
+            reviewCategory?: boolean;
+            reviewPrice?: boolean;
+            stockIgnored?: boolean;
+        };
+        ProductImportPlanResponse: {
+            rows?: components["schemas"]["PlannedProductResponse"][];
+            newCategories?: string[];
+        };
+        StoredProductResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            slug?: string;
         };
         PhotoImportFolder: {
             name: string;
@@ -6101,7 +6198,100 @@ export interface operations {
             };
         };
     };
+    importOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedProductResponse"];
+                };
+            };
+            /** @description Not the administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The product exists; see slug */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The row has problems (see problems), the material, season or audience is not valid (see fields), or unknown category */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductImportPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The plan, row by row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductImportPlanResponse"];
+                };
+            };
+            /** @description Over 1000 rows, or a text far over its limit */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not the administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    preview_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -7785,7 +7975,7 @@ export interface operations {
             };
         };
     };
-    preview_1: {
+    preview_2: {
         parameters: {
             query?: never;
             header?: never;
