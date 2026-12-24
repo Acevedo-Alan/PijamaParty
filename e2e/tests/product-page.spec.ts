@@ -41,7 +41,7 @@ test('the fixed bar asks for the size first and then adds to the cart', async ({
   const bar = page.locator('.pdp-sticky-cta');
   await expect(bar.getByText('Talle S')).toBeVisible();
   await bar.getByRole('button', { name: 'Agregar al carrito' }).click();
-  await expect(page.getByRole('dialog').getByText(product.name)).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('link', { name: product.name })).toBeVisible();
 });
 
 test('the size table opens in a dialog that keeps the page still and gives the focus back', async ({ page }) => {
@@ -50,6 +50,10 @@ test('the size table opens in a dialog that keeps the page still and gives the f
   await link.click();
 
   const dialog = page.getByRole('dialog', { name: 'Guía de talles' });
+  // The preview server of these tests has no photos: first the notice, then the photo once it answers.
+  await expect(dialog.getByRole('alert')).toContainText('No pudimos cargar la imagen.');
+  await page.route('**/uploads/**', (route) => route.fulfill({ contentType: 'image/png', body: photoPng(7, 300, 400) }));
+  await dialog.getByRole('button', { name: 'Reintentar' }).click();
   await expect(dialog.getByRole('img', { name: /^Tabla de talles de/ })).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe('hidden');
   await page.keyboard.press('Escape');
