@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, type PointerEvent } from 'react';
+import { useIsPreview } from './previewMode.ts';
 import { fetchProductDetail } from './productDetailApi.ts';
 import { productDetailKey } from './useProductDetail.ts';
 
@@ -13,6 +14,7 @@ export const PREFETCH_HOVER_MS = 80;
  */
 export function usePrefetchProduct(slug: string) {
   const queryClient = useQueryClient();
+  const preview = useIsPreview();
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(
@@ -23,6 +25,9 @@ export function usePrefetchProduct(slug: string) {
   );
 
   function prefetch() {
+    if (preview) {
+      return;
+    }
     // Fresh data is returned as it is; a failure is left for the page itself to show.
     queryClient
       .query({ queryKey: productDetailKey(slug), queryFn: ({ signal }) => fetchProductDetail(slug, signal) })

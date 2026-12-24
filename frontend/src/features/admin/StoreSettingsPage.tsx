@@ -1,8 +1,10 @@
+import { Eye } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type SubmitEvent } from 'react';
 import { Button } from '../../components/ui/Button.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card.tsx';
 import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
+import { useMediaQuery } from '../../components/useMediaQuery.ts';
 import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
@@ -17,9 +19,13 @@ import {
   type SettingsField,
   type StoreSettings,
 } from './storeSettingsApi.ts';
+import { StoreDataPreview } from './StoreDataPreview.tsx';
 import { useUnsavedWarning } from './useUnsavedWarning.ts';
 
 const messages = esAdmin.storeSettingsPage;
+
+/** From here the preview goes beside the form (preview.css); under it, "Vista previa" opens it. */
+const TWO_COLUMNS = '(min-width: 1024px)';
 
 const settingsKey = ['admin', 'storeSettings'] as const;
 
@@ -94,6 +100,8 @@ function SettingsEditor({ settings, onChanged }: EditorProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const id = useId();
+  const twoColumns = useMediaQuery(TWO_COLUMNS);
+  const [previewing, setPreviewing] = useState(false);
   const unsaved = (Object.keys(draft) as SettingsField[]).some((name) => draft[name] !== saved[name]);
   useUnsavedWarning(unsaved, messages.unsavedChanges);
 
@@ -175,8 +183,9 @@ function SettingsEditor({ settings, onChanged }: EditorProps) {
   };
 
   return (
-    // The server checks every rule (UC-36) and names each field it refuses; the browser's own checks would not.
-    <form ref={form} className="flex max-w-2xl flex-col gap-4" noValidate onSubmit={submit}>
+    <div className="settings-columns">
+    {/* The server checks every rule (UC-36) and names each field it refuses; the browser's own checks would not. */}
+    <form ref={form} className="flex min-w-0 max-w-2xl flex-col gap-4" noValidate onSubmit={submit}>
       <Card aria-labelledby={`${id}-contact`}>
         <CardHeader>
           <CardTitle id={`${id}-contact`}>{messages.contactTitle}</CardTitle>
@@ -224,13 +233,42 @@ function SettingsEditor({ settings, onChanged }: EditorProps) {
         <CardContent>{field('lowStockThreshold')}</CardContent>
       </Card>
       <Feedback notice={notice} />
-      <div>
+      <div className="settings-actions">
         {/* Focusable while it saves (aria-disabled), so a keyboard does not lose its place. */}
         <Button type="submit" variant="primary" aria-disabled={busy}>
           {busy ? esAdmin.saving : esAdmin.save}
         </Button>
+        {!twoColumns && (
+          <Button
+            aria-haspopup="dialog"
+            onClick={() => {
+              setPreviewing(true);
+            }}
+          >
+            <Eye aria-hidden="true" />
+            {esAdmin.preview.open}
+          </Button>
+        )}
       </div>
     </form>
+    {twoColumns && (
+      <div className="settings-side">
+        <StoreDataPreview draft={draft} unsaved={unsaved} mode={{ kind: 'panel' }} />
+      </div>
+    )}
+    {!twoColumns && previewing && (
+      <StoreDataPreview
+        draft={draft}
+        unsaved={unsaved}
+        mode={{
+          kind: 'dialog',
+          onClose: () => {
+            setPreviewing(false);
+          },
+        }}
+      />
+    )}
+    </div>
   );
 }
 

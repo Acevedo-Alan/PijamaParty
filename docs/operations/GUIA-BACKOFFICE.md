@@ -86,12 +86,16 @@ Cada producto muestra lo primero que le falta (por ejemplo **Falta: stock +1**: 
 
 La ficha va en el orden en que se carga un producto, con una barra de pasos siempre a la vista: ✓ es completo. Tocá un paso, o **Falta: … →**, y te lleva a lo que hay que completar.
 
+En la computadora, a la derecha tenés siempre a la vista la **Vista previa** y la tarjeta **Publicar**, con lo que falta y los botones principales. En el celular, esos botones están en la barra de abajo. **Guardar cambios** guarda juntos los datos y los precios que hayas escrito; si salís con algo sin guardar, te pregunta antes.
+
+**Vista previa.** Muestra el producto como lo vería un cliente, con lo que estás escribiendo aunque no lo hayas guardado. Elegí **Ficha** o **Tarjeta** (como sale en el listado) y **Celular** o **Escritorio**; el botón de las flechas la abre en grande. Arriba dice si el producto está **Publicado** u **Oculto**: si está oculto, los clientes todavía no lo ven, aunque la previa lo muestre. Los enlaces y **Agregar** no hacen nada ahí. No muestra la marca **Nuevo**, los talles que escribiste y todavía no generaste, ni las fotos hasta que terminan de subir.
+
 **Cargar un producto nuevo:** necesitás tener al menos una categoría (sección 8).
 1. **Nuevo producto**: completá **Nombre**, **Descripción**, **Material**, **Temporada**, **Público** y **Categoría**, y tocá **Crear producto**. Un producto **Unisex** aparece en Mujer y en Hombre.
 2. En **Talles y colores**, escribí los **Talles** y los **Colores** separados por coma (por ejemplo `S, M, L`) y tocá **Generar variantes**: se crea una variante por cada combinación.
-3. En **Precio y stock**, a cada variante ponele su **Precio** y tocá **Guardar precio**. Una variante sin precio no se puede vender. Con **Stock** cargás sus unidades (sección 9).
+3. En **Precio y stock**, a cada variante ponele su **Precio** y tocá **Guardar cambios** (guarda todos juntos) o **Guardar precio** en esa fila. Una variante sin precio no se puede vender. Con **Stock** cargás sus unidades (sección 9).
 4. En **Fotos**, tocá **Agregar fotos** (JPG, PNG o WebP; hasta 8 por producto, de hasta 10 MB cada una). Podés elegir varias o sacarlas con la cámara. Si una foto es de un color en particular, elegí ese color en **Color de las fotos**; si es de todo el producto, dejá **Todo el producto**. Ordenalas con las flechas (o arrastrando, en la computadora).
-5. En **Publicar**, tocá **Publicar**. Hace falta al menos una variante activa con precio: hasta entonces la sección está bloqueada y dice qué falta. El stock y las fotos son recomendados: si faltan, te pregunta antes de publicar. **Ocultar** lo saca de la tienda sin borrarlo, y **Ver en la tienda** abre la ficha.
+5. Tocá **Publicar**. Si hay cambios sin guardar, primero guardalos. Hace falta al menos una variante activa con precio: hasta entonces la sección está bloqueada y dice qué falta. El stock y las fotos son recomendados: si faltan, te pregunta antes de publicar. **Ocultar** lo saca de la tienda sin borrarlo, y **Ver en la tienda** abre la ficha.
 
 Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica. En la computadora también podés arrastrar las fotos desde una carpeta y soltarlas en el recuadro.
 
@@ -161,6 +165,8 @@ En la lista ves cuántos usos lleva cada cupón. **Desactivar** lo apaga sin bor
 El comprador ve el costo antes de pagar, así que revisá estos números con cuidado.
 
 **Datos de la tienda.** Lo que la tienda muestra para contactarte: email, WhatsApp (con código de país y de área), horario, dirección, Instagram, Facebook y TikTok (enlaces completos). Un dato vacío no aparece. Acá también está el **Anuncio** de la franja de arriba (hasta 80 caracteres; vacío, muestra el envío gratis) y el **Umbral de stock bajo**. Tocá **Guardar**.
+
+La **Vista previa** (a la derecha en la computadora; con el botón **Vista previa** en el celular) muestra el pie de la tienda y **Contactanos** con lo que estás escribiendo, antes de guardar. Si un dato está incompleto, la previa no lo muestra y te dice cuál es.
 
 **Datos del vendedor y enlaces oficiales** (en la misma pantalla): razón social o nombre, CUIT, condición frente al IVA, domicilio y los enlaces a Data Fiscal, Defensa del Consumidor y Ventanilla Federal. Se ven al pie de la tienda tal como los escribas; un dato vacío no aparece. Cargalos como te los indiquen tu contador y tu abogado. En los enlaces pegá solo la dirección (la que empieza con `http`), no el código completo que da ARCA. Se aceptan solo sitios oficiales.
 

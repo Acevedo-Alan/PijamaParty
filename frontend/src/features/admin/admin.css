@@ -1396,78 +1396,6 @@
   }
 }
 
-.publish-missing,
-.publish-advice {
-  padding: 12px 16px;
-  border-radius: var(--radius-s);
-}
-
-.publish-missing {
-  background: var(--warning-bg);
-  border: 1px solid var(--warning-line);
-}
-
-.publish-advice {
-  background: var(--peach-soft);
-}
-
-.publish-missing p,
-.publish-advice p {
-  font-weight: 600;
-}
-
-.publish-missing ul,
-.publish-advice ul {
-  padding-left: 20px;
-}
-
-/*
- * The locked step: a veil over the state and the button, blurred where the browser can and nearly opaque where it
- * cannot. The text above says why; the button is out of the tab order and does nothing.
- */
-.publish-gate {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.publish-gate::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: var(--radius-s);
-  background: var(--glass);
-  opacity: 0;
-  visibility: hidden;
-}
-
-.publish-gate[data-locked]::after {
-  opacity: 0.8;
-  visibility: visible;
-  cursor: not-allowed;
-}
-
-@supports (backdrop-filter: blur(3px)) or (-webkit-backdrop-filter: blur(3px)) {
-  .publish-gate::after {
-    background: var(--wash);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-  }
-
-  .publish-gate[data-locked]::after {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .publish-gate::after {
-    transition:
-      opacity var(--dur-slow) var(--ease-standard),
-      visibility var(--dur-slow);
-  }
-}
-
 .photo-empty {
   display: flex;
   flex-direction: column;
@@ -1477,16 +1405,6 @@
   border-radius: var(--radius-s);
   background: var(--peach-soft);
   text-align: center;
-}
-
-.photo-empty svg {
-  width: 40px;
-  height: 40px;
-  fill: none;
-  stroke: var(--accent-text);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .photo-empty-title {

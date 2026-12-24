@@ -2,6 +2,9 @@ import { api } from '../../api/client.ts';
 import type { components } from '../../api/schema.d.ts';
 import { ensureSignedIn, problemProperty } from './adminSession.ts';
 
+/** The query of a category's guide, shared by its own screen and the product's preview (UC-50). */
+export const sizeGuideKey = (categoryId: string) => ['admin', 'sizeGuide', categoryId] as const;
+
 type GuideResponse = components['schemas']['AdminSizeGuideResponse'];
 
 /** A category's size guide (RNF-31.5): the columns, one row per size with one value per column, and the note. */

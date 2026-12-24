@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchProductStock } from './stockApi.ts';
 import { fetchAdminProduct, fetchInStock, type AdminProduct, type ProductAnswer } from './productsApi.ts';
 
 export function productKey(id: string) {
@@ -29,6 +30,16 @@ export function useInStock(product: AdminProduct): boolean | null {
 export function useCheckInStock(): (product: AdminProduct) => Promise<boolean | null> {
   const queryClient = useQueryClient();
   return (product) => queryClient.query(inStockQuery(product)).catch(() => null);
+}
+
+/** The available units of each active variant, for the preview (UC-50); under the list's key, as useInStock. */
+export function useProductStock(product: AdminProduct) {
+  return useQuery({
+    queryKey: ['admin', 'products', 'stock-of', product.id, product.variants.length] as const,
+    queryFn: ({ signal }) =>
+      product.variants.length === 0 ? Promise.resolve<Record<string, number>>({}) : fetchProductStock(product, signal),
+    staleTime: 0,
+  });
 }
 
 /** Keeps the product the server answered after a change, and marks the list stale. */

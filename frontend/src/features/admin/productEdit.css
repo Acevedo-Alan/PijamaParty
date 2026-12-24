@@ -1,0 +1,203 @@
+/*
+ * T-E8-38: a product's page. One column on a phone, with the main button in a bar at the bottom; from 1024 px the form
+ * on the left and, on the right, always on screen, the preview and "Publicar".
+ */
+.product-columns,
+.product-main,
+.product-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .product-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 480px);
+    align-items: start;
+    gap: var(--space-6);
+  }
+
+  .product-side {
+    --side-top: calc(var(--admin-header-height) + var(--product-steps-height) + 25px);
+    position: sticky;
+    top: var(--side-top);
+    height: calc(100dvh - var(--side-top) - var(--space-4));
+    gap: var(--space-3);
+  }
+
+  .product-side > .preview-panel {
+    flex: 1 1 0;
+  }
+
+  /* Always on screen: before the page scrolls, the column starts lower and this comes up over the preview's end. */
+  .product-side > .publish-card {
+    position: sticky;
+    bottom: var(--space-4);
+    z-index: 1;
+    flex: none;
+    box-shadow: var(--shadow-card);
+  }
+}
+
+/* The main buttons: large, one per moment. The secondary ones keep the outline. */
+.product-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.product-action svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.product-action[aria-disabled='true']:not([data-pending]) {
+  cursor: default;
+}
+
+/* A locked "Publicar": the grey of a disabled button, although it can take the focus. */
+.product-action[aria-disabled='true']:not([data-pending], .btn-secondary) {
+  background: var(--disabled-bg);
+  color: var(--ink);
+}
+
+.product-action.btn-secondary[aria-disabled='true'] {
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+
+/* Nothing left to do but publish: the button is the one lifted thing on the page. */
+.product-action.ready {
+  box-shadow: var(--shadow-accent);
+  outline: 1px dashed var(--stitch);
+  outline-offset: -5px;
+}
+
+.product-action.ready:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.publish-card {
+  gap: var(--space-3);
+}
+
+.publish-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-2);
+}
+
+.publish-actions .product-action {
+  padding-inline: var(--space-3);
+}
+
+.publish-hide {
+  margin-left: auto;
+}
+
+/* The chibi beside what is missing or what comes next; decorative, the text says it all. */
+.publish-guide {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--peach-soft);
+}
+
+.publish-guide.missing {
+  outline: 1px solid var(--warning-line);
+  background: var(--warning-bg);
+}
+
+.publish-guide.ready {
+  background: var(--success-bg);
+}
+
+.publish-guide p {
+  font-weight: 600;
+}
+
+.publish-guide ul {
+  list-style: none;
+}
+
+.publish-chibi {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.chibi-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--peach-soft);
+  text-align: center;
+}
+
+.chibi-empty-figure {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+
+/* Deleting a photo: a quiet word under everything else, not a button among the arrows. */
+.photo-item .admin-actions {
+  justify-content: space-between;
+}
+
+.photo-delete {
+  flex-basis: 100%;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.photo-delete:disabled {
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .photo-delete:hover:not(:disabled) {
+    color: var(--danger);
+  }
+}
+
+/* On a phone: the bar with the preview and the main button, over the page's end. */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--glass);
+}
+
+.action-bar-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.action-bar .product-action {
+  flex: 1 1 0;
+  padding-inline: var(--space-3);
+}

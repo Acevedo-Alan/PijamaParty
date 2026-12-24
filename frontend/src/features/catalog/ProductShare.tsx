@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { es } from '../../i18n/es.ts';
+import { useIsPreview } from './previewMode.ts';
 import { productPath } from './productTransition.ts';
 
 /** How long "Enlace copiado" stays. */
@@ -14,6 +15,7 @@ type Outcome = 'copied' | 'copyFailed' | null;
  */
 export function ProductShare({ name, slug }: { name: string; slug: string }) {
   const [outcome, setOutcome] = useState<Outcome>(null);
+  const preview = useIsPreview();
 
   useEffect(() => {
     if (outcome === null) {
@@ -28,6 +30,10 @@ export function ProductShare({ name, slug }: { name: string; slug: string }) {
   }, [outcome]);
 
   async function share() {
+    // A product still being edited may have no public page yet (UC-50).
+    if (preview) {
+      return;
+    }
     const url = `${window.location.origin}${productPath(slug)}`;
     if (typeof navigator.share === 'function') {
       // A cancelled sheet rejects: nothing to say.

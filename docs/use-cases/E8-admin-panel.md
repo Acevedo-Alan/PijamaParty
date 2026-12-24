@@ -586,3 +586,34 @@ The card took the summary's whole first screen, so the day's figures were out of
 
 **Design notes**
 - **Component:** `ScreenTitle` in `features/admin` renders the `h1` and `ScreenHelp`, the "?" (a 44 px ghost icon button, `aria-expanded`, `aria-controls`) and the card (a disclosure, not a dialog: the focus stays on "?" and Tab reaches the card next; absolutely placed under the title, `min(360px, 100vw - 32px)` wide). The chibi is `LazyChibi`, so its chunk loads only when a card opens.
+
+## UC-50 Preview what is being edited (2026-12-24, owner's request)
+
+**Actor:** Administrator · **Module:** none (frontend only: the endpoints of UC-05, UC-06, UC-07, UC-12 and UC-36, read as before) · **Stage:** E8
+
+**Preconditions:** the administrator is signed in with the second factor (UC-04, UC-32).
+
+**Main flow**
+1. The administrator opens a product (UC-06) or "Datos de la tienda" (UC-36).
+2. "Vista previa: así se vería publicado" shows what the store would show with what is on the form now, saved or not. It follows the typing.
+3. The administrator picks the screen, "Celular" (360 px) or "Escritorio" (1280 px), and for a product what to see: "Ficha" (the product's page) or "Tarjeta" (its card in the listing).
+
+**Business rules**
+- **The same components and styles as the store**, never a copy, so the preview cannot drift from it.
+- **A product's page** shows the gallery with the size tables last and "Ver tabla de talles", the sizes without stock struck through, the price, the description and the shipping calculator. As in the store, only active variants with a price are for sale; their stock is the current one (UC-07).
+- **The state is always said**: "Publicado" or "Oculto" and, when hidden, that shoppers do not see it yet. Published with unsaved changes, that shoppers see what was last saved. An inactive category is said too, since its products are not listed.
+- **The store's data** shows the footer with the seller data and the official links, and "Contactanos". A value the store would not accept as typed (an incomplete CUIT or WhatsApp, a link without `http`) is left out and named. The server still checks every rule on saving.
+- **What is typed goes nowhere.** No public route or endpoint shows a hidden product or a draft: the preview lives in the page's memory, inside the signed-in back office. In it, "Agregar al carrito", the links, sharing and the visit statistics do nothing.
+- **Not shown:** the "Nuevo" mark (the back office does not read the date), sizes and colors typed but not generated yet, photos before they upload, the store's header and footer around a product, "Completá tu look" and "Vistos recientemente", the texts that are in the code, and the emails.
+
+**Acceptance criteria**
+- Given a hidden product, when its page opens, then the preview shows it as published, with "Oculto" and "Los clientes todavía no lo ven.".
+- Given a name, description or price being typed, when it changes, then the preview shows it without saving, and nothing is sent to the server.
+- Given a variant without stock, when previewed, then its size is struck through as in the store; a variant inactive or without a price does not appear.
+- Given a preview, when "Agregar al carrito" or a link in it is pressed, then nothing is added, sent or opened.
+- Given a phone, when "Vista previa" is pressed, then it fills the screen, and Escape, back or "Cerrar la vista previa" return to the form with what was typed.
+- Given a CUIT with 9 digits, when typed, then the preview leaves it out and names it as incomplete.
+
+**Design notes**
+- `ProductDetailView`, `ProductCard`, `SiteFooter` and `ContactSection` are drawn with a React portal into an empty same-origin `<iframe srcdoc>`, so the store's media queries answer to 360 or 1280 px and not to the back office's window; the app's stylesheets are copied into it. It is scaled down to fit. The production CSP allows it unchanged.
+- `toPreviewProduct.ts` and `toPreviewContact.ts` turn the form into the shapes of the public API. `PreviewMode` (a context in `features/catalog`) turns off the cart, the statistics, sharing and prefetching. The preview is in the back office's chunks: shoppers do not download it.

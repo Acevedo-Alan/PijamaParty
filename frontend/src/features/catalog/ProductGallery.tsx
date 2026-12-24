@@ -40,8 +40,9 @@ export function ProductGallery({ name, images, photoName }: ProductGalleryProps)
   useEffect(() => {
     const list = thumbs.current;
     const item = list?.children[active];
-    if (list !== null && item instanceof HTMLElement) {
-      keepInSight(list, item);
+    // Not `instanceof`: in the back office's preview the gallery lives in a frame, with its own HTMLElement (UC-50).
+    if (list !== null && item !== undefined) {
+      keepInSight(list, item as HTMLElement);
     }
   }, [active]);
 

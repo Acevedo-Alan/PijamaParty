@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type DragEvent } from 'react';
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { newIdempotencyKey } from './adminSession.ts';
 import { DropZone } from './DropZone.tsx';
@@ -220,9 +221,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
       </h2>
       {product.images.length === 0 ? (
         <div className="photo-empty">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M15.5 9.5h.01" />
-          </svg>
+          <LazyChibi mood="puzzled" pose="search" className="chibi-empty-figure" />
           <p className="photo-empty-title">{messages.empty}</p>
           <p>{messages.emptyHint}</p>
         </div>
@@ -296,9 +295,10 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
                     >
                       ↓
                     </button>
+                    {/* T-E8-38: quiet and apart from the arrows, so it is not pressed for one of them. */}
                     <button
                       type="button"
-                      className="btn btn-secondary danger"
+                      className="photo-delete"
                       aria-label={messages.delete(position)}
                       disabled={saving}
                       onClick={() => {

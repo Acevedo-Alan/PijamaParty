@@ -12,6 +12,7 @@ import {
   type CategoryGuideAnswer,
   type SizeGuide,
   type SizeGuideField,
+  sizeGuideKey,
 } from './sizeGuideApi.ts';
 
 const messages = esAdmin.sizeGuidePage;
@@ -19,8 +20,6 @@ const messages = esAdmin.sizeGuidePage;
 /** The limits of RNF-31.5, so the form never offers more than the server takes. */
 const MAX_COLUMNS = 6;
 const MAX_ROWS = 20;
-
-const sizeGuideKey = (categoryId: string) => ['admin', 'sizeGuide', categoryId] as const;
 
 /** Columns and rows carry a key of the form's own, so a row keeps its fields when it moves. */
 interface Column {

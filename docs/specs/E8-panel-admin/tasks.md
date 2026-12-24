@@ -43,6 +43,10 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-33** Stock: una tarjeta por producto con un renglón por talle; el resto de los datos, el motivo y el historial quedan en "Más" (CU-07; pedido del dueño el 2026-12-24: la página medía 25 pantallas de celular).
 - [x] **T-E8-34** Envíos: "Aplicar este costo a todas" completa las 24 provincias (se guarda recién con "Guardar costos") y dos columnas en computadora (CU-12; pedido del dueño el 2026-12-24).
 - [x] **T-E8-35** Filtros plegables en el celular en Productos y Stock: queda la búsqueda y un botón "Filtros" que dice cuántos hay puestos (CU-06, CU-07; pedido del dueño el 2026-12-24).
+- [x] **T-E8-36** (UC-50) Vista previa en la ficha de producto: la página y la tarjeta de la tienda, con sus mismos componentes, sobre lo que se está escribiendo. Pedido del dueño (2026-12-24).
+- [x] **T-E8-37** (UC-50, UC-36) Vista previa del pie y de "Contactanos" en Datos de la tienda.
+- [x] **T-E8-38** (UC-06) Ficha en dos columnas con la previa y "Publicar" siempre a la vista, un solo "Guardar cambios" y un botón principal por momento; barra de acciones en el celular.
+- [x] **T-E8-39** (UC-06) La chibi en "Publicar", al publicar y en los estados vacíos de Fotos y variantes, con los dibujos que ya existen.
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

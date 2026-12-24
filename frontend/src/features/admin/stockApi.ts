@@ -161,6 +161,35 @@ function toStockRow(row: StockRowResponse): StockRow {
   };
 }
 
+/** Pages read at most to find one product's variants: its name may be part of many others. */
+const MAX_PRODUCT_PAGES = 10;
+
+/** The available units of a product's active variants, by variant id (UC-50); the search takes 2 to 100 characters. */
+export async function fetchProductStock(
+  product: { id: string; name: string; categoryId: string },
+  signal?: AbortSignal,
+): Promise<Record<string, number>> {
+  const name = product.name.trim().slice(0, 100).trim();
+  const filter: StockListFilter = {
+    filter: 'ALL',
+    q: name.length < 2 ? null : name,
+    categoryId: product.categoryId,
+  };
+  const units: Record<string, number> = {};
+  for (let page = 0; page < MAX_PRODUCT_PAGES; page++) {
+    const { items, hasMore } = await fetchStockOverview(filter, page, signal);
+    for (const row of items) {
+      if (row.productId === product.id) {
+        units[row.variantId] = row.available;
+      }
+    }
+    if (!hasMore) {
+      break;
+    }
+  }
+  return units;
+}
+
 /** One page of the active variants the filter lets through, fewest available first, 50 per page from 0. */
 export async function fetchStockOverview(
   { filter, q, categoryId }: StockListFilter,

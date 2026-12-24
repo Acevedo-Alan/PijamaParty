@@ -1,0 +1,206 @@
+/*
+ * T-E8-36, T-E8-37 (UC-50): the preview's surroundings, in the store's editorial look: the soft bordó edge with its
+ * line of stitches, the serif title and the filigree. What is inside the frame is the store's own CSS.
+ */
+.preview-panel,
+.preview-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.preview-panel {
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.preview-panel::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border: 1px dashed var(--stitch-accent);
+  border-radius: calc(var(--radius-m) - 5px);
+  pointer-events: none;
+}
+
+.preview-dialog {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-4)
+    calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.preview-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.preview-title h2 {
+  font-family: var(--ff-editorial);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* The filigree goes under the title, over the state. */
+.preview-title::after {
+  content: '';
+  width: 120px;
+  height: 12px;
+  background: url('../../assets/ornaments/filigree.svg') left center / contain no-repeat;
+  opacity: 0.5;
+}
+
+.preview-status {
+  display: flex;
+  flex-wrap: wrap;
+  order: 1;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.preview-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.preview-tools > * {
+  flex: 1 1 140px;
+  max-width: 280px;
+}
+
+.preview-notes {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--warning-bg);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.preview-hint {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+
+/* The screen: as tall as what is left, never less than what lets the page be read. */
+.preview-box {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 100px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+}
+
+.preview-frame {
+  display: block;
+  margin: 0 auto;
+  border: 0;
+  background: var(--bg);
+}
+
+/* Scaled down it keeps its full width in the layout: it grows from the corner instead of the middle. */
+.preview-box[data-size='desktop'] .preview-frame {
+  margin: 0;
+  transform-origin: 0 0;
+}
+
+.preview-box[data-size='phone'] {
+  width: min(362px, 100%);
+  align-self: center;
+}
+
+.preview-box[data-size='phone'] .preview-frame {
+  margin: 0;
+  transform-origin: 0 0;
+}
+
+/* On a phone the frame takes the whole width, so 360 px are drawn at their size. */
+@media (max-width: 480px) {
+  .preview-dialog .preview-box {
+    width: 100vw;
+    align-self: auto;
+    margin-inline: calc(-1 * var(--space-4));
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+.preview-listing {
+  padding-block: var(--space-6);
+}
+
+/* "Datos de la tienda": the form, and from 1024 px its preview beside it, on screen while the form scrolls. */
+.settings-columns {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (min-width: 1024px) {
+  .settings-columns {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 480px);
+    align-items: start;
+  }
+
+  .settings-side {
+    position: sticky;
+    top: calc(var(--admin-header-height) + var(--space-4));
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--admin-header-height) - var(--space-8));
+  }
+
+  .settings-side > .preview-panel {
+    flex: 1;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  /* The preview and the save stay at hand while the form is filled. */
+  .settings-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-inline: calc(-1 * var(--space-5));
+    padding: var(--space-2) var(--space-5) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--glass);
+  }
+
+  .settings-actions > * {
+    flex: 1;
+  }
+}

@@ -247,7 +247,11 @@ describe('product edit (UC-06)', () => {
     const scroll = vi.fn();
     // jsdom has neither; the device asks for less motion, so nothing scrolls smoothly.
     Element.prototype.scrollIntoView = scroll;
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduced-motion'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
@@ -308,9 +312,9 @@ describe('product edit (UC-06)', () => {
     const material = await screen.findByLabelText(esAdmin.productForm.material);
     await userEvent.clear(material);
     await userEvent.type(material, 'Satén');
-    await userEvent.click(section(edit.details).getByRole('button', { name: esAdmin.save }));
+    await userEvent.click(screen.getByRole('button', { name: edit.saveChanges }));
 
-    expect(await section(edit.details).findByRole('status')).toHaveTextContent(esAdmin.saved);
+    expect(await screen.findByText(esAdmin.saved)).toHaveAttribute('role', 'status');
     expect(api.callsTo('PUT /api/admin/catalog/products/{id}')[0]?.options.body).toMatchObject({
       categoryId: 'c-1',
       name: 'Pijama Luna',

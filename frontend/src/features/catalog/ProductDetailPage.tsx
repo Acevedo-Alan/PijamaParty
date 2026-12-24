@@ -19,6 +19,7 @@ import { ProductStructuredData } from '../seo/ProductStructuredData.tsx';
 import { AddButtonLabel, addButtonState } from './AddButtonLabel.tsx';
 import { displayColor } from './displayText.ts';
 import { ProductBreadcrumbs } from './ProductBreadcrumbs.tsx';
+import { useIsPreview } from './previewMode.ts';
 import { ProductGallery } from './ProductGallery.tsx';
 import { ProductShare } from './ProductShare.tsx';
 import { PRODUCT_PHOTO_TRANSITION, productPath } from './productTransition.ts';
@@ -133,8 +134,10 @@ function Price({ price }: { price: { cents: number; from: boolean } }) {
 /**
  * Gallery, description, price, the size and color picker, the quantity and the add to cart of one product, then the
  * collapsed sections, the shipping by province and the trust icons (E7); "Completá tu look" below both columns.
+ * The back office draws this same view with a product still being edited (UC-50), where it sends nothing.
  */
-function ProductDetailView({ product }: { product: ProductDetail }) {
+export function ProductDetailView({ product }: { product: ProductDetail }) {
+  const preview = useIsPreview();
   const [selection, setSelection] = useState(() => initialSelection(product));
   const [quantity, setQuantity] = useState(1);
   // T-E7-36: the add button was pressed while the size or the color was still not picked.
@@ -144,7 +147,11 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
   // T-E6-25, WCAG 4.1.3: what a screen reader hears when a picked color moves its photos to the front.
   const [photoNotice, setPhotoNotice] = useState('');
   const variant = findVariant(product.variants, selection);
-  const price = shownPrice(product.variants, selection) ?? { cents: product.fromPriceCents, from: true };
+  // Only a preview can have no variant for sale yet, and so no price to show.
+  const price =
+    product.variants.length === 0
+      ? null
+      : (shownPrice(product.variants, selection) ?? { cents: product.fromPriceCents, from: true });
   const missingPick = selection.size === null || selection.color === null;
   const canAdd = variant !== undefined && variant.available > 0;
   // A reload after a rejected add can lower the stock below the chosen quantity.
@@ -200,7 +207,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
       focusMissingPick(group);
       return;
     }
-    if (variant === undefined) {
+    if (variant === undefined || preview) {
       return;
     }
     const quantity = units;
@@ -227,11 +234,11 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
 
   // RNF-25: one view_item per product page opened.
   useEffect(() => {
-    if (viewed.current !== product.slug) {
+    if (!preview && viewed.current !== product.slug) {
       viewed.current = product.slug;
       trackItemView(product);
     }
-  }, [product]);
+  }, [product, preview]);
 
   function pick(next: Selection) {
     setSelection(next);
@@ -280,9 +287,9 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           <h1>{product.name}</h1>
           <ProductShare name={product.name} slug={product.slug} />
         </div>
-        <AdminEditLink productId={product.id} />
+        {!preview && <AdminEditLink productId={product.id} />}
         {REVIEWS_SHOWN && <RatingSummary slug={product.slug} />}
-        <Price price={price} />
+        {price !== null && <Price price={price} />}
         {product.description !== '' &&<p className="pdp-desc">{product.description}</p>}
         <VariantPicker
           ref={picker}
@@ -340,7 +347,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
       </div>
       <StickyAddToCart target={addButton}>
         <div className="pdp-sticky-summary">
-          <Price price={price} />
+          {price !== null && <Price price={price} />}
           {picked !== null && (
             <p id={pickedId} className="pdp-sticky-picked">
               {picked}

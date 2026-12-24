@@ -37,58 +37,18 @@ function Field({
   );
 }
 
-interface ProductFormProps {
+interface ProductFieldsProps {
   categories: Category[];
-  initial: ProductDetails | null;
-  submitLabel: string;
-  /** Saves the details; the form shows what the server refused. */
-  onSubmit: (details: ProductDetails) => Promise<SaveDetailsAnswer>;
+  details: ProductDetails;
+  /** The fields the server refused. */
+  invalid: readonly DetailsField[];
+  onChange: (next: Partial<ProductDetails>) => void;
 }
 
 /** Name, description, material, season, audience and category of a product (UC-06), in one column. */
-export function ProductForm({ categories, initial, submitLabel, onSubmit }: ProductFormProps) {
-  const [details, setDetails] = useState<ProductDetails>(
-    () =>
-      initial ?? { categoryId: '', name: '', description: '', material: '', season: 'WINTER', audience: 'WOMEN' },
-  );
-  const [invalid, setInvalid] = useState<DetailsField[]>([]);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  function change(next: Partial<ProductDetails>) {
-    setDetails({ ...details, ...next });
-  }
-
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setNotice(null);
-    try {
-      const answer = await onSubmit(details);
-      setInvalid(answer.status === 'invalid' ? answer.fields : []);
-      switch (answer.status) {
-        case 'saved':
-          setNotice({ kind: 'ok', text: esAdmin.saved });
-          break;
-        case 'slugAlreadyUsed':
-          setNotice({ kind: 'error', text: messages.slugUsed(answer.slug) });
-          break;
-        case 'invalid':
-          setNotice({ kind: 'error', text: messages.invalid });
-          break;
-        case 'notFound':
-          setNotice({ kind: 'error', text: esAdmin.productEdit.notFound });
-          break;
-      }
-    } catch {
-      setNotice({ kind: 'error', text: esAdmin.actionError });
-    } finally {
-      setSaving(false);
-    }
-  }
-
+export function ProductFields({ categories, details, invalid, onChange: change }: ProductFieldsProps) {
   return (
-    <form className="admin-form" onSubmit={(event) => void submit(event)}>
+    <>
       <Field label={messages.name} field="NAME" invalid={invalid}>
         {(aria) => (
           <input
@@ -183,9 +143,66 @@ export function ProductForm({ categories, initial, submitLabel, onSubmit }: Prod
           </select>
         )}
       </Field>
+    </>
+  );
+}
+
+interface ProductFormProps {
+  categories: Category[];
+  initial: ProductDetails | null;
+  submitLabel: string;
+  /** Saves the details; the form shows what the server refused. */
+  onSubmit: (details: ProductDetails) => Promise<SaveDetailsAnswer>;
+}
+
+/** The fields of a product with their own button, for a new one (UC-06 step 1). */
+export function ProductForm({ categories, initial, submitLabel, onSubmit }: ProductFormProps) {
+  const [details, setDetails] = useState<ProductDetails>(
+    () =>
+      initial ?? { categoryId: '', name: '', description: '', material: '', season: 'WINTER', audience: 'WOMEN' },
+  );
+  const [invalid, setInvalid] = useState<DetailsField[]>([]);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  function change(next: Partial<ProductDetails>) {
+    setDetails({ ...details, ...next });
+  }
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setNotice(null);
+    try {
+      const answer = await onSubmit(details);
+      setInvalid(answer.status === 'invalid' ? answer.fields : []);
+      switch (answer.status) {
+        case 'saved':
+          setNotice({ kind: 'ok', text: esAdmin.saved });
+          break;
+        case 'slugAlreadyUsed':
+          setNotice({ kind: 'error', text: messages.slugUsed(answer.slug) });
+          break;
+        case 'invalid':
+          setNotice({ kind: 'error', text: messages.invalid });
+          break;
+        case 'notFound':
+          setNotice({ kind: 'error', text: esAdmin.productEdit.notFound });
+          break;
+      }
+    } catch {
+      setNotice({ kind: 'error', text: esAdmin.actionError });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="admin-form" onSubmit={(event) => void submit(event)}>
+      <ProductFields categories={categories} details={details} invalid={invalid} onChange={change} />
       <Feedback notice={notice} />
-      <button type="submit" className="btn" disabled={saving}>
-        {submitLabel}
+      <button type="submit" className="btn" disabled={saving} data-pending={saving || undefined}>
+        {saving ? esAdmin.saving : submitLabel}
       </button>
     </form>
   );
