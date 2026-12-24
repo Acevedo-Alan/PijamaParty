@@ -17,7 +17,7 @@ declare global {
 }
 
 /** The `sizes` of the gallery's main photo, the same as ProductGallery.tsx (a test keeps them equal). */
-export const MAIN_PHOTO_SIZES = '(min-width: 1180px) 534px, (min-width: 860px) calc(52vw - 76px), calc(100vw - 72px)';
+export const MAIN_PHOTO_SIZES = '(min-width: 1180px) 530px, (min-width: 860px) calc(52vw - 80px), calc(100vw - 72px)';
 
 /** The time limit of api/timeLimit.ts, repeated here because this file imports nothing (a test keeps them equal). */
 export const EARLY_LIMIT_MS = 15_000;

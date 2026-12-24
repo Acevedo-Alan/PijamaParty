@@ -1,0 +1,82 @@
+import { AdminApi, adminContext, type ProductForSale } from '../support/admin.ts';
+import { expect, test } from '../support/fixtures.ts';
+import { photoPng } from '../support/photo.ts';
+
+/** UC-03 on a phone (T-E7-120, T-E7-121, T-E7-122) and the preview of UC-50, against the real store. */
+
+test.skip(process.env.VIPS_BIN_DIR === undefined, 'needs libvips (VIPS_BIN_DIR)');
+
+let admin: AdminApi;
+let product: ProductForSale;
+
+test.beforeAll(async ({ browser }) => {
+  admin = await AdminApi.open(await adminContext(browser));
+  product = await admin.createProductForSale({
+    name: 'Pijama Barra',
+    sizes: ['S', 'M'],
+    colors: ['Rosa'],
+    priceCents: 1_800_000,
+    stock: 2,
+  });
+  await admin.uploadPhoto(product.id, photoPng(7));
+  const { images } = await admin.call<{ images: { id: string }[] }>('GET', `/api/admin/catalog/products/${product.id}`, undefined, 200);
+  await admin.call('PUT', `/api/admin/catalog/products/${product.id}/images/${images[0]!.id}/size-table`, { sizeTable: true }, 200);
+});
+
+test('the fixed bar asks for the size first and then adds to the cart', async ({ page }) => {
+  await page.goto(`/producto/${product.slug}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const pastTheButton = () =>
+    page.evaluate(() => {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+    });
+
+  await pastTheButton();
+  await page.getByRole('button', { name: 'Elegí tu talle' }).click();
+  await expect(page.getByRole('radio', { name: 'S', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Elegí tu talle' })).toBeHidden();
+
+  await page.keyboard.press('Space');
+  await pastTheButton();
+  const bar = page.locator('.pdp-sticky-cta');
+  await expect(bar.getByText('Talle S')).toBeVisible();
+  await bar.getByRole('button', { name: 'Agregar al carrito' }).click();
+  await expect(page.getByRole('dialog').getByText(product.name)).toBeVisible();
+});
+
+test('the size table opens in a dialog that keeps the page still and gives the focus back', async ({ page }) => {
+  await page.goto(`/producto/${product.slug}`);
+  const link = page.getByRole('button', { name: 'Ver tabla de talles' });
+  await link.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Guía de talles' });
+  await expect(dialog.getByRole('img', { name: /^Tabla de talles de/ })).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe('hidden');
+  await page.keyboard.press('Escape');
+
+  await expect(dialog).toBeHidden();
+  await expect(link).toBeFocused();
+});
+
+test('the preview shows what is being typed, and the store does not', async ({ browser, page }) => {
+  const context = await adminContext(browser);
+  const office = await context.newPage();
+  await office.goto(`/admin/productos/${product.id}`);
+  const sent: string[] = [];
+  office.on('request', (request) => {
+    if (request.method() !== 'GET') {
+      sent.push(request.url());
+    }
+  });
+  await office.getByLabel('Nombre').fill('Pijama Sin Guardar');
+  await office.getByRole('button', { name: 'Vista previa' }).click();
+
+  const preview = office.frameLocator('iframe[title="Vista previa del producto"]');
+  await expect(preview.getByRole('heading', { level: 1, name: 'Pijama Sin Guardar' })).toBeVisible();
+  await expect(preview.getByRole('button', { name: 'Ver tabla de talles' })).toBeVisible();
+  expect(sent).toEqual([]);
+
+  await page.goto(`/producto/${product.slug}`);
+  await expect(page.getByRole('heading', { level: 1, name: product.name })).toBeVisible();
+  await context.close();
+});
