@@ -68,6 +68,8 @@
   --shadow-accent: 0 12px 24px rgb(194 80 106 / 0.12);
   /* The account pages' card, softer and wider than a lifted product card */
   --shadow-card: 0 12px 32px rgb(194 80 106 / 0.08);
+  /* T-E7-111: the sign-in pages' split card, wider and fainter: its sand edge draws the card, not the shadow */
+  --shadow-auth: 0 24px 64px rgb(168 63 87 / 0.06);
   --shadow-toast: 0 10px 24px rgb(74 58 58 / 0.18);
   /* The disabled button, the edge of a color swatch and the add button sparkles */
   --disabled-bg: #d9d2c4;

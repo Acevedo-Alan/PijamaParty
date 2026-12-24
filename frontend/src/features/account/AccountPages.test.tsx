@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/client.ts';
 import { es } from '../../i18n/es.ts';
 import { formatTime } from '../../i18n/formatDate.ts';
 import { cart, cartItem } from '../../test/cartApi.ts';
+import { problem } from '../../test/adminApi.ts';
 import { answer, NO_CART, withHeader } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import { clearAdmin, markAdmin, maybeAdmin } from '../admin/adminHint.ts';
@@ -50,12 +51,82 @@ describe('customer registration, email verification and sign-in (UC-19, T-E4-02)
     await fillRegistration();
 
     const done = await screen.findByRole('status');
-    expect(done).toHaveTextContent(es.account.register.done('ana@example.com'));
+    expect(done).toHaveTextContent(`${es.account.register.done}ana@example.com${es.account.register.doneHint}`);
     expect(done).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: es.account.register.doneTitle })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: es.account.register.backToStore })).toHaveAttribute('href', '/');
     expect(post).toHaveBeenCalledWith('/api/account/register', {
       body: { email: 'ana@example.com', password: 'ocho1234', name: 'Ana Pérez' },
     });
     expect(screen.getByRole('link', { name: es.account.signInLink })).toBeInTheDocument();
+  });
+
+  describe('sending the verification email again (T-E7-111)', () => {
+    const register = es.account.register;
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Registers and lets the 60 seconds of the first wait pass. */
+    async function registered(...answers: unknown[]) {
+      stubStore();
+      const post = stubPost(answer(201), ...answers);
+      const view = renderRoute('/cuenta/registro');
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await fillRegistration();
+      expect(await screen.findByRole('button', { name: /Reenviar en/ })).toBeDisabled();
+      act(() => {
+        vi.advanceTimersByTime(61_000);
+      });
+      return { post, view };
+    }
+
+    it('given the wait is over, when it is sent again, then it signs in once with that password, says so and drops it', async () => {
+      const { post, view } = await registered(problem(403));
+
+      await userEvent.click(screen.getByRole('button', { name: register.resend }));
+
+      expect(await screen.findByText(register.resent('ana@example.com'))).toHaveAttribute('aria-live', 'polite');
+      expect(post).toHaveBeenLastCalledWith('/api/account/login', {
+        body: { email: 'ana@example.com', password: 'ocho1234' },
+      });
+      // Used up: from here on another email needs signing in by hand.
+      expect(screen.queryByRole('button', { name: register.resend })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: register.resendBySigningIn })).toHaveAttribute('href', '/cuenta/ingresar');
+      for (const storage of [localStorage, sessionStorage]) {
+        expect(Object.values(storage).join()).not.toContain('ocho1234');
+      }
+      expect(JSON.stringify(view.router.state.location)).not.toContain('ocho1234');
+    });
+
+    it('given too many attempts, when it is sent again, then it says so and waits another minute', async () => {
+      await registered(problem(429));
+
+      await userEvent.click(screen.getByRole('button', { name: register.resend }));
+
+      expect(await screen.findByText(es.account.tooManyAttempts)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Reenviar en/ })).toBeDisabled();
+    });
+
+    it('given the email verified meanwhile, when it is sent again, then the customer goes to its account', async () => {
+      const { view } = await registered(answer(200, { id: 'c-1', email: 'ana@example.com', name: 'Ana Pérez' }));
+
+      await userEvent.click(screen.getByRole('button', { name: register.resend }));
+
+      await vi.waitFor(() => {
+        expect(view.router.state.location.pathname).toBe('/cuenta');
+      });
+    });
+
+    it('given the page reloaded, when it opens, then the email still shows and signing in replaces the button', async () => {
+      stubStore();
+      renderRoute('/cuenta/registro', { state: { registeredEmail: 'ana@example.com' } });
+
+      expect(await screen.findByText('ana@example.com')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: register.resendBySigningIn })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Reenviar/ })).not.toBeInTheDocument();
+    });
   });
 
   it('given an email already registered, when someone registers with it, then it is refused and offered to sign in', async () => {

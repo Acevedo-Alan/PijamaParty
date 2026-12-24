@@ -17,6 +17,7 @@
 **Alternativos**
 - Olvidó su contraseña: recibe por correo un enlace de un solo uso que vence a los 30 minutos.
 - Prefiere no crear una contraseña: se registra o inicia sesión con Google o Facebook (CU-27).
+- No le llegó el correo de verificación: desde la pantalla que sigue al registro puede pedir otro, después de un minuto (T-E7-111). Si recarga la página, le ofrece iniciar sesión, que también lo reenvía.
 
 **Reglas**
 - El email es único.

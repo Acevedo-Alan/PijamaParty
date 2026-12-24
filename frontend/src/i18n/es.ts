@@ -813,8 +813,20 @@ export const es = {
       passwordHint: 'Al menos 8 caracteres.',
       send: 'Crear cuenta',
       sending: 'Creando…',
-      done: (email: string) =>
-        `Te enviamos un email a ${email} con un enlace para verificar tu cuenta. El enlace vence en 24 horas. Si no lo ves, revisá la carpeta de spam.`,
+      /** T-E7-111: once the account is created. The email shows on its own line between `done` and `doneHint`. */
+      doneTitle: 'Revisá tu correo',
+      done: 'Te enviamos un enlace para verificar tu cuenta a:',
+      doneHint: 'El enlace vence en 24 horas. Si no lo ves, revisá la carpeta de spam.',
+      backToStore: 'Volver a la tienda',
+      notReceived: '¿No te llegó?',
+      resend: 'Reenviar email',
+      /** While it waits, e.g. "Reenviar en 0:59". */
+      resendIn: (wait: string) => `Reenviar en ${wait}`,
+      resending: 'Reenviando…',
+      resent: (email: string) => `¡Listo! Te enviamos otro email a ${email}. Puede tardar unos minutos.`,
+      resendError: 'No pudimos reenviarlo. Revisá tu conexión y probá de nuevo.',
+      resendRefused: 'No pudimos reenviarlo desde acá.',
+      resendBySigningIn: 'Iniciá sesión y te mandamos otro',
       haveAccount: '¿Ya tenés cuenta?',
       emailTaken: 'Ya hay una cuenta con ese email.',
       emailTakenAction: 'Ingresá',

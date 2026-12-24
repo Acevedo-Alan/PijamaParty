@@ -1,18 +1,15 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useId, useState, type SyntheticEvent } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { formatTime } from '../../i18n/formatDate.ts';
 import { useMaybeAdminSession } from '../admin/useMaybeAdminSession.ts';
-import { announceCartChange } from '../cart/otherTabs.ts';
-import { CART_KEY } from '../cart/useCart.ts';
 import { RECOVER_PATH, REGISTER_PATH } from './AccountLink.tsx';
 import { signIn, type SignInAnswer } from './accountApi.ts';
 import { AuthCard, AuthField, AuthSwitch, fieldErrorProps, PasswordInput, useMissingFields } from './AuthCard.tsx';
 import { RETURN_KEY, returnPathOf } from './returnPath.ts';
 import { SocialSignIn, socialMessage } from './SocialSignIn.tsx';
-import { CUSTOMER_KEY } from './useCustomer.ts';
-import { useWelcome } from './welcome.tsx';
+import { useSignedIn } from './useSignedIn.ts';
 
 const messages = es.account.signIn;
 
@@ -68,9 +65,7 @@ export function SignInPage() {
 
 /** UC-19 (T-E4-02): the customer signs in with email and password, once its email is verified. */
 function CustomerSignIn() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const { greet } = useWelcome();
+  const signedIn = useSignedIn();
   const state = useLocation().state as SignInState | null;
   const verified = state?.verified === true;
   const passwordReset = state?.passwordReset === true;
@@ -90,13 +85,7 @@ function CustomerSignIn() {
     onSuccess: (answer) => {
       setPassword('');
       if (answer.status === 'signedIn') {
-        queryClient.setQueryData(CUSTOMER_KEY, answer.customer);
-        // Signed in, the header shows the account's cart, which the guest cart joined (T-E4-04).
-        void queryClient.invalidateQueries({ queryKey: CART_KEY });
-        announceCartChange();
-        void navigate(returnPath, { replace: true });
-        // T-E7-72: so the customer sees it got in, under the header of the page it goes back to.
-        greet(answer.customer.name);
+        signedIn(answer.customer, returnPath);
       }
     },
   });

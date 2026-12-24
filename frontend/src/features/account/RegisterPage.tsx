@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
-import { Link } from 'react-router';
+import { useId, useRef, useState, type SyntheticEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { SIGN_IN_PATH } from './AccountLink.tsx';
 import { register, type RegisterAnswer } from './accountApi.ts';
 import { AuthCard, AuthField, AuthSwitch, fieldErrorProps, PasswordInput, useMissingFields } from './AuthCard.tsx';
+import { CheckYourEmail } from './CheckYourEmail.tsx';
 import { SocialSignIn } from './SocialSignIn.tsx';
 
 const messages = es.account.register;
@@ -14,6 +15,16 @@ interface RegisterForm {
   email: string;
   password: string;
 }
+
+/**
+ * Kept with the page in the browser's history, so a reload still says where the email went (T-E7-111). Never the
+ * password.
+ */
+interface RegisteredState {
+  registeredEmail?: string;
+}
+
+const EMPTY_FORM: RegisterForm = { name: '', email: '', password: '' };
 
 /** The fields of the form, in the order the focus visits them. */
 const REGISTER_FIELDS = ['name', 'email', 'password'] as const;
@@ -40,29 +51,34 @@ function problemOf(answer: RegisterAnswer | undefined, failed: boolean): string 
 
 /**
  * UC-19 (T-E4-02): registration with name, email and password. The account is created unverified and the page tells
- * where the verification link went; it does not sign in.
+ * where the verification link went and offers to send it again (T-E7-111); it does not sign in.
  */
 export function RegisterPage() {
+  const navigate = useNavigate();
+  const registeredEmail = (useLocation().state as RegisteredState | null)?.registeredEmail;
+  const [form, setForm] = useState(EMPTY_FORM);
+  // Only in memory, for one "Reenviar email"; not a variable of the request, which its cache would keep.
+  const password = useRef('');
   const attempt = useMutation({
-    mutationFn: ({ email, password, name }: RegisterForm) => register(email, password, name),
+    mutationFn: ({ email, name }: Omit<RegisterForm, 'password'>) => register(email, password.current, name),
+    onSuccess: (answer) => {
+      if (answer.status === 'registered') {
+        setForm(EMPTY_FORM);
+        void navigate('.', { replace: true, state: { registeredEmail: form.email.trim() } satisfies RegisteredState });
+      } else {
+        password.current = '';
+      }
+    },
   });
-  const [form, setForm] = useState<RegisterForm>({ name: '', email: '', password: '' });
-  const done = useRef<HTMLDivElement>(null);
   const id = useId();
   const fields = useMissingFields<keyof RegisterForm>(id);
-  const registered = attempt.data?.status === 'registered';
-
-  useEffect(() => {
-    if (registered) {
-      done.current?.focus();
-    }
-  }, [registered]);
 
   function send(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = { name: form.name.trim(), email: form.email.trim(), password: form.password };
     if (fields.check(REGISTER_FIELDS.filter((field) => values[field] === ''))) {
-      attempt.mutate(form);
+      password.current = form.password;
+      attempt.mutate({ email: form.email, name: form.name });
     }
   }
 
@@ -82,92 +98,89 @@ export function RegisterPage() {
   const problem = problemOf(attempt.data, attempt.isError);
   const outcome = attempt.isPending
     ? 'waiting'
-    : registered
-      ? 'success'
-      : emailTaken || problem !== null
-        ? 'error'
-        : undefined;
+    : emailTaken || problem !== null
+      ? 'error'
+      : undefined;
+  if (registeredEmail !== undefined) {
+    return (
+      <AuthCard title={messages.doneTitle} ornament outcome="success" pose="register">
+        <CheckYourEmail email={registeredEmail} passwordRef={password} resendable={attempt.data?.status === 'registered'} />
+      </AuthCard>
+    );
+  }
   return (
-    <AuthCard title={messages.title} intro={registered ? undefined : messages.intro} outcome={outcome} pose="register">
-      {registered ? (
-        <div className="account-done" ref={done} tabIndex={-1} role="status">
-          <p>{messages.done(form.email.trim())}</p>
-        </div>
-      ) : (
-        <>
-          <SocialSignIn />
-          <form className="account-form" onSubmit={send} noValidate>
-            <AuthField id={nameId} label={messages.name} error={nameError} icon="name">
-              <input
-                id={nameId}
-                name="name"
-                autoComplete="name"
-                maxLength={100}
-                required
-                value={form.name}
-                {...fieldErrorProps(nameId, nameError)}
-                onChange={(event) => {
-                  change('name', event.target.value);
-                }}
-              />
-            </AuthField>
-            <AuthField id={emailId} label={es.account.email} error={emailError} icon="email">
-              <input
-                id={emailId}
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={254}
-                required
-                value={form.email}
-                {...fieldErrorProps(emailId, emailError)}
-                onChange={(event) => {
-                  change('email', event.target.value);
-                }}
-              />
-            </AuthField>
-            <AuthField id={passwordId} label={es.account.password} error={passwordError} icon="password">
-              <PasswordInput
-                id={passwordId}
-                name="password"
-                autoComplete="new-password"
-                required
-                value={form.password}
-                {...fieldErrorProps(passwordId, passwordError, hintId)}
-                onChange={(event) => {
-                  change('password', event.target.value);
-                }}
-              />
-              <p id={hintId} className="account-hint">
-                {messages.passwordHint}
-              </p>
-            </AuthField>
-            <button
-              type="submit"
-              className="btn"
-              data-pending={attempt.isPending ? '' : undefined}
-              disabled={attempt.isPending}
-            >
-              {attempt.isPending ? messages.sending : messages.send}
-            </button>
-            <p className="account-error" role="alert">
-              {emailTaken ? (
-                <>
-                  {messages.emailTaken} <Link to={SIGN_IN_PATH}>{messages.emailTakenAction}</Link>
-                </>
-              ) : (
-                problem
-              )}
-            </p>
-          </form>
-          <AuthSwitch question={messages.haveAccount} to={SIGN_IN_PATH}>
-            {es.account.signIn.title}
-          </AuthSwitch>
-        </>
-      )}
+    <AuthCard title={messages.title} intro={messages.intro} outcome={outcome} pose="register">
+      <SocialSignIn />
+      <form className="account-form" onSubmit={send} noValidate>
+        <AuthField id={nameId} label={messages.name} error={nameError} icon="name">
+          <input
+            id={nameId}
+            name="name"
+            autoComplete="name"
+            maxLength={100}
+            required
+            value={form.name}
+            {...fieldErrorProps(nameId, nameError)}
+            onChange={(event) => {
+              change('name', event.target.value);
+            }}
+          />
+        </AuthField>
+        <AuthField id={emailId} label={es.account.email} error={emailError} icon="email">
+          <input
+            id={emailId}
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={254}
+            required
+            value={form.email}
+            {...fieldErrorProps(emailId, emailError)}
+            onChange={(event) => {
+              change('email', event.target.value);
+            }}
+          />
+        </AuthField>
+        <AuthField id={passwordId} label={es.account.password} error={passwordError} icon="password">
+          <PasswordInput
+            id={passwordId}
+            name="password"
+            autoComplete="new-password"
+            required
+            value={form.password}
+            {...fieldErrorProps(passwordId, passwordError, hintId)}
+            onChange={(event) => {
+              change('password', event.target.value);
+            }}
+          />
+          <p id={hintId} className="account-hint">
+            {messages.passwordHint}
+          </p>
+        </AuthField>
+        <button
+          type="submit"
+          className="btn"
+          data-pending={attempt.isPending ? '' : undefined}
+          disabled={attempt.isPending}
+        >
+          {attempt.isPending ? messages.sending : messages.send}
+        </button>
+        <p className="account-error" role="alert">
+          {emailTaken ? (
+            <>
+              {messages.emailTaken} <Link to={SIGN_IN_PATH}>{messages.emailTakenAction}</Link>
+            </>
+          ) : (
+            problem
+          )}
+        </p>
+      </form>
+      <AuthSwitch question={messages.haveAccount} to={SIGN_IN_PATH}>
+        {es.account.signIn.title}
+      </AuthSwitch>
     </AuthCard>
   );
 }

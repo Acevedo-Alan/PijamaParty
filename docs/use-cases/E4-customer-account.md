@@ -60,6 +60,7 @@ Registering is optional: buying as a guest stays the main flow. An account saves
 **Alternative flows**
 - Forgotten password: the customer receives by email a single-use link that expires in 30 minutes.
 - Prefers not to create a password: registers or signs in with Google or Facebook (UC-27).
+- The verification email does not arrive: from the page shown after registering, the visitor asks for another one (T-E7-111).
 
 **Business rules**
 - The email is unique.
@@ -71,6 +72,8 @@ Registering is optional: buying as a guest stays the main flow. An account saves
 - Given an email already registered, when someone registers with it, then it is refused with a message that exposes no account data.
 - Given a user with a guest cart, when it signs in, then the items of both carts are merged without exceeding the stock.
 - Given a recovery link already used, when it is opened again, then it is refused.
+- Given a visitor who just registered, when a minute passes and it asks for the email again, then another one is sent and the page announces it; the password is dropped from the page's memory once used (T-E7-111).
+- Given that page reloaded, when it opens, then it still says where the email went and offers to sign in instead of sending again (T-E7-111).
 - Given more than 3 registration or recovery attempts per hour from the same IP, when another arrives, then it receives `429` with `Retry-After`.
 
 **Design notes**
@@ -80,6 +83,7 @@ Registering is optional: buying as a guest stays the main flow. An account saves
 - **Registration, verification and sign-in (T-E4-02):**
   - `POST /api/account/register` (`email`, `password`, `name`): `201` with no body. The email is normalized (trimmed, lower case) and the name trimmed, 1 to 100 characters. A customer's password has 8 characters at least and 72 bytes at most (the BCrypt limit); the administrator keeps 12 (UC-04). An email already registered, the administrator's included, gets `409` `EMAIL_ALREADY_REGISTERED`, which says nothing else about that account. The account is created as `SYSTEM`, unverified, and the verification email is enqueued in the same transaction.
   - The verification email (`EMAIL_VERIFICATION` in the outbox, the user as reference) carries the link `/cuenta/verificar#{token}`: the token goes in the fragment, which the browser never sends, so it stays out of server logs, the `Referer` and the page views sent to analytics. The token is created when the email is sent, as the tracking links (T-E3-09), so its 24 hours count from the sending. The email is not sent to an account already verified or deleted.
+  - After registering (T-E7-111): "Revisá tu correo", the email as typed on its own line, "Volver a la tienda" and "Reenviar email", available after 60 seconds on screen. There is no endpoint to send it again: the page signs in with the password just typed, whose `EMAIL_NOT_VERIFIED` answer sends the email (below), so it reveals no account and keeps the sign-in limits (5 per minute per IP and per account). The password lives only in the page's memory (never in storage, the address or a log) and any answer but `429` or a lost connection drops it; from then on, and after a reload, the page offers to sign in. If the account was verified meanwhile, that sign-in opens "Mi cuenta". The email shown survives a reload in the state of the browser's history entry.
   - `POST /api/account/verify-email` (`token`): `204`, and the account is verified. A token that is unknown, used, expired or of another purpose gets `410` `INVALID_LINK`. It runs as `SYSTEM` bound to the hash of the token (`app.account_token_hash`): it marks the token used, then the email verified. Verifying does not sign in: the page asks to sign in.
   - `POST /api/account/login` (`email`, `password`): `200` with the customer (`id`, `email`, `name`); a new session id and CSRF token, with the `CUSTOMER` role. A wrong password, an unknown email and the administrator's account all get the same `401`; the lock is `423` with `lockedUntil`, as UC-04. A right password of an unverified account gets `403` `EMAIL_NOT_VERIFIED`, opens no session and enqueues a new verification email, unless one is still waiting to be sent. It never resets or counts attempts.
   - `POST /api/account/logout`: `204`. `GET /api/account/me`: the signed-in customer, or `401`. The storefront header uses it.

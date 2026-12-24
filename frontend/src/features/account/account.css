@@ -650,7 +650,7 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-m);
     background: var(--surface);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-auth);
   }
 
   /* Stretched by the grid row: as tall as the form next to it. */
@@ -665,7 +665,11 @@
     padding: 0;
   }
 
+  /* A short page (T-E7-111) sits in the middle of the sky's height instead of leaving its lower half empty. */
   .auth-panel .auth-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     height: 100%;
     padding: var(--space-10) var(--space-8);
     border: 0;
@@ -679,7 +683,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-auth);
 }
 
 @media (min-width: 640px) {
@@ -697,9 +701,86 @@
   letter-spacing: 0.04em;
 }
 
+/* T-E7-111: the titles in the store's editorial serif, as the section titles. */
 .auth-card h1 {
   margin-bottom: var(--space-2);
+  font-family: var(--ff-editorial);
+  font-weight: 600;
+  line-height: 1.2;
   text-wrap: balance;
+}
+
+.auth-filigree {
+  display: block;
+  width: 160px;
+  height: 16px;
+  margin-bottom: var(--space-5);
+  background: url('../../assets/ornaments/filigree.svg') left center / contain no-repeat;
+}
+
+/* T-E7-111: every control of these pages is a pill. The edge stays --line-strong: a field needs 3:1 (WCAG 1.4.11). */
+.auth-card .btn,
+.auth-card .social-button,
+.account-form .auth-field input {
+  border-radius: var(--radius-pill);
+}
+
+.auth-card .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* T-E7-111: the account was created: the email on its own line, the way on and, quieter, sending it again. */
+.auth-done [role='status']:focus {
+  outline: none;
+}
+
+.auth-done-email {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--ink);
+  font-size: var(--text-base); /* most addresses fit in one line at 360 px */
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .auth-done-email {
+    font-size: var(--text-lg);
+  }
+}
+
+.auth-done > .btn {
+  margin-top: var(--space-6);
+}
+
+.auth-resend {
+  margin-top: var(--space-4);
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+  text-align: center;
+}
+
+.auth-resend-status {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.auth-resend a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.auth-resend .link-btn:disabled {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  cursor: default;
 }
 
 .auth-card .account-intro {
@@ -826,7 +907,7 @@
   width: 46px;
   display: grid;
   place-items: center;
-  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  border-radius: var(--radius-pill);
   color: var(--ink-soft);
 }
 

@@ -21,6 +21,7 @@ import { goToProvider } from './providerRedirect.ts';
 import { PROVIDER_NAMES, useSignInProvidersState } from './SocialSignIn.tsx';
 import { PersonalDataCard } from './PersonalDataCard.tsx';
 import { initials } from './AccountArea.tsx';
+import { useCountdown, waitText } from './countdown.ts';
 import { Group } from './Group.tsx';
 import { CUSTOMER_KEY, useCustomer } from './useCustomer.ts';
 import './account.css';
@@ -32,34 +33,6 @@ const PROVIDERS: readonly SignInProvider[] = ['GOOGLE', 'FACEBOOK'];
 
 /** How long "Cambiar contraseña por email" waits after sending before it can send again (T-E7-63). */
 const RESEND_WAIT_SECONDS = 60;
-
-/** "0:59". */
-function waitText(seconds: number): string {
-  return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-/** The seconds left of a wait the page starts, counting down once a second; 0 when there is none. */
-function useCountdown(seconds: number): [number, () => void] {
-  const [left, setLeft] = useState(0);
-  const running = left > 0;
-  useEffect(() => {
-    if (!running) {
-      return undefined;
-    }
-    const timer = setInterval(() => {
-      setLeft((value) => Math.max(0, value - 1));
-    }, 1000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [running]);
-  return [
-    left,
-    () => {
-      setLeft(seconds);
-    },
-  ];
-}
 
 /** Where the provider's return of a link or a confirmation left the browser: the `social` value of this page's query. */
 function socialNotice(social: string | null): { text: string; problem: boolean } | null {

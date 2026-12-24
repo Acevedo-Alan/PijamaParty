@@ -50,6 +50,8 @@ interface AuthCardProps {
   /** A short line above the title, e.g. the back office's "Backoffice · Paso 1 de 2" (UC-04). */
   eyebrow?: string | undefined;
   intro?: string | undefined;
+  /** The store's filigree under the title, for a step that ended (T-E7-111). */
+  ornament?: boolean;
   /** The page's request, which the chibi waits for, is sad about or celebrates (T-E7-47). */
   outcome?: AuthOutcome;
   /** Which page it is, for the chibi's touch of its own (T-E7-47). */
@@ -63,7 +65,7 @@ interface AuthCardProps {
  * from 860 px, a band above the card below that. The chibi follows the focus and the request; a refusal makes it sad
  * until a field is typed in again.
  */
-export function AuthCard({ title, eyebrow, intro, outcome, pose, children }: AuthCardProps) {
+export function AuthCard({ title, eyebrow, intro, ornament = false, outcome, pose, children }: AuthCardProps) {
   const [focus, setFocus] = useState<FocusKind>('none');
   const [passwordShown, setPasswordShown] = useState(false);
   const [errorSeen, setErrorSeen] = useState(false);
@@ -95,6 +97,7 @@ export function AuthCard({ title, eyebrow, intro, outcome, pose, children }: Aut
         <div className="auth-card">
           {eyebrow !== undefined && <p className="auth-eyebrow">{eyebrow}</p>}
           <h1>{title}</h1>
+          {ornament && <span className="auth-filigree" aria-hidden="true" />}
           {intro !== undefined && <p className="account-intro">{intro}</p>}
           <PasswordShownContext value={setPasswordShown}>{children}</PasswordShownContext>
         </div>
