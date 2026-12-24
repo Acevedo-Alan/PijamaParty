@@ -5,6 +5,7 @@ import com.pijamaparty.store.ordering.api.PaidOrders.Address;
 import com.pijamaparty.store.ordering.api.PaidOrders.Line;
 import com.pijamaparty.store.ordering.api.PaidOrders.PaidOrder;
 import com.pijamaparty.store.platform.domain.Money;
+import com.pijamaparty.store.platform.domain.SingleValue;
 import com.pijamaparty.store.settings.api.StoreContact.Contact;
 import java.net.URI;
 import java.text.DecimalFormat;
@@ -65,11 +66,17 @@ final class OrderEmailWriter extends EmailWriter<OrderEmailWriter> {
         appendHtml(TABLE_OPEN + "margin:0\">\n");
         for (Line line : order.lines()) {
             String quantity = Integer.toString(line.quantity());
-            String detail = message("notifications.order.line-detail", line.size(), line.color(), quantity);
+            // T-E1-34: "Único" as a color says nothing, so the line leaves it out.
+            boolean named = !SingleValue.is(line.color());
+            String detail = named
+                ? message("notifications.order.line-detail", line.size(), line.color(), quantity)
+                : message("notifications.order.line-detail.no-color", line.size(), quantity);
+            String text = named
+                ? message("notifications.order.line", line.productName(), line.size(), line.color(), quantity)
+                : message("notifications.order.line.no-color", line.productName(), line.size(), quantity);
             row(escape(line.productName()) + "<br><span style=\"font-size:13px;color:" + INK_SOFT + "\">"
                     + escape(detail) + "</span>",
-                message("notifications.order.line", line.productName(), line.size(), line.color(), quantity),
-                pesos(line.amount()), LINE_ROW);
+                text, pesos(line.amount()), LINE_ROW);
         }
         appendHtml("</table>\n");
         appendText("\n");

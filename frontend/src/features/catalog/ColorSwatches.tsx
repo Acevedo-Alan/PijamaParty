@@ -1,5 +1,6 @@
 import { es } from '../../i18n/es.ts';
 import { colorTone, PRINT_TONE } from './colorTones.ts';
+import { isSingleValue } from './displayText.ts';
 
 /** D-04 on the card: at most 3 colors, then "+N", leaving the row's right end to the sizes. */
 const CARD_SWATCHES = 3;
@@ -9,7 +10,9 @@ const CARD_SWATCHES = 3;
  * circles. T-E7-71: a name the map does not know is a design ("Snoopy en su casita"), too long for the card's one
  * line: when any color is one, the product shows a single print circle and, with more than one color, "N diseños".
  */
-export function ColorSwatches({ colors }: { colors: readonly string[] }) {
+export function ColorSwatches({ colors: stored }: { colors: readonly string[] }) {
+  // T-E1-34: "Único" names no color.
+  const colors = stored.filter((color) => !isSingleValue(color));
   if (colors.length === 0) {
     return null;
   }

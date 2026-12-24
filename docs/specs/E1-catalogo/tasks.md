@@ -33,5 +33,6 @@
 - [x] **T-E1-31** Un solo valor "Único" para los talles y colores de los productos que no tienen, en la carga, el importador, los filtros y los datos ya guardados (migración V49), y la ficha sin selector de color cuando hay uno solo (CU-03, CU-06, CU-49; pedido del dueño el 2026-12-24).
 - [x] **T-E1-32** Público "Unisex", que aparece también en Mujer y en Hombre, y la tienda sin los públicos que no tienen productos publicados (CU-02, CU-06, CU-30, CU-31, CU-49; pedido del dueño el 2026-12-24).
 - [x] **T-E1-33** Marcar una foto como "tabla de talles" (migración V50): queda al final, no representa al producto y la abre el enlace "Ver tabla de talles", que muestra todas las del producto; el importador de fotos marca sola la que tiene "tabla" en el nombre (CU-03, CU-06, CU-48; pedido del dueño el 2026-12-24).
+- [x] **T-E1-34** El color "Único" no se muestra en el filtro, las tarjetas, el carrito, el checkout ni los correos del pedido; es solo visual, lo guardado no cambia (CU-02, CU-09, CU-13, CU-17; pedido del dueño el 2026-12-24).
 
 **Terminado cuando:** el dueño carga un producto con su matriz de variantes y fotos desde el celular, un visitante lo encuentra filtrando o buscando por texto, y una variante sin stock figura agotada.

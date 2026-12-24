@@ -17,7 +17,7 @@ import { PageMeta } from '../seo/PageMeta.tsx';
 import { productDescription } from '../seo/productMeta.ts';
 import { ProductStructuredData } from '../seo/ProductStructuredData.tsx';
 import { AddButtonLabel, addButtonState } from './AddButtonLabel.tsx';
-import { isSingleValue } from './displayText.ts';
+import { displayColor } from './displayText.ts';
 import { ProductBreadcrumbs } from './ProductBreadcrumbs.tsx';
 import { ProductGallery } from './ProductGallery.tsx';
 import { ProductShare } from './ProductShare.tsx';
@@ -256,7 +256,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
   // With one unit left there is nothing to choose: the button takes the whole row.
   const lastUnit = variant?.available === 1;
   // E7: the fixed bar says what its button adds, as the picker is off screen by then.
-  const namedColor = selection.color === null || isSingleValue(selection.color) ? null : selection.color;
+  const namedColor = selection.color === null ? null : displayColor(selection.color);
   const picked = es.product.pickedSummary(selection.size, namedColor);
   const pickedId = useId();
   // T-E7-90: while the store comes here from a listing's card, the main photo takes the card's name, so it travels.

@@ -1,6 +1,7 @@
 package com.pijamaparty.store.catalog.domain;
 
 import com.pijamaparty.store.platform.domain.Money;
+import com.pijamaparty.store.platform.domain.SingleValue;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;

@@ -74,6 +74,19 @@ describe('cart side panel (UC-08)', () => {
     }
   });
 
+  it('given a product without colors, when it is in the cart, then its line and photo name no color (T-E1-34)', async () => {
+    stubStore();
+    const item = cartItem();
+    stubAdd(cart([{ ...item, product: { ...item.product, size: 'Único', color: 'Único' } }]));
+    renderRoute('/producto/luna');
+
+    await addPinkM();
+
+    const opened = within(await screen.findByRole('dialog', { name: es.cart.title }));
+    expect(opened.getByText('Talle Único')).toBeInTheDocument();
+    expect(opened.getByRole('img', { name: 'Pijama Luna' })).toBeInTheDocument();
+  });
+
   it('given a device without vibration support, when adding, then the rest of the feedback works the same', async () => {
     stubStore();
     stubAdd(cart([cartItem({ quantity: 2 })]));

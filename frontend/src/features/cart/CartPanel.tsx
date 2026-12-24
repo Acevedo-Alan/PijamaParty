@@ -8,7 +8,7 @@ import { Toast } from '../../components/motion/Toast.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
-import { displaySize } from '../catalog/displayText.ts';
+import { displayColor, displaySize } from '../catalog/displayText.ts';
 import { NewestProducts } from '../catalog/NewestProducts.tsx';
 import { isCouponOutdone, type Cart, type CartItem, type CouponRefusal } from './cartApi.ts';
 import { useCartPanel } from './CartPanelContext.tsx';
@@ -165,7 +165,7 @@ function Item({
           src={product.image.src}
           srcSet={product.image.srcSet}
           sizes="66px"
-          alt={es.cart.photoAlt(product.name, product.color)}
+          alt={es.cart.photoAlt(product.name, displayColor(product.color))}
           {...(product.image.placeholder === undefined ? {} : { placeholder: product.image.placeholder })}
         />
       ) : (
@@ -179,7 +179,7 @@ function Item({
             <Link to={`/producto/${product.slug}`} className="cart-item-name" onClick={onFollowLink}>
               {product.name}
             </Link>
-            <p className="cart-item-meta">{es.cart.variant(product.color, displaySize(product.size))}</p>
+            <p className="cart-item-meta">{es.cart.variant(displayColor(product.color), displaySize(product.size))}</p>
           </>
         )}
         {item.previousUnitPriceCents !== null && (

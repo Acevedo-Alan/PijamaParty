@@ -314,9 +314,9 @@ export const es = {
     emptyHint: 'Explorá la colección para empezar.',
     keepShopping: 'Empezar a comprar',
     /** Alternative text of an item's photo (RNF-31.4), e.g. "Pijama Luna, Rosa". */
-    photoAlt: (name: string, color: string) => `${name}, ${color}`,
-    /** An item's color and size, e.g. "Rosa · Talle M". */
-    variant: (color: string, size: string) => `${color} · Talle ${size}`,
+    photoAlt: (name: string, color: string | null) => (color === null ? name : `${name}, ${color}`),
+    /** An item's color, when it has one, and size, e.g. "Rosa · Talle M". */
+    variant: (color: string | null, size: string) => (color === null ? `Talle ${size}` : `${color} · Talle ${size}`),
     /** The quantity control of an item (UC-09), named after its product, e.g. "Cantidad de Pijama Luna". */
     quantityOf: (name: string) => `Cantidad de ${name}`,
     decrease: (name: string) => `Restar una unidad de ${name}`,
@@ -497,7 +497,7 @@ export const es = {
     /** T-E7-38: opens the cart panel, where quantities and the coupon change. */
     backToCart: 'Volver al carrito',
     /** An item's color and size, e.g. "Rosa · Talle M"; the quantity goes on its own line (T-E7-38). */
-    itemDetail: (color: string, size: string) => `${color} · Talle ${size}`,
+    itemDetail: (color: string | null, size: string) => (color === null ? `Talle ${size}` : `${color} · Talle ${size}`),
     itemQuantity: (quantity: number) => `Cantidad: ${String(quantity)}`,
     subtotal: 'Subtotal',
     discount: 'Descuento',

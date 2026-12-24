@@ -68,6 +68,7 @@
 - Size and color apply to the same variant: with size M and color pink, a product appears only when one of its active priced variants is M, pink and has available stock.
 - The price range applies to the "from" price (UC-01), bounds included, in cents. A minimum above the maximum is invalid.
 - Sizes, colors and materials match the exact text, except the single value "Único", which any spelling ("Unico", "ÚNICO") matches (T-E1-31). At most 20 values per filter.
+- The color "Único" says nothing to a buyer, so it is never shown: not in the color filter, the cards, the cart, the checkout or the order emails, which name the size alone. Only the display changes: orders and products keep the stored color (T-E1-34).
 - A unisex product is for women and men alike (T-E1-32): the filters `WOMEN` and `MEN` show it too, and the options offer both when there is one. `UNISEX` alone shows only those.
 - The store links to an audience (header, footer, phone menu, "Elegí para quién") only when it has published products (T-E1-32); while that is not known, all of them show. The options of the filters panel come from the listed products, as always.
 - Sort: `NEWEST` (default), `PRICE_ASC` or `PRICE_DESC` on the "from" price; ties go newest first.

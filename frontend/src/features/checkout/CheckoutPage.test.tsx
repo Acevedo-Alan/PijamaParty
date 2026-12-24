@@ -746,6 +746,16 @@ describe('checkout layout and final action (T-E7-38)', { timeout: 30_000 }, () =
     expect(field(es.checkout.fields.street)).toHaveValue('San Martín');
   });
 
+  it('given a product without colors, when the summary shows, then its line has the size alone (T-E1-34)', async () => {
+    const item = cartItem();
+    stubGets(cart([{ ...item, product: { ...item.product, size: 'Único', color: 'Único' } }]));
+    renderRoute('/checkout');
+
+    await screen.findByRole('complementary', { name: es.checkout.summaryTitle });
+    expect(summary().getByText('Talle Único')).toBeInTheDocument();
+    expect(summary().queryByText(/Único · /)).not.toBeInTheDocument();
+  });
+
   it('given an item with 4 units, when the summary shows, then it reads the quantity and the line amount the server priced', async () => {
     stubGets(cart([cartItem({ quantity: 4, unitPriceCents: 5_490_000 })]));
     renderRoute('/checkout');

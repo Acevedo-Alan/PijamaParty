@@ -52,6 +52,11 @@ export function isSingleValue(value: string): boolean {
   return value.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase() === 'unico';
 }
 
+/** The color to show, or null for "Único": a product without colors has none to name (T-E1-34). */
+export function displayColor(color: string): string | null {
+  return isSingleValue(color) ? null : color;
+}
+
 /** "Unico" in any case reads "Único"; a letter size ("s", "xl") is in capitals; any other stays as stored. */
 export function displaySize(size: string): string {
   const key = size.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();

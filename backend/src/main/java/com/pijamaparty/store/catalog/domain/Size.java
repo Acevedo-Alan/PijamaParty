@@ -1,5 +1,6 @@
 package com.pijamaparty.store.catalog.domain;
 
+import com.pijamaparty.store.platform.domain.SingleValue;
 import java.util.Objects;
 import java.util.Optional;
 

@@ -229,6 +229,16 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(queriesTo(get, PRODUCTS).at(-1)).toEqual({ sort: 'PRICE_ASC', page: 0 });
   });
 
+  it('given products without colors, when the panel opens, then "Único" is not offered as a color (T-E1-34)', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa')])], filters: filterOptions({ colors: ['Rosa', 'Único'] }) });
+    renderRoute('/');
+
+    const colors = await group(await openFilters(), es.filters.color);
+
+    expect(within(colors).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(colors).getByRole('checkbox', { name: 'Rosa' })).toBeInTheDocument();
+  });
+
   it('given the filter options, when the panel opens, then it offers them in order and leaves out empty groups', async () => {
     stubCatalogApi({
       listings: [listed([product('rosa')])],

@@ -47,6 +47,18 @@ class InMemoryPaidOrders implements PaidOrders, TrackingLinks {
         return order;
     }
 
+    /** One "Mochila" without sizes nor colors: both stored as "Único" (T-E1-31), at $ 10.000. */
+    PaidOrder paidWithoutColors() {
+        Money amount = Money.of(1_000_000);
+        var order = new PaidOrder(UUID.randomUUID(), 1002, "Ana", "Pérez", "ana@example.com",
+            List.of(new Line("Mochila", "MO-1", "Único", "Único", 1, amount, amount)), amount, Money.zero(),
+            Optional.empty(), Money.zero(), amount,
+            new Address("San Martín", "1234", Optional.empty(), Optional.empty(), "Santa Fe", "SANTA_FE", "S3000ABC"),
+            "MERCADOPAGO");
+        orders.put(order.orderId(), order);
+        return order;
+    }
+
     @Override
     public Optional<PaidOrder> find(UUID orderId) {
         return Optional.ofNullable(orders.get(orderId));

@@ -96,6 +96,14 @@ class OrderPaidCustomerComposerContractTest extends EmailComposerContractTest<Or
     }
 
     @Test
+    void givenAProductWithoutColors_whenComposed_thenItsLineHasNoColor() {
+        EmailMessage message = compose(orders.paidWithoutColors());
+
+        assertThat(message.text()).contains("Mochila - Talle Único x 1").doesNotContain("Único - Único");
+        assertThat(message.html()).contains("Mochila<br>", "Talle Único · x 1").doesNotContain("Único · Único");
+    }
+
+    @Test
     void givenAPaidOrderToSantaFe_whenComposed_thenTheShippingEstimateIsTheShortOne() {
         EmailMessage message = compose(orders.paid());
 
