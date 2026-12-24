@@ -6,7 +6,7 @@ import { useSwipe } from './useSwipe.ts';
 
 interface ProductLightboxProps {
   open: boolean;
-  images: DetailImage[];
+  images: readonly DetailImage[];
   /** The photo shown, shared with the gallery, so the main photo is this one when the view closes. */
   index: number;
   altFor: (index: number) => string;
@@ -54,11 +54,23 @@ function pointIn(event: PointerEvent<HTMLElement> | MouseEvent<HTMLElement>): Zo
  * One photo fading into the next (E7 enlarged view): the one left stays below until the new one has faded in.
  * Pressing the photo zooms it to 2x around that point and the zoomed photo follows the pointer or finger.
  */
-function LightboxStage({ images, index, altFor, onIndexChange }: Omit<ProductLightboxProps, 'open' | 'onClose'>) {
+export function LightboxStage({
+  images,
+  index,
+  altFor,
+  onIndexChange,
+  swipeable = true,
+}: Omit<ProductLightboxProps, 'open' | 'onClose'> & {
+  /** Off where a finger moves over a photo enlarged by pinching (the size tables): the arrows change it. */
+  swipeable?: boolean;
+}) {
   const [shown, setShown] = useState(index);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [zoom, setZoom] = useState<Zoom | null>(null);
-  const swipe = useSwipe(index, images.length, onIndexChange, zoom === null);
+  // T-E7-122: the photo that did not load; retrying asks for it again.
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const swipe = useSwipe(index, images.length, onIndexChange, swipeable && zoom === null);
 
   // A new photo: the one shown until now fades out under it and the zoom resets.
   if (shown !== index) {
@@ -92,6 +104,21 @@ function LightboxStage({ images, index, altFor, onIndexChange }: Omit<ProductLig
 
   return (
     <div className="product-lightbox-body" onKeyDown={step}>
+      {failed === image.largeSrc ? (
+        <div className="product-lightbox-stage failed" role="alert">
+          <p>{es.product.photoError}</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setFailed(null);
+              setAttempt(attempt + 1);
+            }}
+          >
+            {es.product.retry}
+          </button>
+        </div>
+      ) : (
       <div
         className={`product-lightbox-stage${zoom === null ? '' : ' zoomed'}`}
         {...swipe.handlers}
@@ -108,7 +135,7 @@ function LightboxStage({ images, index, altFor, onIndexChange }: Omit<ProductLig
       >
         {previous !== undefined && <img className="product-lightbox-leaving" src={previous.largeSrc} alt="" aria-hidden="true" />}
         <img
-          key={image.largeSrc}
+          key={`${image.largeSrc}#${String(attempt)}`}
           className="product-lightbox-photo"
           src={image.largeSrc}
           alt={altFor(index)}
@@ -117,13 +144,18 @@ function LightboxStage({ images, index, altFor, onIndexChange }: Omit<ProductLig
           onAnimationEnd={() => {
             setLeaving(null);
           }}
+          onError={() => {
+            setFailed(image.largeSrc);
+          }}
         />
       </div>
+      )}
       <button
         type="button"
         className="icon-btn product-lightbox-zoom"
         aria-label={es.product.zoomPhoto}
         aria-pressed={zoom !== null}
+        disabled={failed === image.largeSrc}
         onClick={() => {
           setZoom(zoom === null ? { x: 50, y: 50 } : null);
         }}

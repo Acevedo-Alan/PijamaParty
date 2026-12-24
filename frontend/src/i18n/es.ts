@@ -236,9 +236,9 @@ export const es = {
     openSizeGuide: 'Ver tabla de talles',
     sizeTableAlt: (product: string, index: number, total: number) =>
       total === 1 ? `Tabla de talles de ${product}` : `Tabla de talles ${String(index)} de ${String(total)} de ${product}`,
-    openSizeTable: (index: number, total: number) =>
-      total === 1 ? 'Abrir la tabla de talles en grande' : `Abrir la tabla de talles ${String(index)} en grande`,
-    sizeTableHint: 'Tocá la tabla para verla en grande.',
+    sizeTableHint: 'Tocá la tabla para verla más grande.',
+    /** T-E7-122: instead of an enlarged photo that did not load, with "Reintentar". */
+    photoError: 'No pudimos cargar la imagen.',
     closeSizeGuide: 'Cerrar guía de talles',
     sizeGuideTable: 'Tabla de talles',
     /** A blank value of the size guide. */

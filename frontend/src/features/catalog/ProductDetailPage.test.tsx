@@ -600,20 +600,37 @@ describe('size guide on the product page (RNF-31.5)', () => {
     expect(sizes.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual(['4', '14', '16']);
   });
 
-  it('given two photos marked as size tables and no guide, when the link is pressed, then both show and the gallery keeps them last (T-E1-33)', async () => {
+  it('given two photos marked as size tables and no guide, when the link is pressed, then it shows one, goes to the other and the gallery keeps them last (T-E1-33, T-E7-122)', async () => {
     const table = (name: string) => ({ ...detailImage(name, null), sizeTable: true });
     stubDetail(answer(200, productDetail({ images: [detailImage('frente', null), table('tabla'), table('tabla-2')] })));
     renderRoute('/producto/luna');
 
-    await userEvent.click(await screen.findByRole('button', { name: es.product.openSizeGuide }));
+    const link = await screen.findByRole('button', { name: es.product.openSizeGuide });
+    // The large files load with the dialog, not with the page.
+    expect(document.querySelector('[src="/media/tabla-1200.webp"]')).toBeNull();
+    await userEvent.click(link);
 
     const dialog = within(screen.getByRole('dialog', { name: es.product.sizeGuide }));
     expect(dialog.getByRole('img', { name: es.product.sizeTableAlt('Pijama Luna', 1, 2) })).toHaveAttribute('src', '/media/tabla-1200.webp');
+    await userEvent.click(dialog.getByRole('button', { name: es.product.nextPhoto }));
     expect(dialog.getByRole('img', { name: es.product.sizeTableAlt('Pijama Luna', 2, 2) })).toHaveAttribute('src', '/media/tabla-2-1200.webp');
-    expect(dialog.getByRole('link', { name: es.product.openSizeTable(2, 2) })).toHaveAttribute('href', '/media/tabla-2-1200.webp');
+    expect(dialog.getByRole('button', { name: es.product.zoomPhoto })).toHaveAttribute('aria-pressed', 'false');
     expect(dialog.queryByRole('table')).not.toBeInTheDocument();
     const data = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent ?? '') as { image: string[] };
     expect(data.image).toHaveLength(1);
+  });
+
+  it('given the photo of the size table does not load, when the dialog is open, then it says so and can be asked again (T-E7-122)', async () => {
+    stubDetail(answer(200, productDetail({ images: [{ ...detailImage('tabla', null), sizeTable: true }] })));
+    renderRoute('/producto/luna');
+    await userEvent.click(await screen.findByRole('button', { name: es.product.openSizeGuide }));
+    const dialog = within(screen.getByRole('dialog', { name: es.product.sizeGuide }));
+
+    fireEvent.error(dialog.getByRole('img', { name: es.product.sizeTableAlt('Pijama Luna', 1, 1) }));
+    expect(dialog.getByRole('alert')).toHaveTextContent(es.product.photoError);
+    await userEvent.click(dialog.getByRole('button', { name: es.product.retry }));
+
+    expect(dialog.getByRole('img', { name: es.product.sizeTableAlt('Pijama Luna', 1, 1) })).toBeInTheDocument();
   });
 
   it('given only a photo of the size table, when the product opens, then the gallery has no photo and the link shows (T-E1-33)', async () => {

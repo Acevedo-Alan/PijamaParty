@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { es } from '../../i18n/es.ts';
 import type { DetailImage, SizeGuide } from './productDetailApi.ts';
+import { LightboxStage } from './ProductLightbox.tsx';
 import './sizeGuide.css';
 
 const IN_CENTIMETERS = / \(cm\)$/i;
@@ -79,8 +80,29 @@ export function SizeGuideTable({ guide, label, sizes }: { guide: SizeGuide; labe
 }
 
 /**
+ * T-E7-122: the photos that are the size table, one at a time in the gallery's own enlarged view: pressed or with its
+ * button it zooms, the arrows go to the next one, and on a phone two fingers enlarge it. They load only here, once
+ * the dialog is open.
+ */
+function SizeTables({ tables, name }: { tables: readonly DetailImage[]; name: string }) {
+  const [index, setIndex] = useState(0);
+  return (
+    <div className="size-table-viewer">
+      <LightboxStage
+        images={tables}
+        index={index}
+        altFor={(shown) => es.product.sizeTableAlt(name, shown + 1, tables.length)}
+        onIndexChange={setIndex}
+        swipeable={false}
+      />
+      <p className="size-guide-unit">{es.product.sizeTableHint}</p>
+    </div>
+  );
+}
+
+/**
  * RNF-31.5 (T-E7-36, T-E1-33): "Ver tabla de talles" beside the size label, opening a modal dialog that rises from the
- * bottom with every photo of the product marked as its size table and then the guide of its category. The focus returns
+ * bottom with the photos of the product marked as its size table and then the guide of its category. The focus returns
  * to the link once the dialog has closed.
  */
 export function SizeGuideLink({
@@ -133,20 +155,7 @@ export function SizeGuideLink({
             </svg>
           </button>
         </div>
-        {tables.map((table, index) => (
-          // The whole photo in a new tab, where the phone can zoom into its small numbers.
-          <a
-            key={table.largeSrc}
-            className="size-table-photo"
-            href={table.largeSrc}
-            target="_blank"
-            rel="noopener"
-            aria-label={es.product.openSizeTable(index + 1, tables.length)}
-          >
-            <img src={table.largeSrc} alt={es.product.sizeTableAlt(name, index + 1, tables.length)} loading="lazy" />
-          </a>
-        ))}
-        {tables.length > 0 && <p className="size-guide-unit">{es.product.sizeTableHint}</p>}
+        {tables.length > 0 && <SizeTables tables={tables} name={name} />}
         {guide !== null && <SizeGuideTable guide={guide} label={es.product.sizeGuideTable} sizes={sizes} />}
       </PanelDialog>
     </>

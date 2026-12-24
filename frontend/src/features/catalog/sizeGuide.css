@@ -72,15 +72,47 @@
   stroke-linecap: round;
 }
 
-/* T-E1-33: a photo that is the size table, whole and as wide as the dialog, so its numbers can be read. */
-.size-table-photo {
-  display: block;
+/* T-E1-33, T-E7-122: the photo that is the size table, whole inside the dialog, so its numbers can be read. Two fingers
+   enlarge it as the browser does, and one moves it then. */
+.size-table-viewer {
   margin-bottom: var(--space-3);
 }
 
-.size-table-photo img {
-  display: block;
+.size-table-viewer .product-lightbox-body {
+  position: relative;
+  margin-bottom: var(--space-2);
+}
+
+.size-table-viewer .product-lightbox-stage {
   width: 100%;
-  height: auto;
-  border-radius: 10px;
+  height: min(62vh, 640px, 110vw);
+  aspect-ratio: auto;
+  background: var(--surface);
+  touch-action: manipulation;
+}
+
+.size-table-viewer .product-lightbox-stage.zoomed {
+  touch-action: pinch-zoom;
+}
+
+.size-table-viewer .product-lightbox-stage img {
+  background: var(--surface);
+  object-fit: contain;
+}
+
+.size-table-viewer .product-lightbox-zoom {
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.size-table-viewer .product-lightbox-nav.prev {
+  left: var(--space-2);
+}
+
+.size-table-viewer .product-lightbox-nav.next {
+  right: var(--space-2);
+}
+
+.size-table-viewer .product-lightbox-count {
+  bottom: var(--space-2);
 }
