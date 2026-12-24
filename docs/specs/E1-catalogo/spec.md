@@ -140,7 +140,7 @@
 - El dispositivo reduce cada foto (máximo 1600 px de lado) antes de enviarla, para ahorrar datos móviles.
 - Una foto puede ser de uno de los colores del producto (se muestra en todos los talles de ese color) o de todo el producto. El color se elige al subirla; para cambiarlo, se borra y se sube de nuevo.
 - Las fotos se pueden reordenar y borrar. Una foto nueva va al final.
-- El servidor guarda cada foto en WebP de 400, 600, 800 y 1200 px de ancho (la de 600 px, desde T-E6-27, es la que usa un celular para la foto principal de la ficha) (nunca la agranda), sin metadatos y con la orientación aplicada, más un placeholder borroso.
+- El servidor guarda cada foto en WebP de 400, 600, 800 y 1200 px de ancho (la de 600 px, desde T-E6-27, es la que usa un celular para la foto principal de la ficha) (nunca la agranda) y hasta 1600 px de alto, sin metadatos y con la orientación aplicada, más un placeholder borroso.
 
 **Criterios de aceptación**
 - Dados 3 talles y 2 colores, cuando se genera la matriz, entonces se crean 6 variantes.
@@ -151,6 +151,29 @@
 - Dado un archivo llamado `.jpg` cuyo contenido no es JPG, PNG ni WebP, cuando se sube, entonces se rechaza.
 - Dado un producto con 8 fotos, cuando se sube otra, entonces se rechaza.
 - Dada una foto, cuando se borra, entonces deja de figurar en el producto y se eliminan sus archivos.
+
+## CU-48 Importar fotos de muchos productos
+
+**Actor:** Administrador
+
+**Flujo principal**
+1. En "Importar fotos" (desde la lista de productos), el administrador elige un `.zip` con una carpeta por producto. El nombre de la carpeta es el `slug` del producto o su nombre exacto.
+2. El sistema muestra una vista previa: qué fotos van a qué producto, las carpetas sin producto, los productos que siguen sin fotos y los archivos rechazados. Todavía no se subió nada.
+3. Al confirmar, las fotos se suben de a una, con el avance.
+4. Al terminar se informa cuántas se subieron y cuáles no, con el motivo.
+
+**Reglas**
+- El zip lo abre el navegador y no llega al servidor. Cada foto se sube con las reglas de CU-06 (hasta 8 por producto, contenido real JPG, PNG o WebP, WebP en el servidor, registro en "Actividad").
+- Las fotos entran en el orden de su nombre de archivo, después de las que el producto ya tiene. Las que pasan de 8 se informan y no se suben.
+- Una foto que falla no corta el lote y se puede reintentar. Importar otra vez el mismo zip no repite fotos.
+- Las fotos importadas son de todo el producto; el color se elige solo en la ficha del producto.
+- Límites: zip de 2 GB, 1000 fotos y 30 MB por foto. Se rechazan rutas con `..`, archivos con contraseña, repetidos en la carpeta o que se descomprimen a más de lo que declaran.
+
+**Criterios de aceptación**
+- Dado un zip con carpetas por `slug` y por nombre exacto, cuando se elige, entonces la vista previa muestra cada foto en su producto y no se sube nada hasta confirmar.
+- Dado un producto con 6 fotos y una carpeta con 3, cuando se previsualiza, entonces se suben 2 y se informa 1 de más.
+- Dada una foto que el servidor rechaza, cuando se importa, entonces las demás se suben y esa se lista con su motivo.
+- Dado un zip ya importado, cuando se elige de nuevo, entonces sus fotos figuran como ya subidas.
 
 ## CU-07 Gestionar stock
 

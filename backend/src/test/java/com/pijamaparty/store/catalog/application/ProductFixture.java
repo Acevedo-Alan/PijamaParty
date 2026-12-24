@@ -54,6 +54,8 @@ final class ProductFixture {
         activity);
     final DeleteProductImage deleteImage = new DeleteProductImageService(imageTransactions, imageStore);
 
+    final PreviewPhotoImport previewImport = new PreviewPhotoImportService(products);
+
     ProductFixture() {
         categories.save(Category.create(CATEGORY, new CategoryName("Verano"), List.of(), NOW));
     }

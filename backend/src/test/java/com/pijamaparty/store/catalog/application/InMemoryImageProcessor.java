@@ -21,6 +21,7 @@ import javax.imageio.stream.ImageInputStream;
 public class InMemoryImageProcessor implements ImageProcessor {
 
     private static final int PLACEHOLDER_BOX = 10;
+    private static final int MAX_HEIGHT = 1_600;
 
     private final AtomicInteger conversions = new AtomicInteger();
 
@@ -41,11 +42,15 @@ public class InMemoryImageProcessor implements ImageProcessor {
         }
         conversions.incrementAndGet();
         List<Rendition> renditions = ProductImage.WIDTHS.stream()
-            .map(width -> new Rendition(width, webp(source, Math.min(1.0, (double) width / source.width()))))
+            .map(width -> new Rendition(width, webp(source, scale(source, width))))
             .toList();
         double placeholderScale = Math.min(1.0,
             (double) PLACEHOLDER_BOX / Math.max(source.width(), source.height()));
         return new Result.Processed(renditions, ImagePlaceholder.ofWebp(webp(source, placeholderScale)));
+    }
+
+    private static double scale(ImageDimensions source, int width) {
+        return Math.min(1.0, Math.min((double) width / source.width(), (double) MAX_HEIGHT / source.height()));
     }
 
     private static byte[] webp(ImageDimensions source, double scale) {

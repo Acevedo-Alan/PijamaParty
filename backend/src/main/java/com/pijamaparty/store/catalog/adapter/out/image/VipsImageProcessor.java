@@ -32,8 +32,8 @@ class VipsImageProcessor implements ImageProcessor {
     private static final int QUALITY = 80;
     private static final int PLACEHOLDER_QUALITY = 40;
     private static final int PLACEHOLDER_BOX = 10;
-    /** Above any height the limits allow, so a rendition is bounded by its width only. */
-    private static final int UNBOUNDED_HEIGHT = 100_000;
+    /** UC-06 (T-E1-26): no stored photo has a side over 1600 px; only a very tall one gets narrower than its width. */
+    private static final int MAX_HEIGHT = 1_600;
 
     private final String vips;
     private final String vipsheader;
@@ -67,7 +67,7 @@ class VipsImageProcessor implements ImageProcessor {
             List<Rendition> renditions = new ArrayList<>();
             for (int width : ProductImage.WIDTHS) {
                 Path output = work.resolve(width + ".webp");
-                if (!thumbnail(work, input, output, QUALITY, width, "--height", String.valueOf(UNBOUNDED_HEIGHT))) {
+                if (!thumbnail(work, input, output, QUALITY, width, "--height", String.valueOf(MAX_HEIGHT))) {
                     return new Result.Unreadable();
                 }
                 renditions.add(new Rendition(width, Files.readAllBytes(output)));

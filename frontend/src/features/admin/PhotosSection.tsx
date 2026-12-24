@@ -2,13 +2,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { newIdempotencyKey } from './adminSession.ts';
+import { DropZone } from './DropZone.tsx';
 import { Feedback, type Notice } from './Feedback.tsx';
 import { deleteImage, reorderImages, uploadImage, type AdminProduct, type UploadAnswer } from './productsApi.ts';
 import { shrinkPhoto, uploadName } from './shrinkPhoto.ts';
+import { uploadRejection } from './uploadRejection.ts';
 import { productKey, useStoreProduct } from './useAdminProduct.ts';
 
 const messages = esAdmin.photos;
 const ACCEPTED_TYPES = 'image/jpeg,image/png,image/webp';
+/** UC-06: the photos a product can have. */
+const MAX_PHOTOS = 8;
 
 type RowState = 'shrinking' | 'waiting' | 'uploading' | 'uploaded' | 'failed' | 'rejected';
 
@@ -27,20 +31,6 @@ interface UploadRow {
   progress: number;
   /** Why it failed or was rejected. */
   reason?: string;
-}
-
-/** The reason of an answer that will not change by sending the same photo again. */
-function rejection(answer: Exclude<UploadAnswer, { status: 'uploaded' } | { status: 'busy' }>): string {
-  switch (answer.status) {
-    case 'tooManyImages':
-      return messages.tooMany;
-    case 'fileTooLarge':
-      return messages.fileTooLarge;
-    case 'invalid':
-      return messages.problems[answer.problem];
-    case 'notFound':
-      return esAdmin.productEdit.notFound;
-  }
 }
 
 /** The new order of the photo ids after moving the one at {@code from} to {@code to}. */
@@ -69,8 +59,6 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
   // The rows as the upload loop reads them between renders, and whether that loop is running.
   const current = useRef<UploadRow[]>([]);
   const draining = useRef(false);
-  // Picking the same files again needs a fresh input.
-  const [inputVersion, setInputVersion] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saving, setSaving] = useState(false);
   const [dragged, setDragged] = useState<number | null>(null);
@@ -113,7 +101,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
         } else if (answer.status === 'busy') {
           patch(next.id, { state: 'failed', reason: messages.busy });
         } else {
-          patch(next.id, { state: 'rejected', reason: rejection(answer) });
+          patch(next.id, { state: 'rejected', reason: uploadRejection(answer) });
         }
       }
     } finally {
@@ -122,28 +110,33 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
   }
 
   async function pick(files: File[]) {
-    const added: UploadRow[] = files.map((file) => ({
+    // Photos on their way take a place too; an uploaded one may not be in `product` yet.
+    const onTheirWay = current.current.filter(
+      (row) => row.state === 'shrinking' || row.state === 'waiting' || row.state === 'uploading' || row.state === 'failed',
+    ).length;
+    const free = Math.max(0, MAX_PHOTOS - product.images.length - onTheirWay);
+    const picked: UploadRow[] = files.map((file, index) => ({
       id: newIdempotencyKey(),
       file,
       color: color === '' ? null : color,
       key: newIdempotencyKey(),
       bytes: null,
-      state: 'shrinking',
       progress: 0,
+      ...(index < free ? { state: 'shrinking' } : { state: 'rejected', reason: messages.tooMany }),
     }));
-    commit([...current.current, ...added]);
-    setInputVersion((version) => version + 1);
-    for (const row of added) {
+    commit([...current.current, ...picked]);
+    for (const row of picked.slice(0, free)) {
       const bytes = await shrinkPhoto(row.file);
       patch(row.id, { bytes, state: 'waiting' });
       void drain();
     }
   }
 
-  function retry(id: string) {
+  /** Sends a failed photo again, or every failed one. */
+  function retry(id?: string) {
     commit(
       current.current.map((row) => {
-        if (row.id !== id) {
+        if (row.state !== 'failed' || (id !== undefined && row.id !== id)) {
           return row;
         }
         const again: UploadRow = { ...row, state: 'waiting', progress: 0 };
@@ -306,22 +299,16 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
             ))}
           </select>
         </label>
-        <label className="field">
-          <span>{messages.file}</span>
-          <input
-            key={inputVersion}
-            type="file"
-            multiple
-            accept={ACCEPTED_TYPES}
-            aria-describedby={hintId}
-            onChange={(event) => {
-              const files = [...(event.target.files ?? [])];
-              if (files.length > 0) {
-                void pick(files);
-              }
-            }}
-          />
-        </label>
+        <DropZone
+          label={messages.file}
+          hint={messages.dropHint}
+          accept={ACCEPTED_TYPES}
+          multiple
+          describedBy={hintId}
+          onFiles={(files) => {
+            void pick(files);
+          }}
+        />
         <p id={hintId} className="field-hint">
           {messages.fileHint}
         </p>
@@ -331,6 +318,17 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
         <h3 id={uploadsId} className="visually-hidden">
           {messages.uploads}
         </h3>
+        {rows.filter((row) => row.state === 'failed').length > 1 && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              retry();
+            }}
+          >
+            {messages.retryAll}
+          </button>
+        )}
         <ul className="upload-list" aria-labelledby={uploadsId}>
           {rows.map((row) => (
             <li key={row.id} className={`upload-row ${row.state}`}>

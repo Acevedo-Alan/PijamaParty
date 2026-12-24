@@ -18,8 +18,8 @@ public interface ImageProcessor {
     sealed interface Result {
 
         /**
-         * One rendition per width of {@link ProductImage#WIDTHS}, in that order, at most that wide and never wider
-         * than the photo; the placeholder fits in 10 × 10 pixels.
+         * One rendition per width of {@link ProductImage#WIDTHS}, in that order, at most that wide and 1600 px
+         * tall, never larger than the photo; the placeholder fits in 10 × 10 pixels.
          */
         record Processed(List<Rendition> renditions, ImagePlaceholder placeholder) implements Result {
 

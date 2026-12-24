@@ -1,7 +1,9 @@
 package com.pijamaparty.store.catalog.application;
 
+import com.pijamaparty.store.catalog.domain.PhotoImportPlan.ImportableProduct;
 import com.pijamaparty.store.catalog.domain.Product;
 import com.pijamaparty.store.catalog.domain.ProductId;
+import com.pijamaparty.store.catalog.domain.ProductImage;
 import com.pijamaparty.store.catalog.domain.ProductSearch;
 import com.pijamaparty.store.catalog.domain.ProductState;
 import com.pijamaparty.store.catalog.domain.ProductStock;
@@ -20,11 +22,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Fake of {@link LoadProducts}, {@link SaveProduct} and {@link ProductSummaries}, with the database's rules: unique
+ * Fake of {@link LoadProducts}, {@link SaveProduct}, {@link ProductSummaries} and {@link ImportableProducts}, with the database's rules: unique
  * slug, unique SKU and an existing category. Locking reads are plain reads; the fake serializes its writes. The
  * inventory's available stock is set by {@link #setAvailable}.
  */
-public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductSummaries {
+public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductSummaries, ImportableProducts {
 
     private final InMemoryStore<ProductId, Product> products = InMemoryStore.copying(Product::id, Product::copy);
     private final Map<VariantId, Integer> available = new ConcurrentHashMap<>();
@@ -77,6 +79,17 @@ public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductS
             .map(product -> new ProductSummaryView(product.id(), product.details().categoryId(),
                 product.details().name().value(), product.slug().value(), product.published(),
                 product.variants().size()))
+            .toList();
+    }
+
+    @Override
+    public List<ImportableProduct> byName(int limit) {
+        return products.findAll().stream()
+            .sorted(Comparator.comparing((Product product) -> product.details().name().value())
+                .thenComparing(product -> product.id().value()))
+            .limit(limit)
+            .map(product -> new ImportableProduct(product.id(), product.details().name(), product.slug(),
+                product.images().stream().map(ProductImage::uploadKey).collect(Collectors.toSet())))
             .toList();
     }
 

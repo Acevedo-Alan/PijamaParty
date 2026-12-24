@@ -879,6 +879,7 @@ export const esAdmin = {
   productList: {
     title: 'Productos',
     create: 'Nuevo producto',
+    importPhotos: 'Importar fotos',
     empty: 'Todavía no hay productos.',
     published: 'Publicado',
     hidden: 'Oculto',
@@ -975,6 +976,70 @@ export const esAdmin = {
       TOO_MANY_COLORS: 'Un producto tiene como máximo 20 colores.',
     },
   },
+  /** UC-48: the photos of many products from a zip. */
+  photoImport: {
+    title: 'Importar fotos',
+    intro: 'Subí las fotos de muchos productos juntas, en un archivo .zip con una carpeta por producto.',
+    steps: [
+      'El nombre de cada carpeta es el nombre exacto del producto, o la última parte de la dirección de su página en la tienda (por ejemplo, pijama-luna).',
+      'Las fotos entran en el orden de su nombre: 1.jpg, 2.jpg, 3.jpg… Hasta 8 por producto.',
+      'El archivo puede pesar hasta 2 GB y traer hasta 1000 fotos.',
+    ],
+    file: 'Archivo .zip con las fotos',
+    dropHint: 'También podés arrastrar el archivo y soltarlo acá.',
+    reading: 'Revisando el archivo…',
+    previewFailed: 'No pudimos revisar el archivo. Probá elegirlo de nuevo.',
+    problems: {
+      NOT_A_ZIP: 'No pudimos abrir el archivo: no es un .zip o está dañado.',
+      ZIP_TOO_LARGE: 'El archivo pesa más de 2 GB. Dividilo en varios .zip.',
+      TOO_MANY_FILES: 'El .zip tiene demasiados archivos (más de 3000). Dividilo en varios.',
+      TOO_MANY_PHOTOS: 'El .zip tiene más de 1000 fotos. Dividilo en varios.',
+      UNPACKS_TOO_LARGE: 'Las fotos del .zip pesan más de 2 GB descomprimidas. Dividilo en varios.',
+      NO_PHOTOS: 'No encontramos fotos dentro de carpetas en el .zip.',
+    },
+    refusals: {
+      UNSAFE_PATH: 'su ruta no es válida.',
+      NO_FOLDER: 'está fuera de las carpetas de productos.',
+      ENCRYPTED: 'tiene contraseña.',
+      UNSUPPORTED_COMPRESSION: 'está comprimido de una forma que no podemos leer.',
+      TOO_LARGE: 'pesa más de 30 MB.',
+      NOT_A_PHOTO: 'no es una foto JPG, PNG o WebP.',
+      REPEATED: 'es la misma foto que otra de la carpeta.',
+      DAMAGED: 'está dañado.',
+    },
+    preview: 'Vista previa',
+    nothing: 'No hay fotos nuevas para subir.',
+    summary: (photos: number) =>
+      photos === 1 ? 'Todavía no se subió nada. Hay 1 foto lista.' : `Todavía no se subió nada. Hay ${String(photos)} fotos listas.`,
+    confirm: (photos: number) => (photos === 1 ? 'Subir 1 foto' : `Subir ${String(photos)} fotos`),
+    matched: (count: number) => `Productos encontrados (${String(count)})`,
+    folder: (name: string) => `Carpeta: ${name}`,
+    toUpload: (photos: number) => (photos === 1 ? 'Se sube 1 foto' : `Se suben ${String(photos)} fotos`),
+    alreadyUploaded: (photos: number) =>
+      photos === 1 ? '1 foto ya estaba subida.' : `${String(photos)} fotos ya estaban subidas.`,
+    beyondLimit: 'No entran, el producto llega a 8 fotos',
+    unknown: (count: number) => `Carpetas sin producto (${String(count)})`,
+    unknownFolder: (photos: number) =>
+      `ningún producto se llama así (${photos === 1 ? '1 foto' : `${String(photos)} fotos`}).`,
+    repeatedFolder: (product: string) => `otra carpeta ya es de ${product}.`,
+    refused: (count: number) => `Archivos rechazados (${String(count)})`,
+    withoutPhotos: (count: number) => `Productos que siguen sin fotos (${String(count)})`,
+    uploading: 'Subida de fotos',
+    count: (uploaded: number, total: number) => `${String(uploaded)} de ${String(total)} subidas`,
+    now: (product: string, photo: string) => `Subiendo ${product}, ${photo}`,
+    stop: 'Detener',
+    retry: (photos: number) => (photos === 1 ? 'Reintentar 1 foto' : `Reintentar ${String(photos)} fotos`),
+    done: 'Listo: se subieron todas las fotos.',
+    unfinished: (pending: number, notUploaded: number) =>
+      pending > 0
+        ? `Quedaron ${pending === 1 ? '1 foto' : `${String(pending)} fotos`} por subir.`
+        : `Terminó. ${notUploaded === 1 ? '1 foto no se pudo subir' : `${String(notUploaded)} fotos no se pudieron subir`}.`,
+    notUploaded: (count: number) => `Fotos que no se subieron (${String(count)})`,
+    busy: 'El servidor está ocupado.',
+    notSent: 'No se pudo enviar. Revisá la conexión.',
+    zipGone: 'No pudimos leer el .zip. Si lo moviste o lo cambiaste, elegilo de nuevo.',
+    leave: 'Se están subiendo fotos. Si salís, las que faltan no se suben. ¿Salir igual?',
+  },
   photos: {
     title: 'Fotos',
     empty: 'Todavía no hay fotos.',
@@ -989,6 +1054,8 @@ export const esAdmin = {
     file: 'Agregar fotos (JPG, PNG o WebP)',
     fileHint: 'Podés elegir varias o sacarlas con la cámara. Se achican en el teléfono antes de subirse.',
     color: 'Color de las fotos',
+    dropHint: 'También podés arrastrar las fotos y soltarlas acá.',
+    retryAll: 'Reintentar las que fallaron',
     dragHint: 'Con el mouse podés arrastrar las fotos para cambiar el orden.',
     uploads: 'Fotos que se están subiendo',
     states: {

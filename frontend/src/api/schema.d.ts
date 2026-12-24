@@ -874,6 +874,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/catalog/photo-imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What importing a zip with one folder per product would do
+         * @description Stores nothing. A folder names a product by its slug or its exact name. photoKeys are the Idempotency-Keys the photos will be uploaded with, in order. Requires the CSRF token.
+         */
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/catalog/categories": {
         parameters: {
             query?: never;
@@ -1582,7 +1602,7 @@ export interface paths {
          * The link preview of a listed product, for the bots of WhatsApp, Facebook, Instagram, X and Telegram
          * @description A minimal HTML page with the Open Graph tags: name, price, description, canonical URL and first photo. Caddy sends those bots here from /producto/{slug}.
          */
-        get: operations["preview"];
+        get: operations["preview_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2614,6 +2634,31 @@ export interface components {
         MatrixRequest: {
             sizes: string[];
             colors: string[];
+        };
+        PhotoImportFolder: {
+            name: string;
+            photoKeys: string[];
+        };
+        PhotoImportRequest: {
+            folders: components["schemas"]["PhotoImportFolder"][];
+        };
+        ImportProductResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
+        PhotoImportPlanResponse: {
+            folders?: components["schemas"]["PlannedFolderResponse"][];
+            productsWithoutPhotos?: components["schemas"]["ImportProductResponse"][];
+        };
+        PlannedFolderResponse: {
+            name?: string;
+            /** @enum {string} */
+            outcome?: "MATCHED" | "UNKNOWN_PRODUCT" | "REPEATED_PRODUCT";
+            product?: components["schemas"]["ImportProductResponse"];
+            toUpload?: string[];
+            alreadyUploaded?: string[];
+            beyondLimit?: string[];
         };
         NameRequest: {
             name: string;
@@ -6035,6 +6080,48 @@ export interface operations {
             };
         };
     };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoImportRequest"];
+            };
+        };
+        responses: {
+            /** @description The plan, folder by folder */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoImportPlanResponse"];
+                };
+            };
+            /** @description Over 1000 folders, or 1000 photos in one */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not the administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     list_2: {
         parameters: {
             query?: never;
@@ -7677,7 +7764,7 @@ export interface operations {
             };
         };
     };
-    preview: {
+    preview_1: {
         parameters: {
             query?: never;
             header?: never;
