@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type Su
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
-import { FilterBar, FilterBarActions } from '../../components/ui/FilterBar.tsx';
+import { FilterBar, FilterBarActions, FilterBarMore } from '../../components/ui/FilterBar.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { displayColor } from '../catalog/displayText.ts';
@@ -420,45 +420,47 @@ export function StockOverviewPage() {
             }}
           />
         </Field>
-        <Field>
-          <FieldLabel>{messages.filter}</FieldLabel>
-          <FieldSelect
-            name={FILTER_PARAM}
-            value={filter.filter === 'ALL' ? '' : filter.filter}
-            onChange={(event) => {
-              change(FILTER_PARAM, event.target.value);
-            }}
-          >
-            <option value="">{messages.all}</option>
-            {STOCK_FILTERS.map((value) => (
-              <option key={value} value={value}>
-                {messages.filterNames[value]}
-              </option>
-            ))}
-          </FieldSelect>
-        </Field>
-        <Field>
-          <FieldLabel>{messages.category}</FieldLabel>
-          <FieldSelect
-            name={CATEGORY_PARAM}
-            value={filter.categoryId ?? ''}
-            onChange={(event) => {
-              change(CATEGORY_PARAM, event.target.value);
-            }}
-          >
-            <option value="">{messages.allCategories}</option>
-            {unknownCategory && filter.categoryId !== null && (
-              <option value={filter.categoryId}>
-                {categories.isPending ? esAdmin.loading : messages.unknownCategory}
-              </option>
-            )}
-            {categories.data?.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.active ? category.name : esAdmin.productForm.inactiveCategory(category.name)}
-              </option>
-            ))}
-          </FieldSelect>
-        </Field>
+        <FilterBarMore label={esAdmin.moreFilters((filter.filter === 'ALL' ? 0 : 1) + (filter.categoryId === null ? 0 : 1))}>
+          <Field>
+            <FieldLabel>{messages.filter}</FieldLabel>
+            <FieldSelect
+              name={FILTER_PARAM}
+              value={filter.filter === 'ALL' ? '' : filter.filter}
+              onChange={(event) => {
+                change(FILTER_PARAM, event.target.value);
+              }}
+            >
+              <option value="">{messages.all}</option>
+              {STOCK_FILTERS.map((value) => (
+                <option key={value} value={value}>
+                  {messages.filterNames[value]}
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+          <Field>
+            <FieldLabel>{messages.category}</FieldLabel>
+            <FieldSelect
+              name={CATEGORY_PARAM}
+              value={filter.categoryId ?? ''}
+              onChange={(event) => {
+                change(CATEGORY_PARAM, event.target.value);
+              }}
+            >
+              <option value="">{messages.allCategories}</option>
+              {unknownCategory && filter.categoryId !== null && (
+                <option value={filter.categoryId}>
+                  {categories.isPending ? esAdmin.loading : messages.unknownCategory}
+                </option>
+              )}
+              {categories.data?.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.active ? category.name : esAdmin.productForm.inactiveCategory(category.name)}
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+        </FilterBarMore>
         <FilterBarActions>
           <Button type="submit" variant="primary">
             {messages.apply}

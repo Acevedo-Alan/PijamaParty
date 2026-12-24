@@ -222,6 +222,8 @@ export const esAdmin = {
   loadError: 'No pudimos cargar los datos.',
   actionError: 'No pudimos guardar el cambio. Revisá la conexión y probá de nuevo.',
   retry: 'Reintentar',
+  /** T-E8-35: opens the filters of a list on a phone, with how many are on. */
+  moreFilters: (on: number) => (on === 0 ? 'Filtros' : `Filtros (${String(on)})`),
   showMore: 'Ver más',
   save: 'Guardar',
   cancel: 'Cancelar',

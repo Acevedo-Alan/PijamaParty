@@ -42,6 +42,7 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-32** Revisión del resumen (pedido del dueño el 2026-11-25; cambios a CU-33, CU-39 y CU-46): la guía de la tienda arranca cerrada en una línea con su progreso, abierta con filas de un mismo patrón y sin nombres; arriba solo "Nuevo producto" y la hora en la fila de "Actualizar"; en la barra, la píldora con las iniciales, "Cerrar sesión" solo en el menú lateral y la búsqueda alineada con el contenido.
 - [x] **T-E8-33** Stock: una tarjeta por producto con un renglón por talle; el resto de los datos, el motivo y el historial quedan en "Más" (CU-07; pedido del dueño el 2026-12-24: la página medía 25 pantallas de celular).
 - [x] **T-E8-34** Envíos: "Aplicar este costo a todas" completa las 24 provincias (se guarda recién con "Guardar costos") y dos columnas en computadora (CU-12; pedido del dueño el 2026-12-24).
+- [x] **T-E8-35** Filtros plegables en el celular en Productos y Stock: queda la búsqueda y un botón "Filtros" que dice cuántos hay puestos (CU-06, CU-07; pedido del dueño el 2026-12-24).
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

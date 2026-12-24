@@ -3,7 +3,7 @@ import { useRef, useState, type SubmitEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
-import { FilterBar, FilterBarActions } from '../../components/ui/FilterBar.tsx';
+import { FilterBar, FilterBarActions, FilterBarMore } from '../../components/ui/FilterBar.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
@@ -141,75 +141,77 @@ export function ProductsPage() {
             }}
           />
         </Field>
-        <Field>
-          <FieldLabel>{messages.category}</FieldLabel>
-          <FieldSelect
-            value={filter.categoryId ?? ''}
-            onChange={(event) => {
-              change(CATEGORY_PARAM, event.target.value);
-            }}
-          >
-            <option value="">{messages.allCategories}</option>
-            {unknownCategory && filter.categoryId !== null && (
-              <option value={filter.categoryId}>
-                {categories.isPending ? esAdmin.loading : messages.unknownCategory}
-              </option>
-            )}
-            {categories.data?.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.active ? category.name : esAdmin.productForm.inactiveCategory(category.name)}
-              </option>
-            ))}
-          </FieldSelect>
-        </Field>
-        <Field>
-          <FieldLabel>{messages.state}</FieldLabel>
-          <FieldSelect
-            value={filter.state ?? ''}
-            onChange={(event) => {
-              change(STATE_PARAM, event.target.value);
-            }}
-          >
-            <option value="">{messages.allStates}</option>
-            {PRODUCT_STATES.map((value) => (
-              <option key={value} value={value}>
-                {messages.states[value]}
-              </option>
-            ))}
-          </FieldSelect>
-        </Field>
-        <Field>
-          <FieldLabel>{messages.stock}</FieldLabel>
-          <FieldSelect
-            value={filter.stock ?? ''}
-            onChange={(event) => {
-              change(STOCK_PARAM, event.target.value);
-            }}
-          >
-            <option value="">{messages.allStock}</option>
-            {PRODUCT_STOCKS.map((value) => (
-              <option key={value} value={value}>
-                {messages.stocks[value]}
-              </option>
-            ))}
-          </FieldSelect>
-        </Field>
-        <Field>
-          <FieldLabel>{messages.readiness}</FieldLabel>
-          <FieldSelect
-            value={filter.readiness ?? ''}
-            onChange={(event) => {
-              change(READINESS_PARAM, event.target.value);
-            }}
-          >
-            <option value="">{messages.allReadiness}</option>
-            {PRODUCT_READINESS.map((value) => (
-              <option key={value} value={value}>
-                {messages.readinessOptions[value]}
-              </option>
-            ))}
-          </FieldSelect>
-        </Field>
+        <FilterBarMore label={esAdmin.moreFilters([filter.categoryId, filter.state, filter.stock, filter.readiness].filter((value) => value !== null).length)}>
+          <Field>
+            <FieldLabel>{messages.category}</FieldLabel>
+            <FieldSelect
+              value={filter.categoryId ?? ''}
+              onChange={(event) => {
+                change(CATEGORY_PARAM, event.target.value);
+              }}
+            >
+              <option value="">{messages.allCategories}</option>
+              {unknownCategory && filter.categoryId !== null && (
+                <option value={filter.categoryId}>
+                  {categories.isPending ? esAdmin.loading : messages.unknownCategory}
+                </option>
+              )}
+              {categories.data?.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.active ? category.name : esAdmin.productForm.inactiveCategory(category.name)}
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+          <Field>
+            <FieldLabel>{messages.state}</FieldLabel>
+            <FieldSelect
+              value={filter.state ?? ''}
+              onChange={(event) => {
+                change(STATE_PARAM, event.target.value);
+              }}
+            >
+              <option value="">{messages.allStates}</option>
+              {PRODUCT_STATES.map((value) => (
+                <option key={value} value={value}>
+                  {messages.states[value]}
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+          <Field>
+            <FieldLabel>{messages.stock}</FieldLabel>
+            <FieldSelect
+              value={filter.stock ?? ''}
+              onChange={(event) => {
+                change(STOCK_PARAM, event.target.value);
+              }}
+            >
+              <option value="">{messages.allStock}</option>
+              {PRODUCT_STOCKS.map((value) => (
+                <option key={value} value={value}>
+                  {messages.stocks[value]}
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+          <Field>
+            <FieldLabel>{messages.readiness}</FieldLabel>
+            <FieldSelect
+              value={filter.readiness ?? ''}
+              onChange={(event) => {
+                change(READINESS_PARAM, event.target.value);
+              }}
+            >
+              <option value="">{messages.allReadiness}</option>
+              {PRODUCT_READINESS.map((value) => (
+                <option key={value} value={value}>
+                  {messages.readinessOptions[value]}
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+        </FilterBarMore>
         <FilterBarActions>
           <Button type="submit" variant="primary">
             {messages.apply}
