@@ -48,6 +48,15 @@ public abstract class ImageProcessorContractTest<T extends ImageProcessor> exten
     }
 
     @Test
+    void givenAVeryTallPhoto_whenProcessed_thenNoSideIsOver1600Pixels() {
+        ImageProcessor.Result.Processed processed = processed(TestImages.png(1000, 4000));
+
+        for (int rendition = 0; rendition < ProductImage.WIDTHS.size(); rendition++) {
+            assertDimensions(processed, rendition, 400, 1600);
+        }
+    }
+
+    @Test
     void givenASmallPng_whenProcessed_thenItIsNeverEnlarged() {
         ImageProcessor.Result.Processed processed = processed(TestImages.png(300, 200));
 

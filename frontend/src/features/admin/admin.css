@@ -718,6 +718,65 @@
   accent-color: var(--accent);
 }
 
+/* Files dropped with the mouse (T-E1-26) */
+.drop-zone {
+  padding: 12px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-s);
+}
+
+.drop-zone.over {
+  border-color: var(--accent);
+  background: var(--peach-soft);
+}
+
+.drop-hint {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drop-hint {
+    display: block;
+    margin-top: 6px;
+  }
+}
+
+/* Photo import (UC-48) */
+.import-help ul {
+  padding-left: 20px;
+}
+
+.import-block {
+  border-top: 1px solid var(--line);
+}
+
+.import-block summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.import-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 12px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.import-list .admin-card-meta {
+  display: block;
+}
+
+.import-progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+}
+
 .photo-item[draggable='true'] {
   cursor: grab;
 }

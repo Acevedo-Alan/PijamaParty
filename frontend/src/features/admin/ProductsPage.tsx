@@ -87,9 +87,14 @@ export function ProductsPage() {
       <title>{`${messages.title} | ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="products">{messages.title}</ScreenTitle>
-        <Link to="/admin/productos/nuevo" state={opened} className="btn">
-          {messages.create}
-        </Link>
+        <div className="admin-actions">
+          <Link to="/admin/productos/importar-fotos" state={opened} className="btn btn-secondary">
+            {messages.importPhotos}
+          </Link>
+          <Link to="/admin/productos/nuevo" state={opened} className="btn">
+            {messages.create}
+          </Link>
+        </div>
       </div>
       <FilterBar aria-label={messages.filters} onSubmit={submit}>
         <Field

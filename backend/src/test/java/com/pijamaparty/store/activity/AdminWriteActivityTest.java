@@ -79,6 +79,9 @@ class AdminWriteActivityTest {
             new Records(ActivityAction.PRODUCT_IMAGES_REORDERED)),
         Map.entry("DELETE /api/admin/catalog/products/{id}/images/{imageId}",
             new Records(ActivityAction.PRODUCT_IMAGE_DELETED)),
+        // UC-48.
+        Map.entry("POST /api/admin/catalog/photo-imports/preview",
+            new Exempt("it only reads; each imported photo is recorded by its own upload")),
         // UC-32.
         Map.entry("PUT /api/admin/home/banner", new Records(ActivityAction.HOME_BANNER_UPDATED)),
         Map.entry("POST /api/admin/home/banner/publish", new Records(ActivityAction.HOME_BANNER_PUBLISHED)),

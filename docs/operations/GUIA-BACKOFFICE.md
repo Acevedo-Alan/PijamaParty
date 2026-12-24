@@ -90,7 +90,16 @@ Los datos personales son confidenciales: no los compartas ni los copies fuera de
 5. Cargá el stock de cada variante (sección 9).
 6. Tocá **Publicar**. Para publicar hace falta al menos una variante activa con precio. **Ocultar** lo saca de la tienda sin borrarlo, y **Ver en la tienda** abre la ficha.
 
-Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica.
+Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica. En la computadora también podés arrastrar las fotos desde una carpeta y soltarlas en el recuadro.
+
+**Subir fotos de muchos productos juntas.** En **Productos**, tocá **Importar fotos**.
+
+1. Armá una carpeta por producto. El nombre de cada carpeta tiene que ser el nombre exacto del producto, o la última parte de la dirección de su página en la tienda (por ejemplo `pijama-luna`).
+2. Dentro de cada carpeta, numerá las fotos en el orden en que querés mostrarlas (`1.jpg`, `2.jpg`…). Hasta 8 por producto.
+3. Comprimí las carpetas en un solo archivo `.zip` (hasta 2 GB y 1000 fotos) y elegilo en la pantalla.
+4. Revisá la **vista previa** y tocá **Subir fotos**. Dejá la página abierta hasta que termine.
+
+Si se corta, volvé a elegir el mismo zip: las fotos que ya se subieron no se repiten.
 
 Desactivar una variante (el interruptor **Activa**) la saca de la venta; no podés desactivar la última variante activa con precio de un producto publicado: primero ocultá el producto.
 

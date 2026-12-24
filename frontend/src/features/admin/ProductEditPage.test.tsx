@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esAdmin } from '../../i18n/esAdmin.ts';
@@ -347,6 +347,47 @@ describe('product photos (UC-06)', () => {
     expect(screen.queryByRole('button', { name: photos.retryOne('luna.jpg') })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: photos.dismiss('luna.jpg') }));
     expect(screen.queryByText(photos.states.rejected)).not.toBeInTheDocument();
+  });
+
+  it('given a product with 7 photos, when 3 are dropped, then only the one that fits is sent', async () => {
+    const seven = Array.from({ length: 7 }, (_, index) => photo(`i-${String(index)}`));
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products/{id}': answer(200, { ...withColors, images: seven }),
+    });
+    const send = vi.spyOn(uploadTransport, 'send').mockResolvedValue(created);
+    renderRoute('/admin/productos/p-1');
+
+    const zone = (await screen.findByLabelText(photos.file)).closest<HTMLElement>('.drop-zone') ?? document.body;
+    const files = ['a.jpg', 'b.jpg', 'c.jpg'].map((name) => new File([name], name, { type: 'image/jpeg' }));
+    fireEvent.drop(zone, { dataTransfer: { types: ['Files'], files } });
+
+    expect(await screen.findByText(photos.states.uploaded)).toBeInTheDocument();
+    expect(screen.getAllByText(photos.tooMany)).toHaveLength(2);
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('given several photos that failed, when all are retried at once, then each is sent again with its key', async () => {
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products/{id}': answer(200, withColors),
+    });
+    const send = vi.spyOn(uploadTransport, 'send').mockResolvedValueOnce({ status: 503, body: {} }).mockResolvedValueOnce({ status: 503, body: {} });
+    renderRoute('/admin/productos/p-1');
+    await userEvent.upload(await screen.findByLabelText(photos.file), [
+      new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+      new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+    ]);
+    send.mockResolvedValue(created);
+    await userEvent.click(await screen.findByRole('button', { name: photos.retryAll }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText(photos.states.uploaded)).toHaveLength(2);
+    });
+    const keys = send.mock.calls.map(([request]) => request.idempotencyKey);
+    expect(keys.slice(2)).toEqual(keys.slice(0, 2));
   });
 
   it('given two photos, when the first is dragged onto the second, then the whole new order is sent', async () => {
