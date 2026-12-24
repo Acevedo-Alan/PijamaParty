@@ -136,6 +136,9 @@
 - Generar la matriz es aditivo: crea solo las combinaciones que faltan y nunca borra variantes. Hasta 20 talles y 20 colores por producto.
 - Una variante se puede desactivar y volver a activar. El precio se puede cambiar, pero no quitar.
 - Un producto sin al menos una variante activa con precio no se puede publicar, y a un producto publicado no se le puede desactivar la última variante activa con precio (primero se oculta).
+- El stock y las fotos son recomendados, no obligatorios: publicar sin ellos pide una confirmación en la pantalla (T-E1-30, decidido el 2026-12-24).
+- La ficha va en el orden de carga (datos, talles y colores, precio y stock, fotos, publicar), con una barra de pasos que dice qué falta y lleva a cada parte. Publicar está bloqueado, con el motivo a la vista, mientras falte la variante activa con precio.
+- La lista de productos dice qué le falta a cada uno (o "Listo para publicar") y se filtra por eso.
 - Los productos no se eliminan: se ocultan.
 - Se aceptan fotos JPG, PNG y WebP de hasta 10 MB, con un máximo de 8 por producto (*Propuesto*).
 - Desde el celular se puede sacar la foto o elegirla de la galería, y se pueden elegir varias a la vez.

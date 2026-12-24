@@ -15,6 +15,7 @@ import com.pijamaparty.store.catalog.domain.ProductDetails;
 import com.pijamaparty.store.catalog.domain.ProductId;
 import com.pijamaparty.store.catalog.domain.ProductImage;
 import com.pijamaparty.store.catalog.domain.ProductName;
+import com.pijamaparty.store.catalog.domain.ProductReadiness;
 import com.pijamaparty.store.catalog.domain.ProductSearch;
 import com.pijamaparty.store.catalog.domain.ProductState;
 import com.pijamaparty.store.catalog.domain.ProductStock;
@@ -193,10 +194,10 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
         persistAndForget();
 
         assertThat(subject.list(AdminProductFilter.ALL, 0, 2)).containsExactly(
-            new ProductSummaryView(newest.id(), category, "Bata", "bata", false, 0),
-            new ProductSummaryView(middle.id(), category, "Camisón", "camison", false, 0));
+            new ProductSummaryView(newest.id(), category, "Bata", "bata", false, 0, false, false, 0),
+            new ProductSummaryView(middle.id(), category, "Camisón", "camison", false, 0, false, false, 0));
         assertThat(subject.list(AdminProductFilter.ALL, 2, 2)).containsExactly(
-            new ProductSummaryView(oldest.id(), category, "Pijama", "pijama", false, 2));
+            new ProductSummaryView(oldest.id(), category, "Pijama", "pijama", false, 2, false, false, 0));
         assertThat(subject.list(AdminProductFilter.ALL, 3, 2)).isEmpty();
     }
 
@@ -241,13 +242,13 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
         persistAndForget();
 
         assertThat(names(new AdminProductFilter(Optional.empty(), Optional.of(category), Optional.empty(),
-            Optional.empty()))).containsExactly("Oculto", "Publicado");
+            Optional.empty(), Optional.empty()))).containsExactly("Oculto", "Publicado");
         assertThat(names(new AdminProductFilter(Optional.empty(), Optional.of(other), Optional.empty(),
-            Optional.empty()))).containsExactly("Otra categoría");
+            Optional.empty(), Optional.empty()))).containsExactly("Otra categoría");
         assertThat(names(new AdminProductFilter(Optional.empty(), Optional.empty(),
-            Optional.of(ProductState.PUBLISHED), Optional.empty()))).containsExactly("Publicado");
+            Optional.of(ProductState.PUBLISHED), Optional.empty(), Optional.empty()))).containsExactly("Publicado");
         assertThat(names(new AdminProductFilter(Optional.empty(), Optional.of(category),
-            Optional.of(ProductState.HIDDEN), Optional.empty()))).containsExactly("Oculto");
+            Optional.of(ProductState.HIDDEN), Optional.empty(), Optional.empty()))).containsExactly("Oculto");
     }
 
     @Test
@@ -279,8 +280,51 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
         persistAndForget();
 
         assertThat(names(new AdminProductFilter(Optional.of(new ProductSearch("pijama")), Optional.empty(),
-            Optional.empty(), Optional.of(new AdminProductFilter.StockCondition(ProductStock.OUT, 3)))))
+            Optional.empty(), Optional.of(new AdminProductFilter.StockCondition(ProductStock.OUT, 3)), Optional.empty())))
             .containsExactly("Pijama agotado");
+    }
+
+    @Test
+    void givenProductsAtEachStage_whenFilteringByReadiness_thenEachGapListsItsProductsAndReadyOnlyTheCompleteHiddenOnes() {
+        stocked("Sin variantes", 0);
+        prepared("Inactiva con precio", 1, true, 5, true, false);
+        prepared("Sin precio", 2, false, 5, true, true);
+        prepared("Sin stock", 3, true, 0, true, true);
+        prepared("Sin fotos", 4, true, 5, false, true);
+        prepared("Completo", 5, true, 5, true, true);
+        Product published = prepared("Completo y publicado", 6, true, 5, true, true);
+        published.publish(CREATED);
+        subject.update(published);
+        persistAndForget();
+
+        assertThat(names(readiness(ProductReadiness.READY))).containsExactly("Completo");
+        assertThat(names(readiness(ProductReadiness.NO_PRICE)))
+            .containsExactly("Sin precio", "Inactiva con precio", "Sin variantes");
+        assertThat(names(readiness(ProductReadiness.NO_STOCK)))
+            .containsExactly("Sin stock", "Inactiva con precio", "Sin variantes");
+        assertThat(names(readiness(ProductReadiness.NO_PHOTOS))).containsExactly("Sin fotos", "Sin variantes");
+        assertThat(subject.list(AdminProductFilter.ALL, 0, 1)).singleElement().satisfies(row -> {
+            assertThat(row.priced()).isTrue();
+            assertThat(row.inStock()).isTrue();
+            assertThat(row.photoCount()).isEqualTo(1);
+        });
+    }
+
+    private Product prepared(String name, int order, boolean priced, int units, boolean photo, boolean active) {
+        Product product = stocked(name, order, new int[] {units, 0});
+        VariantId variant = product.variants().getFirst().id();
+        product.changeVariant(variant, priced ? Optional.of(Money.of(1_000)) : Optional.empty(),
+            Optional.of(active), CREATED);
+        if (photo) {
+            addImage(product, Optional.empty(), order);
+        }
+        subject.update(product);
+        return product;
+    }
+
+    private static AdminProductFilter readiness(ProductReadiness readiness) {
+        return new AdminProductFilter(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.of(readiness));
     }
 
     @Test
@@ -297,12 +341,12 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
 
     private static AdminProductFilter search(String text) {
         return new AdminProductFilter(Optional.of(new ProductSearch(text)), Optional.empty(), Optional.empty(),
-            Optional.empty());
+            Optional.empty(), Optional.empty());
     }
 
     private static AdminProductFilter stock(ProductStock level, int threshold) {
         return new AdminProductFilter(Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.of(new AdminProductFilter.StockCondition(level, threshold)));
+            Optional.of(new AdminProductFilter.StockCondition(level, threshold)), Optional.empty());
     }
 
     /**

@@ -55,7 +55,7 @@ describe('product edit (UC-06)', () => {
       sizes,
       colors,
     });
-    const names = section(variants.title)
+    const names = section(variants.pricesTitle)
       .getAllByRole('listitem')
       .map((item) => item.querySelector('.admin-card-title')?.textContent);
     expect(names).toEqual(['S · Rosa', 'M · Rosa', 'L · Rosa', 'S · Celeste', 'M · Celeste', 'L · Celeste']);
@@ -154,11 +154,41 @@ describe('product edit (UC-06)', () => {
     );
   });
 
-  it('given a hidden product without priced variants, when published, then it asks for one', async () => {
-    stubApi({
+  it('given a hidden product without priced variants, when opened, then publishing is locked and says what is missing', async () => {
+    const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
       'GET /api/admin/catalog/products/{id}': answer(200, adminProduct()),
+    });
+    renderRoute('/admin/productos/p-1');
+
+    const publish = await screen.findByRole('button', { name: edit.publish });
+    expect(publish).toHaveAttribute('aria-disabled', 'true');
+    expect(publish).toHaveAttribute('tabindex', '-1');
+    expect(publish).toHaveAccessibleDescription(new RegExp(edit.locked));
+    expect(section(edit.state).getByRole('link', { name: edit.toDo.price })).toBeInTheDocument();
+    // Stock and photos are only recommended: they are not among what blocks.
+    expect(section(edit.state).queryByRole('link', { name: edit.toDo.photos })).not.toBeInTheDocument();
+    await userEvent.click(publish);
+    expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
+  });
+
+  const sellable = { sizes: ['M'], colors: ['Rosa'], variants: [variant('M', 'Rosa', 2_500_000)] };
+
+  /** The product's row in the list, where its page reads whether it has stock. */
+  function row(inStock: boolean) {
+    return answer(200, {
+      items: [{ id: 'p-1', categoryId: 'c-1', name: 'Pijama Luna', variantCount: 1, priced: true, inStock }],
+      hasMore: false,
+    });
+  }
+
+  it('given the server refuses to publish, when published, then it asks for a priced variant', async () => {
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products': row(true),
+      'GET /api/admin/catalog/products/{id}': answer(200, adminProduct({ ...sellable, images: [photo('i-1')] })),
       'POST /api/admin/catalog/products/{id}/publish': problem(409),
     });
     renderRoute('/admin/productos/p-1');
@@ -168,18 +198,100 @@ describe('product edit (UC-06)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(edit.needsPricedVariant);
   });
 
-  it('given a hidden product, when published, then it shows as published with a link to the store', async () => {
+  it.each([
+    ['stock nor photos', false, [], 'Este producto no tiene stock ni fotos, ¿publicar igual?'],
+    ['photos', true, [], 'Este producto no tiene fotos, ¿publicar igual?'],
+    ['stock', false, [photo('i-1')], 'Este producto no tiene stock, ¿publicar igual?'],
+  ])('given a product without %s, when published, then it asks first and only goes on when accepted', async (_case, inStock, images, question) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const api = stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products': row(inStock),
+      'GET /api/admin/catalog/products/{id}': answer(200, adminProduct({ ...sellable, images })),
+      'POST /api/admin/catalog/products/{id}/publish': answer(200, adminProduct({ ...sellable, images, published: true })),
+    });
+    renderRoute('/admin/productos/p-1');
+
+    const publish = await screen.findByRole('button', { name: edit.publish });
+    await userEvent.click(publish);
+    await vi.waitFor(() => {
+      expect(confirm).toHaveBeenCalledWith(question);
+    });
+    expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
+
+    await userEvent.click(publish);
+    expect(await screen.findByText(edit.published)).toBeInTheDocument();
+  });
+
+  it('given a product, when opened, then its sections come in the order it is loaded, publishing last', async () => {
     stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
       'GET /api/admin/catalog/products/{id}': answer(200, adminProduct()),
-      'POST /api/admin/catalog/products/{id}/publish': answer(200, adminProduct({ published: true })),
+    });
+    renderRoute('/admin/productos/p-1');
+    await screen.findByRole('button', { name: edit.publish });
+
+    expect(screen.getAllByRole('region').map((region) => region.id)).toEqual([
+      'producto-details',
+      'producto-variants',
+      'producto-price',
+      'producto-photos',
+      'producto-publish',
+    ]);
+    expect(section(photos.title).getByText(photos.emptyHint)).toBeInTheDocument();
+  });
+
+  it('given a priced product without stock or photos, when a step is followed, then its section is pointed out and its field focused', async () => {
+    const scroll = vi.fn();
+    // jsdom has neither; the device asks for less motion, so nothing scrolls smoothly.
+    Element.prototype.scrollIntoView = scroll;
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products': row(false),
+      'GET /api/admin/catalog/products/{id}': answer(200, adminProduct(sellable)),
+    });
+    renderRoute('/admin/productos/p-1');
+
+    const steps = within(await screen.findByRole('navigation', { name: esAdmin.productSteps.label }));
+    const missing = await steps.findByRole('link', { name: 'Falta: stock (+1 más) →' });
+    expect(steps.getByRole('link', { name: /Datos.*completo/ })).toBeInTheDocument();
+    expect(steps.getByRole('link', { name: /Talles.*completo/ })).toBeInTheDocument();
+    expect(steps.getByRole('link', { name: /Precio y stock.*falta/ })).toBeInTheDocument();
+
+    await userEvent.click(missing);
+    expect(screen.getByRole('link', { name: variants.stockLink('M', 'Rosa') })).toHaveFocus();
+    expect(document.getElementById('producto-price')).toHaveClass('step-pointed');
+
+    await userEvent.click(steps.getByRole('link', { name: /Fotos.*falta/ }));
+    expect(screen.getByLabelText(photos.file)).toHaveFocus();
+
+    await userEvent.click(steps.getByRole('link', { name: /Datos/ }));
+    expect(screen.getByRole('heading', { name: edit.details })).toHaveFocus();
+    expect(scroll).toHaveBeenCalledTimes(3);
+    expect(scroll).toHaveBeenLastCalledWith({ behavior: 'auto', block: 'start' });
+    vi.unstubAllGlobals();
+  });
+
+  it('given a complete hidden product, when published, then it shows as published with a link to the store', async () => {
+    const complete = { ...sellable, images: [photo('i-1')] };
+    const confirm = vi.spyOn(window, 'confirm');
+    stubApi({
+      'GET /api/admin/catalog/products': row(true),
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products/{id}': answer(200, adminProduct(complete)),
+      'POST /api/admin/catalog/products/{id}/publish': answer(200, adminProduct({ ...complete, published: true })),
     });
     renderRoute('/admin/productos/p-1');
 
     await userEvent.click(await screen.findByRole('button', { name: edit.publish }));
 
     expect(await screen.findByText(edit.published)).toBeInTheDocument();
+    expect(confirm).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: edit.hide })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: edit.viewInStore })).toHaveAttribute('href', '/producto/pijama-luna');
   });

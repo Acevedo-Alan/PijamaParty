@@ -154,7 +154,20 @@ class ProductAdminApiTest {
             .andExpect(jsonPath("$.items[0].id").value(id))
             .andExpect(jsonPath("$.items[0].published").value(true))
             .andExpect(jsonPath("$.items[0].variantCount").value(1))
+            .andExpect(jsonPath("$.items[0].priced").value(true))
+            .andExpect(jsonPath("$.items[0].inStock").value(false))
+            .andExpect(jsonPath("$.items[0].photoCount").value(0))
             .andExpect(jsonPath("$.hasMore").value(false));
+        // T-E1-30: the same product among those without stock or photos, and out of the ones to price or ready.
+        for (String gap : List.of("NO_STOCK", "NO_PHOTOS")) {
+            mvc.perform(get(PRODUCTS).param("readiness", gap).with(ADMIN))
+                .andExpect(jsonPath("$.items[0].id").value(id));
+        }
+        for (String other : List.of("NO_PRICE", "READY")) {
+            mvc.perform(get(PRODUCTS).param("readiness", other).with(ADMIN))
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')]").isEmpty());
+        }
+        mvc.perform(get(PRODUCTS).param("readiness", "OTHER").with(ADMIN)).andExpect(status().isBadRequest());
         assertThat(app.queryForObject("select active from product where id = ?", Boolean.class, UUID.fromString(id)))
             .isTrue();
     }

@@ -104,18 +104,21 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
     // built by concatenation (RNF-28). The pattern is the search with %, _ and \ escaped (LikePattern), folded like the
     // name; the SKU is compared whole. The stock comes from the ProductStock enum, over the available units of the
     // active variants (the inventory's v_variant_availability; a variant without a stock row has none): any_available
-    // is null without active variants, which is OUT. Under a few hundred products, the plan need not be specific.
+    // is null without active variants, which is OUT. The readiness (T-E1-30) comes from the ProductReadiness enum. Under a few hundred products, the plan need not be specific.
     private static final String SELECT_SUMMARIES = """
         SELECT p.id, p.category_id, p.name, p.slug, p.active,
-               (SELECT count(*) FROM variant v WHERE v.product_id = p.id) AS variant_count
+               (SELECT count(*) FROM variant v WHERE v.product_id = p.id) AS variant_count,
+               coalesce(s.any_priced, false) AS priced, coalesce(s.any_available, false) AS in_stock, i.photo_count
         FROM product p
         CROSS JOIN LATERAL (
             SELECT bool_or(coalesce(a.available, 0) > 0) AS any_available,
-                   bool_or(coalesce(a.available, 0) <= CAST(:threshold AS integer)) AS any_low
+                   bool_or(coalesce(a.available, 0) <= CAST(:threshold AS integer)) AS any_low,
+                   bool_or(v.price_cents IS NOT NULL) AS any_priced
             FROM variant v
             LEFT JOIN v_variant_availability a ON a.variant_id = v.id
             WHERE v.product_id = p.id AND v.active
         ) s
+        CROSS JOIN LATERAL (SELECT count(*) AS photo_count FROM product_image pi WHERE pi.product_id = p.id) i
         WHERE (CAST(:pattern AS text) IS NULL
                OR lower(unaccent(p.name)) LIKE lower(unaccent(CAST(:pattern AS text))) ESCAPE '\\'
                OR EXISTS (SELECT 1 FROM variant sv
@@ -126,6 +129,12 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
                OR (CAST(:stock AS text) = 'OUT' AND NOT coalesce(s.any_available, false))
                OR (CAST(:stock AS text) = 'LOW' AND coalesce(s.any_available, false) AND s.any_low)
                OR (CAST(:stock AS text) = 'IN_STOCK' AND coalesce(s.any_available, false) AND NOT s.any_low))
+          AND (CAST(:readiness AS text) IS NULL
+               OR (CAST(:readiness AS text) = 'READY' AND NOT p.active AND coalesce(s.any_priced, false)
+                   AND coalesce(s.any_available, false) AND i.photo_count > 0)
+               OR (CAST(:readiness AS text) = 'NO_PRICE' AND NOT coalesce(s.any_priced, false))
+               OR (CAST(:readiness AS text) = 'NO_STOCK' AND NOT coalesce(s.any_available, false))
+               OR (CAST(:readiness AS text) = 'NO_PHOTOS' AND i.photo_count = 0))
         ORDER BY p.created_at DESC, p.id DESC
         LIMIT :limit OFFSET :offset
         """;
@@ -249,7 +258,8 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
                 Types.BOOLEAN)
             .addValue("stock", filter.stock().map(condition -> condition.stock().name()).orElse(null), Types.VARCHAR)
             .addValue("threshold", filter.stock().map(AdminProductFilter.StockCondition::threshold).orElse(0),
-                Types.INTEGER);
+                Types.INTEGER)
+            .addValue("readiness", filter.readiness().map(Enum::name).orElse(null), Types.VARCHAR);
         return jdbc.query(SELECT_SUMMARIES, params, JdbcProductStore::toSummary);
     }
 
@@ -425,7 +435,10 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
             row.getString("name"),
             row.getString("slug"),
             row.getBoolean("active"),
-            row.getInt("variant_count"));
+            row.getInt("variant_count"),
+            row.getBoolean("priced"),
+            row.getBoolean("in_stock"),
+            row.getInt("photo_count"));
     }
 
     private record ProductRow(ProductId id, ProductDetails details, Slug slug, boolean published, Instant createdAt,

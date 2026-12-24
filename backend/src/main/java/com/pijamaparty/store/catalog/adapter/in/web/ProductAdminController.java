@@ -19,6 +19,7 @@ import com.pijamaparty.store.catalog.domain.Material;
 import com.pijamaparty.store.catalog.domain.ProductId;
 import com.pijamaparty.store.catalog.domain.ProductName;
 import com.pijamaparty.store.catalog.domain.ProductSearch;
+import com.pijamaparty.store.catalog.domain.ProductReadiness;
 import com.pijamaparty.store.catalog.domain.ProductState;
 import com.pijamaparty.store.catalog.domain.ProductStock;
 import com.pijamaparty.store.catalog.domain.Season;
@@ -101,25 +102,29 @@ class ProductAdminController {
     }
 
     @GetMapping("/products")
-    @Operation(summary = "The products, published or not, newest first, filtered by search, category, state and stock",
+    @Operation(summary = "The products, published or not, newest first, filtered by search, category, state, stock and "
+        + "readiness",
         description = "50 per page, from page 0. `q` is 2 to 100 characters that the name contains, ignoring case and "
             + "accents, every character literal, or the whole SKU of one of its variants, ignoring case. `stock` "
             + "looks at the available units (on hand minus reserved) of the active variants against the low-stock "
             + "threshold of the store's settings: OUT when none has any (or there are none), LOW when not OUT and "
-            + "some is at or under it, IN_STOCK when not OUT and all are above it.")
+            + "some is at or under it, IN_STOCK when not OUT and all are above it. `readiness` is what is left to prepare: "
+            + "NO_PRICE when no active variant has a price (publishing needs one), NO_STOCK as OUT, NO_PHOTOS without "
+            + "photos, and READY for a hidden product with none of those gaps.")
     @ApiResponse(responseCode = "200", description = "One page of products", content = @Content(
         mediaType = "application/json", schema = @Schema(implementation = ProductPageResponse.class)))
-    @ApiResponse(responseCode = "400", description = "Unknown state or stock, a category that is not a UUID, page out "
+    @ApiResponse(responseCode = "400", description = "Unknown state, stock or readiness, a category that is not a UUID, page out "
         + "of range, or INVALID_SEARCH (1 character or over 100)",
         content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<?> list(@RequestParam(required = false) @Size(max = MAX_SEARCH_TYPED) String q,
                            @RequestParam(required = false) UUID category,
                            @RequestParam(required = false) ProductState state,
                            @RequestParam(required = false) ProductStock stock,
+                           @RequestParam(required = false) ProductReadiness readiness,
                            @RequestParam(defaultValue = "0") @Min(0) @Max(MAX_PAGE) int page) {
         var query = new ListAllProducts.Query(actor(), Optional.ofNullable(q),
             Optional.ofNullable(category).map(CategoryId::of), Optional.ofNullable(state), Optional.ofNullable(stock),
-            page);
+            Optional.ofNullable(readiness), page);
         return switch (listAll.execute(query)) {
             case ListAllProducts.Result.Listed listed -> ResponseEntity.ok(new ProductPageResponse(
                 listed.products().stream().map(ProductSummaryResponse::of).toList(), listed.hasMore()));
@@ -349,11 +354,11 @@ class ProductAdminController {
     record ProductPageResponse(List<ProductSummaryResponse> items, boolean hasMore) {}
 
     record ProductSummaryResponse(UUID id, UUID categoryId, String name, String slug, boolean published,
-                                  int variantCount) {
+                                  int variantCount, boolean priced, boolean inStock, int photoCount) {
 
         static ProductSummaryResponse of(ProductSummaryView view) {
             return new ProductSummaryResponse(view.id().value(), view.categoryId().value(), view.name(), view.slug(),
-                view.published(), view.variantCount());
+                view.published(), view.variantCount(), view.priced(), view.inStock(), view.photoCount());
         }
     }
 

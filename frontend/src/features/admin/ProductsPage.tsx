@@ -7,7 +7,15 @@ import { FilterBar, FilterBarActions } from '../../components/ui/FilterBar.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
-import { fetchProductSummaries, PRODUCT_STATES, PRODUCT_STOCKS, type ProductListFilter } from './productsApi.ts';
+import { gapsOf } from './productReadiness.ts';
+import {
+  fetchProductSummaries,
+  PRODUCT_READINESS,
+  PRODUCT_STATES,
+  PRODUCT_STOCKS,
+  type ProductListFilter,
+  type ProductSummary,
+} from './productsApi.ts';
 import { listReturn } from './listReturn.ts';
 import { isUuid, MAX_PRODUCT_SEARCH as MAX_SEARCH, validProductSearch as validSearch } from './productSearch.ts';
 import { useCategories } from './useCategories.ts';
@@ -17,6 +25,7 @@ const SEARCH_PARAM = 'buscar';
 const CATEGORY_PARAM = 'categoria';
 const STATE_PARAM = 'estado';
 const STOCK_PARAM = 'stock';
+const READINESS_PARAM = 'falta';
 
 /**
  * The filters in the address, so they survive opening a product and coming back. A search or category the server would
@@ -25,6 +34,7 @@ const STOCK_PARAM = 'stock';
 function filterOf(params: URLSearchParams): ProductListFilter {
   const state = params.get(STATE_PARAM);
   const stock = params.get(STOCK_PARAM);
+  const readiness = params.get(READINESS_PARAM);
   const q = params.get(SEARCH_PARAM)?.trim() ?? '';
   const categoryId = params.get(CATEGORY_PARAM) ?? '';
   return {
@@ -32,12 +42,25 @@ function filterOf(params: URLSearchParams): ProductListFilter {
     categoryId: isUuid(categoryId) ? categoryId : null,
     state: PRODUCT_STATES.find((value) => value === state) ?? null,
     stock: PRODUCT_STOCKS.find((value) => value === stock) ?? null,
+    readiness: PRODUCT_READINESS.find((value) => value === readiness) ?? null,
   };
 }
 
 /**
+ * What a product lacks (T-E1-30): the first gap and how many more, or that it is ready to publish. A published one
+ * without gaps already says so.
+ */
+function ReadinessBadge({ product }: { product: ProductSummary }) {
+  const [first, ...rest] = gapsOf(product);
+  if (first !== undefined) {
+    return <span className="admin-badge missing">{esAdmin.productSteps.gap(first, rest.length)}</span>;
+  }
+  return product.published ? null : <span className="admin-badge ready">{messages.ready}</span>;
+}
+
+/**
  * UC-06 at /admin/productos: every product, published or not, newest first, 50 at a time, filtered by a search (name or
- * SKU), a category, a state and a stock level (T-E8-08), all kept in the address.
+ * SKU), a category, a state, a stock level (T-E8-08) and what is left to prepare (T-E1-30), all kept in the address.
  */
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
@@ -47,10 +70,10 @@ export function ProductsPage() {
   const [search, setSearch] = useState(filter.q ?? '');
   const [searchInvalid, setSearchInvalid] = useState(false);
   const searchField = useRef<HTMLInputElement>(null);
-  const filtered = filter.q !== null || filter.categoryId !== null || filter.state !== null || filter.stock !== null;
+  const filtered = Object.values(filter).some((value) => value !== null);
   const categories = useCategories();
   const products = useInfiniteQuery({
-    queryKey: ['admin', 'products', 'list', filter.q, filter.categoryId, filter.state, filter.stock],
+    queryKey: ['admin', 'products', 'list', filter.q, filter.categoryId, filter.state, filter.stock, filter.readiness],
     queryFn: ({ pageParam, signal }) => fetchProductSummaries(filter, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (last, _pages, page) => (last.hasMore ? page + 1 : undefined),
@@ -171,6 +194,22 @@ export function ProductsPage() {
             ))}
           </FieldSelect>
         </Field>
+        <Field>
+          <FieldLabel>{messages.readiness}</FieldLabel>
+          <FieldSelect
+            value={filter.readiness ?? ''}
+            onChange={(event) => {
+              change(READINESS_PARAM, event.target.value);
+            }}
+          >
+            <option value="">{messages.allReadiness}</option>
+            {PRODUCT_READINESS.map((value) => (
+              <option key={value} value={value}>
+                {messages.readinessOptions[value]}
+              </option>
+            ))}
+          </FieldSelect>
+        </Field>
         <FilterBarActions>
           <Button type="submit" variant="primary">
             {messages.apply}
@@ -199,9 +238,12 @@ export function ProductsPage() {
                   {categoryNames.get(product.categoryId) ?? messages.noCategory} ·{' '}
                   {messages.variants(product.variantCount)}
                 </p>
-                <span className={product.published ? 'admin-badge published' : 'admin-badge'}>
-                  {product.published ? messages.published : messages.hidden}
-                </span>
+                <div className="product-badges">
+                  <span className={product.published ? 'admin-badge published' : 'admin-badge'}>
+                    {product.published ? messages.published : messages.hidden}
+                  </span>
+                  <ReadinessBadge product={product} />
+                </div>
               </div>
             </li>
           ))}

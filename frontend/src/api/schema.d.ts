@@ -778,8 +778,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The products, published or not, newest first, filtered by search, category, state and stock
-         * @description 50 per page, from page 0. `q` is 2 to 100 characters that the name contains, ignoring case and accents, every character literal, or the whole SKU of one of its variants, ignoring case. `stock` looks at the available units (on hand minus reserved) of the active variants against the low-stock threshold of the store's settings: OUT when none has any (or there are none), LOW when not OUT and some is at or under it, IN_STOCK when not OUT and all are above it.
+         * The products, published or not, newest first, filtered by search, category, state, stock and readiness
+         * @description 50 per page, from page 0. `q` is 2 to 100 characters that the name contains, ignoring case and accents, every character literal, or the whole SKU of one of its variants, ignoring case. `stock` looks at the available units (on hand minus reserved) of the active variants against the low-stock threshold of the store's settings: OUT when none has any (or there are none), LOW when not OUT and some is at or under it, IN_STOCK when not OUT and all are above it. `readiness` is what is left to prepare: NO_PRICE when no active variant has a price (publishing needs one), NO_STOCK as OUT, NO_PHOTOS without photos, and READY for a hidden product with none of those gaps.
          */
         get: operations["list_1"];
         put?: never;
@@ -3420,6 +3420,10 @@ export interface components {
             published?: boolean;
             /** Format: int32 */
             variantCount?: number;
+            priced?: boolean;
+            inStock?: boolean;
+            /** Format: int32 */
+            photoCount?: number;
         };
         CategoryGuideResponse: {
             category?: components["schemas"]["SizeGuideCategoryResponse"];
@@ -5877,6 +5881,7 @@ export interface operations {
                 category?: string;
                 state?: "PUBLISHED" | "HIDDEN";
                 stock?: "IN_STOCK" | "LOW" | "OUT";
+                readiness?: "READY" | "NO_PRICE" | "NO_STOCK" | "NO_PHOTOS";
                 page?: number;
             };
             header?: never;
@@ -5894,7 +5899,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProductPageResponse"];
                 };
             };
-            /** @description Unknown state or stock, a category that is not a UUID, page out of range, or INVALID_SEARCH (1 character or over 100) */
+            /** @description Unknown state, stock or readiness, a category that is not a UUID, page out of range, or INVALID_SEARCH (1 character or over 100) */
             400: {
                 headers: {
                     [name: string]: unknown;

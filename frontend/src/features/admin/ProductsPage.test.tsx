@@ -56,6 +56,39 @@ describe('product list and creation (UC-06)', () => {
     ]);
   });
 
+  it('given products at each stage, when the list opens, then each says what it lacks first or that it is ready (T-E1-30)', async () => {
+    const complete = { priced: true, inStock: true, photoCount: 2 };
+    const api = stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products': answer(200, {
+        items: [
+          { ...summary('p-1', 'Sin stock ni fotos', false, 1), priced: true, inStock: false, photoCount: 0 },
+          { ...summary('p-2', 'Sin fotos', true, 1), ...complete, photoCount: 0 },
+          { ...summary('p-3', 'Completo', false, 1), ...complete },
+          { ...summary('p-4', 'En la tienda', true, 1), ...complete },
+        ],
+        hasMore: false,
+      }),
+    });
+    renderRoute('/admin/productos?falta=NO_STOCK');
+
+    const rowOf = async (name: string) =>
+      within((await screen.findByRole('link', { name })).closest('li') as HTMLElement);
+    expect((await rowOf('Sin stock ni fotos')).getByText('Falta: stock +1')).toBeInTheDocument();
+    expect((await rowOf('Sin fotos')).getByText('Falta: fotos')).toBeInTheDocument();
+    expect((await rowOf('Completo')).getByText(messages.ready)).toBeInTheDocument();
+    expect((await rowOf('En la tienda')).queryByText(messages.ready)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(messages.readiness)).toHaveValue('NO_STOCK');
+
+    await userEvent.selectOptions(screen.getByLabelText(messages.readiness), messages.readinessOptions.READY);
+    await screen.findByRole('link', { name: 'Completo' });
+    expect(api.callsTo('GET /api/admin/catalog/products').map((call) => call.options.params?.query)).toEqual([
+      { page: 0, readiness: 'NO_STOCK' },
+      { page: 0, readiness: 'READY' },
+    ]);
+  });
+
   it('given filters in the address, when the list opens, then they are asked for and the fields show them (T-E8-08)', async () => {
     const robes = '6f1c2b3a-0000-4000-8000-0000000000c2';
     const api = stubApi({

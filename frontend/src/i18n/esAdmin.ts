@@ -4,6 +4,10 @@
  */
 import { formatNumber } from './formatNumber.ts';
 
+/** T-E1-30: what a product can lack, as the badges and links name it. */
+const GAP_NAMES = { variants: 'talles', price: 'precio', stock: 'stock', photos: 'fotos' };
+type ProductGapName = keyof typeof GAP_NAMES;
+
 export const esAdmin = {
   title: 'Backoffice',
   nav: 'Secciones del backoffice',
@@ -933,6 +937,16 @@ export const esAdmin = {
     stocks: { IN_STOCK: 'Con stock', LOW: 'Stock bajo', OUT: 'Agotados' },
     apply: 'Buscar',
     emptyFiltered: 'No hay productos con estos filtros.',
+    /** T-E1-30: what is left to prepare. */
+    ready: 'Listo para publicar',
+    readiness: 'Qué falta',
+    allReadiness: 'Todos',
+    readinessOptions: {
+      NO_PRICE: 'Falta precio',
+      NO_STOCK: 'Falta stock',
+      NO_PHOTOS: 'Faltan fotos',
+      READY: 'Listo para publicar',
+    },
   },
   productForm: {
     newTitle: 'Nuevo producto',
@@ -957,20 +971,52 @@ export const esAdmin = {
       AUDIENCE: 'Elegí un público.',
     },
   },
+  /** T-E1-30: the steps of a product's page and what is missing. */
+  productSteps: {
+    label: 'Pasos del producto',
+    names: { details: 'Datos', variants: 'Talles', price: 'Precio y stock', photos: 'Fotos', publish: 'Publicar' },
+    complete: ': completo',
+    missing: ': falta',
+    /** E.g. "Falta: stock" or "Falta: stock +1". */
+    gap: (gap: ProductGapName, more: number) =>
+      more === 0 ? `Falta: ${GAP_NAMES[gap]}` : `Falta: ${GAP_NAMES[gap]} +${String(more)}`,
+    /** E.g. "Falta: stock (+2 más) →". */
+    gapLink: (gap: ProductGapName, more: number) =>
+      more === 0 ? `Falta: ${GAP_NAMES[gap]} →` : `Falta: ${GAP_NAMES[gap]} (+${String(more)} más) →`,
+  },
   productEdit: {
     backToList: 'Volver a productos',
     notFound: 'No encontramos este producto.',
-    details: 'Datos',
-    state: 'Estado',
+    details: 'Datos básicos',
+    state: 'Publicar',
     published: 'Publicado: se ve en la tienda.',
     hidden: 'Oculto: no se ve en la tienda.',
     publish: 'Publicar',
     hide: 'Ocultar',
     viewInStore: 'Ver en la tienda',
+    locked: 'Todavía no se puede publicar. Falta:',
+    recommended: 'Ya se puede publicar. Te recomendamos antes:',
+    toDo: {
+      variants: 'Cargar los talles y colores',
+      price: 'Ponerle precio a una variante activa',
+      stock: 'Cargar stock',
+      photos: 'Agregar fotos',
+    },
+    /** Null when there is nothing to warn about. */
+    confirmPublish: (noStock: boolean, noPhotos: boolean) => {
+      if (!noStock && !noPhotos) {
+        return null;
+      }
+      const missing = noStock && noPhotos ? 'stock ni fotos' : noStock ? 'stock' : 'fotos';
+      return `Este producto no tiene ${missing}, ¿publicar igual?`;
+    },
     needsPricedVariant: 'Para publicarlo, necesita al menos una variante activa con precio.',
   },
   variants: {
-    title: 'Variantes',
+    title: 'Talles y colores',
+    pricesTitle: 'Precio y stock',
+    /** What the product already has. */
+    current: (sizes: string, colors: string) => `Talles: ${sizes} · Colores: ${colors}`,
     sizes: 'Talles',
     colors: 'Colores',
     listHint: 'Separados por coma, por ejemplo: S, M, L',
@@ -981,7 +1027,7 @@ export const esAdmin = {
         : count === 1
           ? 'Se creó 1 variante.'
           : `Se crearon ${String(count)} variantes.`,
-    empty: 'Todavía no hay variantes. Ingresá talles y colores para generarlas.',
+    empty: 'Todavía no hay variantes. Cargá primero los talles y colores.',
     sku: 'SKU',
     /** The price field of one variant, e.g. "Precio de M, Rosa ($)". */
     priceLabel: (size: string, color: string) => `Precio de ${size}, ${color} ($)`,
@@ -1180,6 +1226,7 @@ export const esAdmin = {
   photos: {
     title: 'Fotos',
     empty: 'Todavía no hay fotos.',
+    emptyHint: 'Agregá al menos una foto para que se vea bien en la tienda.',
     wholeProduct: 'Todo el producto',
     /** Alternative text of a photo in the back office, e.g. "Foto 2, Rosa". */
     alt: (position: number, color: string | null) =>

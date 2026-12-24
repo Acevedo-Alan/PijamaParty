@@ -4,6 +4,7 @@ import { esAdmin } from '../../i18n/esAdmin.ts';
 import { newIdempotencyKey } from './adminSession.ts';
 import { DropZone } from './DropZone.tsx';
 import { Feedback, type Notice } from './Feedback.tsx';
+import { sectionId } from './productReadiness.ts';
 import { deleteImage, reorderImages, uploadImage, type AdminProduct, type UploadAnswer } from './productsApi.ts';
 import { shrinkPhoto, uploadName } from './shrinkPhoto.ts';
 import { uploadRejection } from './uploadRejection.ts';
@@ -202,10 +203,18 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
   }
 
   return (
-    <section className="admin-section" aria-labelledby={titleId}>
-      <h2 id={titleId}>{messages.title}</h2>
+    <section id={sectionId('photos')} className="admin-section product-section" aria-labelledby={titleId}>
+      <h2 id={titleId} tabIndex={-1}>
+        {messages.title}
+      </h2>
       {product.images.length === 0 ? (
-        <p>{messages.empty}</p>
+        <div className="photo-empty">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M15.5 9.5h.01" />
+          </svg>
+          <p className="photo-empty-title">{messages.empty}</p>
+          <p>{messages.emptyHint}</p>
+        </div>
       ) : (
         <>
           <p className="field-hint">{messages.dragHint}</p>
@@ -299,6 +308,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
             ))}
           </select>
         </label>
+        <div data-gap="photos">
         <DropZone
           label={messages.file}
           hint={messages.dropHint}
@@ -309,6 +319,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
             void pick(files);
           }}
         />
+        </div>
         <p id={hintId} className="field-hint">
           {messages.fileHint}
         </p>

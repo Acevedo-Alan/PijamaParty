@@ -82,13 +82,16 @@ Los datos personales son confidenciales: no los compartas ni los copies fuera de
 
 **Productos** lista todo el catálogo. Buscá por nombre o SKU y filtrá por **Categoría**, **Estado** (**Publicados** u **Ocultos**) y **Stock** (**Con stock**, **Stock bajo**, **Agotados**).
 
+Cada producto muestra lo primero que le falta (por ejemplo **Falta: stock +1**: falta stock y una cosa más) o **Listo para publicar**. Para trabajar por tandas, usá el filtro **Qué falta**: **Falta precio**, **Falta stock**, **Faltan fotos** o **Listo para publicar**.
+
+La ficha va en el orden en que se carga un producto, con una barra de pasos siempre a la vista: ✓ es completo. Tocá un paso, o **Falta: … →**, y te lleva a lo que hay que completar.
+
 **Cargar un producto nuevo:** necesitás tener al menos una categoría (sección 8).
 1. **Nuevo producto**: completá **Nombre**, **Descripción**, **Material**, **Temporada**, **Público** y **Categoría**, y tocá **Crear producto**.
-2. En **Variantes**, escribí los **Talles** y los **Colores** separados por coma (por ejemplo `S, M, L`) y tocá **Generar variantes**: se crea una variante por cada combinación.
-3. A cada variante ponele su **Precio** y tocá **Guardar precio**. Una variante sin precio no se puede vender.
+2. En **Talles y colores**, escribí los **Talles** y los **Colores** separados por coma (por ejemplo `S, M, L`) y tocá **Generar variantes**: se crea una variante por cada combinación.
+3. En **Precio y stock**, a cada variante ponele su **Precio** y tocá **Guardar precio**. Una variante sin precio no se puede vender. Con **Stock** cargás sus unidades (sección 9).
 4. En **Fotos**, tocá **Agregar fotos** (JPG, PNG o WebP; hasta 8 por producto, de hasta 10 MB cada una). Podés elegir varias o sacarlas con la cámara. Si una foto es de un color en particular, elegí ese color en **Color de las fotos**; si es de todo el producto, dejá **Todo el producto**. Ordenalas con las flechas (o arrastrando, en la computadora).
-5. Cargá el stock de cada variante (sección 9).
-6. Tocá **Publicar**. Para publicar hace falta al menos una variante activa con precio. **Ocultar** lo saca de la tienda sin borrarlo, y **Ver en la tienda** abre la ficha.
+5. En **Publicar**, tocá **Publicar**. Hace falta al menos una variante activa con precio: hasta entonces la sección está bloqueada y dice qué falta. El stock y las fotos son recomendados: si faltan, te pregunta antes de publicar. **Ocultar** lo saca de la tienda sin borrarlo, y **Ver en la tienda** abre la ficha.
 
 Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica. En la computadora también podés arrastrar las fotos desde una carpeta y soltarlas en el recuadro.
 

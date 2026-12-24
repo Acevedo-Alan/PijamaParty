@@ -4,6 +4,7 @@ import com.pijamaparty.store.catalog.domain.PhotoImportPlan.ImportableProduct;
 import com.pijamaparty.store.catalog.domain.Product;
 import com.pijamaparty.store.catalog.domain.ProductId;
 import com.pijamaparty.store.catalog.domain.ProductImage;
+import com.pijamaparty.store.catalog.domain.ProductReadiness;
 import com.pijamaparty.store.catalog.domain.ProductSearch;
 import com.pijamaparty.store.catalog.domain.ProductState;
 import com.pijamaparty.store.catalog.domain.ProductStock;
@@ -72,13 +73,14 @@ public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductS
                 .orElse(true))
             .filter(product -> filter.stock().map(condition -> stockOf(product, condition.threshold())
                 == condition.stock()).orElse(true))
+            .filter(product -> filter.readiness().map(readiness -> is(product, readiness)).orElse(true))
             .sorted(Comparator.comparing(Product::createdAt).thenComparing(product -> product.id().value())
                 .reversed())
             .skip(offset)
             .limit(limit)
             .map(product -> new ProductSummaryView(product.id(), product.details().categoryId(),
                 product.details().name().value(), product.slug().value(), product.published(),
-                product.variants().size()))
+                product.variants().size(), priced(product), inStock(product), product.images().size()))
             .toList();
     }
 
@@ -101,6 +103,23 @@ public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductS
     /** As {@code lower(unaccent(...))}. */
     private static String folded(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
+
+    private boolean is(Product product, ProductReadiness readiness) {
+        return switch (readiness) {
+            case READY -> !product.published() && priced(product) && inStock(product) && !product.images().isEmpty();
+            case NO_PRICE -> !priced(product);
+            case NO_STOCK -> !inStock(product);
+            case NO_PHOTOS -> product.images().isEmpty();
+        };
+    }
+
+    private static boolean priced(Product product) {
+        return product.variants().stream().anyMatch(Variant::isActiveAndPriced);
+    }
+
+    private boolean inStock(Product product) {
+        return stockOf(product, 0) != ProductStock.OUT;
     }
 
     private ProductStock stockOf(Product product, int threshold) {

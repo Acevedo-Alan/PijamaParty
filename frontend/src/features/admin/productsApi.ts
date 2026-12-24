@@ -16,6 +16,10 @@ export interface ProductSummary {
   name: string;
   published: boolean;
   variantCount: number;
+  /** T-E1-30: whether an active variant has a price, whether one has available units, and how many photos there are. */
+  priced: boolean;
+  inStock: boolean;
+  photoCount: number;
 }
 
 /** What the back office types about a product (UC-06); the server trims and checks it. */
@@ -131,11 +135,20 @@ function oneOf<T extends string>(values: readonly T[], value: unknown): value is
   return values.includes(value as T);
 }
 
-function toSummary({ id, categoryId, name, published, variantCount }: SummaryResponse): ProductSummary {
+function toSummary({ id, categoryId, name, published, variantCount, ...rest }: SummaryResponse): ProductSummary {
   if (id === undefined || categoryId === undefined || name === undefined) {
     throw new Error('Incomplete product summary');
   }
-  return { id, categoryId, name, published: published === true, variantCount: variantCount ?? 0 };
+  return {
+    id,
+    categoryId,
+    name,
+    published: published === true,
+    variantCount: variantCount ?? 0,
+    priced: rest.priced === true,
+    inStock: rest.inStock === true,
+    photoCount: rest.photoCount ?? 0,
+  };
 }
 
 function toVariant({ id, sku, size, color, priceCents, active }: VariantResponse): AdminVariant {
@@ -182,10 +195,13 @@ export function toProduct(data: ProductResponse): AdminProduct {
 type ProductListQuery = NonNullable<paths['/api/admin/catalog/products']['get']['parameters']['query']>;
 export type ProductState = NonNullable<ProductListQuery['state']>;
 export type ProductStock = NonNullable<ProductListQuery['stock']>;
+export type ProductReadiness = NonNullable<ProductListQuery['readiness']>;
 
 export const PRODUCT_STATES: readonly ProductState[] = ['PUBLISHED', 'HIDDEN'];
 /** The three stock levels of UC-06, which never overlap. */
 export const PRODUCT_STOCKS: readonly ProductStock[] = ['IN_STOCK', 'LOW', 'OUT'];
+/** T-E1-30: what is left to prepare; the gaps can overlap. */
+export const PRODUCT_READINESS: readonly ProductReadiness[] = ['NO_PRICE', 'NO_STOCK', 'NO_PHOTOS', 'READY'];
 
 /** T-E8-08: which products the list shows; every part optional, all combined. */
 export interface ProductListFilter {
@@ -193,9 +209,16 @@ export interface ProductListFilter {
   categoryId: string | null;
   state: ProductState | null;
   stock: ProductStock | null;
+  readiness: ProductReadiness | null;
 }
 
-export const NO_PRODUCT_FILTER: ProductListFilter = { q: null, categoryId: null, state: null, stock: null };
+export const NO_PRODUCT_FILTER: ProductListFilter = {
+  q: null,
+  categoryId: null,
+  state: null,
+  stock: null,
+  readiness: null,
+};
 
 /** One page of the products the filter lets through, published or not, newest first, 50 per page from 0. */
 export async function fetchProductSummaries(
@@ -203,7 +226,7 @@ export async function fetchProductSummaries(
   page: number,
   signal?: AbortSignal,
 ): Promise<{ items: ProductSummary[]; hasMore: boolean }> {
-  const { q, categoryId, state, stock } = filter;
+  const { q, categoryId, state, stock, readiness } = filter;
   const { data, response } = await api.GET('/api/admin/catalog/products', {
     params: {
       query: {
@@ -212,6 +235,7 @@ export async function fetchProductSummaries(
         ...(categoryId === null ? {} : { category: categoryId }),
         ...(state === null ? {} : { state }),
         ...(stock === null ? {} : { stock }),
+        ...(readiness === null ? {} : { readiness }),
       },
     },
     signal: signal ?? null,
@@ -237,6 +261,23 @@ export async function fetchAllProductSummaries(signal?: AbortSignal): Promise<Pr
     }
   }
   return products;
+}
+
+/**
+ * Whether a product has available units, from its row of the list: the search by a whole SKU finds only its product.
+ * Without variants there is none.
+ */
+export async function fetchInStock(product: AdminProduct, signal?: AbortSignal): Promise<boolean> {
+  const [variant] = product.variants;
+  if (variant === undefined) {
+    return false;
+  }
+  const { items } = await fetchProductSummaries({ ...NO_PRODUCT_FILTER, q: variant.sku }, 0, signal);
+  const row = items.find((item) => item.id === product.id);
+  if (row === undefined) {
+    throw new Error('The list has no row for the product');
+  }
+  return row.inStock;
 }
 
 export async function fetchAdminProduct(id: string, signal?: AbortSignal): Promise<ProductAnswer> {

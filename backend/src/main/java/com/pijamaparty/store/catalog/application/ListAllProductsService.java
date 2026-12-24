@@ -34,7 +34,7 @@ class ListAllProductsService implements ListAllProducts {
         }
         // The threshold is read only when the stock filter needs it.
         var stock = query.stock().map(level -> new AdminProductFilter.StockCondition(level, threshold.units()));
-        var filter = new AdminProductFilter(search, query.category(), query.state(), stock);
+        var filter = new AdminProductFilter(search, query.category(), query.state(), stock, query.readiness());
         // One more than a page tells whether another page follows.
         List<ProductSummaryView> rows = summaries.list(filter, Math.multiplyExact(query.page(), PAGE_SIZE),
             PAGE_SIZE + 1);

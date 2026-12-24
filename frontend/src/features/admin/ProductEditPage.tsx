@@ -5,10 +5,12 @@ import { Feedback, type Notice } from './Feedback.tsx';
 import { useBackToList } from './listReturn.ts';
 import { PhotosSection } from './PhotosSection.tsx';
 import { ProductForm } from './ProductForm.tsx';
+import { blockingGaps, gapsOf, preparationOf, sectionId, type ProductGap } from './productReadiness.ts';
 import { setPublished, updateProduct, type AdminProduct, type ProductDetails } from './productsApi.ts';
-import { useAdminProduct, useStoreProduct } from './useAdminProduct.ts';
+import { GapLink, ProductSteps } from './ProductSteps.tsx';
+import { useAdminProduct, useCheckInStock, useInStock, useStoreProduct } from './useAdminProduct.ts';
 import { useCategories } from './useCategories.ts';
-import { VariantsSection } from './VariantsSection.tsx';
+import { PricesSection, VariantsSection } from './VariantsSection.tsx';
 
 const messages = esAdmin.productEdit;
 
@@ -32,8 +34,10 @@ function DetailsSection({
 
   const { categoryId, name, description, material, season, audience } = product;
   return (
-    <section className="admin-section" aria-labelledby={titleId}>
-      <h2 id={titleId}>{messages.details}</h2>
+    <section id={sectionId('details')} className="admin-section product-section" aria-labelledby={titleId}>
+      <h2 id={titleId} tabIndex={-1}>
+        {messages.details}
+      </h2>
       {categories.isError && <p role="alert">{esAdmin.loadError}</p>}
       {categories.data !== undefined && (
         <ProductForm
@@ -47,17 +51,38 @@ function DetailsSection({
   );
 }
 
-/** Publishing needs an active priced variant; hiding takes the product out of the shop (UC-06 step 5). */
-function StateSection({ product }: { product: AdminProduct }) {
+/**
+ * The last step (UC-06 step 5, T-E1-30). Publishing needs an active priced variant, the server's one rule: without it
+ * the section is locked and says what is missing. Without stock or photos it asks before publishing. Hiding takes the
+ * product out of the shop.
+ */
+function PublishSection({ product, gaps }: { product: AdminProduct; gaps: ProductGap[] }) {
   const store = useStoreProduct();
+  const checkInStock = useCheckInStock();
   const titleId = useId();
+  const lockId = useId();
+  const blocking = product.published ? [] : blockingGaps(gaps);
+  const recommended = gaps.filter((gap) => gap === 'stock' || gap === 'photos');
+  const locked = blocking.length > 0;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function toggle() {
+    if (locked || saving) {
+      return;
+    }
     setSaving(true);
     setNotice(null);
     try {
+      if (!product.published) {
+        const question = messages.confirmPublish(
+          (await checkInStock(product)) === false,
+          product.images.length === 0,
+        );
+        if (question !== null && !window.confirm(question)) {
+          return;
+        }
+      }
       const answer = await setPublished(product.id, !product.published);
       switch (answer.status) {
         case 'saved':
@@ -78,21 +103,78 @@ function StateSection({ product }: { product: AdminProduct }) {
   }
 
   return (
-    <section className="admin-section" aria-labelledby={titleId}>
-      <h2 id={titleId}>{messages.state}</h2>
-      <p>{product.published ? messages.published : messages.hidden}</p>
-      <div className="admin-actions">
-        <button type="button" className="btn" disabled={saving} onClick={() => void toggle()}>
-          {product.published ? messages.hide : messages.publish}
-        </button>
-        {product.published && <Link to={`/producto/${product.slug}`}>{messages.viewInStore}</Link>}
+    <section id={sectionId('publish')} className="admin-section product-section" aria-labelledby={titleId}>
+      <h2 id={titleId} tabIndex={-1}>
+        {messages.state}
+      </h2>
+      {locked && (
+        <div className="publish-missing" id={lockId}>
+          <p>{messages.locked}</p>
+          <GapList gaps={blocking} />
+        </div>
+      )}
+      {!locked && recommended.length > 0 && (
+        <div className="publish-advice">
+          <p>{messages.recommended}</p>
+          <GapList gaps={recommended} />
+        </div>
+      )}
+      <div className="publish-gate" data-locked={locked || undefined}>
+        <p>{product.published ? messages.published : messages.hidden}</p>
+        <div className="admin-actions">
+          <button
+            type="button"
+            className="btn"
+            disabled={saving}
+            aria-disabled={locked || undefined}
+            aria-describedby={locked ? lockId : undefined}
+            tabIndex={locked ? -1 : undefined}
+            onClick={() => void toggle()}
+          >
+            {product.published ? messages.hide : messages.publish}
+          </button>
+          {product.published && <Link to={`/producto/${product.slug}`}>{messages.viewInStore}</Link>}
+        </div>
       </div>
       <Feedback notice={notice} />
     </section>
   );
 }
 
-/** UC-06 at /admin/productos/:productId: details, state, variants and photos of one product. */
+function GapList({ gaps }: { gaps: ProductGap[] }) {
+  return (
+    <ul>
+      {gaps.map((gap) => (
+        <li key={gap}>
+          <GapLink gap={gap}>{messages.toDo[gap]}</GapLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The product in the order it is loaded, with its steps always at hand (T-E1-30). */
+function ProductSections({
+  product,
+  categories,
+}: {
+  product: AdminProduct;
+  categories: ReturnType<typeof useCategories>;
+}) {
+  const gaps = gapsOf(preparationOf(product, useInStock(product)));
+  return (
+    <>
+      <ProductSteps gaps={gaps} published={product.published} />
+      <DetailsSection key={product.id} product={product} categories={categories} />
+      <VariantsSection product={product} />
+      <PricesSection product={product} />
+      <PhotosSection product={product} />
+      <PublishSection product={product} gaps={gaps} />
+    </>
+  );
+}
+
+/** UC-06 at /admin/productos/:productId: details, variants, prices and stock, photos and state of one product. */
 export function ProductEditPage() {
   const { productId = '' } = useParams();
   const back = useBackToList('/admin/productos');
@@ -119,10 +201,7 @@ export function ProductEditPage() {
         <>
           <title>{`${product.data.product.name} | ${esAdmin.title}`}</title>
           <h1>{product.data.product.name}</h1>
-          <DetailsSection key={product.data.product.id} product={product.data.product} categories={categories} />
-          <StateSection product={product.data.product} />
-          <VariantsSection product={product.data.product} />
-          <PhotosSection product={product.data.product} />
+          <ProductSections product={product.data.product} categories={categories} />
         </>
       )}
     </>

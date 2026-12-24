@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pijamaparty.store.catalog.domain.ProductId;
+import com.pijamaparty.store.catalog.domain.ProductReadiness;
 import com.pijamaparty.store.catalog.domain.ProductState;
 import com.pijamaparty.store.catalog.domain.ProductStock;
 import java.util.List;
@@ -47,7 +48,7 @@ class ProductQueriesServiceTest {
         assertThat(names(fixture.listAll.execute(searching("  corazon ")))).containsExactly("Pijama Corazón");
         assertThat(names(fixture.listAll.execute(searching("c".repeat(100))))).isEmpty();
         assertThat(fixture.listAll.execute(new ListAllProducts.Query(CUSTOMER, Optional.of("a"), Optional.empty(),
-            Optional.empty(), Optional.empty(), 0))).isEqualTo(new ListAllProducts.Result.Forbidden());
+            Optional.empty(), Optional.empty(), Optional.empty(), 0))).isEqualTo(new ListAllProducts.Result.Forbidden());
     }
 
     @Test
@@ -66,21 +67,34 @@ class ProductQueriesServiceTest {
         fixture.created("Oculto");
 
         assertThat(names(fixture.listAll.execute(new ListAllProducts.Query(ADMIN, Optional.empty(),
-            Optional.of(ProductFixture.CATEGORY), Optional.of(ProductState.HIDDEN), Optional.empty(), 0))))
+            Optional.of(ProductFixture.CATEGORY), Optional.of(ProductState.HIDDEN), Optional.empty(), Optional.empty(), 0))))
             .containsExactly("Oculto");
         assertThat(names(fixture.listAll.execute(new ListAllProducts.Query(ADMIN, Optional.empty(),
-            Optional.of(ProductFixture.CATEGORY), Optional.of(ProductState.PUBLISHED), Optional.empty(), 0))))
+            Optional.of(ProductFixture.CATEGORY), Optional.of(ProductState.PUBLISHED), Optional.empty(), Optional.empty(), 0))))
             .isEmpty();
+    }
+
+    @Test
+    void givenAReadiness_whenListing_thenItReachesTheFilter() {
+        fixture.created("Sin cargar");
+
+        assertThat(names(fixture.listAll.execute(readyAs(ProductReadiness.NO_PRICE)))).containsExactly("Sin cargar");
+        assertThat(names(fixture.listAll.execute(readyAs(ProductReadiness.READY)))).isEmpty();
+    }
+
+    private static ListAllProducts.Query readyAs(ProductReadiness readiness) {
+        return new ListAllProducts.Query(ADMIN, Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.of(readiness), 0);
     }
 
     private static ListAllProducts.Query searching(String text) {
         return new ListAllProducts.Query(ADMIN, Optional.of(text), Optional.empty(), Optional.empty(),
-            Optional.empty(), 0);
+            Optional.empty(), Optional.empty(), 0);
     }
 
     private static ListAllProducts.Query filteringBy(ProductStock stock) {
         return new ListAllProducts.Query(ADMIN, Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.of(stock), 0);
+            Optional.of(stock), Optional.empty(), 0);
     }
 
     private static List<String> names(ListAllProducts.Result result) {

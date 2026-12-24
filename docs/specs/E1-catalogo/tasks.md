@@ -29,5 +29,6 @@
 - [x] **T-E1-27** Importar productos desde un CSV con vista previa, reporte y listado de carpetas para las fotos (CU-49; pedido del dueño el 2026-12-24).
 - [x] **T-E1-28** La tienda no muestra las categorías sin productos publicados, ni en el menú ni en el mapa del sitio (CU-01, CU-26, RNF-31.1; pedido del dueño el 2026-12-24).
 - [x] **T-E1-29** Importar productos: precio por talle, y material, temporada y público por fila (CU-49; pedido del dueño el 2026-12-24).
+- [x] **T-E1-30** Ficha de producto guiada paso a paso, con lo que falta a la vista, Publicar al final, y en la lista la insignia y el filtro de lo que falta (CU-06; pedido del dueño el 2026-12-24). La consulta de la lista suma `priced`, `inStock`, `photoCount` y el filtro `readiness`, solo de lectura.
 
 **Terminado cuando:** el dueño carga un producto con su matriz de variantes y fotos desde el celular, un visitante lo encuentra filtrando o buscando por texto, y una variante sin stock figura agotada.

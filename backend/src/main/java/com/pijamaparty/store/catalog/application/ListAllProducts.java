@@ -1,6 +1,7 @@
 package com.pijamaparty.store.catalog.application;
 
 import com.pijamaparty.store.catalog.domain.CategoryId;
+import com.pijamaparty.store.catalog.domain.ProductReadiness;
 import com.pijamaparty.store.catalog.domain.ProductState;
 import com.pijamaparty.store.catalog.domain.ProductStock;
 import com.pijamaparty.store.platform.domain.Actor;
@@ -10,7 +11,8 @@ import java.util.Optional;
 
 /**
  * UC-06: the back office lists every product, published or not, newest first, 50 per page, filtered by a search (name
- * or SKU), a category, a state and a stock level, each optional and all combined (T-E8-08).
+ * or SKU), a category, a state, a stock level and what is left to prepare, each optional and all combined (T-E8-08,
+ * T-E1-30).
  */
 public interface ListAllProducts {
 
@@ -24,7 +26,7 @@ public interface ListAllProducts {
      * @param search as typed
      */
     record Query(Actor actor, Optional<String> search, Optional<CategoryId> category, Optional<ProductState> state,
-                 Optional<ProductStock> stock, int page) {
+                 Optional<ProductStock> stock, Optional<ProductReadiness> readiness, int page) {
 
         public Query {
             Objects.requireNonNull(actor, "actor");
@@ -32,6 +34,7 @@ public interface ListAllProducts {
             Objects.requireNonNull(category, "category");
             Objects.requireNonNull(state, "state");
             Objects.requireNonNull(stock, "stock");
+            Objects.requireNonNull(readiness, "readiness");
             if (page < 0) {
                 throw new IllegalArgumentException("page must not be negative");
             }
@@ -39,7 +42,7 @@ public interface ListAllProducts {
 
         /** Every product: the list as it was before T-E8-08. */
         public Query(Actor actor, int page) {
-            this(actor, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), page);
+            this(actor, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), page);
         }
     }
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { centsToPesosInput, parsePesos, splitList } from './adminInput.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
+import { sectionId } from './productReadiness.ts';
 import { generateVariants, updateVariant, type AdminProduct, type AdminVariant, type VariantAnswer } from './productsApi.ts';
 import { useStoreProduct } from './useAdminProduct.ts';
 
@@ -31,7 +32,8 @@ function variantNotice(answer: VariantAnswer): Notice {
   }
 }
 
-function VariantRow({ productId, variant }: { productId: string; variant: AdminVariant }) {
+/** `first` says which gap of the product this row's price field, switch or stock link is the first to fill. */
+function VariantRow({ productId, variant, first }: { productId: string; variant: AdminVariant; first: FirstPending }) {
   const store = useStoreProduct();
   const [price, setPrice] = useState(() => (variant.priceCents === null ? '' : centsToPesosInput(variant.priceCents)));
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -80,6 +82,7 @@ function VariantRow({ productId, variant }: { productId: string; variant: AdminV
           <input
             inputMode="decimal"
             value={price}
+            data-gap={first.price === variant.id ? 'price' : undefined}
             onChange={(event) => {
               setPrice(event.target.value);
             }}
@@ -94,6 +97,7 @@ function VariantRow({ productId, variant }: { productId: string; variant: AdminV
           <input
             type="checkbox"
             checked={variant.active}
+            data-gap={first.activate === variant.id ? 'price' : undefined}
             disabled={saving}
             aria-label={messages.activeLabel(variant.size, variant.color)}
             onChange={(event) => void save({ active: event.target.checked })}
@@ -103,6 +107,7 @@ function VariantRow({ productId, variant }: { productId: string; variant: AdminV
         <Link
           to={`/admin/productos/${productId}/variantes/${variant.id}/stock`}
           aria-label={messages.stockLink(variant.size, variant.color)}
+          data-gap={first.stock === variant.id ? 'stock' : undefined}
         >
           {messages.stock}
         </Link>
@@ -112,7 +117,7 @@ function VariantRow({ productId, variant }: { productId: string; variant: AdminV
   );
 }
 
-/** UC-06 steps 2 and 3: generate the size × color matrix, then price and activate each variant. */
+/** UC-06 step 2: generate the size × color matrix. */
 export function VariantsSection({ product }: { product: AdminProduct }) {
   const store = useStoreProduct();
   const titleId = useId();
@@ -149,11 +154,14 @@ export function VariantsSection({ product }: { product: AdminProduct }) {
     }
   }
 
-  const variants = inDisplayOrder(product);
-
   return (
-    <section className="admin-section" aria-labelledby={titleId}>
-      <h2 id={titleId}>{messages.title}</h2>
+    <section id={sectionId('variants')} className="admin-section product-section" aria-labelledby={titleId}>
+      <h2 id={titleId} tabIndex={-1}>
+        {messages.title}
+      </h2>
+      {product.variants.length > 0 && (
+        <p>{messages.current(product.sizes.join(', '), product.colors.join(', '))}</p>
+      )}
       <form className="admin-form" onSubmit={(event) => void generate(event)}>
         <p id={hintId} className="field-hint">
           {messages.listHint}
@@ -163,6 +171,7 @@ export function VariantsSection({ product }: { product: AdminProduct }) {
           <input
             value={sizes}
             required
+            data-gap="variants"
             aria-describedby={hintId}
             onChange={(event) => {
               setSizes(event.target.value);
@@ -185,12 +194,45 @@ export function VariantsSection({ product }: { product: AdminProduct }) {
           {messages.generate}
         </button>
       </form>
+    </section>
+  );
+}
+
+/** The first variant whose field, switch or stock page fills each gap of the product (T-E1-30). */
+interface FirstPending {
+  price: string | undefined;
+  /** When every variant with a price is inactive, the first of them. */
+  activate: string | undefined;
+  stock: string | undefined;
+}
+
+function firstPending(variants: AdminVariant[]): FirstPending {
+  const active = variants.find((variant) => variant.active);
+  const price = variants.find((variant) => variant.active && variant.priceCents === null)?.id;
+  return {
+    price,
+    activate: price === undefined ? variants.find((variant) => !variant.active)?.id : undefined,
+    stock: (active ?? variants[0])?.id,
+  };
+}
+
+/** UC-06 step 3: price and activate each variant, with the way to its stock (UC-07). */
+export function PricesSection({ product }: { product: AdminProduct }) {
+  const titleId = useId();
+  const variants = inDisplayOrder(product);
+  const first = firstPending(variants);
+
+  return (
+    <section id={sectionId('price')} className="admin-section product-section" aria-labelledby={titleId}>
+      <h2 id={titleId} tabIndex={-1}>
+        {messages.pricesTitle}
+      </h2>
       {variants.length === 0 ? (
         <p>{messages.empty}</p>
       ) : (
         <ul className="admin-list">
           {variants.map((variant) => (
-            <VariantRow key={variant.id} productId={product.id} variant={variant} />
+            <VariantRow key={variant.id} productId={product.id} variant={variant} first={first} />
           ))}
         </ul>
       )}
