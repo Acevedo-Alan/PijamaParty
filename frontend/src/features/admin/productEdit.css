@@ -41,6 +41,22 @@
   }
 }
 
+/* A laptop's window: the preview gets the height, not its note nor the chibi; "Ver en grande" has the note. */
+@media (min-width: 1024px) and (max-height: 899px) {
+  .product-side .preview-panel > .preview-hint {
+    display: none;
+  }
+
+  .product-side > .publish-card {
+    gap: var(--space-2);
+  }
+
+  .product-side .publish-chibi {
+    width: 56px;
+    height: 56px;
+  }
+}
+
 /* The main buttons: large, one per moment. The secondary ones keep the outline. */
 .product-action {
   display: inline-flex;
@@ -48,6 +64,7 @@
   justify-content: center;
   gap: var(--space-2);
   min-width: 0;
+  white-space: nowrap;
 }
 
 .product-action svg {
@@ -85,6 +102,18 @@
 
 .publish-card {
   gap: var(--space-3);
+}
+
+.publish-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+
+.publish-head p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
 }
 
 .publish-actions {

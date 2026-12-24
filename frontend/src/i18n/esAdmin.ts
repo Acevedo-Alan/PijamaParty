@@ -1026,7 +1026,7 @@ export const esAdmin = {
     details: 'Datos básicos',
     /** T-E8-38: the page's one save, for the details and every price typed. */
     saveChanges: 'Guardar cambios',
-    allSaved: 'Todo guardado',
+    allSaved: 'Guardado',
     pricesPending: 'Algunos precios no se guardaron. Revisalos en “Precio y stock”.',
     unsavedQuestion: 'Hay cambios sin guardar en este producto. ¿Salir igual?',
     saveFirst: 'Guardá los cambios antes de publicar.',

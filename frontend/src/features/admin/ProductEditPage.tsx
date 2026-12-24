@@ -206,10 +206,12 @@ function PublishSection({
       className="admin-section product-section publish-card"
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} tabIndex={-1}>
-        {messages.state}
-      </h2>
-      <p>{product.published ? messages.published : messages.hidden}</p>
+      <div className="publish-head">
+        <h2 id={titleId} tabIndex={-1}>
+          {messages.state}
+        </h2>
+        <p>{product.published ? messages.published : messages.hidden}</p>
+      </div>
       {publishing.celebrating ? (
         <div className="publish-guide ready" role="status">
           <LazyChibi mood="success" pose="paid" className="publish-chibi" />
@@ -233,7 +235,11 @@ function PublishSection({
       )}
       {withActions && (
         <>
-          <Feedback notice={editor.notice} />
+          {/* The button itself says it saved: on screen only what went wrong takes room. */}
+          <Feedback notice={editor.notice?.kind === 'error' ? editor.notice : null} />
+          <p className="visually-hidden" role="status">
+            {editor.notice?.kind === 'ok' ? editor.notice.text : ''}
+          </p>
           <div className="publish-actions">
             <SaveButton editor={editor} />
             {!product.published && (

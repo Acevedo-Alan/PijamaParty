@@ -86,7 +86,7 @@ Cada producto muestra lo primero que le falta (por ejemplo **Falta: stock +1**: 
 
 La ficha va en el orden en que se carga un producto, con una barra de pasos siempre a la vista: ✓ es completo. Tocá un paso, o **Falta: … →**, y te lleva a lo que hay que completar.
 
-En la computadora, a la derecha tenés siempre a la vista la **Vista previa** y la tarjeta **Publicar**, con lo que falta y los botones principales. En el celular, esos botones están en la barra de abajo. **Guardar cambios** guarda juntos los datos y los precios que hayas escrito; si salís con algo sin guardar, te pregunta antes.
+En la computadora, a la derecha tenés siempre a la vista la **Vista previa** y la tarjeta **Publicar**, con lo que falta y los botones principales. En el celular, esos botones están en la barra de abajo. **Guardar cambios** guarda juntos los datos y los precios que hayas escrito, y pasa a decir **Guardado**; si salís con algo sin guardar, te pregunta antes.
 
 **Vista previa.** Muestra el producto como lo vería un cliente, con lo que estás escribiendo aunque no lo hayas guardado. Elegí **Ficha** o **Tarjeta** (como sale en el listado) y **Celular** o **Escritorio**; el botón de las flechas la abre en grande. Arriba dice si el producto está **Publicado** u **Oculto**: si está oculto, los clientes todavía no lo ven, aunque la previa lo muestre. Los enlaces y **Agregar** no hacen nada ahí. No muestra la marca **Nuevo**, los talles que escribiste y todavía no generaste, ni las fotos hasta que terminan de subir.
 
