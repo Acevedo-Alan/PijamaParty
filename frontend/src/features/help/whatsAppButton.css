@@ -76,6 +76,32 @@ html[data-whatsapp-clear] .whatsapp-button {
     visibility 0s var(--dur-base);
 }
 
+/* T-E7-113: on a phone the button is a little smaller and leaves while the page goes down, so it never sits on the
+   prices, arrows and links being read; on the way up it is back. */
+@media (max-width: 859px) {
+  .whatsapp-button {
+    width: 48px;
+    height: 48px;
+  }
+
+  .whatsapp-button svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .whatsapp-button.going-down {
+    opacity: 0;
+    scale: 0.6;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      scale var(--dur-base) var(--ease-standard),
+      transform var(--dur-base) var(--ease-standard),
+      opacity var(--dur-base) var(--ease-standard),
+      visibility 0s var(--dur-base);
+  }
+}
+
 @media (hover: hover) {
   .whatsapp-button:hover {
     background-color: var(--accent-hover);
@@ -94,6 +120,7 @@ html[data-whatsapp-clear] .whatsapp-button {
 
   .whatsapp-button:hover,
   .whatsapp-button:active,
+  .whatsapp-button.going-down,
   html[data-contact-in-view] .whatsapp-button,
   html[data-whatsapp-clear] .whatsapp-button {
     scale: none;
