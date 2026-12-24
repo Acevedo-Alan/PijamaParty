@@ -181,4 +181,62 @@ class StoreSettingsApiTest {
     void givenNoVersion_whenSaved_thenItIsABadRequest() throws Exception {
         save("{\"lowStockThreshold\":3}").andExpect(status().isBadRequest());
     }
+
+    /** T-E6-30: only the seller data typed, the rest of the settings empty. */
+    private static String sellerBody(String sellerFields, long version) {
+        return "{%s,\"lowStockThreshold\":3,\"version\":%d}".formatted(sellerFields, version);
+    }
+
+    @Test
+    void givenANewStore_whenAVisitorReadsIt_thenItHasNoSellerDataOrOfficialLinks() throws Exception {
+        mvc.perform(get(CONTACT))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.legalName").isEmpty())
+            .andExpect(jsonPath("$.taxId").isEmpty())
+            .andExpect(jsonPath("$.vatCondition").isEmpty())
+            .andExpect(jsonPath("$.legalAddress").isEmpty())
+            .andExpect(jsonPath("$.dataFiscalUrl").isEmpty())
+            .andExpect(jsonPath("$.consumerDefenseUrl").isEmpty())
+            .andExpect(jsonPath("$.federalClaimsUrl").isEmpty());
+    }
+
+    @Test
+    void givenTheSellerData_whenSaved_thenAVisitorReadsItAndEmptyingItRemovesIt() throws Exception {
+        save(sellerBody("""
+            "legalName":"Vendedor de Prueba S.A.","taxId":"30-00000000-7","vatCondition":"Responsable Inscripto",
+            "legalAddress":"Calle Falsa 123, Santa Fe","dataFiscalUrl":"http://qr.afip.gob.ar/?qr=prueba,,",
+            "consumerDefenseUrl":"https://www.argentina.gob.ar/defensa",
+            "federalClaimsUrl":"https://autogestion.produccion.gob.ar/consumidores"
+            """, 0))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.taxId").value("30000000007"));
+
+        mvc.perform(get(CONTACT))
+            .andExpect(jsonPath("$.legalName").value("Vendedor de Prueba S.A."))
+            .andExpect(jsonPath("$.taxId").value("30000000007"))
+            .andExpect(jsonPath("$.vatCondition").value("Responsable Inscripto"))
+            .andExpect(jsonPath("$.legalAddress").value("Calle Falsa 123, Santa Fe"))
+            .andExpect(jsonPath("$.dataFiscalUrl").value("http://qr.afip.gob.ar/?qr=prueba,,"))
+            .andExpect(jsonPath("$.consumerDefenseUrl").value("https://www.argentina.gob.ar/defensa"))
+            .andExpect(jsonPath("$.federalClaimsUrl").value("https://autogestion.produccion.gob.ar/consumidores"));
+
+        save(sellerBody("\"legalName\":\" \"", 1)).andExpect(status().isOk());
+        mvc.perform(get(CONTACT))
+            .andExpect(jsonPath("$.legalName").isEmpty())
+            .andExpect(jsonPath("$.taxId").isEmpty())
+            .andExpect(jsonPath("$.dataFiscalUrl").isEmpty());
+    }
+
+    @Test
+    void givenAMistypedCuitAndLinksOutsideTheState_whenSaved_thenEachIsNamedAndNothingIsSaved() throws Exception {
+        save(sellerBody("""
+            "legalName":"Vendedor de Prueba S.A.","taxId":"30-00000000-8","dataFiscalUrl":"http://evil.example/?qr=x",
+            "consumerDefenseUrl":"https://evil.example/x","federalClaimsUrl":"http://www.argentina.gob.ar/x"
+            """, 0))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$.fields",
+                contains("taxId", "dataFiscalUrl", "consumerDefenseUrl", "federalClaimsUrl")));
+
+        mvc.perform(get(CONTACT)).andExpect(jsonPath("$.legalName").isEmpty());
+    }
 }

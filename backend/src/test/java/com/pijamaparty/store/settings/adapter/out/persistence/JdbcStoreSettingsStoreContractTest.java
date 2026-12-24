@@ -8,6 +8,7 @@ import com.pijamaparty.store.settings.application.LoadStoreSettings;
 import com.pijamaparty.store.settings.application.SaveStoreSettings;
 import com.pijamaparty.store.settings.application.StoreSettingsStoreContractTest;
 import com.pijamaparty.store.settings.domain.SocialLink;
+import com.pijamaparty.store.settings.domain.SellerData;
 import com.pijamaparty.store.settings.domain.StoreSettings;
 import com.pijamaparty.store.settings.domain.WhatsAppNumber;
 import java.time.Instant;
@@ -56,6 +57,7 @@ class JdbcStoreSettingsStoreContractTest extends StoreSettingsStoreContractTest<
         assertThat(settings.email()).isEmpty();
         assertThat(settings.facebook()).isEmpty();
         assertThat(settings.announcement()).isEmpty();
+        assertThat(settings.seller()).isEqualTo(SellerData.NONE);
         assertThat(settings.lowStockThreshold().units()).isEqualTo(3);
         assertThat(settings.version()).isZero();
     }
@@ -66,7 +68,7 @@ class JdbcStoreSettingsStoreContractTest extends StoreSettingsStoreContractTest<
         StoreSettings read = inTransaction.load();
 
         inTransaction.save(((StoreSettings.Edit.Edited) read.edit(new StoreSettings.Typed(null, null, null, null,
-            null, null, null, null, 5L))).settings(), at);
+            null, null, null, null, 5L, SellerData.Typed.NONE))).settings(), at);
 
         assertThat(owner.queryForObject("select updated_at from store_settings", OffsetDateTime.class).toInstant())
             .isEqualTo(at);

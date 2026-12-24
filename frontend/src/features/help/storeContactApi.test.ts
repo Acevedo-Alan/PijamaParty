@@ -21,6 +21,9 @@ describe('store contact request (UC-36)', () => {
         facebookUrl: 'https://www.facebook.com/pijamaparty',
         tiktokUrl: null,
         announcement: 'Envío gratis a todo Santa Fe',
+        legalName: 'Vendedor de Prueba S.A.',
+        taxId: null,
+        dataFiscalUrl: 'http://qr.afip.gob.ar/?qr=prueba',
       }),
     );
 
@@ -30,6 +33,8 @@ describe('store contact request (UC-36)', () => {
       instagramUrl: 'https://www.instagram.com/pijamaparty.zzz/',
       facebookUrl: 'https://www.facebook.com/pijamaparty',
       announcement: 'Envío gratis a todo Santa Fe',
+      legalName: 'Vendedor de Prueba S.A.',
+      dataFiscalUrl: 'http://qr.afip.gob.ar/?qr=prueba',
     });
     expect(get).toHaveBeenCalledWith('/api/store/contact', expect.anything());
   });

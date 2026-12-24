@@ -135,7 +135,7 @@ El comprador ve el costo antes de pagar, así que revisá estos números con cui
 
 **Datos de la tienda.** Lo que la tienda muestra para contactarte: email, WhatsApp (con código de país y de área), horario, dirección, Instagram, Facebook y TikTok (enlaces completos). Un dato vacío no aparece. Acá también está el **Anuncio** de la franja de arriba (hasta 80 caracteres; vacío, muestra el envío gratis) y el **Umbral de stock bajo**. Tocá **Guardar**.
 
-Los datos legales del vendedor (razón social, CUIT, domicilio y Data Fiscal) del pie de la tienda no se editan acá.
+**Datos del vendedor y enlaces oficiales** (en la misma pantalla): razón social o nombre, CUIT, condición frente al IVA, domicilio y los enlaces a Data Fiscal, Defensa del Consumidor y Ventanilla Federal. Se ven al pie de la tienda tal como los escribas; un dato vacío no aparece. Cargalos como te los indiquen tu contador y tu abogado. En los enlaces pegá solo la dirección (la que empieza con `http`), no el código completo que da ARCA. Se aceptan solo sitios oficiales.
 
 ## 12. Actividad
 

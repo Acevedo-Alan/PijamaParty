@@ -586,6 +586,18 @@ export const es = {
     carrier: 'Correo Argentino',
     /** The tooltip of the address. */
     maps: 'Ver en Google Maps',
+    /**
+     * T-E6-30 (RNF-30.2, RNF-30.3): only the names of the data typed in "Datos de la tienda"; the store states nothing
+     * legal of its own.
+     */
+    seller: 'Datos del vendedor',
+    taxId: (cuit: string) => `CUIT: ${cuit}`,
+    vatCondition: (condition: string) => `Condición frente al IVA: ${condition}`,
+    legalAddress: (address: string) => `Domicilio: ${address}`,
+    dataFiscal: 'Data Fiscal',
+    consumers: 'Defensa del consumidor',
+    consumerDefense: 'Defensa de las y los Consumidores',
+    federalClaims: 'Ventanilla Federal de reclamos',
     /** The last line, e.g. "© 2026 Pijama Party Santa Fe". */
     copyright: (year: number, store: string) => `© ${String(year)} ${store}`,
   },

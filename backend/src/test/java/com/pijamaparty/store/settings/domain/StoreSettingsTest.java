@@ -12,11 +12,12 @@ class StoreSettingsTest {
 
     private static final StoreSettings EMPTY = new StoreSettings(Optional.empty(), Optional.empty(), Optional.empty(),
         Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-        LowStockThreshold.DEFAULT, 4);
+        LowStockThreshold.DEFAULT, SellerData.NONE, 4);
 
     private static StoreSettings.Typed typed(String email, String whatsApp, String instagram, String announcement,
                                              Long threshold) {
-        return new StoreSettings.Typed(email, whatsApp, null, null, instagram, null, null, announcement, threshold);
+        return new StoreSettings.Typed(email, whatsApp, null, null, instagram, null, null, announcement, threshold,
+            SellerData.Typed.NONE);
     }
 
     @Test
@@ -93,7 +94,7 @@ class StoreSettingsTest {
         var edit = EMPTY.edit(new StoreSettings.Typed(" HOLA@pijamaparty.com.ar", "+54 9 342 400-0000",
             "Lunes a viernes de 9 a 18 h", "San Martín 2000, Santa Fe", "https://instagram.com/pijamaparty",
             "https://facebook.com/pijamaparty", "https://tiktok.com/@pijamaparty", "Envío gratis a todo Santa Fe",
-            0L));
+            0L, SellerData.Typed.NONE));
 
         assertThat(edit).isInstanceOf(StoreSettings.Edit.Edited.class);
         StoreSettings settings = ((StoreSettings.Edit.Edited) edit).settings();
@@ -112,7 +113,7 @@ class StoreSettingsTest {
 
         assertThat(edit).isEqualTo(new StoreSettings.Edit.Edited(new StoreSettings(Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), LowStockThreshold.DEFAULT, 5)));
+            Optional.empty(), Optional.empty(), LowStockThreshold.DEFAULT, SellerData.NONE, 5)));
     }
 
     @Test
@@ -135,7 +136,7 @@ class StoreSettingsTest {
     @Test
     void givenHoursOver80OrAnAddressOver120Characters_whenEdited_thenTheyAreRefused() {
         var edit = EMPTY.edit(new StoreSettings.Typed(null, null, "a".repeat(81), "a".repeat(121), null, null, null,
-            null, 3L));
+            null, 3L, SellerData.Typed.NONE));
 
         assertThat(edit).isEqualTo(new StoreSettings.Edit.Invalid(java.util.Set.of(StoreSettings.Field.OPENING_HOURS,
             StoreSettings.Field.ADDRESS)));

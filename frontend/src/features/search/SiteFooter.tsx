@@ -247,6 +247,72 @@ function PaymentsColumn() {
   );
 }
 
+/** "30000000007" as "30-00000000-7". */
+function displayTaxId(digits: string): string {
+  return `${digits.slice(0, 2)}-${digits.slice(2, 10)}-${digits.slice(10)}`;
+}
+
+/** A link of the footer to an official page, in a new tab. */
+function OfficialLink({ href, children }: { href: string; children: string }) {
+  return (
+    <li>
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    </li>
+  );
+}
+
+/**
+ * Who sells and the consumer pages (T-E6-30, RNF-30.2, RNF-30.3), as set in "Datos de la tienda" (UC-36). An empty
+ * value leaves out its whole line, label included; a block without any value is not there.
+ */
+function SellerBlock() {
+  const { legalName, taxId, vatCondition, legalAddress, dataFiscalUrl, consumerDefenseUrl, federalClaimsUrl } =
+    useStoreContact();
+  const texts = [
+    legalName,
+    taxId === undefined ? undefined : messages.taxId(displayTaxId(taxId)),
+    vatCondition === undefined ? undefined : messages.vatCondition(vatCondition),
+    legalAddress === undefined ? undefined : messages.legalAddress(legalAddress),
+  ].filter((text) => text !== undefined);
+  const seller = texts.length > 0 || dataFiscalUrl !== undefined;
+  const consumers = consumerDefenseUrl !== undefined || federalClaimsUrl !== undefined;
+  if (!seller && !consumers) {
+    return null;
+  }
+  return (
+    <div className="footer-legal">
+      {seller && (
+        <section className="footer-column" aria-labelledby="footer-seller">
+          <h2 id="footer-seller">{messages.seller}</h2>
+          <ul className="footer-links">
+            {texts.map((text) => (
+              <li key={text} className="footer-legal-text">
+                {text}
+              </li>
+            ))}
+            {dataFiscalUrl !== undefined && <OfficialLink href={dataFiscalUrl}>{messages.dataFiscal}</OfficialLink>}
+          </ul>
+        </section>
+      )}
+      {consumers && (
+        <section className="footer-column" aria-labelledby="footer-consumers">
+          <h2 id="footer-consumers">{messages.consumers}</h2>
+          <ul className="footer-links">
+            {consumerDefenseUrl !== undefined && (
+              <OfficialLink href={consumerDefenseUrl}>{messages.consumerDefense}</OfficialLink>
+            )}
+            {federalClaimsUrl !== undefined && (
+              <OfficialLink href={federalClaimsUrl}>{messages.federalClaims}</OfficialLink>
+            )}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 /** The store's block before the columns (T-E7-25): the tagline and the networks. */
 function StoreBlock() {
   return (
@@ -259,7 +325,8 @@ function StoreBlock() {
 
 /**
  * The footer of every public page (UC-31, T-E7-20, T-E7-24, T-E7-25): the store's block, then Tienda, Ayuda y
- * legales (the withdrawal button last; UC-29, RNF-30.1), Contacto and Medios de pago; below them, after a line, the
+ * legales (the withdrawal button last; UC-29, RNF-30.1), Contacto and Medios de pago; below them the seller data and the
+ * consumer pages (T-E6-30) and, after a line, the
  * link to change the analytics choice (RNF-25) and the copyright. The privacy policy of T-E6-06 joins Ayuda y legales once it exists.
  */
 export function SiteFooter() {
@@ -303,6 +370,7 @@ export function SiteFooter() {
         </section>
         <ContactColumn />
         <PaymentsColumn />
+        <SellerBlock />
         <div className="footer-bottom">
           <ConsentFooterLink />
           <p>{messages.copyright(new Date().getFullYear(), es.store.name)}</p>

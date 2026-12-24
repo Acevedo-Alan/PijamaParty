@@ -3,6 +3,7 @@ package com.pijamaparty.store.settings.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pijamaparty.store.platform.testing.ContractTest;
+import com.pijamaparty.store.settings.domain.SellerData;
 import com.pijamaparty.store.settings.domain.StoreSettings;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -18,13 +19,16 @@ public abstract class StoreSettingsStoreContractTest<T extends LoadStoreSettings
         return ((StoreSettings.Edit.Edited) current.edit(new StoreSettings.Typed("hola@pijamaparty.com.ar",
             "5493424000000", "Lunes a viernes de 9 a 18 h", "San Martín 2000, Santa Fe",
             "https://www.instagram.com/pijamaparty.zzz/", "https://www.facebook.com/pijamaparty",
-            "https://www.tiktok.com/@pijamaparty", "Envío gratis a todo Santa Fe", 7L))).settings();
+            "https://www.tiktok.com/@pijamaparty", "Envío gratis a todo Santa Fe", 7L,
+            new SellerData.Typed("Vendedor de Prueba S.A.", "30-00000000-7", "Responsable Inscripto",
+                "Calle Falsa 123, Santa Fe", "http://qr.afip.gob.ar/?qr=prueba,,",
+                "https://www.argentina.gob.ar/defensa", "https://autogestion.produccion.gob.ar/consumidores")))).settings();
     }
 
     /** Every field empty, one version after {@code current}. */
     private static StoreSettings nothing(StoreSettings current) {
         return ((StoreSettings.Edit.Edited) current.edit(new StoreSettings.Typed(null, null, null, null, null, null,
-            null, null, 0L))).settings();
+            null, null, 0L, SellerData.Typed.NONE))).settings();
     }
 
     @Test

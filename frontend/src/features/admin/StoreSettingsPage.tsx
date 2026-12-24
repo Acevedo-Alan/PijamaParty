@@ -33,6 +33,13 @@ const MAX_LENGTH: Record<Exclude<SettingsField, 'lowStockThreshold'>, number> = 
   facebookUrl: 200,
   tiktokUrl: 200,
   announcement: 80,
+  legalName: 120,
+  taxId: 15,
+  vatCondition: 60,
+  legalAddress: 160,
+  dataFiscalUrl: 300,
+  consumerDefenseUrl: 300,
+  federalClaimsUrl: 300,
 };
 
 /** How each text is typed: the keyboard a phone shows for it. */
@@ -42,6 +49,10 @@ const INPUT_TYPE: Partial<Record<SettingsField, { type: string; inputMode?: 'tel
   instagramUrl: { type: 'url', inputMode: 'url' },
   facebookUrl: { type: 'url', inputMode: 'url' },
   tiktokUrl: { type: 'url', inputMode: 'url' },
+  taxId: { type: 'text', inputMode: 'numeric' },
+  dataFiscalUrl: { type: 'url', inputMode: 'url' },
+  consumerDefenseUrl: { type: 'url', inputMode: 'url' },
+  federalClaimsUrl: { type: 'url', inputMode: 'url' },
 };
 
 function draftOf(settings: StoreSettings): SettingsDraft {
@@ -178,6 +189,25 @@ function SettingsEditor({ settings, onChanged }: EditorProps) {
         </CardHeader>
         <CardContent>{(['instagramUrl', 'facebookUrl', 'tiktokUrl'] as const).map(field)}</CardContent>
       </Card>
+      <Card aria-labelledby={`${id}-seller`}>
+        <CardHeader>
+          <CardTitle id={`${id}-seller`}>{messages.sellerTitle}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="m-0 text-sm text-muted-foreground">{messages.sellerIntro}</p>
+          {(
+            [
+              'legalName',
+              'taxId',
+              'vatCondition',
+              'legalAddress',
+              'dataFiscalUrl',
+              'consumerDefenseUrl',
+              'federalClaimsUrl',
+            ] as const
+          ).map(field)}
+        </CardContent>
+      </Card>
       <Card aria-labelledby={`${id}-strip`}>
         <CardHeader>
           <CardTitle id={`${id}-strip`}>{messages.stripTitle}</CardTitle>
@@ -204,7 +234,7 @@ function SettingsEditor({ settings, onChanged }: EditorProps) {
   );
 }
 
-/** UC-36 at /admin/datos-de-la-tienda: the store's contact data, networks, header strip and low-stock threshold. */
+/** UC-36 at /admin/datos-de-la-tienda: the store's contact data, networks, seller data, header strip and low-stock threshold. */
 export function StoreSettingsPage() {
   const queryClient = useQueryClient();
   const found = useQuery({ queryKey: settingsKey, queryFn: ({ signal }) => fetchStoreSettings(signal) });

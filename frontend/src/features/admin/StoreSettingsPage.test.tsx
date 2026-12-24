@@ -19,6 +19,13 @@ const STORED = {
   facebookUrl: null,
   tiktokUrl: null,
   announcement: null,
+  legalName: null,
+  taxId: null,
+  vatCondition: null,
+  legalAddress: null,
+  dataFiscalUrl: null,
+  consumerDefenseUrl: null,
+  federalClaimsUrl: null,
   lowStockThreshold: 3,
   version: 4,
 };
@@ -77,10 +84,60 @@ describe('store settings (UC-36)', () => {
       facebookUrl: 'https://www.facebook.com/pijamaparty',
       tiktokUrl: null,
       announcement: null,
+      legalName: null,
+      taxId: null,
+      vatCondition: null,
+      legalAddress: null,
+      dataFiscalUrl: null,
+      consumerDefenseUrl: null,
+      federalClaimsUrl: null,
       lowStockThreshold: 0,
       version: 4,
     });
     expect(screen.getByLabelText(labels.whatsAppNumber)).toHaveValue('5493424000000');
+  });
+
+  it('given the seller data and the official links, when saved, then they go as typed and the empty ones as null (T-E6-30)', async () => {
+    const api = await openPage({
+      'PUT /api/admin/store/settings': answer(200, {
+        ...STORED,
+        legalName: 'Vendedor de Prueba S.A.',
+        taxId: '30000000007',
+        dataFiscalUrl: 'http://qr.afip.gob.ar/?qr=prueba',
+        version: 5,
+      }),
+    });
+    const seller = within(screen.getByRole('region', { name: messages.sellerTitle }));
+
+    await userEvent.type(seller.getByLabelText(labels.legalName), 'Vendedor de Prueba S.A.');
+    await userEvent.type(seller.getByLabelText(labels.taxId), '30-00000000-7');
+    await userEvent.type(seller.getByLabelText(labels.dataFiscalUrl), 'http://qr.afip.gob.ar/?qr=prueba');
+    await userEvent.click(screen.getByRole('button', { name: esAdmin.save }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(esAdmin.saved);
+    expect(api.callsTo('PUT /api/admin/store/settings')[0]?.options.body).toMatchObject({
+      legalName: 'Vendedor de Prueba S.A.',
+      taxId: '30-00000000-7',
+      vatCondition: null,
+      legalAddress: null,
+      dataFiscalUrl: 'http://qr.afip.gob.ar/?qr=prueba',
+      consumerDefenseUrl: null,
+      federalClaimsUrl: null,
+    });
+    expect(seller.getByLabelText(labels.taxId)).toHaveValue('30000000007');
+  });
+
+  it('given a CUIT the server refuses, when saved, then its field says so and takes the focus (T-E6-30)', async () => {
+    await openPage({
+      'PUT /api/admin/store/settings': problem(422, { problem: 'INVALID_SETTINGS', fields: ['taxId'] }),
+    });
+
+    await userEvent.type(screen.getByLabelText(labels.taxId), '30-00000000-8');
+    await userEvent.click(screen.getByRole('button', { name: esAdmin.save }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(messages.invalid);
+    expect(screen.getByLabelText(labels.taxId)).toHaveAccessibleDescription(`${messages.hints.taxId} ${messages.errors.taxId}`);
+    expect(screen.getByLabelText(labels.taxId)).toHaveFocus();
   });
 
   it('given values the server refuses, when saved, then each field says why and is marked invalid', async () => {

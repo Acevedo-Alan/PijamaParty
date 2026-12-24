@@ -15,7 +15,7 @@ public record StoreSettings(Optional<ContactEmail> email, Optional<WhatsAppNumbe
                             Optional<PlainText> openingHours, Optional<PlainText> address,
                             Optional<SocialLink> instagram, Optional<SocialLink> facebook,
                             Optional<SocialLink> tiktok, Optional<PlainText> announcement,
-                            LowStockThreshold lowStockThreshold, long version) {
+                            LowStockThreshold lowStockThreshold, SellerData seller, long version) {
 
     public static final int MAX_ANNOUNCEMENT = 80;
     public static final int MAX_OPENING_HOURS = 80;
@@ -31,7 +31,14 @@ public record StoreSettings(Optional<ContactEmail> email, Optional<WhatsAppNumbe
         FACEBOOK_URL,
         TIKTOK_URL,
         ANNOUNCEMENT,
-        LOW_STOCK_THRESHOLD
+        LOW_STOCK_THRESHOLD,
+        LEGAL_NAME,
+        TAX_ID,
+        VAT_CONDITION,
+        LEGAL_ADDRESS,
+        DATA_FISCAL_URL,
+        CONSUMER_DEFENSE_URL,
+        FEDERAL_CLAIMS_URL
     }
 
     public StoreSettings {
@@ -44,6 +51,7 @@ public record StoreSettings(Optional<ContactEmail> email, Optional<WhatsAppNumbe
         Objects.requireNonNull(tiktok, "tiktok");
         Objects.requireNonNull(announcement, "announcement");
         Objects.requireNonNull(lowStockThreshold, "lowStockThreshold");
+        Objects.requireNonNull(seller, "seller");
         requireNetwork(instagram, SocialLink.Network.INSTAGRAM);
         requireNetwork(facebook, SocialLink.Network.FACEBOOK);
         requireNetwork(tiktok, SocialLink.Network.TIKTOK);
@@ -59,7 +67,11 @@ public record StoreSettings(Optional<ContactEmail> email, Optional<WhatsAppNumbe
      */
     public record Typed(String email, String whatsAppNumber, String openingHours, String address,
                         String instagramUrl, String facebookUrl, String tiktokUrl, String announcement,
-                        Long lowStockThreshold) {
+                        Long lowStockThreshold, SellerData.Typed seller) {
+
+        public Typed {
+            Objects.requireNonNull(seller, "seller");
+        }
     }
 
     /** What {@link #edit(Typed)} gives. */
@@ -100,11 +112,12 @@ public record StoreSettings(Optional<ContactEmail> email, Optional<WhatsAppNumbe
         if (newThreshold.isEmpty()) {
             invalid.add(Field.LOW_STOCK_THRESHOLD);
         }
+        SellerData newSeller = SellerData.parse(typed.seller(), invalid);
         if (!invalid.isEmpty()) {
             return new Edit.Invalid(invalid);
         }
         return new Edit.Edited(new StoreSettings(newEmail, newWhatsApp, newHours, newAddress, newInstagram,
-            newFacebook, newTiktok, newAnnouncement, newThreshold.orElseThrow(), version + 1));
+            newFacebook, newTiktok, newAnnouncement, newThreshold.orElseThrow(), newSeller, version + 1));
     }
 
     /** Whether {@code other} holds the same values, whatever its version. */
@@ -114,12 +127,12 @@ public record StoreSettings(Optional<ContactEmail> email, Optional<WhatsAppNumbe
 
     private StoreSettings withVersion(long newVersion) {
         return new StoreSettings(email, whatsAppNumber, openingHours, address, instagram, facebook, tiktok,
-            announcement, lowStockThreshold, newVersion);
+            announcement, lowStockThreshold, seller, newVersion);
     }
 
     /** A blank value is "none"; any other is parsed, and a refused one adds its field to {@code invalid}. */
-    private static <T> Optional<T> optional(String typed, Function<String, Optional<T>> parse, Field field,
-                                            Set<Field> invalid) {
+    static <T> Optional<T> optional(String typed, Function<String, Optional<T>> parse, Field field,
+                                    Set<Field> invalid) {
         if (typed == null || typed.isBlank()) {
             return Optional.empty();
         }

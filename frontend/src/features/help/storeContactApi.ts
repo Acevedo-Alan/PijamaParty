@@ -1,7 +1,7 @@
 import { api } from '../../api/client.ts';
 
 /**
- * The store's contact data, social links and header announcement (UC-36), edited in "Datos de la tienda". A value the
+ * The store's contact data, social links, header announcement and seller data (UC-36), edited in "Datos de la tienda". A value the
  * store does not have is left out, and so is its link (UC-30, UC-31).
  */
 export interface StoreContact {
@@ -17,6 +17,16 @@ export interface StoreContact {
   tiktokUrl?: string;
   /** The header strip's text, in place of "Envío gratis desde $X" (UC-36). */
   announcement?: string;
+  /** Who sells, for the footer (T-E6-30, RNF-30.2), as the administrator typed it. */
+  legalName?: string;
+  /** The CUIT, 11 digits. */
+  taxId?: string;
+  vatCondition?: string;
+  legalAddress?: string;
+  /** The official pages of the footer (RNF-30.2, RNF-30.3), each on a host of the State. */
+  dataFiscalUrl?: string;
+  consumerDefenseUrl?: string;
+  federalClaimsUrl?: string;
 }
 
 const FIELDS = [
@@ -28,6 +38,13 @@ const FIELDS = [
   'facebookUrl',
   'tiktokUrl',
   'announcement',
+  'legalName',
+  'taxId',
+  'vatCondition',
+  'legalAddress',
+  'dataFiscalUrl',
+  'consumerDefenseUrl',
+  'federalClaimsUrl',
 ] as const satisfies readonly (keyof StoreContact)[];
 
 /** GET /api/store/contact (UC-36): the null values are left out. */

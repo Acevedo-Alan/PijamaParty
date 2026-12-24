@@ -91,8 +91,16 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   // UC-36: the opening hours, without a deploy.
   await admin.goto('/admin/datos-de-la-tienda');
   await admin.getByLabel('Horario de atención').fill(`Lunes a viernes de 9 a 18 h (${suffix})`);
+  // T-E6-30: the seller data and the official links too (made-up ones).
+  await admin.getByLabel('Razón social o nombre').fill('Vendedor de Prueba S.A.');
+  await admin.getByLabel('CUIT', { exact: true }).fill('30-00000000-7');
+  await admin.getByLabel('Enlace a Data Fiscal').fill('http://qr.afip.gob.ar/?qr=prueba');
   await admin.getByRole('button', { name: 'Guardar' }).click();
   await expect(admin.getByText('Cambios guardados.')).toBeVisible();
+  await admin.goto('/');
+  const seller = admin.getByRole('region', { name: 'Datos del vendedor' });
+  await expect(seller.getByRole('listitem')).toHaveText(['Vendedor de Prueba S.A.', 'CUIT: 30-00000000-7', 'Data Fiscal']);
+  await expect(seller.getByRole('link', { name: 'Data Fiscal' })).toHaveAttribute('href', 'http://qr.afip.gob.ar/?qr=prueba');
 
   // UC-37: each change is in "Actividad", newest first.
   await admin.goto('/admin/actividad');

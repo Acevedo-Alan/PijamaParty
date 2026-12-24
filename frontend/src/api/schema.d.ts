@@ -15,7 +15,7 @@ export interface paths {
         get: operations["get"];
         /**
          * Save every setting of the store
-         * @description Replaces every value; null or blank is none. Email: at most 254 characters, stored in lower case. WhatsApp: 10 to 15 digits once spaces, + and dashes are removed. Opening hours: at most 80 characters; address: at most 120; announcement: at most 80; each plain text on one line, trimmed. Instagram, Facebook and TikTok: https links of at most 200 characters to the network's own host, with a path, without user info or port. Low-stock threshold: 0 to 1,000. version is the one read; a save in between is a 409. Requires the CSRF token.
+         * @description Replaces every value; null or blank is none. Email: at most 254 characters, stored in lower case. WhatsApp: 10 to 15 digits once spaces, + and dashes are removed. Opening hours: at most 80 characters; address: at most 120; announcement: at most 80; each plain text on one line, trimmed. Instagram, Facebook and TikTok: https links of at most 200 characters to the network's own host, with a path, without user info or port. Low-stock threshold: 0 to 1,000. Seller data: legal name, at most 120 characters; CUIT, 11 digits with a right check digit once spaces and dashes are removed; VAT condition, at most 60; address, at most 160. Data Fiscal: a link of at most 300 characters under afip.gob.ar or arca.gob.ar, http or https. Consumer defense and federal claims: https links of at most 300 characters under gob.ar. version is the one read; a save in between is a 409. Requires the CSRF token.
          */
         put: operations["update"];
         post?: never;
@@ -1339,7 +1339,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The store's contact data, social links and header announcement
+         * The store's contact data, social links, header announcement and seller data
          * @description Public. A value the store does not have is null, and the store leaves it out. A null announcement shows the free-shipping message instead.
          */
         get: operations["contact"];
@@ -2162,6 +2162,13 @@ export interface components {
             announcement?: string | null;
             /** Format: int64 */
             lowStockThreshold: number;
+            legalName?: string | null;
+            taxId?: string | null;
+            vatCondition?: string | null;
+            legalAddress?: string | null;
+            dataFiscalUrl?: string | null;
+            consumerDefenseUrl?: string | null;
+            federalClaimsUrl?: string | null;
             /** Format: int64 */
             version: number;
         };
@@ -2176,6 +2183,13 @@ export interface components {
             announcement?: string | null;
             /** Format: int32 */
             lowStockThreshold?: number;
+            legalName?: string | null;
+            taxId?: string | null;
+            vatCondition?: string | null;
+            legalAddress?: string | null;
+            dataFiscalUrl?: string | null;
+            consumerDefenseUrl?: string | null;
+            federalClaimsUrl?: string | null;
             /** Format: int64 */
             version?: number;
         };
@@ -2695,6 +2709,13 @@ export interface components {
             facebookUrl?: string | null;
             tiktokUrl?: string | null;
             announcement?: string | null;
+            legalName?: string | null;
+            taxId?: string | null;
+            vatCondition?: string | null;
+            legalAddress?: string | null;
+            dataFiscalUrl?: string | null;
+            consumerDefenseUrl?: string | null;
+            federalClaimsUrl?: string | null;
         };
         ShippingRatesResponse: {
             zones?: components["schemas"]["ZoneRateResponse"][];

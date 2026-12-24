@@ -4,9 +4,12 @@ import com.pijamaparty.store.settings.application.LoadStoreSettings;
 import com.pijamaparty.store.settings.application.SaveStoreSettings;
 import com.pijamaparty.store.settings.domain.ContactEmail;
 import com.pijamaparty.store.settings.domain.LowStockThreshold;
+import com.pijamaparty.store.settings.domain.OfficialLink;
 import com.pijamaparty.store.settings.domain.PlainText;
+import com.pijamaparty.store.settings.domain.SellerData;
 import com.pijamaparty.store.settings.domain.SocialLink;
 import com.pijamaparty.store.settings.domain.StoreSettings;
+import com.pijamaparty.store.settings.domain.TaxId;
 import com.pijamaparty.store.settings.domain.WhatsAppNumber;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -19,7 +22,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The store's settings in table {@code store_settings} (V42), a single row, in the caller's transaction. The database
+ * The store's settings in table {@code store_settings} (V42, V48), a single row, in the caller's transaction. The database
  * also enforces the rules of UC-36, so a value the domain let through by mistake fails instead of being stored.
  */
 @Repository
@@ -27,7 +30,8 @@ class JdbcStoreSettingsStore implements LoadStoreSettings, SaveStoreSettings {
 
     private static final String SELECT = """
         SELECT email, whatsapp_number, opening_hours, address, instagram_url, facebook_url, tiktok_url, announcement,
-               low_stock_threshold, version
+               low_stock_threshold, legal_name, tax_id, vat_condition, legal_address, data_fiscal_url,
+               consumer_defense_url, federal_claims_url, version
         FROM store_settings
         """;
 
@@ -43,6 +47,13 @@ class JdbcStoreSettingsStore implements LoadStoreSettings, SaveStoreSettings {
             tiktok_url = :tiktokUrl,
             announcement = :announcement,
             low_stock_threshold = :lowStockThreshold,
+            legal_name = :legalName,
+            tax_id = :taxId,
+            vat_condition = :vatCondition,
+            legal_address = :legalAddress,
+            data_fiscal_url = :dataFiscalUrl,
+            consumer_defense_url = :consumerDefenseUrl,
+            federal_claims_url = :federalClaimsUrl,
             version = :version,
             updated_at = :at
         WHERE version = :previousVersion
@@ -66,11 +77,21 @@ class JdbcStoreSettingsStore implements LoadStoreSettings, SaveStoreSettings {
             text(row, "tiktok_url", url -> new SocialLink(SocialLink.Network.TIKTOK, url)),
             text(row, "announcement", PlainText::new),
             new LowStockThreshold(row.getInt("low_stock_threshold")),
+            new SellerData(
+                text(row, "legal_name", PlainText::new),
+                text(row, "tax_id", TaxId::new),
+                text(row, "vat_condition", PlainText::new),
+                text(row, "legal_address", PlainText::new),
+                text(row, "data_fiscal_url", url -> new OfficialLink(OfficialLink.Target.DATA_FISCAL, url)),
+                text(row, "consumer_defense_url",
+                    url -> new OfficialLink(OfficialLink.Target.CONSUMER_DEFENSE, url)),
+                text(row, "federal_claims_url", url -> new OfficialLink(OfficialLink.Target.FEDERAL_CLAIMS, url))),
             row.getLong("version")));
     }
 
     @Override
     public boolean save(StoreSettings settings, Instant at) {
+        SellerData seller = settings.seller();
         int updated = jdbc.update(UPDATE, new MapSqlParameterSource()
             .addValue("email", settings.email().map(ContactEmail::value).orElse(null))
             .addValue("whatsAppNumber", settings.whatsAppNumber().map(WhatsAppNumber::digits).orElse(null))
@@ -81,6 +102,13 @@ class JdbcStoreSettingsStore implements LoadStoreSettings, SaveStoreSettings {
             .addValue("tiktokUrl", settings.tiktok().map(SocialLink::url).orElse(null))
             .addValue("announcement", settings.announcement().map(PlainText::value).orElse(null))
             .addValue("lowStockThreshold", settings.lowStockThreshold().units())
+            .addValue("legalName", seller.legalName().map(PlainText::value).orElse(null))
+            .addValue("taxId", seller.taxId().map(TaxId::digits).orElse(null))
+            .addValue("vatCondition", seller.vatCondition().map(PlainText::value).orElse(null))
+            .addValue("legalAddress", seller.legalAddress().map(PlainText::value).orElse(null))
+            .addValue("dataFiscalUrl", seller.dataFiscal().map(OfficialLink::url).orElse(null))
+            .addValue("consumerDefenseUrl", seller.consumerDefense().map(OfficialLink::url).orElse(null))
+            .addValue("federalClaimsUrl", seller.federalClaims().map(OfficialLink::url).orElse(null))
             .addValue("version", settings.version())
             .addValue("previousVersion", settings.version() - 1)
             .addValue("at", at.atOffset(ZoneOffset.UTC)));

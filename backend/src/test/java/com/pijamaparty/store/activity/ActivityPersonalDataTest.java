@@ -70,6 +70,7 @@ import com.pijamaparty.store.reviews.application.RejectReview;
 import com.pijamaparty.store.reviews.domain.ReviewId;
 import com.pijamaparty.store.settings.adapter.out.persistence.StoreSettingsRow;
 import com.pijamaparty.store.settings.application.UpdateStoreSettings;
+import com.pijamaparty.store.settings.domain.SellerData;
 import com.pijamaparty.store.settings.domain.StoreSettings;
 import com.pijamaparty.store.shipping.application.ReplaceShippingZoneRates;
 import com.pijamaparty.store.shipping.application.SetFreeShippingThreshold;
@@ -317,7 +318,10 @@ class ActivityPersonalDataTest {
         backOffice.updateSettings.execute(new UpdateStoreSettings.Command(ADMIN, 0, new StoreSettings.Typed(
             "hola@pijamaparty.com.ar", "5493424000000", "Lunes a viernes de 9 a 18 h", "Bv. Gálvez 1500, Santa Fe",
             "https://www.instagram.com/pijamaparty.zzz/", "https://www.facebook.com/pijamaparty",
-            "https://www.tiktok.com/@pijamaparty", "Envío gratis a todo Santa Fe", 5L)));
+            "https://www.tiktok.com/@pijamaparty", "Envío gratis a todo Santa Fe", 5L,
+            new SellerData.Typed("Vendedor de Prueba S.A.", "30-00000000-7", "Responsable Inscripto",
+                "Calle Falsa 123, Santa Fe", "http://qr.afip.gob.ar/?qr=prueba,,",
+                "https://www.argentina.gob.ar/defensa", "https://autogestion.produccion.gob.ar/consumidores"))));
     }
 
     /** UC-34: the administrator opens the profile of a customer named like the buyer, with the buyer's phone. */

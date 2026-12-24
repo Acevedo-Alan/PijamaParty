@@ -5,9 +5,12 @@ import com.pijamaparty.store.platform.persistence.CurrentActor;
 import com.pijamaparty.store.settings.application.GetStoreSettings;
 import com.pijamaparty.store.settings.application.UpdateStoreSettings;
 import com.pijamaparty.store.settings.domain.ContactEmail;
+import com.pijamaparty.store.settings.domain.OfficialLink;
 import com.pijamaparty.store.settings.domain.PlainText;
+import com.pijamaparty.store.settings.domain.SellerData;
 import com.pijamaparty.store.settings.domain.SocialLink;
 import com.pijamaparty.store.settings.domain.StoreSettings;
+import com.pijamaparty.store.settings.domain.TaxId;
 import com.pijamaparty.store.settings.domain.WhatsAppNumber;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -61,7 +64,11 @@ class StoreSettingsAdminController {
             + "case. WhatsApp: 10 to 15 digits once spaces, + and dashes are removed. Opening hours: at most 80 "
             + "characters; address: at most 120; announcement: at most 80; each plain text on one line, trimmed. "
             + "Instagram, Facebook and TikTok: https links of at most 200 characters to the network's own host, with a "
-            + "path, without user info or port. Low-stock threshold: 0 to 1,000. version is the one read; a save in "
+            + "path, without user info or port. Low-stock threshold: 0 to 1,000. "
+            + "Seller data: legal name, at most 120 characters; CUIT, 11 digits with a right check digit once spaces and "
+            + "dashes are removed; VAT condition, at most 60; address, at most 160. Data Fiscal: a link of at most 300 "
+            + "characters under afip.gob.ar or arca.gob.ar, http or https. Consumer defense and federal claims: https "
+            + "links of at most 300 characters under gob.ar. version is the one read; a save in "
             + "between is a 409. Requires the CSRF token.")
     @ApiResponse(responseCode = "200", description = "Saved, with the new version", content = @Content(
         mediaType = "application/json", schema = @Schema(implementation = StoreSettingsResponse.class)))
@@ -120,6 +127,13 @@ class StoreSettingsAdminController {
             case TIKTOK_URL -> "tiktokUrl";
             case ANNOUNCEMENT -> "announcement";
             case LOW_STOCK_THRESHOLD -> "lowStockThreshold";
+            case LEGAL_NAME -> "legalName";
+            case TAX_ID -> "taxId";
+            case VAT_CONDITION -> "vatCondition";
+            case LEGAL_ADDRESS -> "legalAddress";
+            case DATA_FISCAL_URL -> "dataFiscalUrl";
+            case CONSUMER_DEFENSE_URL -> "consumerDefenseUrl";
+            case FEDERAL_CLAIMS_URL -> "federalClaimsUrl";
         };
     }
 
@@ -139,14 +153,22 @@ class StoreSettingsAdminController {
                                 @Schema(nullable = true) @Size(max = MAX_TYPED) String tiktokUrl,
                                 @Schema(nullable = true) @Size(max = MAX_TYPED) String announcement,
                                 @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Long lowStockThreshold,
+                                @Schema(nullable = true) @Size(max = MAX_TYPED) String legalName,
+                                @Schema(nullable = true) @Size(max = MAX_TYPED) String taxId,
+                                @Schema(nullable = true) @Size(max = MAX_TYPED) String vatCondition,
+                                @Schema(nullable = true) @Size(max = MAX_TYPED) String legalAddress,
+                                @Schema(nullable = true) @Size(max = MAX_TYPED) String dataFiscalUrl,
+                                @Schema(nullable = true) @Size(max = MAX_TYPED) String consumerDefenseUrl,
+                                @Schema(nullable = true) @Size(max = MAX_TYPED) String federalClaimsUrl,
                                 @NotNull Long version) {
 
-        /** Far above every limit of UC-36 (254 characters at most), so the use case still names the field. */
+        /** Far above every limit of UC-36 (300 characters at most), so the use case still names the field. */
         static final int MAX_TYPED = 1_000;
 
         StoreSettings.Typed typed() {
             return new StoreSettings.Typed(email, whatsAppNumber, openingHours, address, instagramUrl, facebookUrl,
-                tiktokUrl, announcement, lowStockThreshold);
+                tiktokUrl, announcement, lowStockThreshold, new SellerData.Typed(legalName, taxId, vatCondition,
+                legalAddress, dataFiscalUrl, consumerDefenseUrl, federalClaimsUrl));
         }
     }
 
@@ -160,6 +182,13 @@ class StoreSettingsAdminController {
                                  @Schema(nullable = true) String tiktokUrl,
                                  @Schema(nullable = true) String announcement,
                                  int lowStockThreshold,
+                                 @Schema(nullable = true) String legalName,
+                                 @Schema(nullable = true) String taxId,
+                                 @Schema(nullable = true) String vatCondition,
+                                 @Schema(nullable = true) String legalAddress,
+                                 @Schema(nullable = true) String dataFiscalUrl,
+                                 @Schema(nullable = true) String consumerDefenseUrl,
+                                 @Schema(nullable = true) String federalClaimsUrl,
                                  long version) {
 
         static StoreSettingsResponse of(StoreSettings settings) {
@@ -173,6 +202,13 @@ class StoreSettingsAdminController {
                 settings.tiktok().map(SocialLink::url).orElse(null),
                 settings.announcement().map(PlainText::value).orElse(null),
                 settings.lowStockThreshold().units(),
+                settings.seller().legalName().map(PlainText::value).orElse(null),
+                settings.seller().taxId().map(TaxId::digits).orElse(null),
+                settings.seller().vatCondition().map(PlainText::value).orElse(null),
+                settings.seller().legalAddress().map(PlainText::value).orElse(null),
+                settings.seller().dataFiscal().map(OfficialLink::url).orElse(null),
+                settings.seller().consumerDefense().map(OfficialLink::url).orElse(null),
+                settings.seller().federalClaims().map(OfficialLink::url).orElse(null),
                 settings.version());
         }
     }
