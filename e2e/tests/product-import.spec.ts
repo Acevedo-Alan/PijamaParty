@@ -40,10 +40,10 @@ test('a CSV creates hidden products after its preview, and importing it again cr
   });
   const csv = `\uFEFFnombre,descripcion,precio,categoria,talles,colores,stock,precios_por_talle,temporada,publico\r
 Bata Importada Ñandú,"Suave, cómoda.\r
-Talle único.",27850.50,Batas importadas (revisar adulto/infantil),,,,,\r
+Talle único.",27850.50,Batas importadas (revisar adulto/infantil),,,,,,\r
 Pijama Importado,,30000,Batas importadas,"S, M, L",Rosa,,"S=27500, L=",Verano,Infantil\r
-${stored.name.toLowerCase()},Otra,100,Medias,,,,,\r
-Pijama sin precio,,,Pijamas,,,,,\r
+${stored.name.toLowerCase()},Otra,100,Medias,,,,,,\r
+Pijama sin precio,,,Pijamas,,,,,,\r
 `;
   const file = { name: 'productos.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) };
 
