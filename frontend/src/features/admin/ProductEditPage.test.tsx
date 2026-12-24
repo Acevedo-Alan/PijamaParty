@@ -544,6 +544,29 @@ describe('product photos (UC-06)', () => {
     });
   });
 
+  it('given a photo, when marked as the size table, then it is sent and it shows last and apart from the photos (T-E1-33)', async () => {
+    const api = stubApi({
+      ...routes,
+      'PUT /api/admin/catalog/products/{id}/images/{imageId}/size-table': answer(200, {
+        ...withColors,
+        images: [photo('i-2', 'Rosa'), { ...photo('i-1'), sizeTable: true }],
+      }),
+    });
+    renderRoute('/admin/productos/p-1');
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: photos.sizeTableOf(1) }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('checkbox', { name: photos.sizeTableOf(2) })).toBeChecked();
+    });
+    const call = api.callsTo('PUT /api/admin/catalog/products/{id}/images/{imageId}/size-table')[0]?.options;
+    expect(call?.params?.path).toEqual({ id: 'p-1', imageId: 'i-1' });
+    expect(call?.body).toEqual({ sizeTable: true });
+    // A table never goes before a photo, so the arrows do not offer it.
+    expect(screen.getByRole('button', { name: photos.moveUp(2) })).toBeDisabled();
+    expect(screen.getByRole('button', { name: photos.moveDown(1) })).toBeDisabled();
+  });
+
   it('given a photo, when deleted after confirming, then it leaves the product', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const api = stubApi({

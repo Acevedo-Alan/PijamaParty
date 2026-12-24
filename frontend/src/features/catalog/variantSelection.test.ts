@@ -14,8 +14,8 @@ function variant(size: string, color: string, available: number, priceCents = 1_
   return { id: `${size}-${color}`, sku: `PP-${size}${color}`, size, color, priceCents, available };
 }
 
-function image(src: string, color: string | null): DetailImage {
-  return { src, srcSet: `${src} 400w`, color, largeSrc: src };
+function image(src: string, color: string | null, sizeTable = false): DetailImage {
+  return { src, srcSet: `${src} 400w`, color, sizeTable, largeSrc: src };
 }
 
 function detail(overrides: Partial<ProductDetail>): ProductDetail {
@@ -105,6 +105,14 @@ describe('variant selection (UC-03)', () => {
     const images = [image('a', null), image('b', 'Rosa'), image('c', 'Celeste'), image('d', 'Celeste')];
 
     expect(galleryFor(images, 'Celeste').map((photo) => photo.src)).toEqual(['c', 'd', 'a', 'b']);
-    expect(galleryFor(images, null)).toBe(images);
+    expect(galleryFor(images, null)).toEqual(images);
+  });
+
+  it('given size tables, when the gallery is ordered, then they come last whatever their color, and never alone (T-E1-33)', () => {
+    const table = image('tabla', 'Celeste', true);
+    const images = [table, image('a', null), image('b', 'Celeste')];
+    expect(galleryFor(images, 'Celeste').map((photo) => photo.src)).toEqual(['b', 'a', 'tabla']);
+    expect(galleryFor(images, null).map((photo) => photo.src)).toEqual(['a', 'b', 'tabla']);
+    expect(galleryFor([table], null)).toEqual([]);
   });
 });

@@ -169,9 +169,9 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
     private ListedProduct toListed(Product product) {
         List<Variant> inStock = sellable(product).stream().filter(this::hasStock).toList();
         return new ListedProduct(product.slug().value(), product.details().name().value(),
-            product.images().stream().findFirst()
+            InMemoryProductStore.photosOf(product).stream().findFirst()
                 .map(image -> ProductListingItem.ListingImage.of(image.storageKey(), image.placeholder())),
-            product.images().stream().skip(1).findFirst()
+            InMemoryProductStore.photosOf(product).stream().skip(1).findFirst()
                 .map(image -> ProductListingItem.ListingImage.of(image.storageKey(), image.placeholder())),
             fromPrice(product), priceVaries(product), inStock.isEmpty(),
             byPositionThenText(inStock, variant -> variant.color().value(), Variant::colorPosition),

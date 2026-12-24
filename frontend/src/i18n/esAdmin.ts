@@ -700,6 +700,7 @@ export const esAdmin = {
       VARIANT_UPDATED: 'Variante editada',
       PRODUCT_IMAGE_UPLOADED: 'Foto subida',
       PRODUCT_IMAGES_REORDERED: 'Fotos reordenadas',
+      PRODUCT_SIZE_TABLE_MARKED: 'Tabla de talles marcada o desmarcada',
       PRODUCT_IMAGE_DELETED: 'Foto eliminada',
       SIZE_GUIDE_SAVED: 'Guía de talles guardada',
       SIZE_GUIDE_DELETED: 'Guía de talles eliminada',
@@ -1166,6 +1167,7 @@ export const esAdmin = {
     steps: [
       'El nombre de cada carpeta es el nombre exacto del producto, o la última parte de la dirección de su página en la tienda (por ejemplo, pijama-luna).',
       'Las fotos entran en el orden de su nombre: 1.jpg, 2.jpg, 3.jpg… Hasta 8 por producto.',
+      'La foto de la tabla de talles tiene que llevar “tabla” en el nombre (por ejemplo, tabla.jpg o tabla-2.jpg): se marca sola y la abre el enlace “Ver tabla de talles”.',
       'El archivo puede pesar hasta 2 GB y traer hasta 1000 fotos.',
     ],
     file: 'Archivo .zip con las fotos',
@@ -1200,6 +1202,9 @@ export const esAdmin = {
     toUpload: (photos: number) => (photos === 1 ? 'Se sube 1 foto' : `Se suben ${String(photos)} fotos`),
     alreadyUploaded: (photos: number) =>
       photos === 1 ? '1 foto ya estaba subida.' : `${String(photos)} fotos ya estaban subidas.`,
+    sizeTables: 'Como tabla de talles',
+    sizeTableCount: (tables: number) =>
+      tables === 1 ? '1 es una tabla de talles.' : `${String(tables)} son tablas de talles.`,
     beyondLimit: 'No entran, el producto llega a 8 fotos',
     unknown: (count: number) => `Carpetas sin producto (${String(count)})`,
     unknownFolder: (photos: number) =>
@@ -1240,6 +1245,9 @@ export const esAdmin = {
     color: 'Color de las fotos',
     dropHint: 'También podés arrastrar las fotos y soltarlas acá.',
     retryAll: 'Reintentar las que fallaron',
+    sizeTable: 'Es la tabla de talles',
+    sizeTableOf: (position: number) => `La foto ${String(position)} es la tabla de talles`,
+    sizeTableHint: 'Si una foto es la tabla de talles, marcala: queda al final y la abre el enlace “Ver tabla de talles”.',
     dragHint: 'Con el mouse podés arrastrar las fotos para cambiar el orden.',
     uploads: 'Fotos que se están subiendo',
     states: {

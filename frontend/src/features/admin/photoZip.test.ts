@@ -48,6 +48,26 @@ describe('zip of photos (UC-48)', () => {
     expect(file?.name).toBe('10.jpg');
   });
 
+  it('given files named with "tabla", when read, then they are size tables and go last (T-E1-33)', async () => {
+    const reading = await readPhotoZip(
+      zip(
+        { path: 'pijama-luna/1-tabla.jpg', content: jpgBytes('tabla') },
+        { path: 'pijama-luna/2.jpg', content: jpgBytes('espalda') },
+        { path: 'pijama-luna/Tabla de talles 2.png', content: jpgBytes('otra tabla') },
+        { path: 'tabla/9.jpg', content: jpgBytes('foto de otro producto') },
+      ),
+    );
+
+    const [luna, other] = foldersOf(reading);
+    expect(luna?.photos.map(({ fileName, sizeTable }) => [fileName, sizeTable])).toEqual([
+      ['2.jpg', false],
+      ['1-tabla.jpg', true],
+      ['Tabla de talles 2.png', true],
+    ]);
+    // Only the file's name counts, never the folder's.
+    expect(other?.photos.map(({ sizeTable }) => sizeTable)).toEqual([false]);
+  });
+
   it('given the same photo in two zips, when read, then it has the same UUID as key, and another photo another', async () => {
     const [first] = foldersOf(await readPhotoZip(zip(luna)));
     const [again] = foldersOf(await readPhotoZip(zip({ path: 'x/other.jpg', content: jpgBytes('luna'), stored: true })));

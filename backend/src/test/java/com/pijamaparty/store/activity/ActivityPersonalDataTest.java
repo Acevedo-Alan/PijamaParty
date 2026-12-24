@@ -23,6 +23,7 @@ import com.pijamaparty.store.catalog.application.HideHomeBanner;
 import com.pijamaparty.store.catalog.application.HideProduct;
 import com.pijamaparty.store.catalog.application.ImageProcessor;
 import com.pijamaparty.store.catalog.application.InMemoryImageProcessor;
+import com.pijamaparty.store.catalog.application.MarkSizeTable;
 import com.pijamaparty.store.catalog.application.ProductDetailsInput;
 import com.pijamaparty.store.catalog.application.ProductView;
 import com.pijamaparty.store.catalog.application.PublishHomeBanner;
@@ -242,6 +243,7 @@ class ActivityPersonalDataTest {
         ImageId first = upload(product);
         ImageId second = upload(product);
         catalog.reorderImages.execute(new ReorderProductImages.Command(ADMIN, product.id(), List.of(second, first)));
+        catalog.markSizeTable.execute(new MarkSizeTable.Command(ADMIN, product.id(), first, true));
         catalog.deleteImage.execute(new DeleteProductImage.Command(ADMIN, product.id(), first));
 
         catalog.updateBanner.execute(new UpdateHomeBanner.Command(ADMIN, "Noches de invierno", "Para dormir bien.",
@@ -411,7 +413,7 @@ class ActivityPersonalDataTest {
 
     private ImageId upload(ProductView product) {
         return ((UploadProductImage.Result.Uploaded) catalog.uploadImage.execute(new UploadProductImage.Command(ADMIN,
-            product.id(), uploadKey(), Optional.empty(), PHOTO))).image().id();
+            product.id(), uploadKey(), Optional.empty(), false, PHOTO))).image().id();
     }
 
     /** A new upload key, which no entry may carry. */
@@ -436,7 +438,7 @@ class ActivityPersonalDataTest {
                    DeleteSizeGuide deleteSizeGuide, CreateProduct createProduct, UpdateProduct updateProduct,
                    GenerateVariantMatrix generateVariants, UpdateVariant updateVariant,
                    PublishProduct publishProduct, HideProduct hideProduct, UploadProductImage uploadImage,
-                   ReorderProductImages reorderImages, DeleteProductImage deleteImage,
+                   ReorderProductImages reorderImages, MarkSizeTable markSizeTable, DeleteProductImage deleteImage,
                    UpdateHomeBanner updateBanner, ReplaceHomeBannerPhoto replaceBannerPhoto,
                    PublishHomeBanner publishBanner, HideHomeBanner hideBanner) {
     }
@@ -469,13 +471,13 @@ class ActivityPersonalDataTest {
                         DeleteSizeGuide deleteSizeGuide, CreateProduct createProduct, UpdateProduct updateProduct,
                         GenerateVariantMatrix generateVariants, UpdateVariant updateVariant,
                         PublishProduct publishProduct, HideProduct hideProduct, UploadProductImage uploadImage,
-                        ReorderProductImages reorderImages, DeleteProductImage deleteImage,
+                        ReorderProductImages reorderImages, MarkSizeTable markSizeTable, DeleteProductImage deleteImage,
                         UpdateHomeBanner updateBanner, ReplaceHomeBannerPhoto replaceBannerPhoto,
                         PublishHomeBanner publishBanner, HideHomeBanner hideBanner) {
             return new Catalog(createCategory, renameCategory, reorderCategories, deactivateCategory,
                 activateCategory, deleteCategory, editSizeGuide, deleteSizeGuide, createProduct, updateProduct,
                 generateVariants, updateVariant, publishProduct, hideProduct, uploadImage, reorderImages,
-                deleteImage, updateBanner, replaceBannerPhoto, publishBanner, hideBanner);
+                markSizeTable, deleteImage, updateBanner, replaceBannerPhoto, publishBanner, hideBanner);
         }
 
         @Bean

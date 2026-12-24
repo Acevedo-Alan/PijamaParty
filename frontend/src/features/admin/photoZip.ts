@@ -38,13 +38,15 @@ export interface ZipPhoto {
   path: string;
   fileName: string;
   type: string;
+  /** T-E1-33: named with "tabla", so it is uploaded as the size table. */
+  sizeTable: boolean;
   /** Unpacks and checks the photo; throws {@link DamagedPhotoError}. */
   read(): Promise<File>;
 }
 
 export interface ZipFolder {
   name: string;
-  /** In the order of their names, numbers by value. */
+  /** In the order of their names, numbers by value; the size tables last. */
   photos: ZipPhoto[];
 }
 
@@ -246,6 +248,11 @@ function keyOf({ crc, size }: Entry): string {
   return `${digits(crc)}-${length.slice(0, 4)}-${length.slice(4)}-0000-000000000000`;
 }
 
+/** UC-48 (T-E1-33): the file names that say a photo is the product's size table, such as `tabla.jpg` or `Tabla talles 2.png`. */
+function isSizeTable(fileName: string): boolean {
+  return /tabla/i.test(fileName);
+}
+
 function refusalOf(entry: Entry, segments: string[], limits: ZipLimits): FileRefusal | null {
   if (isUnsafe(entry.path, segments)) {
     return 'UNSAFE_PATH';
@@ -315,7 +322,7 @@ export async function readPhotoZip(file: Blob, limits: ZipLimits = ZIP_LIMITS): 
       return no('TOO_MANY_PHOTOS');
     }
     const photo = type;
-    folder.photos.push({ key, path: entry.path, fileName, type, read: () => readPhoto(file, entry, fileName, photo) });
+    folder.photos.push({ key, path: entry.path, fileName, type, sizeTable: isSizeTable(fileName), read: () => readPhoto(file, entry, fileName, photo) });
     folders.set(folderName, folder);
   }
   if (photos === 0) {
@@ -323,7 +330,8 @@ export async function readPhotoZip(file: Blob, limits: ZipLimits = ZIP_LIMITS): 
   }
   const sorted = [...folders.values()].sort((a, b) => NAMES.compare(a.name, b.name));
   for (const folder of sorted) {
-    folder.photos.sort((a, b) => NAMES.compare(a.fileName, b.fileName));
+    // The size tables go last, as the server keeps them.
+    folder.photos.sort((a, b) => Number(a.sizeTable) - Number(b.sizeTable) || NAMES.compare(a.fileName, b.fileName));
   }
   return { status: 'read', folders: sorted, refused };
 }

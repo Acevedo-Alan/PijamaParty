@@ -71,3 +71,16 @@
   stroke-width: 1.6;
   stroke-linecap: round;
 }
+
+/* T-E1-33: a photo that is the size table, whole and as wide as the dialog, so its numbers can be read. */
+.size-table-photo {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.size-table-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}

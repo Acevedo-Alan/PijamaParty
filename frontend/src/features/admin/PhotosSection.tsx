@@ -5,7 +5,7 @@ import { newIdempotencyKey } from './adminSession.ts';
 import { DropZone } from './DropZone.tsx';
 import { Feedback, type Notice } from './Feedback.tsx';
 import { sectionId } from './productReadiness.ts';
-import { deleteImage, reorderImages, uploadImage, type AdminProduct, type UploadAnswer } from './productsApi.ts';
+import { deleteImage, markSizeTable, reorderImages, uploadImage, type AdminProduct, type UploadAnswer } from './productsApi.ts';
 import { shrinkPhoto, uploadName } from './shrinkPhoto.ts';
 import { uploadRejection } from './uploadRejection.ts';
 import { productKey, useStoreProduct } from './useAdminProduct.ts';
@@ -87,8 +87,8 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
         patch(next.id, { state: 'uploading', progress: 0 });
         let answer: UploadAnswer;
         try {
-          answer = await uploadImage(product.id, next.bytes, uploadName(next.file, next.bytes), next.color, next.key,
-            (progress) => {
+          answer = await uploadImage(product.id, next.bytes, uploadName(next.file, next.bytes),
+            { color: next.color, sizeTable: false }, next.key, (progress) => {
               patch(next.id, { progress });
             });
         } catch {
@@ -183,6 +183,17 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
     });
   }
 
+  function mark(imageId: string, sizeTable: boolean) {
+    void run(async () => {
+      const marked = await markSizeTable(product.id, imageId, sizeTable);
+      if (marked === null) {
+        return { kind: 'error', text: messages.notFound };
+      }
+      store(marked);
+      return null;
+    });
+  }
+
   function remove(imageId: string, position: number) {
     if (!window.confirm(messages.confirmDelete(position))) {
       return;
@@ -218,8 +229,9 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
       ) : (
         <>
           <p className="field-hint">{messages.dragHint}</p>
+          <p className="field-hint">{messages.sizeTableHint}</p>
           <ol className="photo-list">
-            {product.images.map(({ id, color: photoColor, image }, index, all) => {
+            {product.images.map(({ id, color: photoColor, sizeTable, image }, index, all) => {
               const position = index + 1;
               return (
                 <li
@@ -249,12 +261,24 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
                     style={image.placeholder === undefined ? undefined : { backgroundImage: `url(${image.placeholder})` }}
                   />
                   <p className="admin-card-meta">{photoColor ?? messages.wholeProduct}</p>
+                  <label className="photo-size-table">
+                    <input
+                      type="checkbox"
+                      checked={sizeTable}
+                      disabled={saving}
+                      aria-label={messages.sizeTableOf(position)}
+                      onChange={(event) => {
+                        mark(id, event.target.checked);
+                      }}
+                    />
+                    {messages.sizeTable}
+                  </label>
                   <div className="admin-actions">
                     <button
                       type="button"
                       className="btn btn-secondary icon-text"
                       aria-label={messages.moveUp(position)}
-                      disabled={saving || index === 0}
+                      disabled={saving || index === 0 || all[index - 1]?.sizeTable !== sizeTable}
                       onClick={() => {
                         reorder(index, index - 1);
                       }}
@@ -265,7 +289,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
                       type="button"
                       className="btn btn-secondary icon-text"
                       aria-label={messages.moveDown(position)}
-                      disabled={saving || index === all.length - 1}
+                      disabled={saving || index === all.length - 1 || all[index + 1]?.sizeTable !== sizeTable}
                       onClick={() => {
                         reorder(index, index + 1);
                       }}

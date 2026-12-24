@@ -373,6 +373,30 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
         return product;
     }
 
+    @Test
+    void givenAPhotoMarkedAsSizeTable_whenStored_thenItComesBackMarkedAndDoesNotCountAsAPhoto() {
+        Product product = product("Con tabla", CREATED);
+        subject.add(product);
+        generate(product, List.of("M"), List.of("Rosa"), "PP-A");
+        ImageId table = addImage(product, Optional.empty(), 1);
+        ImageId photo = addImage(product, Optional.empty(), 2);
+        subject.update(product);
+        product.markSizeTable(table, true);
+        assertThat(subject.update(product)).isEqualTo(SaveProduct.Outcome.SAVED);
+        persistAndForget();
+
+        Product stored = subject.findById(product.id()).orElseThrow();
+        assertSameState(stored, product);
+        assertThat(stored.images()).extracting(ProductImage::id).containsExactly(photo, table);
+        assertThat(subject.list(AdminProductFilter.ALL, 0, 1)).singleElement()
+            .satisfies(row -> assertThat(row.photoCount()).isEqualTo(1));
+
+        stored.removeImage(photo);
+        subject.update(stored);
+        persistAndForget();
+        assertThat(names(readiness(ProductReadiness.NO_PHOTOS))).containsExactly("Con tabla");
+    }
+
     private Product product(String name, Instant createdAt) {
         return Product.create(ProductId.of(UUID.randomUUID()), details(name), createdAt);
     }
@@ -385,7 +409,7 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
     private static ImageId addImage(Product product, Optional<Color> color, int file) {
         var image = new Product.NewImage(ImageId.of(UUID.randomUUID()), color, StorageKey.of(UUID.randomUUID()),
             new ImagePlaceholder("data:image/webp;base64,UklGRg=="), UploadKey.of(UUID.randomUUID()),
-            ContentHash.of(new byte[] {(byte) file}));
+            ContentHash.of(new byte[] {(byte) file}), false);
         return ((Product.ImageUpload.Added) product.addImage(image, CREATED)).image().id();
     }
 

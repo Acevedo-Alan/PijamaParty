@@ -47,6 +47,12 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
                   {messages.toUpload(toUpload.length)}: {toUpload.map((photo) => photo.fileName).join(', ')}
                 </p>
               )}
+              {toUpload.some((photo) => photo.sizeTable) && (
+                <p>
+                  {messages.sizeTables}:{' '}
+                  {toUpload.filter((photo) => photo.sizeTable).map((photo) => photo.fileName).join(', ')}
+                </p>
+              )}
               {alreadyUploaded.length > 0 && <p>{messages.alreadyUploaded(alreadyUploaded.length)}</p>}
               {beyondLimit.length > 0 && (
                 <p className="form-error">
@@ -101,6 +107,7 @@ export function PhotoImportPage() {
 
   const { items, running } = upload;
   const started = items.length > 0;
+  const sizeTables = preview?.matched.reduce((sum, { toUpload }) => sum + toUpload.filter((photo) => photo.sizeTable).length, 0) ?? 0;
   const total = preview?.matched.reduce((sum, { toUpload }) => sum + toUpload.length, 0) ?? 0;
 
   async function pick(file: File) {
@@ -168,6 +175,7 @@ export function PhotoImportPage() {
         <section className="admin-section" aria-label={messages.preview}>
           <h2>{messages.preview}</h2>
           <p role="status">{total === 0 ? messages.nothing : messages.summary(total)}</p>
+          {sizeTables > 0 && <p>{messages.sizeTableCount(sizeTables)}</p>}
           {total > 0 && (
             <button
               type="button"

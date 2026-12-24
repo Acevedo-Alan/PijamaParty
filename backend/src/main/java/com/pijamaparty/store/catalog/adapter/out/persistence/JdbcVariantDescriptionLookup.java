@@ -24,7 +24,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcVariantDescriptionLookup implements VariantDescriptionLookup {
 
-    // Every variant, sold or not. Its photo is the first of its color, or else the first of the whole product.
+    // Every variant, sold or not. Its photo is the first of its color, or else the first of the whole product; never
+    // a size table (T-E1-33).
     private static final String SELECT_DESCRIPTIONS = """
         SELECT v.id, p.name, p.slug, v.size, v.color, v.sku, i.storage_key, i.placeholder
         FROM variant v
@@ -32,7 +33,7 @@ class JdbcVariantDescriptionLookup implements VariantDescriptionLookup {
         LEFT JOIN LATERAL (
             SELECT storage_key, placeholder
             FROM product_image
-            WHERE product_id = p.id AND (color = v.color OR color IS NULL)
+            WHERE product_id = p.id AND (color = v.color OR color IS NULL) AND NOT size_table
             ORDER BY color IS NULL, position, id
             LIMIT 1
         ) i ON true

@@ -20,7 +20,7 @@ class InMemoryImportableProductsContractTest extends ImportableProductsContractT
         ProductView product = fixture.created(name);
         for (UploadKey key : uploadKeys) {
             fixture.uploadImage.execute(new UploadProductImage.Command(ProductFixture.ADMIN, product.id(), key,
-                Optional.empty(), TestImages.png(10 + photos++, 10)));
+                Optional.empty(), false, TestImages.png(10 + photos++, 10)));
         }
     }
 }

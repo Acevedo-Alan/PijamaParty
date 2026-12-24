@@ -332,12 +332,15 @@ class CatalogController {
         }
     }
 
-    /** {@code color} is null for a photo of the whole product. */
-    record DetailImageResponse(@Schema(nullable = true) String color, String placeholder,
+    /**
+     * {@code color} is null for a photo of the whole product. The size tables (T-E1-33) come last: they are what "Ver
+     * tabla de talles" opens, and never stand for the product.
+     */
+    record DetailImageResponse(@Schema(nullable = true) String color, boolean sizeTable, String placeholder,
                                List<ImageResponse.FileResponse> files) {
 
         static DetailImageResponse of(ProductView.ImageView image) {
-            return new DetailImageResponse(image.color().orElse(null), image.placeholder(), image.files().stream()
+            return new DetailImageResponse(image.color().orElse(null), image.sizeTable(), image.placeholder(), image.files().stream()
                 .map(file -> new ImageResponse.FileResponse(file.width(), ImageResponse.UPLOADS_PATH + file.fileName()))
                 .toList());
         }

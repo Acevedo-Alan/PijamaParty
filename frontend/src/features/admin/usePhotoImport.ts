@@ -26,7 +26,7 @@ async function send({ product, photo }: PhotoUpload, onProgress: (sent: number) 
   }
   const bytes = await shrinkPhoto(file);
   const answer = await whileBusy(() =>
-    uploadImage(product.id, bytes, uploadName(file, bytes), null, photo.key, onProgress),
+    uploadImage(product.id, bytes, uploadName(file, bytes), { color: null, sizeTable: photo.sizeTable }, photo.key, onProgress),
   );
   if (answer === null) {
     return { state: 'failed', reason: esAdmin.importQueue.busy };

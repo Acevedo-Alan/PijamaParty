@@ -61,10 +61,23 @@ export function shownPrice(variants: DetailVariant[], selection: Selection): { c
   return { cents: lowest, from: prices.some((price) => price !== lowest) };
 }
 
-/** The gallery with the photos of the picked color first; the rest keep their position. */
+/** The photos that show the product: all but its size tables (T-E1-33). */
+export function productPhotos(images: DetailImage[]): DetailImage[] {
+  return images.filter((image) => !image.sizeTable);
+}
+
+/**
+ * The gallery with the photos of the picked color first; the rest keep their position. The size tables come last, and
+ * are left out when there is no photo of the product before them (T-E1-33).
+ */
 export function galleryFor(images: DetailImage[], color: string | null): DetailImage[] {
-  if (color === null) {
-    return images;
+  const photos = productPhotos(images);
+  if (photos.length === 0) {
+    return [];
   }
-  return [...images.filter((image) => image.color === color), ...images.filter((image) => image.color !== color)];
+  return [
+    ...photos.filter((image) => color !== null && image.color === color),
+    ...photos.filter((image) => color === null || image.color !== color),
+    ...images.filter((image) => image.sizeTable),
+  ];
 }

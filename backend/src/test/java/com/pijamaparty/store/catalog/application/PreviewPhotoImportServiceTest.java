@@ -22,7 +22,7 @@ class PreviewPhotoImportServiceTest {
         UploadKey stored = UploadKey.of(UUID.randomUUID());
         UploadKey fresh = UploadKey.of(UUID.randomUUID());
         fixture.uploadImage.execute(new UploadProductImage.Command(ProductFixture.ADMIN, product.id(), stored,
-            Optional.empty(), TestImages.png(40, 30)));
+            Optional.empty(), false, TestImages.png(40, 30)));
 
         PhotoImportPlan plan = preview(ProductFixture.ADMIN, "Pijama Luna", stored, fresh);
 

@@ -111,6 +111,7 @@ Los productos quedan **ocultos**, sin fotos y con stock 0. Los que no traen tall
 
 1. Armá una carpeta por producto. El nombre de cada carpeta tiene que ser el nombre exacto del producto, o la última parte de la dirección de su página en la tienda (por ejemplo `pijama-luna`).
 2. Dentro de cada carpeta, numerá las fotos en el orden en que querés mostrarlas (`1.jpg`, `2.jpg`…). Hasta 8 por producto.
+   La foto de la tabla de talles tiene que llevar "tabla" en el nombre (`tabla.jpg`, `tabla-2.jpg`): se marca sola.
 3. Comprimí las carpetas en un solo archivo `.zip` (hasta 2 GB y 1000 fotos) y elegilo en la pantalla.
 4. Revisá la **vista previa** y tocá **Subir fotos**. Dejá la página abierta hasta que termine.
 
@@ -125,6 +126,8 @@ Con la sesión abierta en el backoffice, la ficha del producto en la tienda mues
 **Categorías**: **Nueva categoría** → **Crear**. Cada una tiene **Renombrar**, subir o bajar (para cambiar el orden), **Desactivar** y **Eliminar**. Una categoría con productos no se puede eliminar: desactivala. Desactivada, no aparece en la tienda. Tampoco aparece mientras no tenga ningún producto publicado: se muestra sola al publicar el primero.
 
 **Guía de talles** (dentro de cada categoría): armá una tabla de medidas con hasta 6 columnas (por ejemplo "Busto (cm)", "Cintura (cm)" o "Edad") y una fila por talle (hasta 20), con una nota opcional sobre cómo medirse. Se muestra en la ficha de cada producto de la categoría y en la página "Guía de talles". Una categoría sin guía no muestra el enlace. Una buena guía reduce los cambios por talle.
+
+**Tabla de talles en foto**: si la tabla de un producto es una foto, marcá "Es la tabla de talles" debajo de esa foto en la página del producto. Queda al final de la galería y la abre el enlace "Ver tabla de talles". Un producto puede tener varias.
 
 ## 9. Stock
 

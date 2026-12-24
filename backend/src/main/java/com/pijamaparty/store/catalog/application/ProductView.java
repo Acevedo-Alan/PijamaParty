@@ -17,7 +17,7 @@ import java.util.Optional;
 
 /**
  * What the back office shows of a product: its details, sizes and colors in display order, its variants and its
- * photos by position.
+ * photos by position, the size tables last.
  */
 public record ProductView(ProductId id, CategoryId categoryId, String name, String slug, String description,
                           String material, Season season, Audience audience, boolean published, List<String> sizes,
@@ -50,15 +50,19 @@ public record ProductView(ProductId id, CategoryId categoryId, String name, Stri
         }
     }
 
-    /** A photo: no color for a photo of the whole product, and its files by width (UC-06). */
-    public record ImageView(ImageId id, Optional<String> color, String placeholder, List<ImageFile> files) {
+    /**
+     * A photo: no color for a photo of the whole product, its files by width (UC-06), and whether it is a size table
+     * (T-E1-33).
+     */
+    public record ImageView(ImageId id, Optional<String> color, boolean sizeTable, String placeholder, List<ImageFile> files) {
 
         public ImageView {
             files = List.copyOf(files);
         }
 
         static ImageView of(ProductImage image) {
-            return new ImageView(image.id(), image.color().map(Color::value), image.placeholder().value(),
+            return new ImageView(image.id(), image.color().map(Color::value), image.sizeTable(),
+                image.placeholder().value(),
                 ProductImage.WIDTHS.stream()
                     .map(width -> new ImageFile(width, image.storageKey().fileName(width)))
                     .toList());

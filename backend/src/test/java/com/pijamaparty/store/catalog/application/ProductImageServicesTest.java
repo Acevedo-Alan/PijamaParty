@@ -129,7 +129,7 @@ class ProductImageServicesTest {
         var outer = new UploadProductImageService(fixture.imageTransactions, racing, fixture.imageStore, fixture.ids);
 
         UploadProductImage.Result result = outer.execute(new UploadProductImage.Command(ADMIN, product.id(),
-            UploadKey.of(key), Optional.empty(), PHOTO));
+            UploadKey.of(key), Optional.empty(), false, PHOTO));
 
         var first = (UploadProductImage.Result.Uploaded) inner.get();
         assertThat(result).isEqualTo(new UploadProductImage.Result.AlreadyUploaded(first.image()));
@@ -141,10 +141,10 @@ class ProductImageServicesTest {
     @Test
     void givenAMissingProductOrAnotherActor_whenUploading_thenItIsRejected() {
         assertThat(fixture.uploadImage.execute(new UploadProductImage.Command(ADMIN, ProductId.of(UUID.randomUUID()),
-            UploadKey.of(UUID.randomUUID()), Optional.empty(), PHOTO)))
+            UploadKey.of(UUID.randomUUID()), Optional.empty(), false, PHOTO)))
             .isEqualTo(new UploadProductImage.Result.NotFound());
         assertThat(fixture.uploadImage.execute(new UploadProductImage.Command(CUSTOMER, product.id(),
-            UploadKey.of(UUID.randomUUID()), Optional.empty(), PHOTO)))
+            UploadKey.of(UUID.randomUUID()), Optional.empty(), false, PHOTO)))
             .isEqualTo(new UploadProductImage.Result.Forbidden());
         assertThat(fixture.imageProcessor.conversions()).isZero();
     }
@@ -177,6 +177,24 @@ class ProductImageServicesTest {
     }
 
     @Test
+    void givenAPhoto_whenMarkedAsSizeTable_thenItGoesAfterTheOthers() {
+        ImageId a = uploaded(UUID.randomUUID(), Optional.empty(), PHOTO).id();
+        ImageId b = uploaded(UUID.randomUUID(), Optional.empty(), PHOTO).id();
+
+        assertThat(fixture.markSizeTable.execute(new MarkSizeTable.Command(ADMIN, product.id(), a, true)))
+            .isInstanceOfSatisfying(MarkSizeTable.Result.Marked.class, marked ->
+                assertThat(marked.product().images()).extracting(ProductView.ImageView::id).containsExactly(b, a));
+
+        assertThat(images()).extracting(ProductView.ImageView::sizeTable).containsExactly(false, true);
+        assertThat(fixture.markSizeTable.execute(new MarkSizeTable.Command(ADMIN, product.id(),
+            ImageId.of(UUID.randomUUID()), true))).isEqualTo(new MarkSizeTable.Result.NotFound());
+        assertThat(fixture.markSizeTable.execute(new MarkSizeTable.Command(ADMIN, ProductId.of(UUID.randomUUID()),
+            a, true))).isEqualTo(new MarkSizeTable.Result.NotFound());
+        assertThat(fixture.markSizeTable.execute(new MarkSizeTable.Command(CUSTOMER, product.id(), a, false)))
+            .isEqualTo(new MarkSizeTable.Result.Forbidden());
+    }
+
+    @Test
     void givenAPhoto_whenDeleted_thenItLeavesTheProductAndItsFilesAreRemoved() {
         ImageId a = uploaded(UUID.randomUUID(), Optional.empty(), PHOTO).id();
         ProductView.ImageView b = uploaded(UUID.randomUUID(), Optional.empty(), PHOTO);
@@ -206,7 +224,7 @@ class ProductImageServicesTest {
 
     private UploadProductImage.Result upload(UUID key, Optional<String> color, byte[] content) {
         return fixture.uploadImage.execute(new UploadProductImage.Command(ADMIN, product.id(), UploadKey.of(key),
-            color, content));
+            color, false, content));
     }
 
     private ProductView.ImageView uploaded(UUID key, Optional<String> color, byte[] content) {

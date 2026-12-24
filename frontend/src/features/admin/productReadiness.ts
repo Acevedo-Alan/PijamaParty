@@ -47,7 +47,7 @@ export function preparationOf(product: AdminProduct, inStock: boolean | null): P
     variantCount: product.variants.length,
     priced: product.variants.some((variant) => variant.active && variant.priceCents !== null),
     inStock,
-    photoCount: product.images.length,
+    photoCount: product.images.filter((image) => !image.sizeTable).length,
   };
 }
 

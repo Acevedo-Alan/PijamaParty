@@ -34,7 +34,7 @@ class ProductImagesTest {
         Product.NewImage image = image(Optional.empty());
         ProductImage stored = added(image);
         Product.NewImage retry = new Product.NewImage(ImageId.of(UUID.randomUUID()), Optional.empty(),
-            StorageKey.of(UUID.randomUUID()), image.placeholder(), image.uploadKey(), FILE);
+            StorageKey.of(UUID.randomUUID()), image.placeholder(), image.uploadKey(), FILE, false);
 
         assertThat(product.addImage(retry, NOW)).isInstanceOfSatisfying(Product.ImageUpload.AlreadyUploaded.class,
             uploaded -> assertThat(uploaded.image().id()).isEqualTo(stored.id()));
@@ -117,18 +117,62 @@ class ProductImagesTest {
         assertThat(restored.images()).extracting(ProductImage::position).containsExactly(0, 1);
     }
 
+    @Test
+    void givenASizeTable_whenPhotosComeAfterIt_thenItStaysLast() {
+        ProductImage table = added(image(Optional.empty(), true));
+        ProductImage photo = added(image(Optional.empty()));
+        ProductImage otherTable = added(image(Optional.empty(), true));
+
+        assertThat(photo.position()).isZero();
+        assertThat(product.images()).extracting(ProductImage::id)
+            .containsExactly(photo.id(), table.id(), otherTable.id());
+        assertThat(product.images()).extracting(ProductImage::position).containsExactly(0, 1, 2);
+        assertThat(product.images()).extracting(ProductImage::sizeTable).containsExactly(false, true, true);
+    }
+
+    @Test
+    void givenPhotos_whenOneIsMarkedAsSizeTableAndUnmarked_thenItMovesAfterThePhotosEachTime() {
+        ImageId a = added(image(Optional.empty())).id();
+        ImageId b = added(image(Optional.empty())).id();
+        ImageId table = added(image(Optional.empty(), true)).id();
+
+        assertThat(product.markSizeTable(a, true)).isEqualTo(Product.ImageMark.CHANGED);
+        assertThat(product.images()).extracting(ProductImage::id).containsExactly(b, a, table);
+        assertThat(product.markSizeTable(a, true)).isEqualTo(Product.ImageMark.UNCHANGED);
+        assertThat(product.markSizeTable(a, false)).isEqualTo(Product.ImageMark.CHANGED);
+        assertThat(product.images()).extracting(ProductImage::id).containsExactly(b, a, table);
+        assertThat(product.markSizeTable(ImageId.of(UUID.randomUUID()), true))
+            .isEqualTo(Product.ImageMark.UNKNOWN_IMAGE);
+    }
+
+    @Test
+    void givenASizeTable_whenItIsOrderedFirst_thenItStaysAfterThePhotos() {
+        ImageId a = added(image(Optional.empty())).id();
+        ImageId b = added(image(Optional.empty())).id();
+        ImageId table = added(image(Optional.empty(), true)).id();
+
+        assertThat(product.reorderImages(List.of(table, b, a))).isTrue();
+
+        assertThat(product.images()).extracting(ProductImage::id).containsExactly(b, a, table);
+    }
+
     private ProductImage added(Product.NewImage image) {
         return ((Product.ImageUpload.Added) product.addImage(image, NOW)).image();
     }
 
     private static Product.NewImage image(Optional<Color> color) {
+        return image(color, false);
+    }
+
+    private static Product.NewImage image(Optional<Color> color, boolean sizeTable) {
         return new Product.NewImage(ImageId.of(UUID.randomUUID()), color, StorageKey.of(UUID.randomUUID()),
-            new ImagePlaceholder("data:image/webp;base64,AAAA"), UploadKey.of(UUID.randomUUID()), FILE);
+            new ImagePlaceholder("data:image/webp;base64,AAAA"), UploadKey.of(UUID.randomUUID()), FILE, sizeTable);
     }
 
     private static ProductImage stored(int position) {
         return ProductImage.restore(ImageId.of(UUID.randomUUID()), Optional.empty(), StorageKey.of(UUID.randomUUID()),
-            new ImagePlaceholder("data:image/webp;base64,AAAA"), position, UploadKey.of(UUID.randomUUID()), FILE, NOW);
+            new ImagePlaceholder("data:image/webp;base64,AAAA"), position, false, UploadKey.of(UUID.randomUUID()), FILE,
+            NOW);
     }
 
     private static Product productWithColors(String... colors) {

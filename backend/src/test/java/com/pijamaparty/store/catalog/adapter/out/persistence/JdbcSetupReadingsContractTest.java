@@ -72,13 +72,12 @@ class JdbcSetupReadingsContractTest extends SetupReadingsContractTest<SetupReadi
                                  created_at, updated_at)
             values (?, ?, ?, ?, '', 'Algodón', 'SUMMER', 'WOMEN', ?, now() - make_interval(mins => ?), now())
             """, product, category, name, "producto-" + product, published, minutesAgo);
-        if (photo) {
-            owner.update("""
+        // A product "without photos" still has its size table, which does not show it (T-E1-33).
+        owner.update("""
                 insert into product_image (id, product_id, storage_key, placeholder, position, upload_key,
-                                           content_sha256, created_at)
-                values (?, ?, ?, 'data:image/webp;base64,AAAA', 0, ?, ?, now())
-                """, UUID.randomUUID(), product, "foto-" + product, UUID.randomUUID(), new byte[32]);
-        }
+                                           content_sha256, size_table, created_at)
+                values (?, ?, ?, 'data:image/webp;base64,AAAA', 0, ?, ?, ?, now())
+                """, UUID.randomUUID(), product, "foto-" + product, UUID.randomUUID(), new byte[32], !photo);
         return product;
     }
 

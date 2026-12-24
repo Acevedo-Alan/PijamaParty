@@ -600,6 +600,30 @@ describe('size guide on the product page (RNF-31.5)', () => {
     expect(sizes.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual(['4', '14', '16']);
   });
 
+  it('given two photos marked as size tables and no guide, when the link is pressed, then both show and the gallery keeps them last (T-E1-33)', async () => {
+    const table = (name: string) => ({ ...detailImage(name, null), sizeTable: true });
+    stubDetail(answer(200, productDetail({ images: [detailImage('frente', null), table('tabla'), table('tabla-2')] })));
+    renderRoute('/producto/luna');
+
+    await userEvent.click(await screen.findByRole('button', { name: es.product.openSizeGuide }));
+
+    const dialog = within(screen.getByRole('dialog', { name: es.product.sizeGuide }));
+    expect(dialog.getByRole('img', { name: es.product.sizeTableAlt('Pijama Luna', 1, 2) })).toHaveAttribute('src', '/media/tabla-1200.webp');
+    expect(dialog.getByRole('img', { name: es.product.sizeTableAlt('Pijama Luna', 2, 2) })).toHaveAttribute('src', '/media/tabla-2-1200.webp');
+    expect(dialog.getByRole('link', { name: es.product.openSizeTable(2, 2) })).toHaveAttribute('href', '/media/tabla-2-1200.webp');
+    expect(dialog.queryByRole('table')).not.toBeInTheDocument();
+    const data = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent ?? '') as { image: string[] };
+    expect(data.image).toHaveLength(1);
+  });
+
+  it('given only a photo of the size table, when the product opens, then the gallery has no photo and the link shows (T-E1-33)', async () => {
+    stubDetail(answer(200, productDetail({ images: [{ ...detailImage('tabla', null), sizeTable: true }] })));
+    renderRoute('/producto/luna');
+
+    expect(await screen.findByRole('button', { name: es.product.openSizeGuide })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: es.product.noPhoto })).toBeInTheDocument();
+  });
+
   it('given a category without a guide, when one of its products opens, then no size guide link is shown', async () => {
     stubDetail(answer(200, productDetail()));
 

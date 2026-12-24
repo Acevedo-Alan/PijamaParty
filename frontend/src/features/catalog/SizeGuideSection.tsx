@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { es } from '../../i18n/es.ts';
-import type { SizeGuide } from './productDetailApi.ts';
+import type { DetailImage, SizeGuide } from './productDetailApi.ts';
 import './sizeGuide.css';
 
 const IN_CENTIMETERS = / \(cm\)$/i;
@@ -79,10 +79,22 @@ export function SizeGuideTable({ guide, label, sizes }: { guide: SizeGuide; labe
 }
 
 /**
- * RNF-31.5 (T-E7-36): "Ver tabla de talles" beside the size label, opening the guide of the product's category in a modal
- * dialog that rises from the bottom. The focus returns to the link once the dialog has closed.
+ * RNF-31.5 (T-E7-36, T-E1-33): "Ver tabla de talles" beside the size label, opening a modal dialog that rises from the
+ * bottom with every photo of the product marked as its size table and then the guide of its category. The focus returns
+ * to the link once the dialog has closed.
  */
-export function SizeGuideLink({ guide, sizes }: { guide: SizeGuide; sizes: readonly string[] }) {
+export function SizeGuideLink({
+  guide,
+  tables,
+  name,
+  sizes,
+}: {
+  guide: SizeGuide | null;
+  tables: readonly DetailImage[];
+  /** The product's, for the photos' alternative text. */
+  name: string;
+  sizes: readonly string[];
+}) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const link = useRef<HTMLButtonElement>(null);
@@ -121,7 +133,21 @@ export function SizeGuideLink({ guide, sizes }: { guide: SizeGuide; sizes: reado
             </svg>
           </button>
         </div>
-        <SizeGuideTable guide={guide} label={es.product.sizeGuideTable} sizes={sizes} />
+        {tables.map((table, index) => (
+          // The whole photo in a new tab, where the phone can zoom into its small numbers.
+          <a
+            key={table.largeSrc}
+            className="size-table-photo"
+            href={table.largeSrc}
+            target="_blank"
+            rel="noopener"
+            aria-label={es.product.openSizeTable(index + 1, tables.length)}
+          >
+            <img src={table.largeSrc} alt={es.product.sizeTableAlt(name, index + 1, tables.length)} loading="lazy" />
+          </a>
+        ))}
+        {tables.length > 0 && <p className="size-guide-unit">{es.product.sizeTableHint}</p>}
+        {guide !== null && <SizeGuideTable guide={guide} label={es.product.sizeGuideTable} sizes={sizes} />}
       </PanelDialog>
     </>
   );

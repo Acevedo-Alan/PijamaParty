@@ -52,7 +52,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Products in table {@code product}, their variants in {@code variant} (V3) and their photos in {@code product_image}
- * (V3, V7), within the caller's transaction. A product, its variants and its photos are written together inside a
+ * (V3, V7, V50), within the caller's transaction. A product, its variants and its photos are written together inside a
  * savepoint: a used slug or SKU, or a missing category, rolls back only that write and becomes an outcome.
  */
 @Repository
@@ -94,7 +94,7 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
         """;
 
     private static final String SELECT_IMAGES = """
-        SELECT id, color, storage_key, placeholder, position, upload_key, content_sha256, created_at
+        SELECT id, color, storage_key, placeholder, position, size_table, upload_key, content_sha256, created_at
         FROM product_image
         WHERE product_id = :productId
         ORDER BY position, id
@@ -118,7 +118,8 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
             LEFT JOIN v_variant_availability a ON a.variant_id = v.id
             WHERE v.product_id = p.id AND v.active
         ) s
-        CROSS JOIN LATERAL (SELECT count(*) AS photo_count FROM product_image pi WHERE pi.product_id = p.id) i
+        CROSS JOIN LATERAL (SELECT count(*) AS photo_count FROM product_image pi
+                            WHERE pi.product_id = p.id AND NOT pi.size_table) i
         WHERE (CAST(:pattern AS text) IS NULL
                OR lower(unaccent(p.name)) LIKE lower(unaccent(CAST(:pattern AS text))) ESCAPE '\\'
                OR EXISTS (SELECT 1 FROM variant sv
@@ -175,14 +176,15 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
         WHERE variant.product_id = EXCLUDED.product_id
         """;
 
-    // Only the position of a stored photo changes.
+    // Only the position of a stored photo and whether it is a size table change.
     private static final String UPSERT_IMAGE = """
-        INSERT INTO product_image (id, product_id, color, storage_key, placeholder, position, upload_key,
-                                   content_sha256, created_at)
-        VALUES (:id, :productId, :color, :storageKey, :placeholder, :position, :uploadKey, :contentSha256,
+        INSERT INTO product_image (id, product_id, color, storage_key, placeholder, position, size_table,
+                                   upload_key, content_sha256, created_at)
+        VALUES (:id, :productId, :color, :storageKey, :placeholder, :position, :sizeTable, :uploadKey, :contentSha256,
                 :createdAt)
         ON CONFLICT (id) DO UPDATE
-        SET position = EXCLUDED.position
+        SET position = EXCLUDED.position,
+            size_table = EXCLUDED.size_table
         WHERE product_image.product_id = EXCLUDED.product_id
         """;
 
@@ -371,6 +373,7 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
             .addValue("storageKey", image.storageKey().value())
             .addValue("placeholder", image.placeholder().value())
             .addValue("position", image.position())
+            .addValue("sizeTable", image.sizeTable())
             .addValue("uploadKey", image.uploadKey().value())
             .addValue("contentSha256", image.contentHash().digest())
             .addValue("createdAt", toTimestamp(image.createdAt()));
@@ -423,6 +426,7 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
             new StorageKey(row.getString("storage_key")),
             new ImagePlaceholder(row.getString("placeholder")),
             row.getInt("position"),
+            row.getBoolean("size_table"),
             UploadKey.of(row.getObject("upload_key", UUID.class)),
             ContentHash.ofDigest(row.getBytes("content_sha256")),
             toInstant(row, "created_at"));

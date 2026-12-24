@@ -34,6 +34,7 @@ public class InMemoryVariantDescriptionLookup implements VariantDescriptionLooku
     /** The photo is the first of the variant's color, or else the first of the whole product. */
     private static VariantDescription describe(Product product, Variant variant) {
         Optional<VariantDescription.Photo> photo = product.images().stream()
+            .filter(image -> !image.sizeTable())
             .filter(image -> image.color().map(variant.color()::equals).orElse(true))
             .min(Comparator.comparing((ProductImage image) -> image.color().isEmpty()))
             .map(image -> new VariantDescription.Photo(image.placeholder().value(), ProductImage.WIDTHS.stream()

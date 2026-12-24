@@ -134,7 +134,7 @@ describe('the floating WhatsApp button steps aside (T-E7-88)', () => {
     render(
       <ProductGallery
         name="Pijama Luna"
-        images={[{ src: '/media/luna-400.webp', srcSet: '/media/luna-400.webp 400w', color: null, largeSrc: '/media/luna-1200.webp' }]}
+        images={[{ src: '/media/luna-400.webp', srcSet: '/media/luna-400.webp 400w', color: null, sizeTable: false, largeSrc: '/media/luna-1200.webp' }]}
       />,
     );
 

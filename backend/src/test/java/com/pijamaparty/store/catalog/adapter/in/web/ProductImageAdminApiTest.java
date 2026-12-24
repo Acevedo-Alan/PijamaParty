@@ -161,7 +161,7 @@ class ProductImageAdminApiTest {
     void givenSameKeyUploadsAtOnce_whenTheyRun_thenOnePhotoIsStoredAndTheOthersAnswerIt() throws Exception {
         Actor admin = Actor.admin(UserId.of(UUID.randomUUID()));
         var command = new UploadProductImage.Command(admin, ProductId.of(UUID.fromString(product)),
-            UploadKey.of(UUID.randomUUID()), Optional.empty(), PHOTO);
+            UploadKey.of(UUID.randomUUID()), Optional.empty(), false, PHOTO);
         var start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(4);
         List<UploadProductImage.Result> outcomes = new ArrayList<>();
@@ -274,6 +274,34 @@ class ProductImageAdminApiTest {
         mvc.perform(delete(PRODUCTS + "/" + product + "/images/" + bId).with(ADMIN).with(csrf()))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.title").value("Photo not found"));
+    }
+
+    @Test
+    void givenASizeTable_whenUploadedMarkedAndUnmarked_thenItIsLastWhileMarked() throws Exception {
+        MockMultipartHttpServletRequestBuilder request = multipart(PRODUCTS + "/" + product + "/images");
+        request.file(file(PHOTO)).header("Idempotency-Key", UUID.randomUUID()).param("sizeTable", "true");
+        String table = body(mvc.perform(request.with(ADMIN).with(csrf())).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.sizeTable").value(true))).get("id").asText();
+        String photo = body(upload(UUID.randomUUID().toString(), PHOTO, null)
+            .andExpect(jsonPath("$.sizeTable").value(false))).get("id").asText();
+        String images = PRODUCTS + "/" + product + "/images/";
+
+        mvc.perform(get(PRODUCTS + "/" + product).with(ADMIN))
+            .andExpect(jsonPath("$.images[*].id", contains(photo, table)));
+        send(put(images + photo + "/size-table"), "{\"sizeTable\":true}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.images[*].sizeTable", contains(true, true)));
+        send(put(images + table + "/size-table"), "{\"sizeTable\":false}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.images[*].id", contains(table, photo)));
+        send(put(images + table + "/size-table"), "{}").andExpect(status().isBadRequest());
+        send(put(images + UUID.randomUUID() + "/size-table"), "{\"sizeTable\":true}")
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.title").value("Photo not found"));
+        mvc.perform(put(images + table + "/size-table").with(csrf())
+                .with(user(UUID.randomUUID().toString()).roles("CUSTOMER"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"sizeTable\":true}"))
+            .andExpect(status().isForbidden());
     }
 
     @Test

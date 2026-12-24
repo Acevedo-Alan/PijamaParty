@@ -31,11 +31,11 @@ class JdbcSetupReadings implements SetupReadings {
 
     private static final String CATEGORIES_COUNT = "SELECT count(*) " + CATEGORIES_WHERE;
 
-    // A published product without any photo.
+    // A published product without any photo of it: a size table does not show it (T-E1-33).
     private static final String PRODUCTS_WHERE = """
         FROM product p
         WHERE p.active
-          AND NOT EXISTS (SELECT 1 FROM product_image i WHERE i.product_id = p.id)
+          AND NOT EXISTS (SELECT 1 FROM product_image i WHERE i.product_id = p.id AND NOT i.size_table)
         """;
 
     private static final String PRODUCTS = "SELECT p.id, p.name " + PRODUCTS_WHERE

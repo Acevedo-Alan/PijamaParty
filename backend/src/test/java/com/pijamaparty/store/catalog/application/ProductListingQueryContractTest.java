@@ -277,6 +277,22 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
     }
 
     @Test
+    void givenSizeTables_whenListing_thenTheyAreNeverTheFirstNorTheSecondPhoto() {
+        Product one = stocked(product(summer, "Foto y tabla", 0, M, ROSA, 1000, p -> p.sizeTable().images(1)), 1);
+        stocked(product(summer, "Solo tabla", 1, M, ROSA, 1000, p -> p.sizeTable()), 1);
+        persistAndForget();
+
+        List<ListedProduct> items = list(ProductFilter.none(), ProductSort.NEWEST);
+
+        assertThat(items.get(0).image()).isEmpty();
+        var photo = one.images().getFirst();
+        assertThat(photo.sizeTable()).isFalse();
+        assertThat(items.get(1).image()).contains(ProductListingItem.ListingImage.of(photo.storageKey(),
+            photo.placeholder()));
+        assertThat(items.get(1).secondImage()).isEmpty();
+    }
+
+    @Test
     void givenProductsCreatedBeforeAndAfterAnInstant_whenCountingNewArrivals_thenOnlyListedOnesCountAndTheLaterAreRecent() {
         CategoryId inactive = category("Invierno", false).id();
         stocked(product(summer, "Viejo", 0, M, ROSA, 1000), 1);

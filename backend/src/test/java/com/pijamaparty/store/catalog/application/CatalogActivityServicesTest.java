@@ -262,18 +262,21 @@ class CatalogActivityServicesTest {
                 List.of(second, first)));
             fixture.reorderImages.execute(new ReorderProductImages.Command(ADMIN, product.id(),
                 List.of(second, first)));
+            fixture.markSizeTable.execute(new MarkSizeTable.Command(ADMIN, product.id(), first, true));
+            fixture.markSizeTable.execute(new MarkSizeTable.Command(ADMIN, product.id(), first, true));
             fixture.deleteImage.execute(new DeleteProductImage.Command(ADMIN, product.id(), first));
             fixture.deleteImage.execute(new DeleteProductImage.Command(ADMIN, product.id(), first));
 
             ActivitySubject luna = subject(SubjectType.PRODUCT, product.id().value(), "Pijama Luna");
             assertThat(activity.entries().subList(2, activity.entries().size())).containsExactly(
                 entry(ActivityAction.PRODUCT_IMAGE_UPLOADED, luna), entry(ActivityAction.PRODUCT_IMAGE_UPLOADED, luna),
-                entry(ActivityAction.PRODUCT_IMAGES_REORDERED, luna), entry(ActivityAction.PRODUCT_IMAGE_DELETED, luna));
+                entry(ActivityAction.PRODUCT_IMAGES_REORDERED, luna),
+                entry(ActivityAction.PRODUCT_SIZE_TABLE_MARKED, luna), entry(ActivityAction.PRODUCT_IMAGE_DELETED, luna));
         }
 
         private ImageId upload(ProductView product, UUID key) {
             UploadProductImage.Result result = fixture.uploadImage.execute(new UploadProductImage.Command(ADMIN,
-                product.id(), UploadKey.of(key), Optional.empty(), PHOTO));
+                product.id(), UploadKey.of(key), Optional.empty(), false, PHOTO));
             return switch (result) {
                 case UploadProductImage.Result.Uploaded uploaded -> uploaded.image().id();
                 case UploadProductImage.Result.AlreadyUploaded uploaded -> uploaded.image().id();

@@ -52,6 +52,7 @@ final class ProductFixture {
         new UploadProductImageService(imageTransactions, imageProcessor, imageStore, ids);
     final ReorderProductImages reorderImages = new ReorderProductImagesService(products, products,
         activity);
+    final MarkSizeTable markSizeTable = new MarkSizeTableService(products, products, activity);
     final DeleteProductImage deleteImage = new DeleteProductImageService(imageTransactions, imageStore);
 
     final PreviewPhotoImport previewImport = new PreviewPhotoImportService(products);

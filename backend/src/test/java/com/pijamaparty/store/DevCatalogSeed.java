@@ -455,7 +455,7 @@ class DevCatalogSeed {
 
         private boolean upload(ProductView product, Optional<String> color, byte[] photo) {
             var command = new UploadProductImage.Command(SEED_ADMIN, product.id(), UploadKey.of(UUID.randomUUID()),
-                color, photo);
+                color, false, photo);
             try {
                 expect(asAdmin(() -> uploadProductImage.execute(command)), UploadProductImage.Result.Uploaded.class);
                 return true;

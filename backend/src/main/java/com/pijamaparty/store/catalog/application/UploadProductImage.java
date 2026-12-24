@@ -14,8 +14,12 @@ public interface UploadProductImage {
 
     Result execute(Command command);
 
-    /** {@code color} as the administrator sent it; {@code content} is the uploaded file. */
-    record Command(Actor actor, ProductId productId, UploadKey uploadKey, Optional<String> color, byte[] content) {
+    /**
+     * {@code color} as the administrator sent it; {@code content} is the uploaded file; {@code sizeTable} says it is a
+     * photo of the measures (T-E1-33).
+     */
+    record Command(Actor actor, ProductId productId, UploadKey uploadKey, Optional<String> color, boolean sizeTable,
+                   byte[] content) {
 
         public Command {
             Objects.requireNonNull(color, "color");

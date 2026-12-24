@@ -30,6 +30,8 @@ export interface SizeGuide {
 /** A photo of the gallery: of one color, or of the whole product when the color is null. */
 export interface DetailImage extends ListingImage {
   color: string | null;
+  /** T-E1-33: it shows the measures, not the product; "Ver tabla de talles" opens it. */
+  sizeTable: boolean;
   /** The largest file (1200 px), for the enlarged view (E7). */
   largeSrc: string;
 }
@@ -49,7 +51,7 @@ export interface ProductDetail {
   sizes: string[];
   colors: string[];
   variants: DetailVariant[];
-  /** The photos of the whole product and of the shown colors, by position. */
+  /** The photos of the whole product and of the shown colors, by position, the size tables last. */
   images: DetailImage[];
   /** Null when the category has no guide, so the page shows no link. */
   sizeGuide: SizeGuide | null;
@@ -96,7 +98,14 @@ function toDetail(data: DetailResponse): ProductDetail {
         width === undefined || url === undefined || (best !== undefined && best.width >= width) ? best : { width, url },
       undefined,
     );
-    return photo === null ? [] : [{ ...photo, color: image.color ?? null, largeSrc: largest?.url ?? photo.src }];
+    return photo === null ? [] : [
+          {
+            ...photo,
+            color: image.color ?? null,
+            sizeTable: image.sizeTable === true,
+            largeSrc: largest?.url ?? photo.src,
+          },
+        ];
   });
   return {
     id,

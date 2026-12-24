@@ -27,8 +27,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -101,6 +103,7 @@ public final class ListingFixture {
         private boolean published = true;
         /** The color of each photo in position order; empty for a photo of the whole product. */
         private final List<Optional<Color>> images = new ArrayList<>();
+        private final Set<Integer> sizeTables = new HashSet<>();
 
         private Builder(CategoryId category, String name, Instant createdAt, List<String> sizes, List<String> colors,
                         long cents) {
@@ -168,6 +171,12 @@ public final class ListingFixture {
             return this;
         }
 
+        /** Adds a size table (T-E1-33) after the photos added before. */
+        public Builder sizeTable() {
+            sizeTables.add(images.size());
+            return images(1);
+        }
+
         private Product build() {
             Product product = Product.create(ProductId.of(UUID.randomUUID()), new ProductDetails(category,
                 new ProductName(name), new Description(description), new Material(material), season, audience),
@@ -196,7 +205,7 @@ public final class ListingFixture {
             for (int i = 0; i < images.size(); i++) {
                 product.addImage(new Product.NewImage(ImageId.of(UUID.randomUUID()), images.get(i),
                     StorageKey.of(UUID.randomUUID()), new ImagePlaceholder(PLACEHOLDER), UploadKey.of(UUID.randomUUID()),
-                    ContentHash.of((name + i).getBytes(StandardCharsets.UTF_8))), createdAt);
+                    ContentHash.of((name + i).getBytes(StandardCharsets.UTF_8)), sizeTables.contains(i)), createdAt);
             }
             if (published) {
                 product.publish(createdAt);

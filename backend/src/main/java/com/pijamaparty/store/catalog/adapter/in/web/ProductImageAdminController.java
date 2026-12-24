@@ -1,6 +1,7 @@
 package com.pijamaparty.store.catalog.adapter.in.web;
 
 import com.pijamaparty.store.catalog.application.DeleteProductImage;
+import com.pijamaparty.store.catalog.application.MarkSizeTable;
 import com.pijamaparty.store.catalog.application.ReorderProductImages;
 import com.pijamaparty.store.catalog.application.UploadProductImage;
 import com.pijamaparty.store.catalog.domain.Color;
@@ -59,11 +60,14 @@ class ProductImageAdminController {
 
     private final UploadProductImage upload;
     private final ReorderProductImages reorder;
+    private final MarkSizeTable markSizeTable;
     private final DeleteProductImage delete;
 
-    ProductImageAdminController(UploadProductImage upload, ReorderProductImages reorder, DeleteProductImage delete) {
+    ProductImageAdminController(UploadProductImage upload, ReorderProductImages reorder, MarkSizeTable markSizeTable,
+                                DeleteProductImage delete) {
         this.upload = upload;
         this.reorder = reorder;
+        this.markSizeTable = markSizeTable;
         this.delete = delete;
     }
 
@@ -71,6 +75,7 @@ class ProductImageAdminController {
     @Operation(summary = "Upload a photo of a product",
         description = "JPG, PNG or WebP up to 10 MB, recognized by its content. It is stored as WebP at 400, 600, 800 "
             + "and 1200 px wide with a blurred placeholder, and goes last. color is optional: one of the product's colors. "
+            + "sizeTable says it shows the measures: it then goes after the other photos and never stands for the product. "
             + "Retrying with the same Idempotency-Key and file returns the stored photo. Requires the CSRF token.")
     @ApiResponse(responseCode = "201", description = "Uploaded", content = @Content(mediaType = "application/json",
         schema = @Schema(implementation = ImageResponse.class)))
@@ -95,12 +100,14 @@ class ProductImageAdminController {
         @Parameter(description = "A UUID per photo, repeated on retries") @RequestHeader("Idempotency-Key")
         String idempotencyKey,
         @RequestPart("file") MultipartFile file,
-        @RequestParam(name = "color", required = false) @Size(max = SLACK * Color.MAX_LENGTH) String color) {
+        @RequestParam(name = "color", required = false) @Size(max = SLACK * Color.MAX_LENGTH) String color,
+        @RequestParam(name = "sizeTable", defaultValue = "false") boolean sizeTable) {
         if (!UUID_TEXT.matcher(idempotencyKey).matches()) {
             return problem(HttpStatus.BAD_REQUEST, "Invalid Idempotency-Key", "The Idempotency-Key must be a UUID.");
         }
         var command = new UploadProductImage.Command(actor(), ProductId.of(id),
-            UploadKey.of(UUID.fromString(idempotencyKey)), Optional.ofNullable(color), bytesOf(file));
+            UploadKey.of(UUID.fromString(idempotencyKey)), Optional.ofNullable(color), sizeTable,
+            bytesOf(file));
         return switch (upload.execute(command)) {
             case UploadProductImage.Result.Uploaded uploaded ->
                 ResponseEntity.status(HttpStatus.CREATED).body(ImageResponse.of(uploaded.image()));
@@ -125,7 +132,8 @@ class ProductImageAdminController {
 
     @PutMapping("/order")
     @Operation(summary = "Reorder the photos of a product",
-        description = "Takes every photo of the product exactly once, in the new order. Requires the CSRF token.")
+        description = "Takes every photo of the product exactly once, in the new order; the size tables stay last. Requires "
+            + "the CSRF token.")
     @ApiResponse(responseCode = "200", description = "The product with its photos in the new order",
         content = @Content(mediaType = "application/json",
             schema = @Schema(implementation = ProductAdminController.ProductResponse.class)))
@@ -143,6 +151,26 @@ class ProductImageAdminController {
             case ReorderProductImages.Result.InvalidOrder invalid -> problem(HttpStatus.UNPROCESSABLE_ENTITY,
                 "Invalid order", "Send every photo of the product exactly once.");
             case ReorderProductImages.Result.Forbidden forbidden -> forbidden();
+        };
+    }
+
+    @PutMapping("/{imageId}/size-table")
+    @Operation(summary = "Say whether a photo of a product is its size table",
+        description = "A size table goes after the other photos, never stands for the product and is what \"Ver tabla "
+            + "de talles\" opens. A product can have several. Requires the CSRF token.")
+    @ApiResponse(responseCode = "200", description = "The product with its photos in order",
+        content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = ProductAdminController.ProductResponse.class)))
+    @ApiResponse(responseCode = "404", description = "No such product or photo",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<?> markSizeTable(@PathVariable UUID id, @PathVariable UUID imageId,
+                                    @Valid @RequestBody SizeTableRequest body) {
+        var command = new MarkSizeTable.Command(actor(), ProductId.of(id), ImageId.of(imageId), body.sizeTable());
+        return switch (markSizeTable.execute(command)) {
+            case MarkSizeTable.Result.Marked marked ->
+                ResponseEntity.ok(ProductAdminController.ProductResponse.of(marked.product()));
+            case MarkSizeTable.Result.NotFound notFound -> problem(HttpStatus.NOT_FOUND, "Photo not found", null);
+            case MarkSizeTable.Result.Forbidden forbidden -> forbidden();
         };
     }
 
@@ -192,6 +220,8 @@ class ProductImageAdminController {
         problem.setTitle(title);
         return ResponseEntity.status(status).body(problem);
     }
+
+    record SizeTableRequest(@NotNull Boolean sizeTable) {}
 
     /** Every photo id of the product, in the new order. */
     record ImageOrderRequest(@NotNull @Size(max = SLACK * Product.MAX_IMAGES) List<@NotNull UUID> imageIds) {}

@@ -61,7 +61,7 @@ class UploadProductImageService implements UploadProductImage {
                 StorageKey storageKey = StorageKey.of(ids.newId());
                 imageStore.save(storageKey, processed.renditions());
                 var image = new Product.NewImage(ImageId.of(ids.newId()), color, storageKey, processed.placeholder(),
-                    command.uploadKey(), contentHash);
+                    command.uploadKey(), contentHash, command.sizeTable());
                 yield add(command, image);
             }
         };

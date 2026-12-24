@@ -340,6 +340,9 @@ class CatalogApiTest {
         UUID nightgown = product(summer, "Camisón", "camison", "");
         variant(nightgown, "M", "Rosa", 1_250_050, 3);
         variant(nightgown, "L", "Rosa", 1_250_050, 3);
+        // A size table never stands for the product (T-E1-33).
+        image(nightgown);
+        owner.update("update product_image set size_table = true where product_id = ?", nightgown);
 
         mvc.perform(get(PRODUCTS + "/camison/preview"))
             .andExpect(status().isOk())

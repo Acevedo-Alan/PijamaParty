@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 /**
  * What a visitor sees of a product (UC-03): only its sellable variants, each with its price and available stock, the
  * sizes and colors of those variants in display order, and the photos of the whole product and of those colors by
- * position. {@code fromPrice} is the lowest of their prices, as in the grid. {@code id} is what the customer's
+ * position, the size tables last (T-E1-33). {@code fromPrice} is the lowest of their prices, as in the grid. {@code id} is what the customer's
  * review of the product refers to (UC-24). {@code category} is what the breadcrumbs and "Completá tu look" link to
  * (E7). {@code sizeGuide} is the guide of the product's category, if it has one (RNF-31.5).
  */

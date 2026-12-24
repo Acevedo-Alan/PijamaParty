@@ -92,14 +92,14 @@ final class ListedProductsSql {
         LEFT JOIN LATERAL (
             SELECT storage_key, placeholder
             FROM product_image
-            WHERE product_id = m.id
+            WHERE product_id = m.id AND NOT size_table
             ORDER BY position, id
             LIMIT 1
         ) i ON true
         LEFT JOIN LATERAL (
             SELECT storage_key AS second_storage_key, placeholder AS second_placeholder
             FROM product_image
-            WHERE product_id = m.id
+            WHERE product_id = m.id AND NOT size_table
             ORDER BY position, id
             LIMIT 1 OFFSET 1
         ) s ON true

@@ -6,6 +6,7 @@ import { ProductCard } from './ProductCard.tsx';
 import { fetchProductDetail, type ProductDetail } from './productDetailApi.ts';
 import { forgetViewed, readRecentlyViewed } from './recentlyViewed.ts';
 import { productDetailKey } from './useProductDetail.ts';
+import { productPhotos } from './variantSelection.ts';
 
 /** How many viewed products show. */
 const SHOWN = 4;
@@ -16,11 +17,12 @@ function toListed(product: ProductDetail): ListedProduct {
     product.variants.some((variant) => variant.color === color && variant.available > 0);
   const sizeInStock = (size: string) =>
     product.variants.some((variant) => variant.size === size && variant.available > 0);
+  const [photo, secondPhoto] = productPhotos(product.images);
   return {
     slug: product.slug,
     name: product.name,
-    image: product.images[0] ?? null,
-    secondImage: product.images[1] ?? null,
+    image: photo ?? null,
+    secondImage: secondPhoto ?? null,
     fromPriceCents: product.fromPriceCents,
     priceVaries: new Set(product.variants.map((variant) => variant.priceCents)).size > 1,
     soldOut: product.variants.every((variant) => variant.available === 0),

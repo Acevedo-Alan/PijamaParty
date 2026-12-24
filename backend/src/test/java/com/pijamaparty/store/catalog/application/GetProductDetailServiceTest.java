@@ -145,7 +145,7 @@ class GetProductDetailServiceTest {
     private static void addImage(Product product, String color) {
         product.addImage(new Product.NewImage(ImageId.of(UUID.randomUUID()), Optional.of(new Color(color)),
             StorageKey.of(UUID.randomUUID()), new ImagePlaceholder(PLACEHOLDER), UploadKey.of(UUID.randomUUID()),
-            ContentHash.of(color.getBytes(StandardCharsets.UTF_8))), T0);
+            ContentHash.of(color.getBytes(StandardCharsets.UTF_8)), false), T0);
     }
 
     private Category saved(Category category) {

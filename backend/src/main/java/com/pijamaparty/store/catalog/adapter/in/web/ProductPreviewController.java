@@ -76,7 +76,8 @@ class ProductPreviewController {
         extra.put("product:price:currency", "ARS");
         return new Preview("product", page.message("catalog.preview.title", product.name()), summary,
             "/producto/" + product.slug(),
-            product.images().stream().findFirst().map(image -> page.uploaded(image.files(), product.name())),
+            product.images().stream().filter(image -> !image.sizeTable()).findFirst()
+                .map(image -> page.uploaded(image.files(), product.name())),
             product.name(), List.of(price), page.message("catalog.preview.link"), extra);
     }
 

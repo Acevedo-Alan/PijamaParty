@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  * A product, its variants and its photos (UC-06). It keeps every size and color combination unique, its slug
  * following its name, and a published product sellable: it is published only with an active priced variant, and that
  * last one cannot be deactivated while it stays published. It holds at most {@link #MAX_IMAGES} photos, each of one of
- * its colors or of the whole product, and one per upload key.
+ * its colors or of the whole product, and one per upload key; its size tables always come after its other photos.
  */
 public final class Product {
 
@@ -64,7 +64,7 @@ public final class Product {
         if (this.images.stream().map(ProductImage::uploadKey).distinct().count() != this.images.size()) {
             throw new IllegalArgumentException("two photos share an upload key");
         }
-        renumberImages();
+        arrangeImages();
     }
 
     /** UC-06: a new product is hidden and has no variants or photos; its slug comes from its name. */
@@ -184,7 +184,7 @@ public final class Product {
         return new ImageUpload.Ready();
     }
 
-    /** UC-06: adds the photo last, unless {@link #checkUpload} refuses it; never answers {@code Ready}. */
+    /** UC-06: adds the photo last (before the size tables, unless it is one), unless {@link #checkUpload} refuses it; never answers {@code Ready}. */
     public ImageUpload addImage(NewImage image, Instant now) {
         ImageUpload check = checkUpload(image.uploadKey(), image.contentHash(), image.color());
         if (!(check instanceof ImageUpload.Ready)) {
@@ -195,12 +195,13 @@ public final class Product {
         }
         ProductImage added = ProductImage.create(image, images.size(), now);
         images.add(added);
+        arrangeImages();
         return new ImageUpload.Added(added.copy());
     }
 
     /**
      * UC-06: puts the photos in the given order, which must name every photo exactly once (as for categories);
-     * otherwise nothing changes and it returns false.
+     * otherwise nothing changes and it returns false. The size tables stay last, in the order given (T-E1-33).
      */
     public boolean reorderImages(List<ImageId> order) {
         Map<ImageId, ProductImage> byId = images.stream()
@@ -210,21 +211,39 @@ public final class Product {
         }
         images.clear();
         order.forEach(imageId -> images.add(byId.get(imageId)));
-        renumberImages();
+        arrangeImages();
         return true;
     }
+
+    /** UC-06 (T-E1-33): says whether a photo is a size table, and moves it among the tables or the photos. */
+    public ImageMark markSizeTable(ImageId imageId, boolean sizeTable) {
+        Optional<ProductImage> found = images.stream().filter(image -> image.id().equals(imageId)).findFirst();
+        if (found.isEmpty()) {
+            return ImageMark.UNKNOWN_IMAGE;
+        }
+        if (found.get().sizeTable() == sizeTable) {
+            return ImageMark.UNCHANGED;
+        }
+        found.get().markSizeTable(sizeTable);
+        arrangeImages();
+        return ImageMark.CHANGED;
+    }
+
+    public enum ImageMark { CHANGED, UNCHANGED, UNKNOWN_IMAGE }
 
     /** UC-06: removes a photo and closes the gap it leaves; empty when the product has no such photo. */
     public Optional<ProductImage> removeImage(ImageId imageId) {
         Optional<ProductImage> found = images.stream().filter(image -> image.id().equals(imageId)).findFirst();
         found.ifPresent(image -> {
             images.remove(image);
-            renumberImages();
+            arrangeImages();
         });
         return found.map(ProductImage::copy);
     }
 
-    private void renumberImages() {
+    /** The size tables after the other photos, each group in its order, and the positions without gaps. */
+    private void arrangeImages() {
+        images.sort(Comparator.comparing(ProductImage::sizeTable));
         for (int position = 0; position < images.size(); position++) {
             images.get(position).moveTo(position);
         }
@@ -235,7 +254,7 @@ public final class Product {
             variants.stream().map(Variant::copy).toList(), images.stream().map(ProductImage::copy).toList());
     }
 
-    /** The photos by position. */
+    /** The photos by position, the size tables last. */
     public List<ProductImage> images() {
         return images.stream().map(ProductImage::copy).toList();
     }
@@ -353,10 +372,10 @@ public final class Product {
 
     /**
      * A photo to add: its files are already stored under {@code storageKey}. {@code color} is empty for a photo of the
-     * whole product.
+     * whole product; {@code sizeTable} says whether it is a photo of the measures (T-E1-33).
      */
     public record NewImage(ImageId id, Optional<Color> color, StorageKey storageKey, ImagePlaceholder placeholder,
-                           UploadKey uploadKey, ContentHash contentHash) {
+                           UploadKey uploadKey, ContentHash contentHash, boolean sizeTable) {
 
         public NewImage {
             Objects.requireNonNull(id, "id");

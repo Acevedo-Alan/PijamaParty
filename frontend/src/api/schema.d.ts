@@ -172,6 +172,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/catalog/products/{id}/images/{imageId}/size-table": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say whether a photo of a product is its size table
+         * @description A size table goes after the other photos, never stands for the product and is what "Ver tabla de talles" opens. A product can have several. Requires the CSRF token.
+         */
+        put: operations["markSizeTable"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/catalog/products/{id}/images/order": {
         parameters: {
             query?: never;
@@ -182,7 +202,7 @@ export interface paths {
         get?: never;
         /**
          * Reorder the photos of a product
-         * @description Takes every photo of the product exactly once, in the new order. Requires the CSRF token.
+         * @description Takes every photo of the product exactly once, in the new order; the size tables stay last. Requires the CSRF token.
          */
         put: operations["reorder"];
         post?: never;
@@ -845,7 +865,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a photo of a product
-         * @description JPG, PNG or WebP up to 10 MB, recognized by its content. It is stored as WebP at 400, 600, 800 and 1200 px wide with a blurred placeholder, and goes last. color is optional: one of the product's colors. Retrying with the same Idempotency-Key and file returns the stored photo. Requires the CSRF token.
+         * @description JPG, PNG or WebP up to 10 MB, recognized by its content. It is stored as WebP at 400, 600, 800 and 1200 px wide with a blurred placeholder, and goes last. color is optional: one of the product's colors. sizeTable says it shows the measures: it then goes after the other photos and never stands for the product. Retrying with the same Idempotency-Key and file returns the stored photo. Requires the CSRF token.
          */
         post: operations["upload"];
         delete?: never;
@@ -2383,6 +2403,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             color?: string | null;
+            sizeTable?: boolean;
             placeholder?: string;
             files?: components["schemas"]["FileResponse"][];
         };
@@ -2414,6 +2435,9 @@ export interface components {
             /** Format: int64 */
             priceCents?: number | null;
             active?: boolean;
+        };
+        SizeTableRequest: {
+            sizeTable: boolean;
         };
         ImageOrderRequest: {
             imageIds: string[];
@@ -3002,6 +3026,7 @@ export interface components {
         };
         DetailImageResponse: {
             color?: string | null;
+            sizeTable?: boolean;
             placeholder?: string;
             files?: components["schemas"]["FileResponse"][];
         };
@@ -3452,7 +3477,7 @@ export interface components {
             /** @enum {string} */
             area?: "CATALOG" | "STOCK" | "ORDERS" | "PROMOTIONS" | "REVIEWS" | "SHIPPING" | "CONTENT" | "SETTINGS" | "CUSTOMERS" | "ACCOUNT";
             /** @enum {string} */
-            action?: "CATEGORY_CREATED" | "CATEGORY_RENAMED" | "CATEGORIES_REORDERED" | "CATEGORY_DEACTIVATED" | "CATEGORY_ACTIVATED" | "CATEGORY_DELETED" | "PRODUCT_CREATED" | "PRODUCT_UPDATED" | "PRODUCT_PUBLISHED" | "PRODUCT_HIDDEN" | "VARIANTS_GENERATED" | "VARIANT_UPDATED" | "PRODUCT_IMAGE_UPLOADED" | "PRODUCT_IMAGES_REORDERED" | "PRODUCT_IMAGE_DELETED" | "SIZE_GUIDE_SAVED" | "SIZE_GUIDE_DELETED" | "STOCK_ADJUSTED" | "ORDER_STATUS_CHANGED" | "TRACKING_NUMBER_CORRECTED" | "WITHDRAWAL_RESOLVED" | "COUPON_CREATED" | "COUPON_UPDATED" | "COUPON_ACTIVATED" | "COUPON_DEACTIVATED" | "COUPON_DELETED" | "REVIEW_APPROVED" | "REVIEW_REJECTED" | "REVIEW_DELETED" | "SHIPPING_ZONES_CHANGED" | "FREE_SHIPPING_THRESHOLD_CHANGED" | "HOME_BANNER_UPDATED" | "HOME_BANNER_PUBLISHED" | "HOME_BANNER_HIDDEN" | "HOME_BANNER_PHOTO_REPLACED" | "STORE_SETTINGS_CHANGED" | "CUSTOMER_VIEWED" | "ADMIN_SIGNED_IN" | "SECOND_FACTOR_ENROLLED" | "RECOVERY_CODE_USED" | "ADMIN_PASSWORD_CHANGED";
+            action?: "CATEGORY_CREATED" | "CATEGORY_RENAMED" | "CATEGORIES_REORDERED" | "CATEGORY_DEACTIVATED" | "CATEGORY_ACTIVATED" | "CATEGORY_DELETED" | "PRODUCT_CREATED" | "PRODUCT_UPDATED" | "PRODUCT_PUBLISHED" | "PRODUCT_HIDDEN" | "VARIANTS_GENERATED" | "VARIANT_UPDATED" | "PRODUCT_IMAGE_UPLOADED" | "PRODUCT_IMAGES_REORDERED" | "PRODUCT_SIZE_TABLE_MARKED" | "PRODUCT_IMAGE_DELETED" | "SIZE_GUIDE_SAVED" | "SIZE_GUIDE_DELETED" | "STOCK_ADJUSTED" | "ORDER_STATUS_CHANGED" | "TRACKING_NUMBER_CORRECTED" | "WITHDRAWAL_RESOLVED" | "COUPON_CREATED" | "COUPON_UPDATED" | "COUPON_ACTIVATED" | "COUPON_DEACTIVATED" | "COUPON_DELETED" | "REVIEW_APPROVED" | "REVIEW_REJECTED" | "REVIEW_DELETED" | "SHIPPING_ZONES_CHANGED" | "FREE_SHIPPING_THRESHOLD_CHANGED" | "HOME_BANNER_UPDATED" | "HOME_BANNER_PUBLISHED" | "HOME_BANNER_HIDDEN" | "HOME_BANNER_PHOTO_REPLACED" | "STORE_SETTINGS_CHANGED" | "CUSTOMER_VIEWED" | "ADMIN_SIGNED_IN" | "SECOND_FACTOR_ENROLLED" | "RECOVERY_CODE_USED" | "ADMIN_PASSWORD_CHANGED";
             subject?: components["schemas"]["ActivitySubjectResponse"];
             changes?: components["schemas"]["ActivityChangeResponse"][];
         };
@@ -4171,6 +4196,51 @@ export interface operations {
             };
             /** @description Invalid fields (see fields) or unknown category */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    markSizeTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeTableRequest"];
+            };
+        };
+        responses: {
+            /** @description The product with its photos in order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductResponse"];
+                };
+            };
+            /** @description Not the administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No such product or photo */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6076,6 +6146,7 @@ export interface operations {
         parameters: {
             query?: {
                 color?: string;
+                sizeTable?: boolean;
             };
             header: {
                 /** @description A UUID per photo, repeated on retries */

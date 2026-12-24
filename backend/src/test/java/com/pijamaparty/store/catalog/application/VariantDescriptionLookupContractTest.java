@@ -74,6 +74,15 @@ public abstract class VariantDescriptionLookupContractTest<T extends VariantDesc
     }
 
     @Test
+    void givenOnlyASizeTable_whenDescribingAVariant_thenItHasNoPhoto() {
+        Product product = stored(product(summer, "Pijama", 0, M, ROSA_GRIS, 5000, p -> p.sizeTable()));
+        VariantId rosa = variant(product, "M", "Rosa");
+        persistAndForget();
+
+        assertThat(subject.describe(List.of(rosa)).get(rosa).photo()).isEmpty();
+    }
+
+    @Test
     void givenOnlyPhotosOfOtherColors_whenDescribingAVariant_thenItHasNoPhoto() {
         Product product = stored(product(summer, "Pijama", 0, M, ROSA_GRIS, 5000, p -> p.colorImage("Gris")));
         VariantId rosa = variant(product, "M", "Rosa");

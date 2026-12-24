@@ -36,7 +36,7 @@ class JdbcProductSearch implements ProductSearchQuery, SearchVectors {
         LEFT JOIN LATERAL (
             SELECT storage_key, placeholder
             FROM product_image
-            WHERE product_id = p.id
+            WHERE product_id = p.id AND NOT size_table
             ORDER BY position, id
             LIMIT 1
         ) i ON true

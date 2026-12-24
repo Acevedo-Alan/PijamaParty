@@ -48,6 +48,8 @@ export interface AdminImage {
   id: string;
   /** Null for a photo of the whole product. */
   color: string | null;
+  /** T-E1-33: it shows the measures; it stays after the photos and never stands for the product. */
+  sizeTable: boolean;
   image: ListingImage;
 }
 
@@ -158,9 +160,9 @@ function toVariant({ id, sku, size, color, priceCents, active }: VariantResponse
   return { id, sku, size, color, priceCents: priceCents ?? null, active: active === true };
 }
 
-function toAdminImage({ id, color, ...files }: ImageResponse): AdminImage[] {
+function toAdminImage({ id, color, sizeTable, ...files }: ImageResponse): AdminImage[] {
   const image = toImage(files);
-  return id === undefined || image === null ? [] : [{ id, color: color ?? null, image }];
+  return id === undefined || image === null ? [] : [{ id, color: color ?? null, sizeTable: sizeTable === true, image }];
 }
 
 export function toProduct(data: ProductResponse): AdminProduct {
@@ -409,11 +411,15 @@ export async function uploadImage(
   productId: string,
   file: Blob,
   fileName: string,
-  color: string | null,
+  { color, sizeTable }: { color: string | null; sizeTable: boolean },
   idempotencyKey: string,
   onProgress?: (sent: number) => void,
 ): Promise<UploadAnswer> {
-  const query = color === null ? '' : `?${new URLSearchParams({ color }).toString()}`;
+  const params = new URLSearchParams({
+    ...(color === null ? {} : { color }),
+    ...(sizeTable ? { sizeTable: 'true' } : {}),
+  }).toString();
+  const query = params === '' ? '' : `?${params}`;
   const { status, body } = await uploadTransport.send({
     url: `/api/admin/catalog/products/${encodeURIComponent(productId)}/images${query}`,
     file,
@@ -459,6 +465,22 @@ export async function reorderImages(productId: string, imageIds: string[]): Prom
   }
   if (data === undefined) {
     throw failed('Photo reorder', response);
+  }
+  return toProduct(data);
+}
+
+/** Says whether a photo is the size table (T-E1-33); null when the product or the photo no longer exists. */
+export async function markSizeTable(productId: string, imageId: string, sizeTable: boolean): Promise<AdminProduct | null> {
+  const { data, response } = await api.PUT('/api/admin/catalog/products/{id}/images/{imageId}/size-table', {
+    params: { path: { id: productId, imageId } },
+    body: { sizeTable },
+  });
+  ensureSignedIn(response);
+  if (response.status === 404) {
+    return null;
+  }
+  if (data === undefined) {
+    throw failed('Size table mark', response);
   }
   return toProduct(data);
 }

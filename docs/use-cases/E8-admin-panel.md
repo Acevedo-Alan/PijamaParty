@@ -314,7 +314,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   | `PRODUCT_UPDATED` | product (new name) | only the ones that changed: `name`, `description`, `category` (names), `material`, `season`, `audience` |
   | `VARIANTS_GENERATED` | product (name) | `variants`: none → how many were created; `sizes` and `colors`: none → those of the new combinations, comma-separated |
   | `VARIANT_UPDATED` | variant (SKU) | only the ones that changed: `price`, `active` |
-  | `PRODUCT_IMAGE_UPLOADED`, `PRODUCT_IMAGES_REORDERED`, `PRODUCT_IMAGE_DELETED` | product (name) | none (never a file name) |
+  | `PRODUCT_IMAGE_UPLOADED`, `PRODUCT_IMAGES_REORDERED`, `PRODUCT_SIZE_TABLE_MARKED`, `PRODUCT_IMAGE_DELETED` | product (name) | none (never a file name) |
   | `SIZE_GUIDE_SAVED`, `SIZE_GUIDE_DELETED` | category (name) | none |
   | `HOME_BANNER_UPDATED` | `HOME_BANNER` | only the ones that changed: `title`, `body`, `linkText`, `linkPath` |
   | `HOME_BANNER_PUBLISHED`, `HOME_BANNER_HIDDEN`, `HOME_BANNER_PHOTO_REPLACED` | `HOME_BANNER` | none |

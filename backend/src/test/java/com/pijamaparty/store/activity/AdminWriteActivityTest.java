@@ -77,6 +77,8 @@ class AdminWriteActivityTest {
         Map.entry("POST /api/admin/catalog/products/{id}/images", new Records(ActivityAction.PRODUCT_IMAGE_UPLOADED)),
         Map.entry("PUT /api/admin/catalog/products/{id}/images/order",
             new Records(ActivityAction.PRODUCT_IMAGES_REORDERED)),
+        Map.entry("PUT /api/admin/catalog/products/{id}/images/{imageId}/size-table",
+            new Records(ActivityAction.PRODUCT_SIZE_TABLE_MARKED)),
         Map.entry("DELETE /api/admin/catalog/products/{id}/images/{imageId}",
             new Records(ActivityAction.PRODUCT_IMAGE_DELETED)),
         // UC-48.

@@ -503,6 +503,14 @@
   gap: 6px;
 }
 
+.photo-size-table {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--text-sm);
+}
+
 .photo-item img {
   width: 100%;
   height: auto;

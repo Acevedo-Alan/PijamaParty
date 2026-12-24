@@ -1,5 +1,6 @@
 import { es } from '../../i18n/es.ts';
 import type { ProductDetail } from '../catalog/productDetailApi.ts';
+import { productPhotos } from '../catalog/variantSelection.ts';
 import { REVIEWS_SHOWN } from '../reviews/reviewsShown.ts';
 import { useProductReviews } from '../reviews/useProductReviews.ts';
 import { canonicalUrl } from './PageMeta.tsx';
@@ -23,13 +24,14 @@ function amount(cents: number): string {
 export function productStructuredData(product: ProductDetail, rating: Rating | null): object {
   const url = canonicalUrl(`/producto/${product.slug}`);
   const description = oneLine(product.description);
+  const photos = productPhotos(product.images);
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
     ...(description === '' ? {} : { description }),
     url,
-    ...(product.images.length === 0 ? {} : { image: product.images.map((image) => canonicalUrl(image.largeSrc)) }),
+    ...(photos.length === 0 ? {} : { image: photos.map((image) => canonicalUrl(image.largeSrc)) }),
     brand: { '@type': 'Brand', name: es.store.name },
     offers: product.variants.map((variant) => ({
       '@type': 'Offer',

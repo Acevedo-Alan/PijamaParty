@@ -21,6 +21,7 @@ function photo(name: string, read?: ZipPhoto['read']): ZipPhoto {
     path: `pijama-luna/${name}`,
     fileName: name,
     type: 'image/jpeg',
+    sizeTable: name.includes('tabla'),
     read: read ?? (() => Promise.resolve(new File([name], name, { type: 'image/jpeg' }))),
   };
 }
@@ -89,6 +90,24 @@ describe('photo import (UC-48)', () => {
     expect(send).not.toHaveBeenCalled();
     expect(api.callsTo(PREVIEW)[0]?.options.body).toMatchObject({
       folders: [{ name: 'pijama-luna', photoKeys: names.map((name) => `key-${name}`) }, { name: 'Otro' }, { name: 'Pijama Luna' }],
+    });
+  });
+
+  it('given a size table, when previewed and imported, then the preview names it and it goes up marked (T-E1-33)', async () => {
+    givenZip([photo('1.jpg'), photo('tabla.jpg')]);
+    givenPlan(['1.jpg', 'tabla.jpg']);
+    const send = vi.spyOn(uploadTransport, 'send').mockResolvedValue(created);
+    await pickZip();
+
+    expect(await screen.findByText(messages.sizeTableCount(1))).toBeInTheDocument();
+    expect(screen.getByText(`${messages.sizeTables}: tabla.jpg`)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: messages.confirm(2) }));
+
+    await waitFor(() => {
+      expect(send.mock.calls.map(([request]) => request.url)).toEqual([
+        '/api/admin/catalog/products/p-1/images',
+        '/api/admin/catalog/products/p-1/images?sizeTable=true',
+      ]);
     });
   });
 

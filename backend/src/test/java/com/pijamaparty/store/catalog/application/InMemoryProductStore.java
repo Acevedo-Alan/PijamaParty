@@ -80,7 +80,7 @@ public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductS
             .limit(limit)
             .map(product -> new ProductSummaryView(product.id(), product.details().categoryId(),
                 product.details().name().value(), product.slug().value(), product.published(),
-                product.variants().size(), priced(product), inStock(product), product.images().size()))
+                product.variants().size(), priced(product), inStock(product), photosOf(product).size()))
             .toList();
     }
 
@@ -107,11 +107,16 @@ public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductS
 
     private boolean is(Product product, ProductReadiness readiness) {
         return switch (readiness) {
-            case READY -> !product.published() && priced(product) && inStock(product) && !product.images().isEmpty();
+            case READY -> !product.published() && priced(product) && inStock(product) && !photosOf(product).isEmpty();
             case NO_PRICE -> !priced(product);
             case NO_STOCK -> !inStock(product);
-            case NO_PHOTOS -> product.images().isEmpty();
+            case NO_PHOTOS -> photosOf(product).isEmpty();
         };
+    }
+
+    /** Its photos without the size tables (T-E1-33). */
+    static List<ProductImage> photosOf(Product product) {
+        return product.images().stream().filter(image -> !image.sizeTable()).toList();
     }
 
     private static boolean priced(Product product) {

@@ -41,6 +41,7 @@ import {
   hasStockFor,
   initialSelection,
   pickColor,
+  productPhotos,
   shownPrice,
   type Selection,
 } from './variantSelection.ts';
@@ -148,6 +149,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
   const canAdd = variant !== undefined && variant.available > 0;
   // A reload after a rejected add can lower the stock below the chosen quantity.
   const units = Math.max(1, Math.min(quantity, variant?.available ?? 1));
+  const sizeTables = product.images.filter((image) => image.sizeTable);
   const viewed = useRef<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLDivElement>(null);
@@ -290,13 +292,17 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           selection={selection}
           showMissing={showMissing}
           nudge={nudge}
-          sizeGuide={product.sizeGuide !== null && <SizeGuideLink guide={product.sizeGuide} sizes={product.sizes} />}
+          sizeGuide={
+            (product.sizeGuide !== null || sizeTables.length > 0) && (
+              <SizeGuideLink guide={product.sizeGuide} tables={sizeTables} name={product.name} sizes={product.sizes} />
+            )
+          }
           onPickSize={(size) => {
             pick({ ...selection, size });
           }}
           onPickColor={(color) => {
             if (color !== selection.color) {
-              const photos = product.images.filter((image) => image.color === color).length;
+              const photos = productPhotos(product.images).filter((image) => image.color === color).length;
               setPhotoNotice(photos > 0 ? es.product.colorPhotos(color, photos) : '');
             }
             pick(pickColor(product.variants, selection, color));
