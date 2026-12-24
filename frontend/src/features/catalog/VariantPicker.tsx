@@ -1,7 +1,7 @@
 import { useId, type ReactNode, type Ref } from 'react';
 import { es } from '../../i18n/es.ts';
 import { colorTone } from './colorTones.ts';
-import { displaySize } from './displayText.ts';
+import { displaySize, isSingleValue } from './displayText.ts';
 import { sortBySize } from './sizeGroups.ts';
 import type { DetailVariant } from './productDetailApi.ts';
 import { isColorSoldOut, isSizeAvailable, type Selection } from './variantSelection.ts';
@@ -126,6 +126,15 @@ interface VariantPickerProps {
   onPickColor: (color: string) => void;
 }
 
+/** T-E1-31: with one color there is nothing to pick: its name as text, or nothing for a product without colors. */
+function OnlyColor({ color }: { color: string }) {
+  return isSingleValue(color) ? null : (
+    <p className="only-color">
+      <strong>{es.product.color}:</strong> {color}
+    </p>
+  );
+}
+
 /**
  * Color and size as two radio groups (UC-03): colors as swatches with the picked color's name, sizes as square
  * buttons (E7). A size without stock in the picked color is disabled. A color stays selectable to see its photos,
@@ -143,6 +152,7 @@ export function VariantPicker({
   onPickSize,
   onPickColor,
 }: VariantPickerProps) {
+  const [onlyColor] = colors.length === 1 ? colors : [];
   const sizeLabelId = useId();
   const sizeMissingId = useId();
   const colorMissingId = useId();
@@ -152,37 +162,41 @@ export function VariantPicker({
     showMissing && selection.size === null && sizes.some((size) => isSizeAvailable(variants, size, selection.color));
   return (
     <div className="variant-picker" ref={ref}>
-      <fieldset
-        className={colorMissing ? 'option-group is-missing' : 'option-group'}
-        data-group="color"
-        {...nudgeAttributes(nudge, 'color')}
-        {...(colorMissing ? { 'aria-describedby': colorMissingId } : {})}
-      >
-        <legend>
-          {es.product.color}
-          {/* The checked radio already tells screen readers; this is for the eyes, as swatches carry no text. */}
-          {selection.color !== null && (
-            <span className="option-picked" aria-hidden="true">
-              : {selection.color}
-            </span>
-          )}
-        </legend>
-        <div className="swatches">
-          {colors.map((color) => (
-            <ColorOption
-              key={color}
-              name="color"
-              value={color}
-              checked={selection.color === color}
-              soldOut={isColorSoldOut(variants, color, selection.size)}
-              onPick={() => {
-                onPickColor(color);
-              }}
-            />
-          ))}
-        </div>
-        <MissingPick id={colorMissingId} shown={colorMissing} text={es.product.pickColor} />
-      </fieldset>
+      {onlyColor === undefined ? (
+        <fieldset
+          className={colorMissing ? 'option-group is-missing' : 'option-group'}
+          data-group="color"
+          {...nudgeAttributes(nudge, 'color')}
+          {...(colorMissing ? { 'aria-describedby': colorMissingId } : {})}
+        >
+          <legend>
+            {es.product.color}
+            {/* The checked radio already tells screen readers; this is for the eyes, as swatches carry no text. */}
+            {selection.color !== null && (
+              <span className="option-picked" aria-hidden="true">
+                : {selection.color}
+              </span>
+            )}
+          </legend>
+          <div className="swatches">
+            {colors.map((color) => (
+              <ColorOption
+                key={color}
+                name="color"
+                value={color}
+                checked={selection.color === color}
+                soldOut={isColorSoldOut(variants, color, selection.size)}
+                onPick={() => {
+                  onPickColor(color);
+                }}
+              />
+            ))}
+          </div>
+          <MissingPick id={colorMissingId} shown={colorMissing} text={es.product.pickColor} />
+        </fieldset>
+      ) : (
+        <OnlyColor color={onlyColor} />
+      )}
       {/* Named by its label alone, so the size guide link beside it is not read as part of the group's name. */}
       <fieldset
         className={sizeMissing ? 'option-group is-missing' : 'option-group'}

@@ -1,6 +1,7 @@
 package com.pijamaparty.store.catalog.application;
 
 import com.pijamaparty.store.catalog.api.LowStockVariants.LowStockVariant;
+import com.pijamaparty.store.catalog.domain.Audience;
 import com.pijamaparty.store.catalog.domain.Category;
 import com.pijamaparty.store.catalog.domain.CategoryId;
 import com.pijamaparty.store.catalog.domain.Product;
@@ -101,7 +102,7 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
             byPositionThenText(inStock, variant -> variant.color().value(), Variant::colorPosition),
             listed.stream().map(product -> product.details().material().value()).distinct().sorted().toList(),
             listed.stream().map(product -> product.details().season()).distinct().sorted().toList(),
-            listed.stream().map(product -> product.details().audience()).distinct().sorted().toList(),
+            Audience.offeredFor(listed.stream().map(product -> product.details().audience()).toList()),
             prices.stream().findFirst(), prices.isEmpty() ? Optional.empty() : Optional.of(prices.getLast()));
     }
 
@@ -160,7 +161,7 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
         return variantMatches
             && (filter.materials().isEmpty() || filter.materials().contains(product.details().material()))
             && (filter.seasons().isEmpty() || filter.seasons().contains(product.details().season()))
-            && (filter.audiences().isEmpty() || filter.audiences().contains(product.details().audience()))
+            && (filter.audiences().isEmpty() || Audience.shownBy(filter.audiences()).contains(product.details().audience()))
             && filter.minPrice().map(min -> !from.isLessThan(min)).orElse(true)
             && filter.maxPrice().map(max -> !from.isGreaterThan(max)).orElse(true);
     }

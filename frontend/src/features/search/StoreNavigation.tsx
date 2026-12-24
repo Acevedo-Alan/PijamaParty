@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { SHOW_LISTING } from '../catalog/HomePage.tsx';
 import { parseCriteria } from '../catalog/listingCriteria.ts';
 import { filtersQuery, STORE_LINKS } from '../catalog/storeLinks.ts';
+import { useHasProducts } from '../catalog/useFilterOptions.ts';
 
 export interface StoreLink {
   label: string;
@@ -11,11 +12,15 @@ export interface StoreLink {
   current: boolean;
 }
 
-/** The links of the store navigation, so the header and the phone menu can each lay them out (UC-31). */
+/**
+ * The links of the store navigation, so the header and the phone menu can each lay them out (UC-31), without the
+ * audiences that have no published products (T-E1-32).
+ */
 export function useStoreLinks(): StoreLink[] {
   const { pathname, search } = useLocation();
   const shown = pathname === '/' ? filtersQuery(parseCriteria(new URLSearchParams(search)).filters) : null;
-  return STORE_LINKS.map(({ label, filters }) => {
+  const hasProducts = useHasProducts();
+  return STORE_LINKS.filter(({ filters }) => filters.audiences.every(hasProducts)).map(({ label, filters }) => {
     const query = filtersQuery(filters);
     return { label, search: query, current: query === shown };
   });

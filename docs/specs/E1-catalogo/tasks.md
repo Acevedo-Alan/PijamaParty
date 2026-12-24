@@ -30,5 +30,7 @@
 - [x] **T-E1-28** La tienda no muestra las categorías sin productos publicados, ni en el menú ni en el mapa del sitio (CU-01, CU-26, RNF-31.1; pedido del dueño el 2026-12-24).
 - [x] **T-E1-29** Importar productos: precio por talle, y material, temporada y público por fila (CU-49; pedido del dueño el 2026-12-24).
 - [x] **T-E1-30** Ficha de producto guiada paso a paso, con lo que falta a la vista, Publicar al final, y en la lista la insignia y el filtro de lo que falta (CU-06; pedido del dueño el 2026-12-24). La consulta de la lista suma `priced`, `inStock`, `photoCount` y el filtro `readiness`, solo de lectura.
+- [x] **T-E1-31** Un solo valor "Único" para los talles y colores de los productos que no tienen, en la carga, el importador, los filtros y los datos ya guardados (migración V49), y la ficha sin selector de color cuando hay uno solo (CU-03, CU-06, CU-49; pedido del dueño el 2026-12-24).
+- [x] **T-E1-32** Público "Unisex", que aparece también en Mujer y en Hombre, y la tienda sin los públicos que no tienen productos publicados (CU-02, CU-06, CU-30, CU-31, CU-49; pedido del dueño el 2026-12-24).
 
 **Terminado cuando:** el dueño carga un producto con su matriz de variantes y fotos desde el celular, un visitante lo encuentra filtrando o buscando por texto, y una variante sin stock figura agotada.

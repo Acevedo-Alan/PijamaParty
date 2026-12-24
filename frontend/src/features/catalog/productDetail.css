@@ -478,6 +478,12 @@
   gap: var(--space-2);
 }
 
+/* T-E1-31: the only color, in the place of its group. */
+.only-color {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
 /* T-E7-74: the sizes that can still be picked are outlined in red while their message shows. */
 .option-group.is-missing .size-option:not(.sold-out) {
   border-color: var(--danger);

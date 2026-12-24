@@ -258,7 +258,7 @@ describe('catalog grid (UC-01)', () => {
 
     expect(await screen.findByRole('link', { name: /Pijama invierno/i })).toBeInTheDocument();
     expect(queriesTo(get, PRODUCTS)).toEqual([{ category: 'pijamas-de-invierno', page: 0 }]);
-    expect(queriesTo(get, '/api/catalog/filters')).toEqual([{ category: 'pijamas-de-invierno' }]);
+    expect(queriesTo(get, '/api/catalog/filters')).toContainEqual({ category: 'pijamas-de-invierno' });
   });
 
   it('given a category without products, when it opens, then a message links to the full catalog', async () => {

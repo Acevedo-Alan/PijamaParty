@@ -6,7 +6,7 @@ import './sizeGuide.css';
 
 const IN_CENTIMETERS = / \(cm\)$/i;
 
-/** The ruler of the "Guía de talles" link and of the note's callout. */
+/** The ruler of the "Ver tabla de talles" link and of the note's callout. */
 function Ruler() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -79,7 +79,7 @@ export function SizeGuideTable({ guide, label, sizes }: { guide: SizeGuide; labe
 }
 
 /**
- * RNF-31.5 (T-E7-36): "Guía de talles" beside the size label, opening the guide of the product's category in a modal
+ * RNF-31.5 (T-E7-36): "Ver tabla de talles" beside the size label, opening the guide of the product's category in a modal
  * dialog that rises from the bottom. The focus returns to the link once the dialog has closed.
  */
 export function SizeGuideLink({ guide, sizes }: { guide: SizeGuide; sizes: readonly string[] }) {
@@ -101,7 +101,7 @@ export function SizeGuideLink({ guide, sizes }: { guide: SizeGuide; sizes: reado
         }}
       >
         <Ruler />
-        {es.product.sizeGuide}
+        {es.product.openSizeGuide}
       </button>
       <PanelDialog
         open={open}

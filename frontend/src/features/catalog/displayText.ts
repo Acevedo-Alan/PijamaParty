@@ -47,10 +47,15 @@ export function displayProductName(name: string): string {
   return words.map((word, index) => titleWord(word, index === 0 || words[index - 1] === '-')).join(' ');
 }
 
+/** The one value of a product without sizes or colors, "Único" in any case or accent (UC-49). */
+export function isSingleValue(value: string): boolean {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase() === 'unico';
+}
+
 /** "Unico" in any case reads "Único"; a letter size ("s", "xl") is in capitals; any other stays as stored. */
 export function displaySize(size: string): string {
   const key = size.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
-  if (key === 'unico') {
+  if (isSingleValue(size)) {
     return 'Único';
   }
   return /^x{0,3}[sml]$/.test(key) ? key.toUpperCase() : size;

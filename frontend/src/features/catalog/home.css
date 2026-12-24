@@ -499,6 +499,15 @@
     overflow: visible;
   }
 
+  /* T-E1-32: fewer than three audiences with products: two wide cards, no empty column. */
+  .audience-grid:not(:has(> li:nth-child(3))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .audience-grid:not(:has(> li:nth-child(3))) .audience-card {
+    aspect-ratio: 1;
+  }
+
   .audience-dots {
     display: none;
   }

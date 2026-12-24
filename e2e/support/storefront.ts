@@ -49,7 +49,10 @@ async function pickOption(page: Page, group: 'Talle' | 'Color', name: string): P
 export async function addToCart(page: Page, product: ProductForSale, variant: Variant): Promise<void> {
   await page.goto(`/producto/${product.slug}`);
   await pickOption(page, 'Talle', variant.size);
-  await pickOption(page, 'Color', variant.color);
+  // With one color there is nothing to pick (T-E1-31).
+  if (new Set(product.variants.map(({ color }) => color)).size > 1) {
+    await pickOption(page, 'Color', variant.color);
+  }
   await page.getByRole('button', { name: 'Agregar al carrito' }).click();
   await expect(page.getByRole('dialog', { name: 'Mi carrito' })).toBeVisible();
 }

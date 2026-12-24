@@ -28,6 +28,15 @@ class ProductFilterTest {
     }
 
     @Test
+    void givenTheSingleSizeOrColorInAnySpelling_whenParsed_thenItIsOneValue() {
+        assertThat(parse(List.of("Unico", "ÚNICO", " único "), List.of("unico"), List.of(), Optional.empty(),
+            Optional.empty())).hasValueSatisfying(parsed -> {
+                assertThat(parsed.sizes()).containsExactly(new Size("Único"));
+                assertThat(parsed.colors()).containsExactly(new Color("Único"));
+            });
+    }
+
+    @Test
     void givenValuesThatCannotExist_whenParsed_thenTheFilterIsInvalid() {
         assertThat(parse(List.of(""), List.of(), List.of(), Optional.empty(), Optional.empty())).isEmpty();
         assertThat(parse(List.of(), List.of("x".repeat(Color.MAX_LENGTH + 1)), List.of(), Optional.empty(),

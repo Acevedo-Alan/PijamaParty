@@ -10,7 +10,7 @@ The code, database and API use the English names. Spanish appears only in user-f
 | Color | `Color` | |
 | Categoría | `Category` | |
 | Temporada | `Season` | `SUMMER`, `MID_SEASON`, `WINTER` |
-| Público | `Audience` | `WOMEN`, `MEN`, `KIDS` |
+| Público | `Audience` | `WOMEN`, `MEN`, `UNISEX`, `KIDS`; `UNISEX` shows under both `WOMEN` and `MEN` |
 | Carrito | `Cart` | |
 | Cupón | `Coupon` | Manual code or automatic rule |
 | Pedido | `Order` | Table `orders` (`order` is a reserved word) |

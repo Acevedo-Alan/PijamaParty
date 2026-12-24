@@ -18,12 +18,12 @@ public record Size(String value) {
         }
     }
 
-    /** Trims what the administrator typed; empty when it cannot be a size. */
+    /** Trims what was typed, with the single size always as "Único" (T-E1-31); empty when it cannot be a size. */
     public static Optional<Size> parse(String raw) {
         if (raw == null) {
             return Optional.empty();
         }
-        String trimmed = raw.strip();
+        String trimmed = SingleValue.normalize(raw.strip());
         return PlainText.isSingleLine(trimmed, MAX_LENGTH) ? Optional.of(new Size(trimmed)) : Optional.empty();
     }
 }

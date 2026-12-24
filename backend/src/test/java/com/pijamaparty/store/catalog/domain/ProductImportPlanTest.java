@@ -39,6 +39,17 @@ class ProductImportPlanTest {
     }
 
     @Test
+    void givenTheSingleSizeWithoutItsAccent_whenPlanned_thenItIsTheSameValueAsWithoutSizes() {
+        Draft draft = draft(new ProductImportRow("Luna", "", "100", "Pijamas", "Unico", "UNICO", "", "unico=90", "",
+            "", "unisex"));
+
+        assertThat(draft.variants().sizes()).containsExactly(new Size("Único"));
+        assertThat(draft.variants().colors()).containsExactly(new Color("Único"));
+        assertThat(draft.prices().getFirst().price()).contains(Money.of(9000));
+        assertThat(draft.audience()).contains(Audience.UNISEX);
+    }
+
+    @Test
     void givenSizesAndColorsBetweenCommas_whenPlanned_thenTheyKeepTheirOrder() {
         Draft draft = draft(new ProductImportRow("Luna", "", "100", "Pijamas", "S, M,,L", "Rosa", "3", "", "", "", ""));
 

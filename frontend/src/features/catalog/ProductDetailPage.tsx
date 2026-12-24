@@ -17,6 +17,7 @@ import { PageMeta } from '../seo/PageMeta.tsx';
 import { productDescription } from '../seo/productMeta.ts';
 import { ProductStructuredData } from '../seo/ProductStructuredData.tsx';
 import { AddButtonLabel, addButtonState } from './AddButtonLabel.tsx';
+import { isSingleValue } from './displayText.ts';
 import { ProductBreadcrumbs } from './ProductBreadcrumbs.tsx';
 import { ProductGallery } from './ProductGallery.tsx';
 import { ProductShare } from './ProductShare.tsx';
@@ -46,10 +47,19 @@ import {
 import './catalog.css';
 import './productDetail.css';
 
-function StockNote({ available, soldOutColor }: { available: number | undefined; soldOutColor: boolean }) {
+function StockNote({
+  available,
+  soldOutColor,
+  oneColor,
+}: {
+  available: number | undefined;
+  soldOutColor: boolean;
+  /** T-E1-31: the product has one color, so the note does not name it. */
+  oneColor: boolean;
+}) {
   // T-E7-36: why the add button is disabled before a size is picked.
   if (soldOutColor) {
-    return <>{es.product.noStockInColor}</>;
+    return <>{oneColor ? es.product.noStockAtAll : es.product.noStockInColor}</>;
   }
   if (available === undefined) {
     return null;
@@ -63,7 +73,10 @@ function StockNote({ available, soldOutColor }: { available: number | undefined;
       </span>
     );
   }
-  return <>{available > 0 ? es.product.available(available) : es.product.noStock}</>;
+  if (available > 0) {
+    return <>{es.product.available(available)}</>;
+  }
+  return <>{oneColor ? es.product.noStockInSize : es.product.noStock}</>;
 }
 
 /** Why the last add failed (UC-08); nothing after a successful add, which the cart panel confirms. */
@@ -241,7 +254,8 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
   // With one unit left there is nothing to choose: the button takes the whole row.
   const lastUnit = variant?.available === 1;
   // E7: the fixed bar says what its button adds, as the picker is off screen by then.
-  const picked = es.product.pickedSummary(selection.size, selection.color);
+  const namedColor = selection.color === null || isSingleValue(selection.color) ? null : selection.color;
+  const picked = es.product.pickedSummary(selection.size, namedColor);
   const pickedId = useId();
   // T-E7-90: while the store comes here from a listing's card, the main photo takes the card's name, so it travels.
   const arriving = useViewTransitionState(productPath(product.slug)); // eslint-disable-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up
@@ -291,6 +305,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
         <p className="stock-note" role="status">
           <StockNote
             available={variant?.available}
+            oneColor={product.colors.length === 1}
             soldOutColor={missingPick && selection.color !== null && !hasStockFor(product.variants, selection)}
           />
         </p>
@@ -308,7 +323,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
             name={product.name}
             slug={product.slug}
             size={variant.size}
-            color={variant.color}
+            color={namedColor}
             priceCents={variant.priceCents}
           />
         )}

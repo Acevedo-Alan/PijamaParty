@@ -19,7 +19,7 @@ public record ProductImportRow(String name, String description, String price, St
                                String audience) {
 
     /** UC-49: the size and the color of a product that has none, so that it has a variant to hold its price. */
-    public static final String SINGLE = "Único";
+    public static final String SINGLE = SingleValue.TEXT;
 
     /** UC-49: a price that is not a multiple of ARS 100 is imported and marked to review. */
     private static final long REVIEWED_MULTIPLE_CENTS = 10_000;

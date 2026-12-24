@@ -245,7 +245,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(await labels(es.filters.size)).toEqual(['S', 'M', 'L']);
     expect(await labels(es.filters.color)).toEqual(['Rosa', 'Celeste']);
     expect(await labels(es.filters.season)).toEqual(['Verano', 'Invierno']);
-    expect(await labels(es.filters.audience)).toEqual(['Mujer', 'Infantil']);
+    expect(await labels(es.filters.audience)).toEqual(['Mujer', 'Hombre', 'Infantil']);
     expect(within(panel).queryByRole('group', { name: es.filters.material })).not.toBeInTheDocument();
     expect(within(panel).queryByRole('group', { name: es.filters.price })).not.toBeInTheDocument();
     const legends = within(panel)

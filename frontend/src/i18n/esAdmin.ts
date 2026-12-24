@@ -795,7 +795,7 @@ export const esAdmin = {
       active: { true: 'Sí', false: 'No' },
       restock: { true: 'Sí', false: 'No' },
       season: { SUMMER: 'Verano', MID_SEASON: 'Media estación', WINTER: 'Invierno' },
-      audience: { WOMEN: 'Mujer', MEN: 'Hombre', KIDS: 'Infantil' },
+      audience: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Unisex', KIDS: 'Infantil' },
     } as Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>>,
     /** A value the field did not have before, or no longer has. */
     noValue: '—',
@@ -1067,7 +1067,7 @@ export const esAdmin = {
     steps: [
       'Columnas: nombre, descripcion, precio y categoria. Son opcionales talles, colores, stock, precios_por_talle, material, temporada y publico.',
       'En precios_por_talle va el precio de los talles que no usan el general: "S=28000, M=27500". Con "L=" ese talle queda sin precio y no se vende hasta que se lo pongas.',
-      'Temporada: Verano, Media estación o Invierno. Público: Mujer, Hombre o Infantil.',
+      'Temporada: Verano, Media estación o Invierno. Público: Mujer, Hombre, Unisex o Infantil.',
       'El archivo va separado por comas, en UTF-8, con punto decimal en los precios. Hasta 1000 productos y 5 MB.',
       'Los productos que ya existen no se tocan.',
     ],
@@ -1098,7 +1098,7 @@ export const esAdmin = {
         'Los precios por talle no son válidos: van como "S=28000, M=27500", una vez cada talle, y solo con talles de la fila.',
       INVALID_MATERIAL: 'El material no es válido: hasta 80 caracteres, en una línea.',
       INVALID_SEASON: 'La temporada no es válida: va Verano, Media estación o Invierno.',
-      INVALID_AUDIENCE: 'El público no es válido: va Mujer, Hombre o Infantil.',
+      INVALID_AUDIENCE: 'El público no es válido: va Mujer, Hombre, Unisex o Infantil.',
     },
     misshapen: 'La fila no tiene la misma cantidad de columnas que la primera. Revisá las comas y las comillas.',
     unnamed: (row: number) => `Producto ${String(row)} del archivo`,

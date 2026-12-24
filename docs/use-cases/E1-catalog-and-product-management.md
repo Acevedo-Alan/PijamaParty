@@ -55,7 +55,7 @@
 
 **Main flow**
 1. The visitor opens the filters (a sliding panel on mobile).
-2. Chooses values for price range, size, color, material, season (`SUMMER`, `MID_SEASON`, `WINTER`) and audience (`WOMEN`, `MEN`, `KIDS`).
+2. Chooses values for price range, size, color, material, season (`SUMMER`, `MID_SEASON`, `WINTER`) and audience (`WOMEN`, `MEN`, `UNISEX`, `KIDS`).
 3. The system updates the grid and the URL with the applied filters.
 4. The visitor can sort by price (ascending or descending) or by newest.
 
@@ -67,7 +67,9 @@
 - A size or color only counts when the variant has available stock.
 - Size and color apply to the same variant: with size M and color pink, a product appears only when one of its active priced variants is M, pink and has available stock.
 - The price range applies to the "from" price (UC-01), bounds included, in cents. A minimum above the maximum is invalid.
-- Sizes, colors and materials match the exact text. At most 20 values per filter.
+- Sizes, colors and materials match the exact text, except the single value "Único", which any spelling ("Unico", "ÚNICO") matches (T-E1-31). At most 20 values per filter.
+- A unisex product is for women and men alike (T-E1-32): the filters `WOMEN` and `MEN` show it too, and the options offer both when there is one. `UNISEX` alone shows only those.
+- The store links to an audience (header, footer, phone menu, "Elegí para quién") only when it has published products (T-E1-32); while that is not known, all of them show. The options of the filters panel come from the listed products, as always.
 - Sort: `NEWEST` (default), `PRICE_ASC` or `PRICE_DESC` on the "from" price; ties go newest first.
 - The sort key comes from an enum, never from raw request text.
 - The filter options are those of the listed products of the category (or of the whole shop), not narrowed by the other filters: sizes and colors of active priced variants with available stock, materials, seasons and audiences, and the lowest and highest "from" price. Sizes and colors follow their smallest display position, then the text; materials go by text; seasons and audiences in the enum order.
@@ -75,6 +77,8 @@
 **Acceptance criteria**
 - Given the filters size M and season summer, when applied, then only products with an M variant in stock and season summer appear.
 - Given an applied filter, when the URL is shared, then whoever opens it sees the same filters.
+- Given a unisex product, when the listing is filtered by `WOMEN` or by `MEN`, then it appears in both (T-E1-32).
+- Given no published product for men, when the store is opened, then neither the navigation nor "Elegí para quién" offers "Hombre" (T-E1-32).
 - Given filters with no matches, when applied, then a message and a "clear filters" option are shown.
 
 **Design notes**
@@ -425,14 +429,15 @@
 - Texts are stored as they come, only trimmed at both ends. Nothing is shortened: a name or description over its limit (UC-06) is a problem of the row.
 - The price has a decimal point and at most two decimals, within the limits of UC-06, and is given to every variant of a size that `precios_por_talle` does not name. A price that is not a multiple of ARS 100 is imported and marked to review.
 - `precios_por_talle` is `size=price` between commas, such as `S=28000, M=27500, L=`: the price of every variant of that size (each variant has its own price, UC-06). Nothing after the equals sign leaves the size without a price, so it is not sold until the administrator gives it one. A size that is not of the row, or named twice, or a price that is not valid is a problem of the row. The products whose sizes do not all have the same price are listed with them, in the preview and the report.
-- `material`, `temporada` and `publico` of a row win over the ones given for the file. `temporada` and `publico` are the names the store shows ("Verano", "Media estación", "Invierno"; "Mujer", "Hombre", "Infantil" or "Niños"), whatever their case and accents; any other text is a problem of the row.
-- `talles` and `colores` are separated by commas and generate the variants as in UC-06. An empty one becomes the single value "Único", so a product without sizes or colors has one variant, which keeps its price.
+- `material`, `temporada` and `publico` of a row win over the ones given for the file. `temporada` and `publico` are the names the store shows ("Verano", "Media estación", "Invierno"; "Mujer", "Hombre", "Unisex", "Infantil" or "Niños"), whatever their case and accents; any other text is a problem of the row.
+- `talles` and `colores` are separated by commas and generate the variants as in UC-06. An empty one becomes the single value "Único", so a product without sizes or colors has one variant, which keeps its price. Any spelling of it is stored as "Único", here and in UC-06 (T-E1-31; V49 changed the variants already stored, except where a product would end with the same variant twice; the orders already placed keep their text). The color cannot be left out: every variant has one (UC-06), so the product page hides it instead (UC-03).
 - A category is the stored one whose name gives the same slug, active or not; otherwise it is created with the exact name. A name that ends in a note such as "(revisar adulto/infantil)" means the category without the note, and its products are listed to classify by hand.
 - A product, its variants and their price are created together or not at all, so importing again never meets a half-created product. Each one leaves one activity entry.
 
 **Acceptance criteria**
 - Given a file with new products and categories, when it is picked, then the preview lists both and nothing is created until confirmed.
 - Given a row without sizes or colors, when imported, then the product is hidden and has one variant "Único" / "Único" with its price and stock 0.
+- Given a row with the size "Unico", when imported, then it is stored as "Único" (T-E1-31).
 - Given a row with sizes and colors, when imported, then it has every combination, each with the price.
 - Given a stored "Medias 3/4 EL ETERNAUTA" and a row "medias 3/4 el eternauta", when imported, then it is reported as existing and the stored product does not change.
 - Given rows without a price, with an invalid price, without a name, with a repeated name or with a description over 5000 characters, when previewed, then each is listed with its reason and the others are imported.

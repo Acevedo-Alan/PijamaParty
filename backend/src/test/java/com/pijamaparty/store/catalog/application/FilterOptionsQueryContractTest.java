@@ -74,4 +74,14 @@ public abstract class FilterOptionsQueryContractTest<T extends FilterOptionsQuer
             List.of(Audience.WOMEN, Audience.MEN, Audience.KIDS), Optional.of(Money.of(2500)),
             Optional.of(Money.of(12000))));
     }
+
+    @Test
+    void givenAUnisexProductOnly_whenAskingForOptions_thenWomenAndMenAreOfferedToo() {
+        stocked(product(category("Verano", true).id(), "Bata", 0, List.of("M"), List.of("Rosa"), 9000,
+            p -> p.audience(Audience.UNISEX)), 1);
+        persistAndForget();
+
+        assertThat(subject.options(Optional.empty()).audiences())
+            .containsExactly(Audience.WOMEN, Audience.MEN, Audience.UNISEX);
+    }
 }

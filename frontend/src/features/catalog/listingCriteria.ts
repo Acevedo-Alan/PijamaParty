@@ -53,7 +53,7 @@ const KEYS = {
 } as const;
 
 const SEASON_SLUGS: Record<Season, string> = { SUMMER: 'verano', MID_SEASON: 'media-estacion', WINTER: 'invierno' };
-const AUDIENCE_SLUGS: Record<Audience, string> = { WOMEN: 'mujer', MEN: 'hombre', KIDS: 'infantil' };
+const AUDIENCE_SLUGS: Record<Audience, string> = { WOMEN: 'mujer', MEN: 'hombre', UNISEX: 'unisex', KIDS: 'infantil' };
 /** RELEVANCE is never written: it is only ever the default. NEWEST is written in a search, where it is not. */
 const SORT_SLUGS: Record<Exclude<ProductSort, 'RELEVANCE'>, string> = {
   NEWEST: 'novedades',

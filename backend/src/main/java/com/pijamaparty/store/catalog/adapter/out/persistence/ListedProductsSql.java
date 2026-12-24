@@ -138,7 +138,7 @@ final class ListedProductsSql {
             .addValue("colors", texts(filter.colors(), Color::value), Types.ARRAY)
             .addValue("materials", texts(filter.materials(), Material::value), Types.ARRAY)
             .addValue("seasons", texts(filter.seasons(), Season::name), Types.ARRAY)
-            .addValue("audiences", texts(filter.audiences(), Audience::name), Types.ARRAY)
+            .addValue("audiences", texts(Audience.shownBy(filter.audiences()), Audience::name), Types.ARRAY)
             .addValue("minPriceCents", filter.minPrice().map(Money::cents).orElse(null), Types.BIGINT)
             .addValue("maxPriceCents", filter.maxPrice().map(Money::cents).orElse(null), Types.BIGINT)
             .addValue("sort", sort)

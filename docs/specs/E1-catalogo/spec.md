@@ -35,7 +35,7 @@
 
 **Flujo principal**
 1. El visitante abre los filtros (en el celular, un panel deslizable).
-2. Elige uno o más valores de: precio (rango), talle, color, material, temporada (verano, media estación, invierno) y público (mujer, hombre, infantil).
+2. Elige uno o más valores de: precio (rango), talle, color, material, temporada (verano, media estación, invierno) y público (mujer, hombre, unisex, infantil).
 3. El sistema actualiza la grilla y la URL con los filtros aplicados.
 4. Puede ordenar por precio (menor o mayor) o por novedades.
 
@@ -45,6 +45,7 @@
 - Talle y color se aplican a la misma variante: con talle M y color rosa, aparece el producto solo si tiene una variante rosa M con stock.
 - El rango de precio se aplica al precio "desde" del producto.
 - Los ordenamientos por precio usan el precio "desde"; a igual precio, primero los más nuevos.
+- Un producto unisex aparece también al filtrar por Mujer y por Hombre. La tienda no ofrece un público sin productos publicados, ni en el menú ni en "Elegí para quién" (T-E1-32).
 - El panel ofrece las opciones de los productos de la categoría (o de toda la tienda), sin achicarse según los otros filtros elegidos: talles y colores con stock, materiales, temporadas, públicos y el rango de precios.
 
 **Criterios de aceptación**
@@ -198,7 +199,8 @@
 - El precio lleva punto decimal. Si no es múltiplo de $ 100, se importa igual y queda marcado para revisar.
 - `precios_por_talle` lleva el precio de los talles que no usan el general, como `S=28000, M=27500`. Un talle sin nada después del igual (`L=`) queda sin precio: no se vende hasta que se lo pongan. Los productos con precios distintos se listan con el precio de cada talle.
 - El material, la temporada y el público de la fila mandan sobre los que se eligen para el archivo.
-- Sin talles o sin colores se usa el valor "Único", así el producto tiene una variante con su precio.
+- Sin talles o sin colores se usa el valor "Único", así el producto tiene una variante con su precio. Cualquier forma de escribirlo ("Unico", "ÚNICO") queda como "Único" (T-E1-31). Cada variante necesita un color, así que el valor se guarda, pero la ficha no lo muestra: con un solo color no hay nada que elegir.
+- El público puede ser Mujer, Hombre, Unisex o Infantil.
 - Una categoría que termina en una aclaración como "(revisar adulto/infantil)" se importa en la categoría sin la aclaración, y sus productos se listan para reclasificar.
 - Una fila mala no corta el lote. Importar otra vez el mismo archivo no duplica nada.
 

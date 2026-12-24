@@ -49,7 +49,7 @@ export function filterOptions(overrides: Partial<FilterOptionsBody> = {}) {
     colors: ['Rosa', 'Celeste'],
     materials: ['Algodón', 'Satén'],
     seasons: ['SUMMER', 'WINTER'],
-    audiences: ['WOMEN', 'KIDS'],
+    audiences: ['WOMEN', 'MEN', 'KIDS'],
     minPriceCents: 1_200_000,
     maxPriceCents: 3_450_050,
     ...overrides,
@@ -63,12 +63,20 @@ export const NO_CART = answer(200, { items: [], subtotalCents: 0, discountCents:
 export const SIGNED_OUT = answer(401);
 
 /**
- * A GET stub that also answers the header's question of who is signed in (signed out, unless told otherwise), so
- * the stub's own answers are left for the page.
+ * A GET stub that also answers the header's questions: who is signed in (signed out, unless told otherwise) and which
+ * audiences have products (all, T-E1-32), so the stub's own answers are left for the page.
  */
-export function withHeader(get: (path: string, init?: never) => Promise<unknown>, account: unknown = SIGNED_OUT): never {
-  return ((path: string, init?: never) =>
-    path === '/api/account/me' ? Promise.resolve(account) : get(path, init)) as never;
+export function withHeader(
+  get: (path: string, init?: never) => Promise<unknown>,
+  account: unknown = SIGNED_OUT,
+  filters: unknown = filterOptions(),
+): never {
+  return ((path: string, init?: never) => {
+    if (path === '/api/account/me') {
+      return Promise.resolve(account);
+    }
+    return path === '/api/catalog/filters' ? Promise.resolve(filters) : get(path, init);
+  }) as never;
 }
 
 interface CatalogAnswers {
@@ -117,9 +125,6 @@ export function stubCatalogApi({
     if (path === '/api/catalog/products' && total !== undefined) {
       return Promise.resolve(listed([], false, total));
     }
-    if (path === '/api/catalog/filters') {
-      return Promise.resolve(filters);
-    }
     if (path === '/api/catalog/suggestions') {
       return Promise.resolve(
         typeof suggestions === 'function' ? (suggestions as (q: string) => unknown)(init?.params?.query?.q ?? '') : suggestions,
@@ -145,7 +150,7 @@ export function stubCatalogApi({
     }
     const next = queue.length > 1 ? queue.shift() : queue[0];
     return Promise.resolve(next);
-  }));
+  }, SIGNED_OUT, filters));
 }
 
 export function suggested(items: ListItem[]) {

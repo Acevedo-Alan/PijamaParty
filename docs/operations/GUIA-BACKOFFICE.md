@@ -87,7 +87,7 @@ Cada producto muestra lo primero que le falta (por ejemplo **Falta: stock +1**: 
 La ficha va en el orden en que se carga un producto, con una barra de pasos siempre a la vista: ✓ es completo. Tocá un paso, o **Falta: … →**, y te lleva a lo que hay que completar.
 
 **Cargar un producto nuevo:** necesitás tener al menos una categoría (sección 8).
-1. **Nuevo producto**: completá **Nombre**, **Descripción**, **Material**, **Temporada**, **Público** y **Categoría**, y tocá **Crear producto**.
+1. **Nuevo producto**: completá **Nombre**, **Descripción**, **Material**, **Temporada**, **Público** y **Categoría**, y tocá **Crear producto**. Un producto **Unisex** aparece en Mujer y en Hombre.
 2. En **Talles y colores**, escribí los **Talles** y los **Colores** separados por coma (por ejemplo `S, M, L`) y tocá **Generar variantes**: se crea una variante por cada combinación.
 3. En **Precio y stock**, a cada variante ponele su **Precio** y tocá **Guardar precio**. Una variante sin precio no se puede vender. Con **Stock** cargás sus unidades (sección 9).
 4. En **Fotos**, tocá **Agregar fotos** (JPG, PNG o WebP; hasta 8 por producto, de hasta 10 MB cada una). Podés elegir varias o sacarlas con la cámara. Si una foto es de un color en particular, elegí ese color en **Color de las fotos**; si es de todo el producto, dejá **Todo el producto**. Ordenalas con las flechas (o arrastrando, en la computadora).
@@ -100,7 +100,7 @@ Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica. En
 1. Prepará un archivo `.csv` en UTF-8, separado por comas, con las columnas `nombre`, `descripcion`, `precio` y `categoria`. El precio va con punto decimal y sin separador de miles. Son opcionales:
    - `talles`, `colores` y `stock`.
    - `precios_por_talle`, si no todos los talles valen lo mismo: `S=28000, M=27500`. Los que no nombres usan el `precio` general. Con `L=` ese talle queda sin precio y no se vende hasta que se lo pongas en la ficha.
-   - `material`, `temporada` (Verano, Media estación o Invierno) y `publico` (Mujer, Hombre o Infantil).
+   - `material`, `temporada` (Verano, Media estación o Invierno) y `publico` (Mujer, Hombre, Unisex o Infantil).
 2. Elegí el archivo y revisá la **vista previa**: productos y categorías nuevos, los que ya existen (no se tocan), las filas con problemas y los productos con precios distintos por talle.
 3. Si te los pide, elegí el material, la temporada y el público de los productos que no los traen en el archivo, y tocá **Crear productos**. Dejá la página abierta hasta que termine.
 4. Descargá el **reporte** y el **listado de carpetas**, que trae los nombres que usa **Importar fotos**.

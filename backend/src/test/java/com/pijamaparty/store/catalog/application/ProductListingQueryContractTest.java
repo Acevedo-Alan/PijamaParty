@@ -189,6 +189,21 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
     }
 
     @Test
+    void givenUnisexProducts_whenFilteringByWomenOrMen_thenTheyAreShownInBoth() {
+        stocked(product(summer, "Mujer", 0, M, ROSA, 1000), 1);
+        stocked(product(summer, "Hombre", 1, M, ROSA, 1000, p -> p.audience(Audience.MEN)), 1);
+        stocked(product(summer, "Unisex", 2, M, ROSA, 1000, p -> p.audience(Audience.UNISEX)), 1);
+        stocked(product(summer, "Infantil", 3, M, ROSA, 1000, p -> p.audience(Audience.KIDS)), 1);
+        persistAndForget();
+
+        assertThat(names(filter(f -> f.audiences(Set.of(Audience.WOMEN))))).containsExactly("Unisex", "Mujer");
+        assertThat(names(filter(f -> f.audiences(Set.of(Audience.MEN))))).containsExactly("Unisex", "Hombre");
+        assertThat(names(filter(f -> f.audiences(Set.of(Audience.UNISEX))))).containsExactly("Unisex");
+        assertThat(names(filter(f -> f.audiences(Set.of(Audience.KIDS))))).containsExactly("Infantil");
+        assertThat(subject.count(filter(f -> f.audiences(Set.of(Audience.MEN))))).isEqualTo(2);
+    }
+
+    @Test
     void givenAPriceRange_whenFiltering_thenItAppliesToTheFromPriceWithBoundsIncluded() {
         stocked(product(summer, "Barato", 0, List.of("S", "M"), ROSA, 9000, p -> p.price("S", "Rosa", 1000)), 1);
         stocked(product(summer, "Medio", 1, M, ROSA, 5000), 1);

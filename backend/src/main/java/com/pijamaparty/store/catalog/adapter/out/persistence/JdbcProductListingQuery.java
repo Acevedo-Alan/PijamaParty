@@ -113,7 +113,7 @@ class JdbcProductListingQuery implements ProductListingQuery, FilterOptionsQuery
         List<String> audiences = strings(row, "audiences");
         return new FilterOptions(strings(row, "sizes"), strings(row, "colors"), strings(row, "materials"),
             Arrays.stream(Season.values()).filter(season -> seasons.contains(season.name())).toList(),
-            Arrays.stream(Audience.values()).filter(audience -> audiences.contains(audience.name())).toList(),
+            Audience.offeredFor(audiences.stream().map(Audience::valueOf).toList()),
             price(row, "min_price_cents"), price(row, "max_price_cents"));
     }
 

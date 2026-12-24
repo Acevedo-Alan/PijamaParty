@@ -8,7 +8,8 @@ interface ProductWhatsAppProps {
   name: string;
   slug: string;
   size: string;
-  color: string;
+  /** Null when the product has no color to name (T-E1-31). */
+  color: string | null;
   priceCents: number;
 }
 

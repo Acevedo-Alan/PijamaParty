@@ -102,7 +102,7 @@ export const es = {
     audienceText: 'Ropa cómoda para cada integrante de la familia.',
     /** T-E7-11: below "Todos los productos" on the home page, as in the prototype. */
     listingText: 'Filtrá por talle, color, temporada y más.',
-    audiences: { WOMEN: 'Mujer', MEN: 'Hombre', KIDS: 'Niños' },
+    audiences: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Unisex', KIDS: 'Niños' },
   },
   filters: {
     /** The bar of buttons that open the panel at one group (T-E7-06). */
@@ -129,7 +129,7 @@ export const es = {
     priceRangeError: 'El mínimo no puede ser mayor que el máximo.',
     priceInvalid: 'Ingresá montos en pesos, sin centavos.',
     seasons: { SUMMER: 'Verano', MID_SEASON: 'Media estación', WINTER: 'Invierno' },
-    audiences: { WOMEN: 'Mujer', MEN: 'Hombre', KIDS: 'Infantil' },
+    audiences: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Unisex', KIDS: 'Infantil' },
     /** The sizes of the panel, apart by kind when there are several (changes to UC-02). */
     sizeKinds: { letters: 'Letras', numbers: 'Números', other: 'Otros' },
     /** A group's header says what is chosen in it, e.g. "M, L", or "3 elegidos" when that would not fit a phone. */
@@ -168,8 +168,8 @@ export const es = {
     whatsAppAsk: 'Consultar por WhatsApp',
     /** WCAG 3.2.5: the link opens WhatsApp in a new tab, and says so. */
     whatsAppAskLabel: 'Consultar por WhatsApp (se abre en una pestaña nueva)',
-    whatsAppAskMessage: (name: string, size: string, color: string, price: string, link: string) =>
-      `¡Hola! Quería consultar por ${name}, talle ${size}, color ${color} (${price}). ${link}`,
+    whatsAppAskMessage: (name: string, size: string, color: string | null, price: string, link: string) =>
+      `¡Hola! Quería consultar por ${name}, talle ${size}${color === null ? '' : `, color ${color}`} (${price}). ${link}`,
     /** E7: the enlarged view of the main photo. */
     enlargePhoto: 'Ampliar foto',
     /** T-E8-27: the shortcut of a signed-in administrator to the product's form in the back office. */
@@ -195,6 +195,9 @@ export const es = {
     noStock: 'Sin stock en este talle y color',
     /** T-E7-36: a picked color sold out in every size. */
     noStockInColor: 'Sin stock en este color',
+    /** T-E1-31: the same two for a product with one color, which has nothing to say about it. */
+    noStockInSize: 'Sin stock en este talle',
+    noStockAtAll: 'Sin stock por ahora',
     /** T-E7-36: below a group still without a pick, once the add button was pressed. */
     pickSize: 'Elegí un talle',
     pickColor: 'Elegí un color',
@@ -224,6 +227,8 @@ export const es = {
     addError: 'No pudimos agregar el producto. Probá de nuevo.',
     /** RNF-31.5: the size guide of the category, in a dialog opened beside "Talle" (T-E7-36). */
     sizeGuide: 'Guía de talles',
+    /** T-E7-112: the link beside the sizes; the panel it opens is titled as the size guide. */
+    openSizeGuide: 'Ver tabla de talles',
     closeSizeGuide: 'Cerrar guía de talles',
     sizeGuideTable: 'Tabla de talles',
     /** A blank value of the size guide. */

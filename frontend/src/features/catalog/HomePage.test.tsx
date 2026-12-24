@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es.ts';
-import { answer, listed, product, products, queriesTo, stubCatalogApi } from '../../test/catalogApi.ts';
+import { answer, listed, product, products, queriesTo, stubCatalogApi, filterOptions } from '../../test/catalogApi.ts';
 import { forgetMotionPreference, preferReducedMotion } from '../../test/reducedMotion.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import { HeroCarousel, SLIDE_MS } from './HeroCarousel.tsx';
@@ -105,6 +105,29 @@ describe('home page (UC-30)', () => {
       // Named by the audience alone: "Ver colección" and the arrow are hidden from screen readers (T-E7-84).
       expect(audience.getByRole('link', { name })).toHaveAttribute('href', href);
     }
+  });
+
+  it('given no published products for men, when the home page shows, then there is no card nor link for them (T-E1-32)', async () => {
+    stubCatalogApi({ listings: [listed([])], filters: filterOptions({ audiences: ['WOMEN', 'KIDS'] }) });
+
+    renderRoute('/');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Hombre' })).not.toBeInTheDocument();
+    });
+    const audience = within(screen.getByRole('region', { name: es.home.audienceTitle }));
+    expect(audience.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/?publico=mujer', '/?publico=infantil']);
+    expect(screen.getAllByRole('link', { name: 'Mujer' }).length).toBeGreaterThan(1);
+  });
+
+  it('given a shop without published products, when the home page shows, then "Elegí para quién" is left out (T-E1-32)', async () => {
+    stubCatalogApi({ listings: [listed([])], filters: filterOptions({ audiences: [] }) });
+
+    renderRoute('/');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: es.home.audienceTitle })).not.toBeInTheDocument();
+    });
   });
 
   describe('the audience cards\' counts and indicators (T-E7-85)', () => {

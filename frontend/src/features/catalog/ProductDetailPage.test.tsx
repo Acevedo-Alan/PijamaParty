@@ -81,6 +81,41 @@ describe('product detail (UC-03)', () => {
     expect(ask()).not.toBeInTheDocument();
   });
 
+  it('given a product whose only color is "Único", when its page opens, then no color shows, only the size is asked for and the question does not name it (T-E1-31)', async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000' });
+    stubDetail(answer(200, productDetail({
+      sizes: ['S', 'M'],
+      colors: ['Único'],
+      variants: [detailVariant('S', 'Único', 2), detailVariant('M', 'Único', 3)],
+    })));
+    renderRoute('/producto/luna');
+
+    await screen.findByRole('group', { name: es.product.size });
+    expect(screen.queryByRole('group', { name: es.product.color })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Único/)).not.toBeInTheDocument();
+
+    await userEvent.click(addToCart());
+    expect(screen.getByText(es.product.pickSize)).toBeInTheDocument();
+    expect(screen.queryByText(es.product.pickColor)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'M' }));
+    const ask = screen.getByRole('link', { name: es.product.whatsAppAskLabel });
+    expect(decodeURIComponent(ask.getAttribute('href') ?? '')).toContain('talle M (');
+  });
+
+  it('given a product with one real color, when its page opens, then the color is a text and sold-out sizes do not name it (T-E1-31)', async () => {
+    stubDetail(answer(200, productDetail({
+      sizes: ['S', 'M'],
+      colors: ['Rosa'],
+      variants: [detailVariant('S', 'Rosa', 0), detailVariant('M', 'Rosa', 0)],
+    })));
+    renderRoute('/producto/luna');
+
+    expect((await screen.findByText(`${es.product.color}:`)).closest('p')).toHaveTextContent('Color: Rosa');
+    expect(screen.queryByRole('radio', { name: 'Rosa' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(es.product.noStockAtAll);
+  });
+
   it('given a store without WhatsApp, when a variant with stock is picked, then there is no WhatsApp question', async () => {
     // An email and no number: once the footer links the email, the contact data has arrived without a WhatsApp.
     setStoreContact({ email: 'hola@example.com' });
@@ -481,9 +516,9 @@ describe('size guide on the product page (RNF-31.5)', () => {
 
     renderRoute('/producto/luna');
 
-    const link = await screen.findByRole('button', { name: es.product.sizeGuide });
+    const link = await screen.findByRole('button', { name: es.product.openSizeGuide });
     // The link sits beside the size label without becoming part of the group's name (T-E7-36).
-    expect(within(screen.getByRole('group', { name: es.product.size })).getByRole('button', { name: es.product.sizeGuide })).toBe(link);
+    expect(within(screen.getByRole('group', { name: es.product.size })).getByRole('button', { name: es.product.openSizeGuide })).toBe(link);
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     await userEvent.click(link);
     const dialog = within(screen.getByRole('dialog', { name: es.product.sizeGuide }));
@@ -524,7 +559,7 @@ describe('size guide on the product page (RNF-31.5)', () => {
   };
 
   async function openGuide() {
-    await userEvent.click(await screen.findByRole('button', { name: es.product.sizeGuide }));
+    await userEvent.click(await screen.findByRole('button', { name: es.product.openSizeGuide }));
     return within(within(screen.getByRole('dialog', { name: es.product.sizeGuide })).getByRole('table'));
   }
 
@@ -571,7 +606,7 @@ describe('size guide on the product page (RNF-31.5)', () => {
     renderRoute('/producto/luna');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Pijama Luna' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: es.product.sizeGuide })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: es.product.openSizeGuide })).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

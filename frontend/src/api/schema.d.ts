@@ -2377,7 +2377,7 @@ export interface components {
             /** @enum {string} */
             season: "SUMMER" | "MID_SEASON" | "WINTER";
             /** @enum {string} */
-            audience: "WOMEN" | "MEN" | "KIDS";
+            audience: "WOMEN" | "MEN" | "UNISEX" | "KIDS";
         };
         ImageResponse: {
             /** Format: uuid */
@@ -2398,7 +2398,7 @@ export interface components {
             /** @enum {string} */
             season?: "SUMMER" | "MID_SEASON" | "WINTER";
             /** @enum {string} */
-            audience?: "WOMEN" | "MEN" | "KIDS";
+            audience?: "WOMEN" | "MEN" | "UNISEX" | "KIDS";
             published?: boolean;
             sizes?: string[];
             colors?: string[];
@@ -2697,7 +2697,7 @@ export interface components {
             /** @enum {string} */
             season?: "SUMMER" | "MID_SEASON" | "WINTER";
             /** @enum {string} */
-            audience?: "WOMEN" | "MEN" | "KIDS";
+            audience?: "WOMEN" | "MEN" | "UNISEX" | "KIDS";
         };
         ProductImportRowRequest: {
             name?: string;
@@ -2741,7 +2741,7 @@ export interface components {
             /** @enum {string} */
             season?: "SUMMER" | "MID_SEASON" | "WINTER";
             /** @enum {string} */
-            audience?: "WOMEN" | "MEN" | "KIDS";
+            audience?: "WOMEN" | "MEN" | "UNISEX" | "KIDS";
             reviewCategory?: boolean;
             reviewPrice?: boolean;
             stockIgnored?: boolean;
@@ -3016,7 +3016,7 @@ export interface components {
             /** @enum {string} */
             season?: "SUMMER" | "MID_SEASON" | "WINTER";
             /** @enum {string} */
-            audience?: "WOMEN" | "MEN" | "KIDS";
+            audience?: "WOMEN" | "MEN" | "UNISEX" | "KIDS";
             /** Format: int64 */
             fromPriceCents?: number;
             sizes?: string[];
@@ -3061,7 +3061,7 @@ export interface components {
             colors?: string[];
             materials?: string[];
             seasons?: ("SUMMER" | "MID_SEASON" | "WINTER")[];
-            audiences?: ("WOMEN" | "MEN" | "KIDS")[];
+            audiences?: ("WOMEN" | "MEN" | "UNISEX" | "KIDS")[];
             /** Format: int64 */
             minPriceCents?: number | null;
             /** Format: int64 */
@@ -7842,7 +7842,7 @@ export interface operations {
                 q?: string;
                 category?: string;
                 season?: ("SUMMER" | "MID_SEASON" | "WINTER")[];
-                audience?: ("WOMEN" | "MEN" | "KIDS")[];
+                audience?: ("WOMEN" | "MEN" | "UNISEX" | "KIDS")[];
                 minPrice?: number;
                 maxPrice?: number;
                 sort?: "NEWEST" | "PRICE_ASC" | "PRICE_DESC";

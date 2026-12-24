@@ -4,6 +4,7 @@ import { es } from '../../i18n/es.ts';
 import { AUDIENCE_CARDS } from './homeContent.ts';
 import { NO_FILTERS, toSearchParams, type ProductSort } from './listingCriteria.ts';
 import { useAudienceCounts } from './useAudienceCounts.ts';
+import { useHasProducts } from './useFilterOptions.ts';
 
 /** 70 % of a phone's width (the row slides sideways), a third of the page from 700 px (T-E7-84). */
 const CARD_SIZES = '(min-width: 1180px) 380px, (min-width: 700px) 33vw, 70vw';
@@ -51,7 +52,7 @@ function cardInView(row: HTMLElement): number {
 /**
  * "Elegí para quién" (UC-30): one card per audience opens the home listing filtered by it (the UC-02 key
  * `publico`), keeping the sort. The photos are decorative: the label names the audience, and how many products it
- * has describes the link (T-E7-85).
+ * has describes the link (T-E7-85). An audience without published products has no card (T-E1-32).
  */
 export function AudienceCards({ sort, onChoose }: AudienceCardsProps) {
   const titleId = useId();
@@ -59,6 +60,15 @@ export function AudienceCards({ sort, onChoose }: AudienceCardsProps) {
   const section = useRef<HTMLElement>(null);
   const counts = useAudienceCounts(AUDIENCES, section);
   const [inView, setInView] = useState(0);
+  const hasProducts = useHasProducts();
+  // Each card with its count, which is asked for in the order of all of them.
+  const cards = AUDIENCE_CARDS.map((card, index) => ({ ...card, count: counts[index] })).filter(({ audience }) =>
+    hasProducts(audience),
+  );
+
+  if (cards.length === 0) {
+    return null;
+  }
 
   return (
     <section className="audience" aria-labelledby={titleId} ref={section}>
@@ -72,8 +82,8 @@ export function AudienceCards({ sort, onChoose }: AudienceCardsProps) {
           setInView(cardInView(event.currentTarget));
         }}
       >
-        {AUDIENCE_CARDS.map(({ audience, tone, photo }, index) => {
-          const text = countText(counts[index]);
+        {cards.map(({ audience, tone, photo, count }) => {
+          const text = countText(count);
           return (
             <li key={audience}>
               <Link
@@ -102,7 +112,7 @@ export function AudienceCards({ sort, onChoose }: AudienceCardsProps) {
       </ul>
       {/* Phones only: which card of the sideways row is in view. Decorative: the cards are reached by swiping or Tab */}
       <div className="audience-dots" aria-hidden="true">
-        {AUDIENCE_CARDS.map(({ audience }, index) => (
+        {cards.map(({ audience }, index) => (
           <span key={audience} className={index === inView ? 'active' : undefined} />
         ))}
       </div>

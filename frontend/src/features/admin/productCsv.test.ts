@@ -59,7 +59,9 @@ describe('CSV of products (UC-49)', () => {
 
   it('given the names the store shows, when sent, then they are the codes of the server whatever their case and accents', () => {
     expect(['Verano', 'MEDIA ESTACION', ' invierno ', '', 'Otoño'].map(seasonCode)).toEqual(['SUMMER', 'MID_SEASON', 'WINTER', '', 'Otoño']);
-    expect(['Mujer', 'hombre', 'Infantil', 'niños', 'Bebés'].map(audienceCode)).toEqual(['WOMEN', 'MEN', 'KIDS', 'KIDS', 'Bebés']);
+    expect(['Mujer', 'hombre', ' UNISEX ', 'Infantil', 'niños', 'Bebés'].map(audienceCode)).toEqual([
+      'WOMEN', 'MEN', 'UNISEX', 'KIDS', 'KIDS', 'Bebés',
+    ]);
   });
 
   it('given a row with a comma without quotes, when read, then only that row is set apart', async () => {
