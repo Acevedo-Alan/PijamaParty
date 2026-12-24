@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es.ts';
+import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { filterOptions, listed, product, queriesTo, stubCatalogApi } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
@@ -227,6 +228,19 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
       expect(router.state.location.search).toBe('?orden=menor-precio');
     });
     expect(queriesTo(get, PRODUCTS).at(-1)).toEqual({ sort: 'PRICE_ASC', page: 0 });
+  });
+
+  it('given imported products without a material, when the panel opens, then there is no material group (T-E7-115)', async () => {
+    stubCatalogApi({
+      listings: [listed([product('rosa')])],
+      filters: filterOptions({ materials: [esAdmin.productImport.defaultMaterial] }),
+    });
+    renderRoute('/');
+
+    const panel = await openFilters();
+
+    await group(panel, es.filters.color);
+    expect(within(panel).queryByRole('group', { name: es.filters.material })).not.toBeInTheDocument();
   });
 
   it('given products without colors, when the panel opens, then "Único" is not offered as a color (T-E1-34)', async () => {

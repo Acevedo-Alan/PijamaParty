@@ -873,6 +873,16 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     expect(screen.queryByRole('combobox', { name: es.product.shipping })).not.toBeInTheDocument();
   });
 
+  it('given an imported product without a material, when the composition opens, then only the season shows (T-E7-115)', async () => {
+    stubPage(undefined, productDetail({ material: 'Sin especificar' }));
+    renderRoute('/producto/luna');
+
+    await userEvent.click(await screen.findByRole('button', { name: es.product.composition }));
+
+    expect(screen.getByText(es.product.season)).toBeInTheDocument();
+    expect(screen.queryByText(es.product.material)).not.toBeInTheDocument();
+  });
+
   it('given a product, when its sections open, then the composition has material and season on two rows and the returns link opens the returns policy (T-E7-97)', async () => {
     stubPage();
     renderRoute('/producto/luna');

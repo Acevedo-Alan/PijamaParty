@@ -1,6 +1,6 @@
 import { api } from '../../api/client.ts';
 import type { components, paths } from '../../api/schema.d.ts';
-import { displayProductName, isSingleValue } from './displayText.ts';
+import { displayProductName, isSingleValue, isUnspecifiedMaterial } from './displayText.ts';
 import type { PlaceholderDataUrl } from '../../components/BlurredImage.tsx';
 import { defaultSort, type Audience, type ListingCriteria, type Season } from './listingCriteria.ts';
 
@@ -161,7 +161,7 @@ export async function fetchFilterOptions(
       sizes: data.sizes ?? [],
       // "Único" is what a product without colors stores: nobody filters by it (T-E1-34).
       colors: (data.colors ?? []).filter((color) => !isSingleValue(color)),
-      materials: data.materials ?? [],
+      materials: (data.materials ?? []).filter((material) => !isUnspecifiedMaterial(material)),
       seasons: data.seasons ?? [],
       audiences: data.audiences ?? [],
       priceRange:

@@ -52,6 +52,11 @@ export function isSingleValue(value: string): boolean {
   return value.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase() === 'unico';
 }
 
+/** Whether a material is the import's "Sin especificar" (UC-49), which tells a shopper nothing (T-E7-115). */
+export function isUnspecifiedMaterial(material: string): boolean {
+  return material.trim().toLocaleLowerCase('es') === 'sin especificar';
+}
+
 /** The color to show, or null for "Único": a product without colors has none to name (T-E1-34). */
 export function displayColor(color: string): string | null {
   return isSingleValue(color) ? null : color;

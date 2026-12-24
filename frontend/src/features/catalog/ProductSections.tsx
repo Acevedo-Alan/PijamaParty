@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Collapsible } from '../../components/Collapsible.tsx';
 import { es } from '../../i18n/es.ts';
 import { RETURNS_POLICY_PATH } from '../help/FaqLink.tsx';
+import { isUnspecifiedMaterial } from './displayText.ts';
 import type { ProductDetail } from './productDetailApi.ts';
 
 /**
@@ -13,7 +14,7 @@ export function ProductSections({ product }: { product: ProductDetail }) {
     <div className="pdp-sections">
       <Collapsible title={es.product.composition} className="pdp-section">
         <dl className="pdp-facts">
-          {product.material !== '' && (
+          {product.material !== '' && !isUnspecifiedMaterial(product.material) && (
             <div>
               <dt>{es.product.material}</dt>
               <dd>{product.material}</dd>
