@@ -12,9 +12,9 @@ import { ImportBlock } from './ImportBlock.tsx';
 import { ImportProgress } from './ImportProgress.tsx';
 import { useBackToList } from './listReturn.ts';
 import { readProductCsv, type CsvProduct } from './productCsv.ts';
-import { previewProductImport, type ProductImportPreview, type SharedDetails } from './productImportApi.ts';
+import { previewProductImport, type NewProduct, type ProductImportPreview, type SharedDetails } from './productImportApi.ts';
 import { AUDIENCES, SEASONS } from './productOptions.ts';
-import { importReport, photoFolders, reviewNotes } from './productImportReport.ts';
+import { importReport, photoFolders, reviewNotes, sizePricesText } from './productImportReport.ts';
 import { useProductImport } from './useProductImport.ts';
 import { useUnsavedWarning } from './useUnsavedWarning.ts';
 
@@ -34,6 +34,8 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
   const { created, existing, rejected, misshapen, newCategories } = preview;
   const toClassify = created.filter((product) => product.reviewCategory);
   const priced = created.filter((product) => product.reviewPrice);
+  const bySize = created.filter((product) => product.sizePrices.length > 0);
+  const undescribed = created.filter(({ row }) => row.description.trim() === '');
   const stocked = created.filter((product) => product.stockIgnored);
   return (
     <>
@@ -64,7 +66,7 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
             <li key={product.row.number}>
               <strong>{rowTitle(product.row)}</strong>
               <span className="admin-card-meta">
-                {messages.meta(product.category.name, formatMoney(product.priceCents), product.sizes, product.colors)}
+                {messages.meta(product.category.name, product.sizePrices.length > 0 ? sizePricesText(product) : formatMoney(product.priceCents), product.sizes, product.colors)}
               </span>
               {reviewNotes(product).length > 0 && <p>{messages.reviewLine(reviewNotes(product))}</p>}
             </li>
@@ -82,10 +84,27 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
       )}
       {priced.length > 0 && (
         <ImportBlock title={messages.toPrice(priced.length)}>
-          {priced.map(({ row, priceCents }) => (
-            <li key={row.number}>
-              <strong>{rowTitle(row)}</strong>: {formatMoney(priceCents)}
+          {priced.map((product) => (
+            <li key={product.row.number}>
+              <strong>{rowTitle(product.row)}</strong>:{' '}
+              {product.sizePrices.length > 0 ? sizePricesText(product) : formatMoney(product.priceCents)}
             </li>
+          ))}
+        </ImportBlock>
+      )}
+      {bySize.length > 0 && (
+        <ImportBlock title={messages.bySize(bySize.length)}>
+          {bySize.map((product) => (
+            <li key={product.row.number}>
+              <strong>{rowTitle(product.row)}</strong>: {sizePricesText(product)}
+            </li>
+          ))}
+        </ImportBlock>
+      )}
+      {undescribed.length > 0 && (
+        <ImportBlock title={messages.undescribed(undescribed.length)}>
+          {undescribed.map(({ row }) => (
+            <li key={row.number}>{rowTitle(row)}</li>
           ))}
         </ImportBlock>
       )}
@@ -109,73 +128,87 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
   );
 }
 
-/** What the file does not bring, given once for all its products, and the button that starts the import. */
-function ConfirmForm({ count, onConfirm }: { count: number; onConfirm: (shared: SharedDetails) => void }) {
+/** What some rows do not bring, given once for those products, and the button that starts the import. */
+function ConfirmForm({ products, onConfirm }: { products: NewProduct[]; onConfirm: (shared: SharedDetails) => void }) {
+  const needsMaterial = products.some((product) => product.material === null);
+  const needsSeason = products.some((product) => product.season === null);
+  const needsAudience = products.some((product) => product.audience === null);
   const [material, setMaterial] = useState<string>(messages.defaultMaterial);
   const [season, setSeason] = useState<Season | ''>('');
   const [audience, setAudience] = useState<Audience | ''>('');
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (season !== '' && audience !== '' && material.trim() !== '') {
-      onConfirm({ material, season, audience });
+    if ((needsSeason && season === '') || (needsAudience && audience === '') || (needsMaterial && material.trim() === '')) {
+      return;
     }
+    onConfirm({
+      ...(needsMaterial && { material }),
+      ...(needsSeason && season !== '' && { season }),
+      ...(needsAudience && audience !== '' && { audience }),
+    });
   }
 
   return (
     <form className="admin-form" onSubmit={submit}>
-      <p>{messages.sharedHint}</p>
-      <label className="field">
-        <span>{esAdmin.productForm.material}</span>
-        <input
-          value={material}
-          maxLength={80}
-          required
-          onChange={(event) => {
-            setMaterial(event.target.value);
-          }}
-        />
-      </label>
-      <label className="field">
-        <span>{esAdmin.productForm.season}</span>
-        <select
-          value={season}
-          required
-          onChange={(event) => {
-            setSeason(event.target.value as Season);
-          }}
-        >
-          <option value="" disabled>
-            {messages.pick}
-          </option>
-          {SEASONS.map((value) => (
-            <option key={value} value={value}>
-              {es.filters.seasons[value]}
+      {(needsMaterial || needsSeason || needsAudience) && <p>{messages.sharedHint}</p>}
+      {needsMaterial && (
+        <label className="field">
+          <span>{esAdmin.productForm.material}</span>
+          <input
+            value={material}
+            maxLength={80}
+            required
+            onChange={(event) => {
+              setMaterial(event.target.value);
+            }}
+          />
+        </label>
+      )}
+      {needsSeason && (
+        <label className="field">
+          <span>{esAdmin.productForm.season}</span>
+          <select
+            value={season}
+            required
+            onChange={(event) => {
+              setSeason(event.target.value as Season);
+            }}
+          >
+            <option value="" disabled>
+              {messages.pick}
             </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span>{esAdmin.productForm.audience}</span>
-        <select
-          value={audience}
-          required
-          onChange={(event) => {
-            setAudience(event.target.value as Audience);
-          }}
-        >
-          <option value="" disabled>
-            {messages.pick}
-          </option>
-          {AUDIENCES.map((value) => (
-            <option key={value} value={value}>
-              {es.filters.audiences[value]}
+            {SEASONS.map((value) => (
+              <option key={value} value={value}>
+                {es.filters.seasons[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {needsAudience && (
+        <label className="field">
+          <span>{esAdmin.productForm.audience}</span>
+          <select
+            value={audience}
+            required
+            onChange={(event) => {
+              setAudience(event.target.value as Audience);
+            }}
+          >
+            <option value="" disabled>
+              {messages.pick}
             </option>
-          ))}
-        </select>
-      </label>
+            {AUDIENCES.map((value) => (
+              <option key={value} value={value}>
+                {es.filters.audiences[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button type="submit" className="btn">
-        {messages.confirm(count)}
+        {messages.confirm(products.length)}
       </button>
     </form>
   );
@@ -265,7 +298,7 @@ export function ProductImportPage() {
           <p role="status">{preview.created.length === 0 ? messages.nothing : messages.summary(preview.created.length)}</p>
           {preview.created.length > 0 && (
             <ConfirmForm
-              count={preview.created.length}
+              products={preview.created}
               onConfirm={(shared) => {
                 queue.start(preview.created, shared);
               }}

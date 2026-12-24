@@ -66,7 +66,8 @@ class ProductImportAdminApiTest {
         send(PREVIEW, """
             {"rows":[{"name":"Pijama Luna","price":"27850.50","category":"Pijamas (revisar adulto/infantil)","stock":"4"},
                      {"name":"medias 3/4 el eternauta","price":"100","category":"Medias"},
-                     {"name":"Bata","price":"100","category":"Batas","sizes":"S,M"},
+                     {"name":"Bata","price":"100","category":"Batas","sizes":"S,M","sizePrices":"M=",
+                      "material":"Algodón","season":"SUMMER","audience":"KIDS"},
                      {"name":"Sin precio","category":"Pijamas"}]}
             """, ADMIN)
             .andExpect(status().isOk())
@@ -80,10 +81,18 @@ class ProductImportAdminApiTest {
             .andExpect(jsonPath("$.rows[0].reviewCategory").value(true))
             .andExpect(jsonPath("$.rows[0].reviewPrice").value(true))
             .andExpect(jsonPath("$.rows[0].stockIgnored").value(true))
+            .andExpect(jsonPath("$.rows[0].sizePrices.length()").value(0))
+            .andExpect(jsonPath("$.rows[0].season").doesNotExist())
             .andExpect(jsonPath("$.rows[1].outcome").value("EXISTS"))
             .andExpect(jsonPath("$.rows[1].product.name").value("Medias 3/4 EL ETERNAUTA"))
             .andExpect(jsonPath("$.rows[1].product.slug").value("medias-3-4-el-eternauta"))
             .andExpect(jsonPath("$.rows[2].category.id").doesNotExist())
+            .andExpect(jsonPath("$.rows[2].sizePrices[0].size").value("S"))
+            .andExpect(jsonPath("$.rows[2].sizePrices[0].priceCents").value(10_000))
+            .andExpect(jsonPath("$.rows[2].sizePrices[1].priceCents").doesNotExist())
+            .andExpect(jsonPath("$.rows[2].material").value("Algodón"))
+            .andExpect(jsonPath("$.rows[2].season").value("SUMMER"))
+            .andExpect(jsonPath("$.rows[2].audience").value("KIDS"))
             .andExpect(jsonPath("$.rows[3].outcome").value("REJECTED"))
             .andExpect(jsonPath("$.rows[3].problems[0]").value("EMPTY_PRICE"));
 
@@ -110,6 +119,23 @@ class ProductImportAdminApiTest {
             .containsEntry("active", false).containsEntry("description", "Línea 1\nLínea 2")
             .containsEntry("size", "Único").containsEntry("color", "Único")
             .containsEntry("price_cents", 2_785_050L).containsEntry("on_hand", 0);
+    }
+
+    @Test
+    void givenARowWithItsOwnPricesAndDetails_whenImportedWithoutAChoiceForTheFile_thenTheyAreStored() throws Exception {
+        send(IMPORTS, """
+            {"row":{"name":"Pijama Sol","price":"28000","category":"Pijamas","sizes":"S,M,L","sizePrices":"S=27500, L=",
+                    "material":"Algodón","season":"SUMMER","audience":"KIDS"},"categoryId":"%s"}
+            """.formatted(pijamas), ADMIN)
+            .andExpect(status().isCreated());
+
+        assertThat(owner.queryForList("""
+            select v.size || '=' || coalesce(v.price_cents::text, '') || ' ' || p.material || ' ' || p.season || ' ' || p.audience
+            from product p join variant v on v.product_id = p.id
+            where p.slug = 'pijama-sol' order by v.size_position
+            """, String.class))
+            .containsExactly("S=2750000 Algodón SUMMER KIDS", "M=2800000 Algodón SUMMER KIDS",
+                "L= Algodón SUMMER KIDS");
     }
 
     @Test

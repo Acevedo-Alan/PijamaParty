@@ -1,3 +1,4 @@
+import { es } from '../../i18n/es.ts';
 import { parseCsv } from './csv.ts';
 
 /** UC-49: the limits of a file of products. */
@@ -12,6 +13,10 @@ const COLUMNS = {
   talles: 'sizes',
   colores: 'colors',
   stock: 'stock',
+  precios_por_talle: 'sizePrices',
+  material: 'material',
+  temporada: 'season',
+  publico: 'audience',
 } as const;
 const REQUIRED = ['nombre', 'descripcion', 'precio', 'categoria'] as const;
 
@@ -33,9 +38,26 @@ function refused(problem: CsvProblem): CsvReading {
   return { status: 'refused', problem };
 }
 
-/** "Descripción " is the column "descripcion". */
-function columnName(title: string): string {
-  return title.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** "Descripción " is the column "descripcion", and "MEDIA ESTACION" the season "Media estación". */
+function plain(text: string): string {
+  return text.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/** The names the store shows for seasons and audiences, by how a file may write them. */
+const SEASON_NAMES = codesByName(es.filters.seasons);
+const AUDIENCE_NAMES = codesByName(es.home.audiences, es.filters.audiences);
+
+function codesByName(...names: Record<string, string>[]): Map<string, string> {
+  return new Map(names.flatMap((byCode) => Object.entries(byCode).map(([code, name]) => [plain(name), code] as const)));
+}
+
+/** The code the server knows; a text that is not a name goes as it is, for the server to refuse. */
+export function seasonCode(text: string): string {
+  return SEASON_NAMES.get(plain(text)) ?? text;
+}
+
+export function audienceCode(text: string): string {
+  return AUDIENCE_NAMES.get(plain(text)) ?? text;
 }
 
 /** UC-49: the products of a CSV, read here and checked by the server, which knows the rules. */
@@ -57,7 +79,7 @@ export async function readProductCsv(file: Blob): Promise<CsvReading> {
   if (rows === null) {
     return refused('BROKEN_QUOTES');
   }
-  const header = (rows[0] ?? []).map(columnName);
+  const header = (rows[0] ?? []).map(plain);
   if (REQUIRED.some((column) => !header.includes(column)) || new Set(header).size !== header.length) {
     return refused('MISSING_COLUMNS');
   }
@@ -80,6 +102,10 @@ export async function readProductCsv(file: Blob): Promise<CsvReading> {
       sizes: '',
       colors: '',
       stock: '',
+      sizePrices: '',
+      material: '',
+      season: '',
+      audience: '',
     };
     for (const [column, field] of Object.entries(COLUMNS)) {
       product[field] = line[header.indexOf(column)] ?? '';

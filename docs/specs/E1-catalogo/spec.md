@@ -183,16 +183,18 @@
 
 **Flujo principal**
 1. En "Importar productos" (desde la lista de productos), el administrador elige un `.csv`.
-2. El sistema muestra una vista previa: productos y categorías nuevos, productos que ya existen, filas con problemas, y productos con la categoría o el precio a revisar. Todavía no se creó nada.
-3. Indica el material, la temporada y el público de todos los productos del archivo, que el archivo no trae, y confirma. Se crean las categorías que faltan y los productos, de a uno, con el avance.
+2. El sistema muestra una vista previa: productos y categorías nuevos, productos que ya existen, filas con problemas, productos con la categoría o el precio a revisar, con precios distintos por talle o sin descripción. Todavía no se creó nada.
+3. Indica el material, la temporada y el público de los productos cuya fila no los trae, y confirma. Se crean las categorías que faltan y los productos, de a uno, con el avance.
 4. Al terminar se pueden descargar un reporte de todas las filas y el listado de carpetas que espera "Importar fotos" (CU-48).
 
 **Reglas**
-- Archivo UTF-8 separado por comas, con las columnas `nombre`, `descripcion`, `precio` y `categoria`, y las opcionales `talles`, `colores` y `stock`. Hasta 1000 productos y 5 MB.
+- Archivo UTF-8 separado por comas, con las columnas `nombre`, `descripcion`, `precio` y `categoria`, y las opcionales `talles`, `colores`, `stock`, `precios_por_talle`, `material`, `temporada` y `publico`. Hasta 1000 productos y 5 MB.
 - Todo se crea oculto, sin fotos y con stock 0. Un stock distinto de 0 en el archivo se avisa y no se usa.
 - Un producto ya existe si el nombre coincide sin contar mayúsculas, tildes ni signos. No se crea ni se modifica. Dos filas con el mismo nombre: vale la primera.
 - Los textos se guardan como vienen, sin recortarlos: si superan el límite, la fila se informa con su motivo.
 - El precio lleva punto decimal. Si no es múltiplo de $ 100, se importa igual y queda marcado para revisar.
+- `precios_por_talle` lleva el precio de los talles que no usan el general, como `S=28000, M=27500`. Un talle sin nada después del igual (`L=`) queda sin precio: no se vende hasta que se lo pongan. Los productos con precios distintos se listan con el precio de cada talle.
+- El material, la temporada y el público de la fila mandan sobre los que se eligen para el archivo.
 - Sin talles o sin colores se usa el valor "Único", así el producto tiene una variante con su precio.
 - Una categoría que termina en una aclaración como "(revisar adulto/infantil)" se importa en la categoría sin la aclaración, y sus productos se listan para reclasificar.
 - Una fila mala no corta el lote. Importar otra vez el mismo archivo no duplica nada.
@@ -202,6 +204,8 @@
 - Dada una fila sin talles ni colores, cuando se importa, entonces el producto queda oculto, con una variante "Único" con su precio y stock 0.
 - Dado un producto "Medias 3/4 EL ETERNAUTA" y una fila con el mismo nombre en minúsculas, cuando se importa, entonces se informa como existente y el producto no cambia.
 - Dada una fila sin precio, sin nombre, con nombre repetido o con una descripción demasiado larga, cuando se previsualiza, entonces se lista con su motivo y las demás se importan.
+- Dada una fila con talles S, M y L, precio 28000 y `S=27500, L=`, cuando se importa, entonces S vale 27500, M 28000 y L queda sin precio.
+- Dada una fila con temporada "Verano", cuando se importa eligiendo "Invierno" para el archivo, entonces el producto queda de verano.
 - Dado un archivo ya importado, cuando se importa de nuevo, entonces no se crea nada.
 
 ## CU-07 Gestionar stock

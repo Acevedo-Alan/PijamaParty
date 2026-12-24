@@ -55,6 +55,41 @@ class ProductImportServicesTest {
     }
 
     @Test
+    void givenPricesBySize_whenImported_thenEveryColorOfASizeHasItsPriceAndOneWithoutAPriceIsNotForSale() {
+        ProductView product = imported(new ProductImportRow("Bata Luna", "", "28000", "Verano", "S,M,L",
+            "Rosa,Negro", "", "S=27500,L=", "", "", ""));
+
+        assertThat(product.variants()).extracting(variant -> variant.size() + variant.price().map(Money::cents))
+            .containsExactlyInAnyOrder("SOptional[2750000]", "SOptional[2750000]", "MOptional[2800000]",
+                "MOptional[2800000]", "LOptional.empty", "LOptional.empty");
+        assertThat(fixture.activity.entries()).singleElement().satisfies(entry ->
+            assertThat(entry.changes()).anySatisfy(change ->
+                assertThat(change.after()).contains("S $27.500, M $28.000, L -")));
+    }
+
+    @Test
+    void givenARowWithItsOwnDetails_whenImported_thenTheyWinOverTheFilesAndTheRestIsTheFiles() {
+        ProductView product = imported(new ProductImportRow("Bata Luna", "", "28000", "Verano", "", "", "", "", "",
+            "SUMMER", "KIDS"));
+
+        assertThat(product.season()).isEqualTo(Season.SUMMER);
+        assertThat(product.audience()).isEqualTo(Audience.KIDS);
+        assertThat(product.material()).isEqualTo("Sin especificar");
+    }
+
+    @Test
+    void givenNoChoiceForTheFile_whenImported_thenOnlyARowWithEverythingIsCreated() {
+        var complete = new ProductImportRow("Bata Luna", "", "28000", "Verano", "", "", "", "", "Algodón", "SUMMER",
+            "KIDS");
+
+        assertThat(fixture.importProduct.execute(new Command(ADMIN, complete, CATEGORY, null, null, null)))
+            .isInstanceOf(Result.Created.class);
+        assertThat(fixture.importProduct.execute(new Command(ADMIN, row("Otra", "", ""), CATEGORY, null, null, null)))
+            .isEqualTo(new Result.InvalidDetails(Set.of(ProductDetailsInput.Field.MATERIAL,
+                ProductDetailsInput.Field.SEASON, ProductDetailsInput.Field.AUDIENCE)));
+    }
+
+    @Test
     void givenAProductThatExists_whenImportedAgain_thenNothingChanges() {
         ProductView stored = fixture.created("Bata Luna");
 
@@ -75,7 +110,7 @@ class ProductImportServicesTest {
 
     @Test
     void givenABadRowOrDetailsOrCategory_whenImported_thenItIsNamedAndNothingIsCreated() {
-        assertThat(execute(ADMIN, new ProductImportRow("Luna", "", "", "Verano", "", "", ""), CATEGORY))
+        assertThat(execute(ADMIN, new ProductImportRow("Luna", "", "", "Verano", "", "", "", "", "", "", ""), CATEGORY))
             .isEqualTo(new Result.InvalidRow(Set.of(Problem.EMPTY_PRICE)));
         assertThat(fixture.importProduct.execute(new Command(ADMIN, row("Luna", "", ""), CATEGORY, " ",
             Season.WINTER, Audience.WOMEN)))
@@ -119,6 +154,6 @@ class ProductImportServicesTest {
     }
 
     private static ProductImportRow row(String name, String sizes, String colors) {
-        return new ProductImportRow(name, "Suave.", "27850.50", "Verano", sizes, colors, "");
+        return new ProductImportRow(name, "Suave.", "27850.50", "Verano", sizes, colors, "", "", "", "", "");
     }
 }

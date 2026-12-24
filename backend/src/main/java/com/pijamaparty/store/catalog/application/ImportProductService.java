@@ -4,19 +4,24 @@ import com.pijamaparty.store.activity.api.ActivityAction;
 import com.pijamaparty.store.activity.api.ActivityValues;
 import com.pijamaparty.store.activity.api.FieldChange;
 import com.pijamaparty.store.catalog.domain.Color;
+import com.pijamaparty.store.catalog.domain.Material;
 import com.pijamaparty.store.catalog.domain.Product;
 import com.pijamaparty.store.catalog.domain.ProductDetails;
 import com.pijamaparty.store.catalog.domain.ProductId;
 import com.pijamaparty.store.catalog.domain.ProductImportRow;
+import com.pijamaparty.store.catalog.domain.ProductImportRow.SizePrice;
 import com.pijamaparty.store.catalog.domain.Size;
 import com.pijamaparty.store.catalog.domain.Variant;
 import com.pijamaparty.store.catalog.domain.VariantIdentities;
 import com.pijamaparty.store.platform.application.IdGenerator;
+import com.pijamaparty.store.platform.domain.Money;
 import com.pijamaparty.store.platform.domain.Role;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,7 +65,8 @@ class ImportProductService implements ImportProduct {
         }
         ProductDetails details;
         switch (new ProductDetailsInput(command.categoryId(), draft.name().value(), draft.description().value(),
-            command.material(), command.season(), command.audience()).parse()) {
+            draft.material().map(Material::value).orElse(command.material()),
+            draft.season().orElse(command.season()), draft.audience().orElse(command.audience())).parse()) {
             case ProductDetailsInput.Parsed.Invalid invalid -> {
                 return new Result.InvalidDetails(invalid.fields());
             }
@@ -101,8 +107,10 @@ class ImportProductService implements ImportProduct {
             instanceof Product.MatrixOutcome.Generated generated)) {
             throw new IllegalStateException("a valid matrix always fits a new product");
         }
+        Map<Size, Optional<Money>> prices = draft.prices().stream()
+            .collect(Collectors.toMap(SizePrice::size, SizePrice::price));
         for (Variant variant : generated.created()) {
-            product.changeVariant(variant.id(), Optional.of(draft.price()), Optional.empty(), now);
+            product.changeVariant(variant.id(), prices.get(variant.size()), Optional.empty(), now);
         }
         return product;
     }
@@ -110,9 +118,17 @@ class ImportProductService implements ImportProduct {
     /** UC-37: one entry per product, with what it was created with. */
     private void record(Command command, Product product, ProductImportRow.Draft draft) {
         activity.record(CatalogEntries.product(command.actor(), ActivityAction.PRODUCT_CREATED, product, List.of(
-            FieldChange.of("price", null, ActivityValues.pesos(draft.price())),
+            FieldChange.of("price", null, prices(draft)),
             FieldChange.of("sizes", null, ActivityValues.list(product.sizes().stream().map(Size::value).toList())),
             FieldChange.of("colors", null,
                 ActivityValues.list(product.colors().stream().map(Color::value).toList())))));
+    }
+
+    /** One price, or the one of each size: {@code S $28.000, M $27.500, L -}. */
+    private static String prices(ProductImportRow.Draft draft) {
+        return draft.pricesVary()
+            ? ActivityValues.list(draft.prices().stream().map(one -> one.size().value() + " "
+                + one.price().map(ActivityValues::pesos).orElse("-")).toList())
+            : draft.prices().getFirst().price().map(ActivityValues::pesos).orElse(null);
     }
 }

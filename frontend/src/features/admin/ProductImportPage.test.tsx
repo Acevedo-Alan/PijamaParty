@@ -138,16 +138,67 @@ describe('product import (UC-49)', () => {
     ]);
 
     const report = (await saved(messages.downloadReport)).split('\r\n');
-    expect(report[1]).toBe('1,Pijama Luna,pijama-luna,Pijamas,Creado,categoría; precio; stock no cargado,');
-    expect(report[2]).toBe('2,Bata Sol,bata-sol,Batas,Creado,,');
-    expect(report[3]).toBe(`3,medias 3/4 el eternauta,medias-3-4-el-eternauta,Medias,Omitido,,${messages.alreadyExists}`);
-    expect(report[4]).toBe(`4,Sin precio,,Pijamas,Con problemas,,${messages.problems.EMPTY_PRICE}`);
+    expect(report[1]).toBe('1,Pijama Luna,pijama-luna,Pijamas,Creado,categoría; precio; stock no cargado,,');
+    expect(report[2]).toBe('2,Bata Sol,bata-sol,Batas,Creado,sin descripción,,');
+    expect(report[3]).toBe(`3,medias 3/4 el eternauta,medias-3-4-el-eternauta,Medias,Omitido,,${messages.alreadyExists},`);
+    expect(report[4]).toBe(`4,Sin precio,,Pijamas,Con problemas,,${messages.problems.EMPTY_PRICE},`);
     expect(report[5]).toContain('5,Rota,');
     expect((await saved(messages.downloadFolders)).split('\r\n').slice(1, 4)).toEqual([
       'pijama-luna,Pijama Luna',
       'bata-sol,Bata Sol',
       'medias-3-4-el-eternauta,Medias 3/4 EL ETERNAUTA',
     ]);
+  });
+
+  it('given prices by size, when previewed, then each one is listed and the report has them', async () => {
+    const sizePrices = [
+      { size: 'S', priceCents: 2_750_000 },
+      { size: 'M', priceCents: null },
+    ];
+    givenApi({
+      [PREVIEW]: answer(200, { newCategories: [], rows: [planned({ category: { id: 'c-1', name: 'Pijamas' }, sizes: ['S', 'M'], sizePrices })] }),
+    });
+    await pickCsv('nombre,descripcion,precio,categoria,talles,precios_por_talle\nPijama Luna,Suave,28000,Pijamas,"S,M","S=27500,M="\n');
+
+    const block = (await screen.findByText(messages.bySize(1))).closest('details');
+    expect(block).toHaveTextContent(/S: \$\s?27\.500 · M: sin precio/);
+    await confirm(1);
+    await screen.findByText(messages.progress.done);
+    const report = await saved(messages.downloadReport);
+    expect(report).toContain('precios distintos por talle; talles sin precio');
+    expect(report).toMatch(/S: \$\s?27\.500 · M: sin precio/);
+  });
+
+  it('given rows that bring some details, when confirming, then only the missing ones are asked and sent', async () => {
+    const own = { material: 'Algodón', season: 'SUMMER', audience: 'KIDS', category: { id: 'c-1', name: 'Pijamas' } };
+    const api = givenApi({ [PREVIEW]: answer(200, { newCategories: [], rows: [planned(own), planned({ ...own, audience: null })] }) });
+    await pickCsv('nombre,descripcion,precio,categoria,material,temporada,publico\nLuna,a,100,Pijamas,Algodón,Verano,Infantil\nSol,a,100,Pijamas,Algodón,Verano,\n');
+    const button = await screen.findByRole('button', { name: messages.confirm(2) });
+
+    expect(screen.queryByLabelText(esAdmin.productForm.material)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(esAdmin.productForm.season)).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText(esAdmin.productForm.audience), 'WOMEN');
+    await userEvent.click(button);
+    await screen.findByText(messages.progress.done);
+
+    expect(api.callsTo(IMPORT).map(({ options }) => options.body)).toEqual([
+      { row: expect.objectContaining({ name: 'Luna', season: 'SUMMER', audience: 'KIDS' }) as unknown, categoryId: 'c-1', audience: 'WOMEN' },
+      { row: expect.objectContaining({ name: 'Sol', season: 'SUMMER', audience: '' }) as unknown, categoryId: 'c-1', audience: 'WOMEN' },
+    ]);
+  });
+
+  it('given a file whose rows bring everything, when previewed, then it only asks to confirm', async () => {
+    const api = givenApi({
+      [PREVIEW]: answer(200, {
+        newCategories: [],
+        rows: [planned({ material: 'Algodón', season: 'SUMMER', audience: 'KIDS', category: { id: 'c-1', name: 'Pijamas' } })],
+      }),
+    });
+    await pickCsv('nombre,descripcion,precio,categoria\nLuna,a,100,Pijamas\n');
+    await userEvent.click(await screen.findByRole('button', { name: messages.confirm(1) }));
+
+    expect(await screen.findByText(messages.progress.done)).toBeInTheDocument();
+    expect(api.callsTo(IMPORT)).toHaveLength(1);
   });
 
   it('given a product the server refuses and one created meanwhile, when importing, then both are told apart', async () => {
@@ -159,7 +210,7 @@ describe('product import (UC-49)', () => {
     expect(screen.getByText('Pijama Luna').closest('li')).toHaveTextContent(messages.problems.INVALID_PRICE);
     expect(screen.getByText(messages.existing(1))).toBeInTheDocument();
     expect(screen.getByText(messages.count(0, 2))).toBeInTheDocument();
-    expect(await saved(messages.downloadReport)).toContain(`2,Bata Sol,bata-sol,Batas,Omitido,,${messages.alreadyExists}`);
+    expect(await saved(messages.downloadReport)).toContain(`2,Bata Sol,bata-sol,Batas,Omitido,sin descripción,${messages.alreadyExists}`);
   });
 
   it('given a lost connection, when importing, then the others go on and the failed one can be sent again', async () => {

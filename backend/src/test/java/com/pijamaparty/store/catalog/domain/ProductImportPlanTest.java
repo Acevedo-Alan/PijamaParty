@@ -6,8 +6,11 @@ import com.pijamaparty.store.catalog.domain.PhotoImportPlan.ImportableProduct;
 import com.pijamaparty.store.catalog.domain.ProductImportPlan.Outcome;
 import com.pijamaparty.store.catalog.domain.ProductImportRow.Draft;
 import com.pijamaparty.store.catalog.domain.ProductImportRow.Problem;
+import com.pijamaparty.store.catalog.domain.ProductImportRow.SizePrice;
+import com.pijamaparty.store.platform.domain.Money;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -24,7 +27,7 @@ class ProductImportPlanTest {
     @Test
     void givenARowWithoutSizesOrColors_whenPlanned_thenItHasTheSingleVariantAndItsTextsAsTheyCome() {
         Draft draft = draft(new ProductImportRow(" Pijama  LUNA ", "Suave.\r\n\r\n¡Fresco! ", "27800", "Pijamas",
-            "", " , ", ""));
+            "", " , ", "", "", "", "", ""));
 
         assertThat(draft.name().value()).isEqualTo("Pijama  LUNA");
         assertThat(draft.description().value()).isEqualTo("Suave.\r\n\r\n¡Fresco!");
@@ -37,7 +40,7 @@ class ProductImportPlanTest {
 
     @Test
     void givenSizesAndColorsBetweenCommas_whenPlanned_thenTheyKeepTheirOrder() {
-        Draft draft = draft(new ProductImportRow("Luna", "", "100", "Pijamas", "S, M,,L", "Rosa", "3"));
+        Draft draft = draft(new ProductImportRow("Luna", "", "100", "Pijamas", "S, M,,L", "Rosa", "3", "", "", "", ""));
 
         assertThat(draft.variants().sizes()).extracting(Size::value).containsExactly("S", "M", "L");
         assertThat(draft.variants().colors()).extracting(Color::value).containsExactly("Rosa");
@@ -63,11 +66,52 @@ class ProductImportPlanTest {
     }
 
     @Test
+    void givenPricesBySize_whenPlanned_thenEachSizeHasItsOwnAndTheOthersTheRowsOne() {
+        Draft draft = draft(withPrices("S,M,L,XL", " M = 27500 ,XL=, S=10283.42"));
+
+        assertThat(draft.prices()).containsExactly(priced("S", 1_028_342), priced("M", 2_750_000),
+            priced("L", 2_800_000), new SizePrice(new Size("XL"), Optional.empty()));
+        assertThat(draft.pricesVary()).isTrue();
+        assertThat(draft.reviewPrice()).isTrue();
+    }
+
+    @Test
+    void givenTheSamePriceForEverySize_whenPlanned_thenItDoesNotVary() {
+        assertThat(draft(withPrices("S,M", "S=28000")).pricesVary()).isFalse();
+        assertThat(draft(withPrices("", "Único=28000")).pricesVary()).isFalse();
+        assertThat(draft(withPrices("S,M", "S=,M=")).pricesVary()).isTrue();
+        // The row's own price is not used here, so it is not reviewed.
+        assertThat(draft(new ProductImportRow("Luna", "", "99.50", "Pijamas", "S", "", "", "S=100", "", "", ""))
+            .reviewPrice()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"S", "S:100", "=100", "XS=100", "S=100,S=200", "S=0", "S=1.000,50", "S=$100"})
+    void givenPricesBySizeThatAreNotValid_whenPlanned_thenTheyAreAProblem(String prices) {
+        assertThat(problems(withPrices("S,M", prices))).containsExactly(Problem.INVALID_SIZE_PRICES);
+    }
+
+    @Test
+    void givenItsOwnMaterialSeasonAndAudience_whenPlanned_thenTheRowBringsThem() {
+        Draft draft = draft(withDetails(" Algodón ", "winter", " KIDS "));
+
+        assertThat(draft.material()).contains(new Material("Algodón"));
+        assertThat(draft.season()).contains(Season.WINTER);
+        assertThat(draft.audience()).contains(Audience.KIDS);
+        Draft without = draft(withDetails(" ", "", ""));
+        assertThat(without.material()).isEmpty();
+        assertThat(without.season()).isEmpty();
+        assertThat(without.audience()).isEmpty();
+        assertThat(problems(withDetails("a".repeat(81), "Otoño", "Bebés"))).containsExactlyInAnyOrder(
+            Problem.INVALID_MATERIAL, Problem.INVALID_SEASON, Problem.INVALID_AUDIENCE);
+    }
+
+    @Test
     void givenARowWithSeveralProblems_whenPlanned_thenAllAreNamed() {
-        assertThat(problems(new ProductImportRow(" ", "a".repeat(5001), "", " ", "S,S", "", "")))
+        assertThat(problems(new ProductImportRow(" ", "a".repeat(5001), "", " ", "S,S", "", "", "", "", "", "")))
             .containsExactlyInAnyOrder(Problem.EMPTY_NAME, Problem.DESCRIPTION_TOO_LONG, Problem.EMPTY_PRICE,
                 Problem.EMPTY_CATEGORY, Problem.INVALID_VARIANTS);
-        assertThat(problems(new ProductImportRow("a".repeat(121), "a\u0000b", "1", "c".repeat(81), "", "", "")))
+        assertThat(problems(new ProductImportRow("a".repeat(121), "a\u0000b", "1", "c".repeat(81), "", "", "", "", "", "", "")))
             .containsExactlyInAnyOrder(Problem.INVALID_NAME, Problem.INVALID_DESCRIPTION, Problem.INVALID_CATEGORY);
     }
 
@@ -107,7 +151,7 @@ class ProductImportPlanTest {
 
     @Test
     void givenARowWithProblems_whenPlanned_thenItsCategoryIsNotNew() {
-        assertThat(plan(new ProductImportRow("Luna", "", "", "Batas", "", "", "")).newCategories()).isEmpty();
+        assertThat(plan(new ProductImportRow("Luna", "", "", "Batas", "", "", "", "", "", "", "")).newCategories()).isEmpty();
     }
 
     private static ProductImportPlan plan(ProductImportRow... rows) {
@@ -127,11 +171,23 @@ class ProductImportPlanTest {
     }
 
     private static ProductImportRow row(String name, String price) {
-        return new ProductImportRow(name, "", price, "Pijamas", "", "", "");
+        return new ProductImportRow(name, "", price, "Pijamas", "", "", "", "", "", "", "");
+    }
+
+    private static ProductImportRow withPrices(String sizes, String sizePrices) {
+        return new ProductImportRow("Luna", "", "28000", "Pijamas", sizes, "", "", sizePrices, "", "", "");
+    }
+
+    private static ProductImportRow withDetails(String material, String season, String audience) {
+        return new ProductImportRow("Luna", "", "100", "Pijamas", "", "", "", "", material, season, audience);
+    }
+
+    private static SizePrice priced(String size, long cents) {
+        return new SizePrice(new Size(size), Optional.of(Money.of(cents)));
     }
 
     private static ProductImportRow inCategory(String name, String category) {
-        return new ProductImportRow(name, "", "100", category, "", "", "");
+        return new ProductImportRow(name, "", "100", category, "", "", "", "", "", "", "");
     }
 
     private static ImportableProduct product(String name) {

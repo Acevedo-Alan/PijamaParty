@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { csvFile, parseCsv, plainCell } from './csv.ts';
-import { readProductCsv } from './productCsv.ts';
+import { audienceCode, readProductCsv, seasonCode } from './productCsv.ts';
 
 const HEADER = 'nombre,descripcion,precio,categoria,talles,colores,stock';
+
+/** The columns the file does not have. */
+const absent = { sizePrices: '', material: '', season: '', audience: '' };
 
 function file(...parts: BlobPart[]): File {
   return new File(parts, 'productos.csv', { type: 'text/csv' });
@@ -27,8 +30,9 @@ describe('CSV of products (UC-49)', () => {
           sizes: 'S, M',
           colors: '',
           stock: '',
+          ...absent,
         },
-        { number: 2, name: 'Bata', description: '', price: '100', category: 'Batas', sizes: '', colors: '', stock: '' },
+        { number: 2, name: 'Bata', description: '', price: '100', category: 'Batas', sizes: '', colors: '', stock: '', ...absent },
       ],
     });
   });
@@ -40,6 +44,22 @@ describe('CSV of products (UC-49)', () => {
       status: 'read',
       products: [{ name: 'Bata', description: 'Suave', price: '100', category: 'Batas', sizes: '', stock: '' }],
     });
+  });
+
+  it('given its own prices, material, season and audience, when read, then they come as written', async () => {
+    const reading = await readProductCsv(
+      file('nombre,descripcion,precio,categoria,talles,precios_por_talle,Material,Temporada,Público\nBata,,100,Batas,"S,M","S=90, M=",Algodón,Verano,Infantil\n'),
+    );
+
+    expect(reading).toMatchObject({
+      status: 'read',
+      products: [{ sizePrices: 'S=90, M=', material: 'Algodón', season: 'Verano', audience: 'Infantil' }],
+    });
+  });
+
+  it('given the names the store shows, when sent, then they are the codes of the server whatever their case and accents', () => {
+    expect(['Verano', 'MEDIA ESTACION', ' invierno ', '', 'Otoño'].map(seasonCode)).toEqual(['SUMMER', 'MID_SEASON', 'WINTER', '', 'Otoño']);
+    expect(['Mujer', 'hombre', 'Infantil', 'niños', 'Bebés'].map(audienceCode)).toEqual(['WOMEN', 'MEN', 'KIDS', 'KIDS', 'Bebés']);
   });
 
   it('given a row with a comma without quotes, when read, then only that row is set apart', async () => {

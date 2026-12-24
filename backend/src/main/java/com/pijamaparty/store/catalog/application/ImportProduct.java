@@ -8,14 +8,17 @@ import com.pijamaparty.store.platform.domain.Actor;
 import java.util.Set;
 
 /**
- * UC-49: creates the product of one CSV row with its variants, their price and their stock at 0, all or nothing. It
+ * UC-49: creates the product of one CSV row with its variants, their prices and their stock at 0, all or nothing. It
  * starts hidden. A product that exists is never changed, so importing a row again creates nothing.
  */
 public interface ImportProduct {
 
     Result execute(Command command);
 
-    /** {@code material}, {@code season} and {@code audience} are the ones given for the whole file. */
+    /**
+     * {@code material}, {@code season} and {@code audience} are the ones given for the whole file, for a row that does
+     * not bring its own; null when nobody gave one.
+     */
     record Command(Actor actor, ProductImportRow row, CategoryId categoryId, String material, Season season,
                    Audience audience) {}
 
@@ -33,7 +36,7 @@ public interface ImportProduct {
             }
         }
 
-        /** The material, season or audience given for the file. */
+        /** The material, season or audience, when neither the row nor the file's choice has a valid one. */
         record InvalidDetails(Set<ProductDetailsInput.Field> fields) implements Result {
 
             public InvalidDetails {
