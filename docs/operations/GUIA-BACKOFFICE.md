@@ -116,7 +116,7 @@ Con la sesión abierta en el backoffice, la ficha del producto en la tienda mues
 
 ## 8. Categorías y guía de talles
 
-**Categorías**: **Nueva categoría** → **Crear**. Cada una tiene **Renombrar**, subir o bajar (para cambiar el orden), **Desactivar** y **Eliminar**. Una categoría con productos no se puede eliminar: desactivala. Desactivada, no aparece en la tienda.
+**Categorías**: **Nueva categoría** → **Crear**. Cada una tiene **Renombrar**, subir o bajar (para cambiar el orden), **Desactivar** y **Eliminar**. Una categoría con productos no se puede eliminar: desactivala. Desactivada, no aparece en la tienda. Tampoco aparece mientras no tenga ningún producto publicado: se muestra sola al publicar el primero.
 
 **Guía de talles** (dentro de cada categoría): armá una tabla de medidas con hasta 6 columnas (por ejemplo "Busto (cm)", "Cintura (cm)" o "Edad") y una fila por talle (hasta 20), con una nota opcional sobre cómo medirse. Se muestra en la ficha de cada producto de la categoría y en la página "Guía de talles". Una categoría sin guía no muestra el enlace. Una buena guía reduce los cambios por talle.
 

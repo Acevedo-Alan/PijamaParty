@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * T-E6-23 (RNF-31.1): the sitemap of the storefront (sitemaps.org 0.9), which Caddy serves at {@code /sitemap.xml}:
- * the home page, the FAQ and the help pages (T-E7-28, T-E7-29), the active categories and the listed products, as absolute
- * URLs of {@code store.public-url}.
+ * the home page, the FAQ and the help pages (T-E7-28, T-E7-29), the categories with listed products and those products, as
+ * absolute URLs of {@code store.public-url}.
  */
 @RestController
 @RequestMapping("/api/catalog")
@@ -43,8 +43,8 @@ class SitemapController {
     }
 
     @GetMapping(value = "/sitemap", produces = MediaType.APPLICATION_XML_VALUE)
-    @Operation(summary = "The storefront's sitemap", description = "The home page, the FAQ and help pages, the active categories and "
-        + "the listed products. Caddy serves it at /sitemap.xml.")
+    @Operation(summary = "The storefront's sitemap", description = "The home page, the FAQ and help pages, the categories with "
+        + "listed products and those products. Caddy serves it at /sitemap.xml.")
     @ApiResponse(responseCode = "200", description = "The sitemap",
         content = @Content(mediaType = "application/xml", schema = @Schema(type = "string")))
     ResponseEntity<String> sitemap() {

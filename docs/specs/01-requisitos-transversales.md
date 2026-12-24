@@ -196,7 +196,7 @@ Obligaciones habituales de una tienda online argentina. **Todo este bloque se va
 
 | ID | Requisito |
 |---|---|
-| RNF-31.1 | **SEO:** título y descripción propios por página, URL canónica, `sitemap.xml` generado desde las categorías y productos activos, y `robots.txt` que excluye backoffice, cuenta, checkout, carrito y enlaces de seguimiento (estas páginas llevan además `noindex`). |
+| RNF-31.1 | **SEO:** título y descripción propios por página, URL canónica, `sitemap.xml` generado desde los productos publicados y sus categorías, y `robots.txt` que excluye backoffice, cuenta, checkout, carrito y enlaces de seguimiento (estas páginas llevan además `noindex`). |
 | RNF-31.2 | **Datos estructurados:** las fichas publican `Product` y `Offer` de schema.org (nombre, imagen, SKU, precio, moneda ARS y disponibilidad) y, desde E5, el puntaje de reseñas. Se comparte la solución de prerenderizado con las etiquetas Open Graph de E6. |
 | RNF-31.3 | **Migración desde Treinta:** las URLs de productos y categorías de la tienda anterior que estén indexadas o compartidas redirigen con `301` a sus equivalentes nuevas; una tabla de correspondencia se carga en E6. |
 | RNF-31.4 | **Accesibilidad:** nivel WCAG 2.1 AA como objetivo: contraste suficiente, navegación completa con teclado, etiquetas en todos los campos, mensajes de error asociados al campo y texto alternativo en las fotos (por defecto nombre, color y vista del producto). Lighthouse de accesibilidad de 90 o más en inicio, listado, ficha y checkout. |

@@ -24,6 +24,7 @@
 
 **Business rules**
 - A product is listed when it is published, its category is active and it has an active priced variant. Hidden products and products of inactive categories never appear.
+- The shop shows a category (menu, links, sitemap and link preview) only while it has a listed product, sold out or not; it appears by itself when its first product is published and leaves with the last one (T-E1-28, owner's request of 2026-12-24). It still opens by its URL, with the message of a category without products. The back office always lists every category.
 - The "from" price is the lowest price among the product's active priced variants, with or without stock. The card says "Desde" before it only when those variants have different prices; with a single price it shows the price alone.
 - A product is sold out when none of its active priced variants has available stock (on hand − reserved).
 - Newest first by default (creation date of the product).
@@ -33,6 +34,7 @@
 - Given an inactive product, when the catalog is listed, then it does not appear.
 - Given a product whose variants are all out of stock, when listed, then it appears with "Sold out".
 - Given more than 24 matches, when the catalog opens, then 24 are shown and a button to show more.
+- Given an active category without published products, when the menu's categories or the sitemap are requested, then it is not there; when its first product is published, then it is.
 
 **Design notes**
 - Inbound query port: `ListProducts` (`catalog.application`); sealed result `Listed(items, hasMore)`, `UnknownCategory` or `InvalidFilter`. No actor: the listing is public. The category comes from `LoadCategories` by slug and must be active.
@@ -538,8 +540,8 @@
   - Suggestions: from 2 characters, 250 ms after the last keystroke, up to 5 with photo and name, in a listbox under the field (ARIA combobox: arrows move, Enter opens the highlighted one, Escape closes the list). A suggestion opens `/producto/{slug}`. A failed or slow suggestion request shows nothing; the field keeps working.
   - Enter without a highlighted suggestion opens `/buscar?q={text}` with no filters and the default sort; with fewer than 2 characters it does nothing. The full-screen search closes on either navigation.
   - `/buscar` shows "Results for \"{text}\"", the filters panel with the options of the whole shop, the sort (Relevance, the default and left out of the URL, then Newest as `orden=novedades`, Lowest and Highest price) and the grid with "Show more" as in UC-01. The text lives in the URL key `q`, cut to 100 characters, next to the filter keys of UC-02. The header field shows the text of the page.
-  - No results without filters: a message with the text and links to the active categories, plus one to the whole catalog; with filters, the no-matches message and "Clear filters" of UC-02. `/buscar` without a text, or with fewer than 2 characters, asks for at least 2 characters and runs no search.
-  - Public endpoint for those links: `GET /api/catalog/categories` → `200` `{items}`, the active categories by position, each with `slug` and `name` (inbound port `ListShopCategories`, no actor; rate-limit policy catalog).
+  - No results without filters: a message with the text and links to the categories the shop shows (UC-01), plus one to the whole catalog; with filters, the no-matches message and "Clear filters" of UC-02. `/buscar` without a text, or with fewer than 2 characters, asks for at least 2 characters and runs no search.
+  - Public endpoint for those links: `GET /api/catalog/categories` → `200` `{items}`, the active categories with a listed product (UC-01, port `ListedCategories`) by position, each with `slug` and `name` (inbound port `ListShopCategories`, no actor; rate-limit policy catalog).
   - A `q` in the URL of `/` or of a category page is ignored: only `/buscar` searches.
 - Rate limits (T-E1-15, RNF-22): a search is a `GET` of either endpoint that carries `q`. The `search` policy allows 60 per minute per IP and the request also counts for the `catalog` policy (120 per minute per IP, every `GET /api/catalog/**`), so browsing without text is limited only by the latter. Buckets refill continuously (Bucket4j greedy refill): a burst of 60, then one search per second.
 

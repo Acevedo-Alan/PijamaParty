@@ -18,6 +18,7 @@
 
 **Reglas**
 - Se listan los productos publicados, de una categoría activa y con al menos una variante activa con precio.
+- La tienda muestra una categoría (menú, enlaces y mapa del sitio) solo mientras tiene algún producto listado, con stock o agotado. Aparece sola al publicar el primero. En el backoffice se ven todas.
 - El precio "desde" es el menor precio entre las variantes activas con precio, tengan stock o no.
 - Por defecto se ordena por novedades (los productos más nuevos primero).
 - La grilla muestra la primera foto del producto.
@@ -26,6 +27,7 @@
 - Dado un producto inactivo, cuando se lista el catálogo, entonces no aparece.
 - Dado un producto con todas las variantes sin stock, cuando se lista, entonces aparece con "Agotado".
 - Dadas más de 24 coincidencias, cuando se abre el catálogo, entonces se muestran 24 y un botón para ver más.
+- Dada una categoría activa sin productos publicados, cuando se abre el menú o el mapa del sitio, entonces no aparece; cuando se publica su primer producto, aparece.
 
 ## CU-02 Filtrar y ordenar productos
 

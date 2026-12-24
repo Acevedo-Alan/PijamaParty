@@ -1,6 +1,5 @@
 package com.pijamaparty.store.catalog.application;
 
-import com.pijamaparty.store.catalog.domain.Category;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -8,10 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 class ListSitemapPagesService implements ListSitemapPages {
 
     private final LoadCategories categories;
+    private final ListedCategories listed;
     private final ListedProductSlugs products;
 
-    ListSitemapPagesService(LoadCategories categories, ListedProductSlugs products) {
+    ListSitemapPagesService(LoadCategories categories, ListedCategories listed, ListedProductSlugs products) {
         this.categories = categories;
+        this.listed = listed;
         this.products = products;
     }
 
@@ -19,7 +20,7 @@ class ListSitemapPagesService implements ListSitemapPages {
     @Transactional(readOnly = true)
     public Result execute() {
         return new Result.Listed(
-            categories.findAll().stream().filter(Category::active).map(category -> category.slug().value()).toList(),
+            ShopCategories.shown(categories, listed).stream().map(category -> category.slug().value()).toList(),
             products.newestFirst(MAX_PRODUCTS));
     }
 }
