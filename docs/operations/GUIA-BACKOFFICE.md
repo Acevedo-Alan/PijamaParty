@@ -155,7 +155,7 @@ En la lista ves cuántos usos lleva cada cupón. **Desactivar** lo apaga sin bor
 ## 11. Tienda: envíos y datos
 
 **Envíos.**
-- **Costo de envío por provincia**, en pesos. Una provincia vacía significa que no hay envío ahí; $ 0 es envío gratis a esa provincia. Tocá **Guardar costos**.
+- **Costo de envío por provincia**, en pesos. Una provincia vacía significa que no hay envío ahí; $ 0 es envío gratis a esa provincia. Para cargar las 24 de una vez, escribí el monto en **Un mismo costo para todas**, tocá **Aplicar este costo a todas** y corregí las que sean distintas. Tocá **Guardar costos**: hasta entonces no cambia nada.
 - **Envío gratis desde**: el monto de compra desde el cual el envío es gratis (se compara con el subtotal ya con descuento). Vacío: no hay envío gratis. Tocá **Guardar envío gratis**.
 
 El comprador ve el costo antes de pagar, así que revisá estos números con cuidado.

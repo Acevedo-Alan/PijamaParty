@@ -38,7 +38,8 @@ describe('shipping configuration (UC-12)', () => {
     await openPage();
 
     const zones = zonesSection();
-    expect(zones.getAllByRole('textbox')).toHaveLength(24);
+    // The 24 provinces and the cost for all of them (T-E8-34).
+    expect(zones.getAllByRole('textbox')).toHaveLength(25);
     expect(zones.getByLabelText(provinces.SANTA_FE)).toHaveValue('3000');
     expect(zones.getByLabelText(provinces.CORDOBA)).toHaveValue('0');
     expect(zones.getByLabelText(provinces.CIUDAD_DE_BUENOS_AIRES)).toHaveValue('');
@@ -67,6 +68,44 @@ describe('shipping configuration (UC-12)', () => {
     });
     expect(zones.getByLabelText(provinces.MENDOZA)).toHaveValue('6500,50');
     expect(zones.getByLabelText(provinces.SANTA_FE)).toHaveValue('');
+  });
+
+  it('given one cost for every province, when applied, then the 24 fields have it and nothing is saved until asked', async () => {
+    const api = stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/shipping': configured,
+      'PUT /api/admin/shipping/zones': answer(200, shipping({ SANTA_FE: 500_000 }, 5_000_000)),
+    });
+    await openPage();
+    const zones = zonesSection();
+    await userEvent.type(zones.getByLabelText(messages.common), '7.500');
+
+    await userEvent.click(zones.getByRole('button', { name: messages.applyToAll }));
+
+    expect(zones.getAllByDisplayValue('7500')).toHaveLength(24);
+    expect(zones.getByRole('status')).toHaveTextContent(messages.appliedToAll);
+    expect(api.callsTo('PUT /api/admin/shipping/zones')).toHaveLength(0);
+
+    await userEvent.clear(zones.getByLabelText(provinces.SANTA_FE));
+    await userEvent.type(zones.getByLabelText(provinces.SANTA_FE), '5000');
+    await userEvent.click(zones.getByRole('button', { name: messages.saveZones }));
+
+    const body = api.callsTo('PUT /api/admin/shipping/zones')[0]?.options.body as { zones: { costCents: number }[] };
+    expect(body.zones).toHaveLength(24);
+    expect(body.zones).toContainEqual({ province: 'SANTA_FE', costCents: 500_000 });
+    expect(body.zones.filter((zone) => zone.costCents === 750_000)).toHaveLength(23);
+  });
+
+  it('given a cost for all that is not an amount, when applied, then it is marked and the provinces stay', async () => {
+    stubApi({ 'GET /api/admin/auth/me': signedIn, 'GET /api/admin/shipping': configured });
+    await openPage();
+    const zones = zonesSection();
+    await userEvent.type(zones.getByLabelText(messages.common), 'barato');
+
+    await userEvent.click(zones.getByRole('button', { name: messages.applyToAll }));
+
+    expect(zones.getByLabelText(messages.common)).toHaveAccessibleDescription(expect.stringContaining(messages.invalidCost));
+    expect(zones.getByLabelText(provinces.SANTA_FE)).toHaveValue('3000');
   });
 
   it('given costs the server refuses, when saved, then each of those provinces is marked', async () => {

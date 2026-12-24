@@ -566,6 +566,24 @@
   text-align: right;
 }
 
+/* T-E8-34: the cost for every province, then the 24 fields, two per line on a computer. */
+.shipping-common {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (min-width: 860px) {
+  .shipping-zones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .shipping-zones > :is(p, .admin-actions, [role='status'], [role='alert']) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* T-E8-33: the Stock screen, one card per product with one line per size. The list grows by 50 sizes with each "Ver
    más", so cards off screen skip their layout until they scroll in. */
 .stock-group {

@@ -23,13 +23,16 @@ interface FormProps {
   onSaved: (configuration: ShippingConfiguration) => void;
 }
 
-/** A cost field per province; an empty one means no shipping there. They are saved together. */
+/** A cost field per province; an empty one means no shipping there. They are saved together. The form above
+    copies one cost to all of them (T-E8-34). */
 function ZonesForm({ configuration, onSaved }: FormProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const [costs, setCosts] = useState<Record<string, string>>(() =>
     Object.fromEntries(configuration.zones.map((zone) => [zone.province, pesosText(zone.costCents)])),
   );
+  const [common, setCommon] = useState('');
+  const [commonInvalid, setCommonInvalid] = useState(false);
   const [invalid, setInvalid] = useState<Province[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saving, setSaving] = useState(false);
@@ -77,38 +80,70 @@ function ZonesForm({ configuration, onSaved }: FormProps) {
     }
   }
 
+  /** Fills the 24 fields with one cost (T-E8-34). Nothing is stored until "Guardar costos". */
+  function applyToAll(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cents = parsePesos(common.trim());
+    if (cents === null) {
+      setCommonInvalid(true);
+      setNotice(null);
+      return;
+    }
+    setCommonInvalid(false);
+    setInvalid([]);
+    setCosts(Object.fromEntries(configuration.zones.map(({ province }) => [province, pesosText(cents)])));
+    setNotice({ kind: 'ok', text: messages.appliedToAll });
+  }
+
   return (
-    <form className="admin-form" onSubmit={(event) => void submit(event)}>
-      <p id={hintId} className="field-hint">
-        {messages.zonesHint}
-      </p>
-      {configuration.zones.map(({ province }) => {
-        const errorId = `${id}-${province}-error`;
-        const isInvalid = invalid.includes(province);
-        return (
-          <Field key={province} error={isInvalid ? messages.invalidCost : undefined}>
-            <FieldLabel>{es.provinces[province]}</FieldLabel>
-            {/* The one hint above the list describes every field. */}
-            <FieldInput
-              name={province}
-              value={costs[province] ?? ''}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-describedby={isInvalid ? `${hintId} ${errorId}` : hintId}
-              onChange={(event) => {
-                setCosts({ ...costs, [province]: event.target.value });
-              }}
-            />
-          </Field>
-        );
-      })}
-      <Feedback notice={notice} />
-      <div className="admin-actions">
-        <Button variant="primary" type="submit" disabled={saving}>
-          {messages.saveZones}
-        </Button>
-      </div>
-    </form>
+    <>
+      <form className="admin-form shipping-common" onSubmit={applyToAll}>
+        <Field hint={messages.commonHint} error={commonInvalid ? messages.invalidCost : undefined}>
+          <FieldLabel>{messages.common}</FieldLabel>
+          <FieldInput
+            name="common"
+            value={common}
+            inputMode="decimal"
+            autoComplete="off"
+            onChange={(event) => {
+              setCommon(event.target.value);
+            }}
+          />
+        </Field>
+        <Button type="submit">{messages.applyToAll}</Button>
+      </form>
+      <form className="admin-form shipping-zones" onSubmit={(event) => void submit(event)}>
+        <p id={hintId} className="field-hint">
+          {messages.zonesHint}
+        </p>
+        {configuration.zones.map(({ province }) => {
+          const errorId = `${id}-${province}-error`;
+          const isInvalid = invalid.includes(province);
+          return (
+            <Field key={province} error={isInvalid ? messages.invalidCost : undefined}>
+              <FieldLabel>{es.provinces[province]}</FieldLabel>
+              {/* The one hint above the list describes every field. */}
+              <FieldInput
+                name={province}
+                value={costs[province] ?? ''}
+                inputMode="decimal"
+                autoComplete="off"
+                aria-describedby={isInvalid ? `${hintId} ${errorId}` : hintId}
+                onChange={(event) => {
+                  setCosts({ ...costs, [province]: event.target.value });
+                }}
+              />
+            </Field>
+          );
+        })}
+        <Feedback notice={notice} />
+        <div className="admin-actions">
+          <Button variant="primary" type="submit" disabled={saving}>
+            {messages.saveZones}
+          </Button>
+        </div>
+      </form>
+    </>
   );
 }
 
