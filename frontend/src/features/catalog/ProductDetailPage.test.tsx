@@ -811,6 +811,35 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     expect(post).toHaveBeenCalledWith('/api/cart/items', { body: { variantId: 'M-Rosa', quantity: 1 } });
   });
 
+  it('given no size picked, when the fixed bar shows, then its button says so, takes to the sizes and adds nothing (T-E7-120)', async () => {
+    const intersect = stubIntersections();
+    stubPage(NO_SHIPPING_RATES, productDetail({
+      sizes: ['S', 'M'],
+      variants: [detailVariant('S', 'Rosa', 3), detailVariant('M', 'Rosa', 3)],
+      colors: ['Rosa'],
+    }));
+    const post = vi.spyOn(api, 'POST');
+    renderRoute('/producto/luna');
+    const sizes = await screen.findByRole('group', { name: es.product.size });
+    intersect({ isIntersecting: false, top: -120 });
+
+    await userEvent.click(within(stickyBar() ?? document.body).getByRole('button', { name: es.product.chooseSize }));
+
+    expect(within(sizes).getAllByRole('radio')[0]).toHaveFocus();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('given a product without stock, when the fixed bar shows, then its button says so and is disabled (T-E7-120)', async () => {
+    const intersect = stubIntersections();
+    stubPage(NO_SHIPPING_RATES, productDetail({ sizes: ['M'], colors: ['Rosa'], variants: [detailVariant('M', 'Rosa', 0)] }));
+    renderRoute('/producto/luna');
+    await screen.findByRole('heading', { level: 1, name: 'Pijama Luna' });
+
+    intersect({ isIntersecting: false, top: -120 });
+
+    expect(within(stickyBar() ?? document.body).getByRole('button', { name: es.product.soldOut })).toBeDisabled();
+  });
+
   it('given picks, when the fixed bar shows, then it names only the picked ones', () => {
     expect(es.product.pickedSummary('M', 'Rosa')).toBe('Talle M · Rosa');
     expect(es.product.pickedSummary('M', null)).toBe('Talle M');

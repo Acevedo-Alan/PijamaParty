@@ -203,6 +203,9 @@ export const es = {
     /** T-E7-36: below a group still without a pick, once the add button was pressed. */
     pickSize: 'Elegí un talle',
     pickColor: 'Elegí un color',
+    /** T-E7-120: the fixed bar's button on phones, without a size and without stock. */
+    chooseSize: 'Elegí tu talle',
+    soldOut: 'Sin stock',
     /** E7: what the fixed bar on phones says is picked, e.g. "Talle M · Rosa"; null without picks. */
     pickedSummary: (size: string | null, color: string | null) => {
       const parts = [size === null ? null : `Talle ${size}`, color].filter((part) => part !== null);

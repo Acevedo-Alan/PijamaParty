@@ -1410,6 +1410,11 @@
   backdrop-filter: blur(8px);
 }
 
+/* While the quantity is typed the keyboard takes half of the screen: the bar leaves it to the field. */
+.pdp-layout:has(.quantity-control input:focus) .pdp-sticky-cta {
+  display: none;
+}
+
 /* The price over what is picked: what the button adds, as the picker is off screen by then */
 .pdp-sticky-summary {
   flex: 1 1 0;

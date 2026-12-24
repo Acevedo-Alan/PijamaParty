@@ -251,12 +251,13 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
   // The main button and the one of the fixed bar on phones do the same. Without a pick it stays enabled, to say what
   // is missing (T-E7-36), unless nothing that matches the picks has stock, as with a sold-out color.
   const addState = addButtonState(add, confirmed > 0);
+  const noStock = missingPick ? !hasStockFor(product.variants, selection) : !canAdd;
   const addButtonProps = {
     type: 'button',
     className: 'btn add-cart',
     'data-state': addState,
     'aria-disabled': add.isPending ? true : undefined,
-    disabled: missingPick ? !hasStockFor(product.variants, selection) : !canAdd,
+    disabled: noStock,
     onClick: addPicked,
   } as const;
   // The subtotal of the units picked, shown once a variant is chosen (display only: the cart prices every add).
@@ -360,9 +361,9 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
             </p>
           )}
         </div>
-        {/* Its name stays the main button's; the picks describe it, as the picker is off screen. */}
+        {/* T-E7-120: the main button's own action; the picker is off screen, so without a size it says so and goes there. */}
         <button {...addButtonProps} aria-describedby={picked === null ? undefined : pickedId}>
-          <AddButtonLabel state={addState} />
+          {noStock ? es.product.soldOut : selection.size === null ? es.product.chooseSize : <AddButtonLabel state={addState} />}
         </button>
       </StickyAddToCart>
     </div>
