@@ -1247,7 +1247,7 @@
 }
 
 .related-title {
-  font-family: var(--ff-display);
+  font-family: var(--ff-editorial); /* T-E7-118 */
   font-size: var(--text-xl);
   font-weight: 600;
   margin-bottom: var(--space-4);

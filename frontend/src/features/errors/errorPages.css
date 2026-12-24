@@ -10,6 +10,12 @@
   text-align: center;
 }
 
+/* T-E7-118: the title in the store's serif, as every page title. */
+.error-page h1 {
+  font-family: var(--ff-editorial);
+  font-weight: 600;
+}
+
 /* Nothing else on the page, so the chibi is a little bigger here. */
 .error-page .empty-state-chibi {
   width: 160px;

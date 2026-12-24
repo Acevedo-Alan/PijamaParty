@@ -96,7 +96,7 @@
    four balanced lines on a phone that stay below the photo's faces (T-E7-88: no word alone on the last line). */
 .hero h1 {
   max-width: 16ch;
-  font-family: var(--ff-display);
+  font-family: var(--ff-editorial); /* T-E7-118 */
   font-weight: 600;
   font-size: clamp(32px, 8.5vw, 52px);
   line-height: 1.06;

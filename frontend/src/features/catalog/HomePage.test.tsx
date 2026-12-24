@@ -300,6 +300,7 @@ describe('"Descubrí la colección", stitched and filled (T-E7-57, T-E7-88)', ()
 
   it('given its styles, when read, then the carousel title and the section titles balance their lines (T-E7-88)', () => {
     expect(rule('.hero h1')).toMatch(/text-wrap: balance;/);
+    expect(rule('.hero h1')).toMatch(/font-family: var\(--ff-editorial\);/);
     expect(/\.section-title \{[^}]*text-wrap: balance;/.test(catalogCss)).toBe(true);
   });
 });
