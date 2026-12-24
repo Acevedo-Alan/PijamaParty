@@ -47,6 +47,7 @@ export function useProductEditor(product: AdminProduct) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [variantNotices, setVariantNotices] = useState<Record<string, Notice | null>>({});
   const [saving, setSaving] = useState(false);
+  const [pricesInFlight, setPricesInFlight] = useState(0);
 
   const { categoryId, name, description, material, season, audience } = product;
   const stored: ProductDetails = { categoryId, name, description, material, season, audience };
@@ -91,7 +92,9 @@ export function useProductEditor(product: AdminProduct) {
       noteVariant(variant.id, { kind: 'error', text: esAdmin.variants.priceInvalid });
       return false;
     }
+    setPricesInFlight((count) => count + 1);
     const saved = await changeVariant(variant, { priceCents });
+    setPricesInFlight((count) => count - 1);
     if (saved) {
       // What was typed meanwhile stays.
       setPrices((last) =>
@@ -155,6 +158,8 @@ export function useProductEditor(product: AdminProduct) {
     invalid,
     notice,
     saving,
+    /** Something typed is on its way to the server, with "Guardar cambios" or from a price's own row. */
+    inFlight: saving || pricesInFlight > 0,
     unsaved: detailsUnsaved || product.variants.some(priceUnsaved),
     changeDetails: (next: Partial<ProductDetails>) => {
       setNotice(null);

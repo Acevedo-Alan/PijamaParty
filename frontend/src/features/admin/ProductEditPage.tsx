@@ -356,7 +356,7 @@ function ProductWorkspace({ product, categories }: { product: AdminProduct; cate
   const [previewing, setPreviewing] = useState(false);
   const lockId = useId();
   const gaps = gapsOf(preparationOf(product, useInStock(product)));
-  useUnsavedWarning(editor.unsaved, messages.unsavedQuestion);
+  useUnsavedWarning(editor.unsaved, messages.unsavedQuestion, editor.inFlight);
   const card = { editor, gaps, publishing, lockId };
 
   return (

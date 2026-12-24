@@ -100,6 +100,44 @@ describe('product edit (UC-06)', () => {
     expect(call?.options.body).toEqual({ priceCents: 1_250_050 });
   });
 
+  it.each([
+    ['is saved, then it goes on without asking', true],
+    ['is refused, then it asks before losing it', false],
+  ])('given a price on its way, when its stock is opened and the price %s', async (_case, saved) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const product = adminProduct({ sizes: ['M'], colors: ['Rosa'], variants: [variant('M', 'Rosa')] });
+    let reply: (value: unknown) => void = () => undefined;
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/catalog/categories': categories,
+      'GET /api/admin/catalog/products/{id}': answer(200, product),
+      'PATCH /api/admin/catalog/variants/{id}': () =>
+        new Promise((resolve) => {
+          reply = resolve;
+        }),
+    });
+    const { router } = renderRoute('/admin/productos/p-1');
+
+    await userEvent.type(await screen.findByLabelText(variants.priceLabel('M', 'Rosa')), '15000{Enter}');
+    await userEvent.click(screen.getByRole('link', { name: variants.stockLink('M', 'Rosa') }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe('/admin/productos/p-1');
+
+    reply(saved ? answer(200, { ...product, variants: [variant('M', 'Rosa', 1_500_000)] }) : problem(404));
+
+    if (saved) {
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/admin/productos/p-1/variantes/v-M-Rosa/stock');
+      });
+      expect(confirm).not.toHaveBeenCalled();
+    } else {
+      await waitFor(() => {
+        expect(confirm).toHaveBeenCalledExactlyOnceWith(edit.unsavedQuestion);
+      });
+      expect(router.state.location.pathname).toBe('/admin/productos/p-1');
+    }
+  });
+
   it('given a price that is not an amount, when saved, then nothing is sent', async () => {
     const product = adminProduct({ sizes: ['M'], colors: ['Rosa'], variants: [variant('M', 'Rosa')] });
     const api = stubApi({

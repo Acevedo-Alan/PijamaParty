@@ -8,9 +8,10 @@ const SIGN_IN = '/admin/ingresar';
  * UC-07 (T-E8-09, decided on 2026-11-04): while `unsaved`, leaving the page or changing its address (its filters)
  * asks `question` first, as the back office's other confirmations do, and so do reloading and closing the tab (the
  * browser's own question, whose words it chooses). The app's own redirect to sign in, after the session expired or
- * was closed, never asks.
+ * was closed, never asks. While `saving`, leaving waits for the answer instead: it asks only if something is still
+ * unsaved then (UC-06, T-E8-38).
  */
-export function useUnsavedWarning(unsaved: boolean, question: string) {
+export function useUnsavedWarning(unsaved: boolean, question: string, saving = false) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       unsaved &&
@@ -19,15 +20,15 @@ export function useUnsavedWarning(unsaved: boolean, question: string) {
   );
 
   useEffect(() => {
-    if (blocker.state !== 'blocked') {
+    if (blocker.state !== 'blocked' || saving) {
       return;
     }
-    if (window.confirm(question)) {
+    if (!unsaved || window.confirm(question)) {
       blocker.proceed();
     } else {
       blocker.reset();
     }
-  }, [blocker, question]);
+  }, [blocker, question, saving, unsaved]);
 
   useEffect(() => {
     if (!unsaved) {
