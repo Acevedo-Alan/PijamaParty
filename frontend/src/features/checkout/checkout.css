@@ -15,9 +15,9 @@
 }
 
 .checkout h1 {
-  font-family: var(--ff-display);
+  font-family: var(--ff-editorial); /* T-E7-118 */
   font-size: var(--text-3xl);
-  font-weight: 500;
+  font-weight: 600;
   margin-bottom: var(--space-5);
 }
 
@@ -35,6 +35,30 @@
   margin-bottom: var(--space-4);
   color: var(--ink-soft);
   font-size: var(--text-sm);
+}
+
+/* T-E7-114: on a phone the three steps share one line; the lines between them take what is left. */
+@media (max-width: 639px) {
+  .checkout .checkout-steps {
+    flex-wrap: nowrap;
+  }
+
+  .checkout .checkout-steps li {
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .checkout .checkout-steps li + li {
+    flex: 1 1 auto;
+  }
+
+  .checkout .checkout-steps li + li::before {
+    flex: 1 1 8px;
+    width: auto;
+    min-width: 8px;
+    max-width: 48px;
+    margin: 0 2px;
+  }
 }
 
 /* T-E7-38: numbered circles joined by a line; current filled and bold, completed with a check, later outlined. */
@@ -199,12 +223,27 @@
   column-gap: var(--space-3);
 }
 
+/* Number, floor and apartment (T-E7-10), together on a phone too (T-E7-114). "(opcional)" goes under the name there, and
+   the labels end at the same height, so the three fields line up. */
+.checkout-row-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 639px) {
+  .checkout-row-three label {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 2.8em;
+    line-height: 1.4;
+  }
+}
+
 @media (min-width: 640px) {
   .checkout-row {
     grid-template-columns: 1fr 1fr;
   }
 
-  /* Number, floor and apartment (T-E7-10). */
   .checkout-row-three {
     grid-template-columns: 1fr 1fr 1fr;
   }

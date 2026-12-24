@@ -579,7 +579,7 @@ The chibi gave the store a sleepover-in-Japan voice; these three touches carry i
 ## Changes to UC-13 (checkout)
 
 **Business rules (new)**
-- From 640 px, short fields share a row: DNI and phone; city and province; number, floor and apartment.
+- From 640 px, short fields share a row: DNI and phone; city and province; number, floor and apartment. Number, floor and apartment share it on a phone too, and the three steps fit in one line at 360 px (T-E7-114, layout only).
 - Without a session, step 1 offers "¿Ya tenés una cuenta? Iniciar sesión". After signing in, the customer comes back to `/checkout` with the cart (UC-08 merges the guest cart).
 - **"Nombre y apellido" becomes two fields, "Nombre" and "Apellido" (D-13)**, each 1 to 50 characters, trimmed. The order keeps both (R-04). The other fields, validations and steps of UC-13 do not change.
 - Signed in, the checkout prefills them from the account name: the first word in "Nombre", the rest in "Apellido", both editable. The account keeps a single name (UC-19).
