@@ -1,0 +1,52 @@
+/* T-E7-119: the drawing keeps its size; the lines at its sides take the rest and fade out at the ends. */
+.floral-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: color-mix(in srgb, var(--accent-text) 60%, transparent);
+}
+
+.floral-divider svg {
+  flex: none;
+  width: 106px;
+  height: 24px;
+}
+
+.floral-divider::before,
+.floral-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--plaque-edge));
+}
+
+.floral-divider::after {
+  transform: scaleX(-1);
+}
+
+/* Upright between the two columns: the drawing turned a quarter, in a box as tall as it is long. */
+@media (min-width: 860px) {
+  .floral-divider {
+    flex-direction: column;
+    width: 28px;
+  }
+
+  .floral-divider svg {
+    width: 124px;
+    height: 28px;
+    margin-block: var(--space-12);
+    margin-inline: calc(var(--space-12) * -1);
+    transform: rotate(90deg);
+  }
+
+  .floral-divider::before,
+  .floral-divider::after {
+    width: 1px;
+    height: auto;
+    background: linear-gradient(to bottom, transparent, var(--plaque-edge));
+  }
+
+  .floral-divider::after {
+    transform: scaleY(-1);
+  }
+}

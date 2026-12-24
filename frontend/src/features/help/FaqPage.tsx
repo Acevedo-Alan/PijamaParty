@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Filigree, OrnateCard } from '../../components/OrnateCard.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { usePaymentProviders } from '../checkout/useCheckout.ts';
@@ -101,14 +102,10 @@ export function FaqPage() {
       <div className="faq-head">
         <h1>{messages.title}</h1>
         <p className="faq-subtitle">{messages.subtitle}</p>
-        <span className="faq-filigree" aria-hidden="true" />
+        <Filigree />
       </div>
       {/* T-E7-103: the questions on one sheet, with a double edge and a scroll at each corner. */}
-      <div className="faq-sheet">
-        <span className="faq-corner tl" aria-hidden="true" />
-        <span className="faq-corner tr" aria-hidden="true" />
-        <span className="faq-corner bl" aria-hidden="true" />
-        <span className="faq-corner br" aria-hidden="true" />
+      <OrnateCard>
       <details open>
         <summary>{messages.shipping.question}</summary>
         <div className="faq-answer">
@@ -139,7 +136,7 @@ export function FaqPage() {
           </p>
         </div>
       </details>
-      </div>
+      </OrnateCard>
       {/* T-E7-103: the page does not end flat: one more way to ask. */}
       <HelpClosing />
     </main>

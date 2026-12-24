@@ -1,0 +1,66 @@
+.filigree {
+  display: block;
+  width: 160px;
+  height: 16px;
+  background: url('../assets/ornaments/filigree.svg') center / contain no-repeat;
+  opacity: 0.5;
+}
+
+/* T-E7-103: the sheet, as the shipping card of the product page (T-E7-101): the page's white, a 1 px soft bordó edge
+   and, 6 px inside it, a line of stitches. The scrolls sit in its corners, inside the stitches. */
+.ornate-card {
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-10) var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.ornate-card::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border: 1px dashed var(--stitch-accent);
+  border-radius: calc(var(--radius-m) - 6px);
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .ornate-card {
+    padding-inline: var(--space-8);
+  }
+}
+
+.ornate-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  background: url('../assets/ornaments/corner.svg') center / contain no-repeat;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.ornate-corner.tl {
+  top: 10px;
+  left: 10px;
+}
+
+.ornate-corner.tr {
+  top: 10px;
+  right: 10px;
+  transform: scaleX(-1);
+}
+
+.ornate-corner.bl {
+  bottom: 10px;
+  left: 10px;
+  transform: scaleY(-1);
+}
+
+.ornate-corner.br {
+  right: 10px;
+  bottom: 10px;
+  transform: scale(-1);
+}

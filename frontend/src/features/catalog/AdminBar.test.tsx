@@ -6,7 +6,7 @@ import { api } from '../../api/client.ts';
 import { es } from '../../i18n/es.ts';
 import { answer } from '../../test/catalogApi.ts';
 import { maybeAdmin, markAdmin } from '../admin/adminHint.ts';
-import { AdminEditLink } from './AdminEditLink.tsx';
+import { AdminBar } from './AdminBar.tsx';
 
 const PRODUCT = '0d6f8f64-2c4e-4b1f-9a55-6f3a1d2c7b10';
 
@@ -15,7 +15,7 @@ function renderLink() {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <AdminEditLink productId={PRODUCT} />
+        <AdminBar productId={PRODUCT} />
       </MemoryRouter>
     </QueryClientProvider>,
   );

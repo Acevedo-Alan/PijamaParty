@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useParams, useViewTransitionState } from 'react-router';
+import { FloralDivider } from '../../components/FloralDivider.tsx';
+import { Filigree, OrnateCard } from '../../components/OrnateCard.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { trackAddToCart } from '../analytics/cartEvents.ts';
@@ -33,7 +35,7 @@ import { RelatedProducts } from './RelatedProducts.tsx';
 import { ShippingByProvince } from './ShippingByProvince.tsx';
 import { SizeGuideLink } from './SizeGuideSection.tsx';
 import { StickyAddToCart } from './StickyAddToCart.tsx';
-import { AdminEditLink } from './AdminEditLink.tsx';
+import { AdminBar } from './AdminBar.tsx';
 import { productDetailKey, useProductDetail } from './useProductDetail.ts';
 import { type Nudge, type PickGroup, VariantPicker } from './VariantPicker.tsx';
 import {
@@ -281,16 +283,19 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
       <p className="visually-hidden" aria-live="polite">
         {photoNotice}
       </p>
+      <FloralDivider />
       <div className="pdp-info">
+        {/* T-E7-119: what is needed to buy on one ornate sheet, as the questions of the FAQ. */}
+        <OrnateCard className="pdp-card">
         {/* T-E7-97: "Compartir" beside the name, so it leaves no empty band lower down. */}
         <div className="pdp-title-row">
           <h1>{product.name}</h1>
           <ProductShare name={product.name} slug={product.slug} />
         </div>
-        {!preview && <AdminEditLink productId={product.id} />}
+        <Filigree />
         {REVIEWS_SHOWN && <RatingSummary slug={product.slug} />}
         {price !== null && <Price price={price} />}
-        {product.description !== '' &&<p className="pdp-desc">{product.description}</p>}
+        {product.description !== '' && <p className="pdp-desc">{product.description}</p>}
         <VariantPicker
           ref={picker}
           sizes={product.sizes}
@@ -340,6 +345,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
             priceCents={variant.priceCents}
           />
         )}
+        </OrnateCard>
         {/* T-E7-97: the shipping cost before the sections: whoever weighs buying needs it before the returns. */}
         <ShippingByProvince />
         <ProductSections product={product} />
@@ -370,6 +376,7 @@ function Skeleton() {
         {es.product.loading}
       </p>
       <div className="skeleton-ph" aria-hidden="true" />
+      <FloralDivider />
       <div className="pdp-info" aria-hidden="true">
         <div className="skeleton-text" />
         <div className="skeleton-text short" />
@@ -397,6 +404,7 @@ export function ProductDetailPage() {
 
   return (
     <main className="wrap pdp">
+      {detail.data?.status === 'found' && <AdminBar productId={detail.data.product.id} />}
       {detail.data?.status === 'found' && <ProductBreadcrumbs product={detail.data.product} />}
       {detail.isPending && <Skeleton />}
       {detail.isError && (

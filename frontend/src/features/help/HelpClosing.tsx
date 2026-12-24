@@ -1,3 +1,4 @@
+import { Filigree } from '../../components/OrnateCard.tsx';
 import { es } from '../../i18n/es.ts';
 import { whatsAppUrl } from './storeContact.ts';
 import { useStoreContact } from './useStoreContact.ts';
@@ -15,7 +16,7 @@ export function HelpClosing() {
   }
   return (
     <section className="faq-closing" aria-label={es.faq.closing}>
-      <span className="faq-filigree" aria-hidden="true" />
+      <Filigree />
       <p>{es.faq.closing}</p>
       <a className="btn contact-whatsapp" href={whatsAppUrl(whatsAppNumber)} target="_blank" rel="noopener noreferrer">
         <WhatsAppGlyph />

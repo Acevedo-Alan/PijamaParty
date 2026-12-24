@@ -40,72 +40,8 @@
   text-wrap: balance;
 }
 
-.faq-filigree {
-  display: block;
-  width: 160px;
-  height: 16px;
+.faq .filigree {
   margin-top: var(--space-3);
-  background: url('../../assets/ornaments/filigree.svg') center / contain no-repeat;
-  opacity: 0.5;
-}
-
-/* T-E7-103: the sheet, as the shipping card of the product page (T-E7-101): the page's white, a 1 px soft bordó edge
-   and, 6 px inside it, a line of stitches. The scrolls sit in its corners, inside the stitches. */
-.faq-sheet {
-  position: relative;
-  isolation: isolate;
-  padding: var(--space-10) var(--space-4);
-  border: 1px solid var(--plaque-edge);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-}
-
-.faq-sheet::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  z-index: -1;
-  border: 1px dashed var(--stitch-accent);
-  border-radius: calc(var(--radius-m) - 6px);
-  pointer-events: none;
-}
-
-@media (min-width: 640px) {
-  .faq-sheet {
-    padding-inline: var(--space-8);
-  }
-}
-
-.faq-corner {
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  background: url('../../assets/ornaments/corner.svg') center / contain no-repeat;
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.faq-corner.tl {
-  top: 10px;
-  left: 10px;
-}
-
-.faq-corner.tr {
-  top: 10px;
-  right: 10px;
-  transform: scaleX(-1);
-}
-
-.faq-corner.bl {
-  bottom: 10px;
-  left: 10px;
-  transform: scaleY(-1);
-}
-
-.faq-corner.br {
-  right: 10px;
-  bottom: 10px;
-  transform: scale(-1);
 }
 
 .faq details + details {
@@ -274,7 +210,7 @@
   text-align: center;
 }
 
-.faq-closing .faq-filigree {
+.faq-closing .filigree {
   margin-top: 0;
 }
 

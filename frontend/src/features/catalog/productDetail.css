@@ -17,14 +17,22 @@
 .pdp-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
+  gap: var(--space-2);
 }
 
+/* T-E7-119: the photos, the floral divider and the purchase card. */
 @media (min-width: 860px) {
   .pdp-layout {
-    grid-template-columns: 1.15fr 1fr;
-    gap: var(--space-14);
+    grid-template-columns: minmax(0, 1.15fr) 28px minmax(0, 1fr);
+    gap: var(--space-5);
     align-items: start;
+  }
+
+  /* As tall as what the screen shows of the photo, and beside it while the page scrolls. */
+  .pdp-layout > .floral-divider {
+    position: sticky;
+    top: 96px;
+    height: min(640px, calc(100vh - 120px));
   }
 }
 
@@ -117,6 +125,34 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* T-E7-119: the sheet of the purchase, tighter than the FAQ's: on a phone it reaches past the page's sides, so the
+   sizes keep their room, and its corners shrink. */
+.pdp-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-inline: calc(var(--space-2) * -1);
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+.pdp-card > .ornate-corner {
+  width: 20px;
+  height: 20px;
+}
+
+.pdp-card > .filigree {
+  align-self: flex-start;
+  width: 120px;
+  height: 12px;
+}
+
+@media (min-width: 860px) {
+  .pdp-card {
+    margin-inline: 0;
+    padding: var(--space-8) var(--space-6);
+  }
 }
 
 /* E7: the largest text of the page without filling the phone's screen; balanced lines avoid a lone last word.
@@ -1516,9 +1552,30 @@
   padding-bottom: var(--space-3);
 }
 
-/* T-E8-27: the administrator's shortcut sits under the product name */
-.pdp-admin-edit {
-  margin: 0 0 var(--space-4);
+/* T-E7-119: the administrator's bar, over the breadcrumbs, so the page below keeps the visitors' spacing */
+.pdp-admin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin-bottom: var(--space-4);
+  padding-inline: var(--space-4);
+  border: 1px dashed var(--stitch-accent);
+  border-radius: var(--radius-s);
+  background: var(--peach-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.pdp-admin-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The fixed bar must not hide the element a keyboard user tabs to (phones, while the bar shows). */

@@ -350,7 +350,7 @@ describe('product detail (UC-03)', () => {
 
     await userEvent.click(await screen.findByRole('radio', { name: 'Rosa' }));
     // The button repeats the price as its subtotal, so the price is read where the page shows it.
-    const shownPrice = () => document.querySelector('.pdp-info > .pdp-price');
+    const shownPrice = () => document.querySelector('.pdp-card > .pdp-price');
     expect(shownPrice()).toHaveTextContent(/^\$\s25\.000$/);
     expect(screen.getByRole('img', { name: 'Pijama Luna, Rosa, foto 1' })).toHaveAttribute('src', '/media/rosa-400.webp');
 
@@ -950,6 +950,24 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     const info = screen.getByRole('heading', { level: 1, name: 'Pijama Luna' }).parentElement;
     expect(info?.contains(related)).toBe(false);
     expect(info?.compareDocumentPosition(related)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('given a product page, when it opens, then the name, the price, the picks and the add button sit on the ornate sheet, the shipping card apart from it, with the floral divider before (T-E7-119)', async () => {
+    stubPage(answer(200, { zones: [{ province: 'SANTA_FE', costCents: 0 }], freeShippingThresholdCents: null }));
+
+    const { container } = renderRoute('/producto/luna');
+
+    const province = await screen.findByRole('combobox', { name: es.product.shipping });
+    const card = container.querySelector<HTMLElement>('.pdp-card.ornate-card');
+    const sheet = within(card ?? document.body);
+    expect(card?.querySelectorAll('.ornate-corner')).toHaveLength(4);
+    expect(sheet.getByRole('heading', { level: 1, name: 'Pijama Luna' })).toBeInTheDocument();
+    expect(sheet.getByRole('group', { name: es.product.size })).toBeInTheDocument();
+    expect(sheet.getByRole('button', { name: es.product.addToCart })).toBeInTheDocument();
+    expect(card?.contains(province)).toBe(false);
+    const divider = container.querySelector('.floral-divider');
+    expect(divider).toHaveAttribute('aria-hidden', 'true');
+    expect(divider?.compareDocumentPosition(card ?? document.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('given a product page, when it opens, then the shipping card comes after the add button and before the collapsed sections, "Compartir" sits beside the name and the trust icons come last (T-E7-97)', async () => {

@@ -123,7 +123,7 @@ Si se corta, volvé a elegir el mismo zip: las fotos que ya se subieron no se re
 
 Desactivar una variante (el interruptor **Activa**) la saca de la venta; no podés desactivar la última variante activa con precio de un producto publicado: primero ocultá el producto.
 
-Con la sesión abierta en el backoffice, la ficha del producto en la tienda muestra un enlace **Editar** solo para vos.
+Con la sesión abierta en el backoffice, la ficha del producto en la tienda muestra arriba una barra **Administración** con **Editar producto**, solo para vos.
 
 ## 8. Categorías y guía de talles
 

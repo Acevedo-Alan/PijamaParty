@@ -133,9 +133,9 @@ describe('the FAQ page (RNF-31.6, T-E5-12)', () => {
     const { container } = renderRoute('/preguntas-frecuentes');
 
     expect(await screen.findByText(messages.subtitle)).toBeInTheDocument();
-    const sheet = container.querySelector('.faq-sheet');
+    const sheet = container.querySelector('.ornate-card');
     expect(sheet?.querySelectorAll('details')).toHaveLength(4);
-    expect(sheet?.querySelectorAll('.faq-corner')).toHaveLength(4);
+    expect(sheet?.querySelectorAll('.ornate-corner')).toHaveLength(4);
   });
 
   it('given the shipping costs, when the table shows, then the cost column is the right one and the note is a band (T-E7-103)', async () => {

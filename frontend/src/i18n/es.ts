@@ -174,6 +174,8 @@ export const es = {
     enlargePhoto: 'Ampliar foto',
     /** T-E8-27: the shortcut of a signed-in administrator to the product's form in the back office. */
     adminEdit: 'Editar producto',
+    adminBar: 'Administración',
+    adminBarNote: 'Solo la ves vos.',
     enlarged: 'Foto ampliada',
     closeEnlarged: 'Cerrar foto ampliada',
     /** The keyboard's way to the 2x zoom of the enlarged photo. */
