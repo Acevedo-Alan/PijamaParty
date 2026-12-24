@@ -111,6 +111,22 @@ class EmailWriterTest {
     }
 
     @Test
+    void givenAButtonAndItsPlainAddress_whenWritten_thenBothOpenTheSameAddressAndTheTextGivesItOnce() {
+        String url = "https://pijamaparty.example/p#a&b";
+        Writer writer = new Writer(Contact.NONE).button("Verificar", url).hairline().plainAddress("Copiá:", url);
+
+        assertThat(writer.html().split("href=\"https://pijamaparty\\.example/p#a&amp;b\"", -1)).hasSize(3);
+        assertThat(writer.html()).contains("word-break:break-all", "border-top:1px solid #f0dcd0");
+        assertThat(writer.text().split("https://pijamaparty\\.example/p#a&b", -1)).hasSize(2);
+    }
+
+    @Test
+    void givenACompactHeader_whenWritten_thenTheLogoIsFifteenPercentSmallerAndTheOtherEmailsKeepTheirs() {
+        assertThat(new Writer(Contact.NONE).compactHeader().html()).contains("/email/logo.png\" width=\"119\"");
+        assertThat(new Writer(Contact.NONE).html()).contains("/email/logo.png\" width=\"140\"");
+    }
+
+    @Test
     void givenAValueWithMarkup_whenWritten_thenTheHtmlEscapesIt() {
         String html = written(new Contact(Optional.of("a\"b@x.example"), Optional.empty(),
             Optional.of("https://www.instagram.com/<b>x"), Optional.empty(), Optional.empty())).html();

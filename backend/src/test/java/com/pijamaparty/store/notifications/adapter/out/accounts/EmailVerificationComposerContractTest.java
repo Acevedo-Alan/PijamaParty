@@ -53,6 +53,29 @@ class EmailVerificationComposerContractTest extends EmailComposerContractTest<Em
     }
 
     @Test
+    void givenAnUnverifiedCustomer_whenComposed_thenTheButtonAndThePlainAddressShareTheLinkUnderTheAccountLabel() {
+        UUID customer = links.customer("ana@example.com", "Ana Pérez");
+
+        EmailMessage message = ((Composition.Composed) subject.compose(customer)).message();
+
+        String link = "https://pijamaparty.example/cuenta/verificar#" + InMemoryTokenGenerator.nth(1);
+        assertThat(message.html().split(java.util.regex.Pattern.quote("href=\"" + link + "\""), -1)).hasSize(3);
+        assertThat(message.html()).contains("VERIFICACIÓN DE CUENTA", ">Verificar mi email</a>",
+            "Si el botón no funciona, copiá y pegá este enlace en tu navegador:", ">" + link + "</a>")
+            .doesNotContain("Tocá el botón");
+        assertThat(message.text()).startsWith("VERIFICACIÓN DE CUENTA\n\n¡Hola, Ana!");
+    }
+
+    @Test
+    void givenANameWithMarkup_whenComposed_thenTheHtmlEscapesIt() {
+        UUID customer = links.customer("ana@example.com", "<b>Ana</b> Pérez");
+
+        EmailMessage message = ((Composition.Composed) subject.compose(customer)).message();
+
+        assertThat(message.html()).contains("¡Hola, &lt;b&gt;Ana&lt;/b&gt;!").doesNotContain("<b>Ana");
+    }
+
+    @Test
     void givenTheSameCustomer_whenComposedAgain_thenTheNewEmailCarriesANewLink() {
         UUID customer = links.customer("ana@example.com", "Ana");
 

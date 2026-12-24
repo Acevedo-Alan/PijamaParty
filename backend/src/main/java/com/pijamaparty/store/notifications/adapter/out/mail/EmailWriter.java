@@ -51,11 +51,16 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
     /** Only the heading of each email (its greeting) and the logo's alternative text. */
     private static final String SERIF = "font-family:Georgia,'Times New Roman',serif";
 
+    private static final int LOGO_WIDTH = 140;
+    /** 15 % smaller (T-E3-39). */
+    private static final int COMPACT_LOGO_WIDTH = 119;
+
     private final MessageSource messages;
     private final String publicUrl;
     private final Contact contact;
     private final StringBuilder html = new StringBuilder();
     private final StringBuilder text = new StringBuilder();
+    private boolean compactHeader;
 
     /**
      * @param publicUrl the storefront's origin ({@code store.public-url}), where the logo and the footer link point
@@ -76,6 +81,15 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
 
     public String message(String key, Object... arguments) {
         return messages.getMessage(key, arguments, CUSTOMER_LOCALE);
+    }
+
+    /**
+     * T-E3-39: a smaller logo and less room around it, for an email whose button must show on a phone without
+     * scrolling.
+     */
+    public W compactHeader() {
+        compactHeader = true;
+        return self();
     }
 
     /** The small label above the heading, in capitals: what the email is, and which order it is about. */
@@ -134,6 +148,43 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
         return self();
     }
 
+    /** The pill button alone, for a paragraph above that already says what it is for; in the text, its name and address. */
+    public W button(String button, String url) {
+        html.append("<table role=\"presentation\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" ")
+            .append("style=\"margin:0 auto\"><tr><td align=\"center\" style=\"padding:6px 0 26px\">")
+            .append(pill(button, url)).append("</td></tr></table>\n");
+        text.append(button).append(":\n").append(url).append("\n\n");
+        return self();
+    }
+
+    /** A 1 px warm line between what the reader must do and the small print; nothing in the plain text. */
+    public W hairline() {
+        html.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td height=\"1\" ")
+            .append("style=\"border-top:1px solid ").append(LINE)
+            .append(";font-size:1px;line-height:1px;padding:0 0 16px\">&nbsp;</td></tr></table>\n");
+        return self();
+    }
+
+    /**
+     * The button's address written out, for a client whose button does not work; it breaks anywhere, so it never widens
+     * a phone's screen. Nothing in the plain text, where {@link #button} already gives the address.
+     */
+    public W plainAddress(String explanation, String url) {
+        String address = escape(url);
+        html.append("<p style=\"margin:0;font-size:12px;line-height:1.5;color:").append(INK_SOFT).append("\">")
+            .append(escape(explanation)).append("<br><a href=\"").append(address).append("\" style=\"color:")
+            .append(ACCENT).append(";text-decoration:underline;word-break:break-all;overflow-wrap:anywhere\">")
+            .append(address).append("</a></p>\n");
+        return self();
+    }
+
+    private static String pill(String button, String url) {
+        return "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" bgcolor=\"" + ACCENT
+            + "\" style=\"background:" + ACCENT + ";border-radius:9999px\"><a href=\"" + escape(url)
+            + "\" style=\"display:inline-block;padding:14px 32px;border-radius:9999px;color:#ffffff;font-weight:bold;"
+            + "text-decoration:none\">" + escape(button) + "</a></td></tr></table>";
+    }
+
     /** The filigree across the card, to set the closing words apart; nothing in the plain text. */
     public W divider() {
         html.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" ")
@@ -154,21 +205,28 @@ public abstract class EmailWriter<W extends EmailWriter<W>> {
         // With images blocked, or a logo that does not load, the alternative text takes the link's and the image's
         // own style: the store's name in the accent color and the serif, not the client's blue underlined link.
         String logoStyle = SERIF + ";font-size:22px;line-height:1.3;color:" + ACCENT + ";text-decoration:none";
+        String pagePadding = compactHeader ? "14px 12px 28px" : "28px 12px";
+        String logoPadding = compactHeader ? "0 0 2px" : "0 0 6px";
+        String flourishPadding = compactHeader ? "0 0 10px" : "0 0 22px";
+        String cardPadding = compactHeader ? "24px 24px" : "32px 28px";
+        int logoWidth = compactHeader ? COMPACT_LOGO_WIDTH : LOGO_WIDTH;
+        int flourishWidth = compactHeader ? 240 : 300;
         return "<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"utf-8\">"
             + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             + "<meta name=\"color-scheme\" content=\"light\"><meta name=\"supported-color-schemes\" content=\"light\">"
             + "<title>" + name + "</title></head>\n"
             + "<body bgcolor=\"" + PAGE + "\" style=\"margin:0;padding:0;background:" + PAGE + "\">\n"
             + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" bgcolor=\"" + PAGE
-            + "\" style=\"background:" + PAGE + "\"><tr><td align=\"center\" style=\"padding:28px 12px\">\n"
+            + "\" style=\"background:" + PAGE + "\"><tr><td align=\"center\" style=\"padding:" + pagePadding + "\">\n"
             + "<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" "
             + "style=\"width:100%;max-width:600px\">\n"
-            + "<tr><td align=\"center\" style=\"padding:0 0 6px;" + logoStyle + "\"><a href=\"" + shop
-            + "\" style=\"" + logoStyle + "\"><img src=\"" + shop + LOGO_PATH + "\" width=\"140\" alt=\"" + name
+            + "<tr><td align=\"center\" style=\"padding:" + logoPadding + ";" + logoStyle + "\"><a href=\"" + shop
+            + "\" style=\"" + logoStyle + "\"><img src=\"" + shop + LOGO_PATH + "\" width=\"" + logoWidth + "\" alt=\"" + name
             + "\" style=\"display:block;margin:0 auto;border:0;height:auto;" + logoStyle + "\"></a></td></tr>\n"
-            + "<tr><td align=\"center\" style=\"padding:0 0 22px\">" + ornament(FLOURISH_PATH, 300) + "</td></tr>\n"
+            + "<tr><td align=\"center\" style=\"padding:" + flourishPadding + "\">"
+            + ornament(FLOURISH_PATH, flourishWidth) + "</td></tr>\n"
             + "<tr><td bgcolor=\"" + CARD + "\" style=\"background:" + CARD + ";border:1px solid " + LINE
-            + ";border-radius:12px;padding:32px 28px;" + SANS + ";font-size:15px;line-height:1.55;color:" + INK
+            + ";border-radius:12px;padding:" + cardPadding + ";" + SANS + ";font-size:15px;line-height:1.55;color:" + INK
             + "\">\n" + html + "</td></tr>\n"
             + "<tr><td align=\"center\" style=\"padding:20px 12px 0;" + SANS + ";font-size:12px;line-height:1.7;color:"
             + INK_SOFT + "\">" + escape(message("notifications.layout.footer")) + "<br>" + linksRow() + "</td></tr>\n"

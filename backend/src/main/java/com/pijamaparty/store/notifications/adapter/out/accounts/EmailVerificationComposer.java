@@ -52,12 +52,15 @@ class EmailVerificationComposer implements EmailComposer {
         String url = publicUrl + VERIFICATION_PATH + link.token().value();
         var writer = new AccountEmailWriter(messages, URI.create(publicUrl), contact.contact());
         String subject = writer.message("notifications.email-verification.subject");
-        writer.heading(writer.message("notifications.email-verification.greeting", EmailWriter.firstName(link.name())))
+        writer.compactHeader()
+            .kicker(writer.message("notifications.email-verification.kicker"))
+            .heading(writer.message("notifications.email-verification.greeting", EmailWriter.firstName(link.name())))
             .paragraph(writer.message("notifications.email-verification.intro"))
-            .link(writer.message("notifications.email-verification.link"),
-                writer.message("notifications.email-verification.button"), url)
-            .paragraph(writer.message("notifications.email-verification.expiry"))
-            .paragraph(writer.message("notifications.email-verification.not-you"));
+            .button(writer.message("notifications.email-verification.button"), url)
+            .hairline()
+            .note(writer.message("notifications.email-verification.expiry"))
+            .note(writer.message("notifications.email-verification.not-you"))
+            .plainAddress(writer.message("notifications.email-verification.fallback"), url);
         return new Composition.Composed(new EmailMessage(link.email(), subject, writer.html(), writer.text()));
     }
 }
