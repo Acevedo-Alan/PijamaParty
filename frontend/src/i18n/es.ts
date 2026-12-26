@@ -4,6 +4,10 @@
  * text so a future translation tool can take this file as is.
  */
 import { formatNumber } from './formatNumber.ts';
+
+/** T-E7-135: the delivery times (T-E5-12), written once: the FAQ, the product page and the order page read them here. */
+const DELIVERY_DAYS = { santaFe: '1 a 3 días hábiles', elsewhere: '3 a 7 días hábiles' } as const;
+
 export const es = {
   store: {
     name: 'Pijama Party Santa Fe',
@@ -834,8 +838,8 @@ export const es = {
       shipsHomeIn: 'a domicilio en',
       /** The delivery times of the FAQ (T-E5-12), the days in bold: "{arrivesIn} {days} {arrivesSince}". */
       arrivesIn: 'Llega en',
-      daysInSantaFe: '1 a 3 días hábiles',
-      daysElsewhere: '3 a 7 días hábiles',
+      daysInSantaFe: DELIVERY_DAYS.santaFe,
+      daysElsewhere: DELIVERY_DAYS.elsewhere,
       arrivesSince: 'desde que se acreditó el pago.',
       emailSent: 'Te enviamos la confirmación y el enlace de este pedido por email.',
     },
@@ -1456,7 +1460,7 @@ export const es = {
     delivery: {
       question: '¿Cuánto tarda en llegar mi pedido?',
       answer:
-        'A Santa Fe llega en 1 a 3 días hábiles y al resto del país en 3 a 7 días hábiles, contados desde que se acredita el pago.',
+        `A Santa Fe llega en ${DELIVERY_DAYS.santaFe} y al resto del país en ${DELIVERY_DAYS.elsewhere}, contados desde que se acredita el pago.`,
       tracking: 'Cuando despachamos tu pedido, el número de seguimiento aparece en el enlace de tu pedido.',
     },
     payment: {
@@ -1472,13 +1476,21 @@ export const es = {
       policy: 'Conocé todas las condiciones en la',
       policyLink: 'política de cambios y devoluciones',
     },
-    /** Below the add to cart of the product page. */
+    /** T-E7-135: the benefits under the product's photos. */
     summary: {
       label: 'Envíos y pagos',
       freeFrom: (amount: string) => `Envío gratis en compras desde ${amount}`,
-      delivery: 'Llega en 1 a 3 días hábiles a Santa Fe y en 3 a 7 al resto del país',
+      carrier: 'Envíos por Correo Argentino',
+      deliveryTimes: [`Santa Fe · ${DELIVERY_DAYS.santaFe}`, `Resto del país · ${DELIVERY_DAYS.elsewhere}`],
+      deliverySince: 'Contados desde que se acredita el pago',
       /** The payment methods as one phrase, e.g. "Pagá con MercadoPago o MODO". */
       payWith: (methods: string) => `Pagá con ${methods}`,
+      methods: { MERCADOPAGO: 'Mercado Pago', MODO: 'MODO' },
+      paySafety: 'Los datos de tu tarjeta van directo a Mercado Pago: la tienda nunca los ve.',
+      withdrawal: '10 días para arrepentirte',
+      withdrawalFree: 'Sin costo para vos',
+      tracking: 'Seguí tu pedido',
+      trackingText: 'El número de seguimiento aparece en el enlace de tu pedido',
       link: 'Envíos, pagos y cambios',
     },
   },

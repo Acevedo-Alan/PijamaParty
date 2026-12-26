@@ -133,45 +133,46 @@
   gap: var(--space-2) var(--space-4);
 }
 
-/* RNF-31.6 as the trust icons of E7 (D-12), the FAQ link below. T-E7-97: on a phone three columns squeezed the text
-   (five lines in one, two in another), so below 860 px they are a compact list in a soft card, each icon beside its
-   text, left-aligned; from 860 px one column per line, as before. */
-/* T-E7-135: a strip under the product's photos, as wide as them: each icon with its words on two lines at most, on a
-   faint cream, then the link. The heights are kept before the payment methods arrive, so nothing moves. */
+/* T-E7-135: the benefits under the product's photos, as wide as them: two by two, one below the other on a phone and
+   wherever two do not fit. On a faint cream with a soft edge, without filigree or stitches. */
 .purchase-info {
-  padding: var(--space-3) var(--space-4) var(--space-1);
-  border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--peach-soft) 75%, var(--bg));
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--peach-soft) 45%, var(--bg));
 }
 
 .trust-badges {
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-5);
-  min-height: 40px;
+  display: grid;
+  gap: var(--space-4);
 }
 
 .trust-badge {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--space-3);
   color: var(--ink-soft);
-  font-size: var(--text-xs);
+  font-size: var(--text-md);
   line-height: 1.4;
 }
 
-.trust-badge span {
-  max-width: 34ch;
-  text-wrap: balance;
+.trust-badge.waiting {
+  visibility: hidden;
 }
 
-.trust-badge svg {
-  flex: none;
-  width: 24px;
-  height: 24px;
+.trust-badge-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rose-soft);
+}
+
+.purchase-info svg {
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: var(--accent-text);
   stroke-width: 1.5;
@@ -179,13 +180,51 @@
   stroke-linejoin: round;
 }
 
-.purchase-info a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--accent-text);
-  font-size: var(--text-sm);
+.trust-badge-title {
+  color: var(--ink);
   font-weight: 600;
+}
+
+.trust-badge-times {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-block: var(--space-1);
+}
+
+.trust-badge-times li {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.purchase-info > a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-top: var(--space-4);
+  margin-bottom: calc(var(--space-3) * -1);
+  border-top: 1px solid var(--line);
+  color: var(--accent-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.purchase-info > a svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (min-width: 1040px) {
+  .trust-badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-5);
+  }
 }
 
 /* "Contactanos" at the end of the home page (UC-30, D-09): the email and the WhatsApp link, no form. T-E7-75: a card

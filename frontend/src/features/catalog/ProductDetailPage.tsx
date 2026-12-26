@@ -293,7 +293,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
           images={galleryFor(product.images, selection.color)}
           photoName={arriving ? PRODUCT_PHOTO_TRANSITION : undefined}
         />
-        <PurchaseInfoSummary />
+        <PurchaseInfoSummary soldOut={!hasStockFor(product.variants, { size: null, color: null })} />
       </div>
       {/* A live region, not a second status: the page's status is the stock note. */}
       <p className="visually-hidden" aria-live="polite">

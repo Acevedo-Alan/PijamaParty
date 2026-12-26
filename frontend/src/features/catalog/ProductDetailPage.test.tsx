@@ -1100,9 +1100,10 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(add).toHaveTextContent(shown(cents * 2));
   });
 
-  it('given the trust strip, when styled, then each icon goes beside its words and its height is kept (T-E7-135)', () => {
-    expect(helpCss).toMatch(/\.trust-badges \{[^}]*display: flex;[^}]*min-height: 40px;/);
-    expect(helpCss).toMatch(/\.trust-badge \{[^}]*display: flex;[^}]*align-items: center;/);
+  it('given the trust strip, when styled, then each icon goes beside its words, two by two where they fit, and what loads keeps its place (T-E7-135)', () => {
+    expect(helpCss).toMatch(/\.trust-badge\.waiting \{\s*visibility: hidden;/);
+    expect(helpCss).toMatch(/\.trust-badge \{[^}]*grid-template-columns: 36px minmax\(0, 1fr\);/);
+    expect(helpCss).toMatch(/@media \(min-width: 1040px\) \{\s*\.trust-badges \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
   it('given a category with no other products, when a product page opens, then "Completá tu look" is not shown', async () => {
