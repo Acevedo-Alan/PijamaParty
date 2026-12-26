@@ -110,6 +110,48 @@ public abstract class ProductSearchContractTest<T extends ProductSearchQuery & S
         assertThat(suggestions("pij:* & !(")).containsExactly("Pijama");
     }
 
+    /** T-E1-37: the name of a product as the shop writes it, dash included, finds it. */
+    @Test
+    void givenANameWithADashOrQuotes_whenItIsSearched_thenTheProductAppears() {
+        indexed(product(summer.id(), "Pijama Full Print - Kitty Gris", 0, M, ROSA, 1000));
+        indexed(product(summer.id(), "Pijama Full Print - Stitch", 1, M, ROSA, 1000));
+        persistAndForget();
+
+        for (String typed : List.of("Full Print - Kitty Gris", "full print -kitty", "\"kitty gris\"", "“Kitty Gris”",
+            "kitty-gris", "kitty/gris", "(kitty), gris!", "gris 'kitty' –", "kitty_gris")) {
+            assertThat(names(typed)).as(typed).containsExactly("Pijama Full Print - Kitty Gris");
+            assertThat(subject.count(text(typed), ProductFilter.none())).as(typed).isEqualTo(1);
+            assertThat(suggestions(typed)).as(typed).containsExactly("Pijama Full Print - Kitty Gris");
+        }
+        assertThat(names("full print -")).containsExactlyInAnyOrder("Pijama Full Print - Kitty Gris",
+            "Pijama Full Print - Stitch");
+        assertThat(names("--")).isEmpty();
+    }
+
+    @Test
+    void givenASizeWithASlash_whenSearchingOrSuggesting_thenItIsOneWord() {
+        indexed(product(summer.id(), "Medias 3/4 - Scream", 0, M, ROSA, 1000));
+        indexed(product(summer.id(), "Medias cortas 3 pares", 1, M, ROSA, 1000));
+        persistAndForget();
+
+        assertThat(names("medias 3/4")).containsExactly("Medias 3/4 - Scream");
+        assertThat(names("medias 3/4 - scream")).containsExactly("Medias 3/4 - Scream");
+        assertThat(suggestions("medias 3/4")).containsExactly("Medias 3/4 - Scream");
+        assertThat(suggestions("medias 3/4 - scr")).containsExactly("Medias 3/4 - Scream");
+    }
+
+    @Test
+    void givenHiddenProductsAndInactiveCategories_whenTheirNamesAreSearchedWithSigns_thenTheyDoNotAppear() {
+        Category closed = category("Invierno", false);
+        indexed(product(summer.id(), "Pijama - Kitty", 0, M, ROSA, 1000, p -> p.hidden()));
+        indexed(product(closed.id(), "Bata - Kitty", 1, M, ROSA, 1000));
+        persistAndForget();
+
+        assertThat(names("Pijama - Kitty")).isEmpty();
+        assertThat(names("Bata - Kitty")).isEmpty();
+        assertThat(suggestions("- kitty")).isEmpty();
+    }
+
     @Test
     void givenAProductNotRefreshed_whenSearching_thenItDoesNotMatchUntilItIs() {
         Product product = stocked(product(summer.id(), "Pijama", 0, M, ROSA, 1000), 1);

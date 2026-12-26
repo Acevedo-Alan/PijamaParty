@@ -44,6 +44,20 @@ class SearchTextTest {
     }
 
     @Test
+    void givenAPastedProductName_whenItsSignsAreDropped_thenItsWordsStayInOrder() {
+        assertThat(new SearchText("Full Print - Kitty Gris").withoutSigns()).isEqualTo("Full Print Kitty Gris");
+        assertThat(new SearchText("“Kitty-Gris” (nuevo)").withoutSigns()).isEqualTo("Kitty Gris nuevo");
+        assertThat(new SearchText("--").withoutSigns()).isEmpty();
+    }
+
+    @Test
+    void givenTwoNumbersWithASlash_whenSplitIntoWords_thenTheyAreOneWord() {
+        assertThat(new SearchText("Medias 3/4 - Scream").words()).containsExactly("Medias", "3/4", "Scream");
+        assertThat(new SearchText("kitty/stitch 1/2/3 3/ a3/4").words())
+            .containsExactly("kitty", "stitch", "1", "2", "3", "3", "a3", "4");
+    }
+
+    @Test
     void givenAnInvalidValue_whenBuilt_thenItIsRejected() {
         assertThatIllegalArgumentException().isThrownBy(() -> new SearchText("a"));
         assertThatIllegalArgumentException().isThrownBy(() -> new SearchText(" ab"));

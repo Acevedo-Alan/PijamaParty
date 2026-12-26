@@ -94,6 +94,8 @@ public abstract class FilterCountsQueryContractTest extends ListedProductsContra
         persistAndForget();
 
         assertThat(subject.counts(SearchText.parse("pijama"), NONE).sizes()).isEqualTo(Map.of("S", 1L, "L", 1L));
+        // T-E1-37: as the listing, a dash excludes nothing.
+        assertThat(subject.counts(SearchText.parse("pijama - luna"), NONE).sizes()).isEqualTo(Map.of("S", 1L));
         assertThat(subject.counts(Optional.empty(), new ProductFilter(Optional.of(summer), Set.of(), Set.of(),
             Set.of(), Set.of(), Set.of(), Optional.empty(), Optional.empty(), false)).total()).isEqualTo(2);
     }
