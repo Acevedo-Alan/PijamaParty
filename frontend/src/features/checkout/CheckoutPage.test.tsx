@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/client.ts';
@@ -821,6 +821,36 @@ async function confirmFromShipping() {
   await screen.findByRole('heading', { name: es.checkout.reviewTitle });
   await acceptAndConfirm();
 }
+
+describe('the embroidered checkout (T-E7-132)', { timeout: 30_000 }, () => {
+  it('given the summary folded on a phone, when its button is pressed, then it opens and says so', async () => {
+    stubGets();
+    renderRoute('/checkout');
+
+    // jsdom reads no media query: the button is of the phone's layout, so it has no role here.
+    const toggle = (await screen.findByText(/^Ver resumen · \$\s25\.000$/)).closest('button');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const folded = document.getElementById(toggle?.getAttribute('aria-controls') ?? '');
+    expect(folded).not.toHaveAttribute('data-open');
+    if (toggle !== null) {
+      fireEvent.click(toggle);
+    }
+    expect(screen.getByText(es.checkout.hideSummary).closest('button')).toHaveAttribute('aria-expanded', 'true');
+    expect(folded).toHaveAttribute('data-open');
+  });
+
+  it('given empty fields, when going on, then each error is beside its field, tied to it and with an icon that is not read', async () => {
+    stubGets();
+    renderRoute('/checkout');
+    await userEvent.click(await screen.findByRole('button', { name: es.checkout.toPayment }));
+
+    const dni = screen.getByLabelText(es.checkout.fields.nationalId);
+    expect(dni).toBeInvalid();
+    expect(dni).toHaveAccessibleDescription(es.checkout.errors.nationalId);
+    expect(screen.getByText(es.checkout.errors.nationalId).querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(dni).toHaveAttribute('inputmode', 'numeric');
+  });
+});
 
 describe('checkout with prefilled data (UC-21, T-E4-06)', { timeout: 30_000 }, () => {
   beforeEach(() => {

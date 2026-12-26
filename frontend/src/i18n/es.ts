@@ -339,8 +339,8 @@ export const es = {
     loadError: 'No pudimos cargar el carrito.',
     retry: 'Reintentar',
     empty: 'Tu carrito está vacío.',
-    emptyHint: 'Explorá la colección para empezar.',
-    keepShopping: 'Empezar a comprar',
+    emptyHint: 'Tu próxima noche de pijamas empieza acá.',
+    keepShopping: 'Ir a la tienda',
     /** Alternative text of an item's photo (RNF-31.4), e.g. "Pijama Luna, Rosa". */
     photoAlt: (name: string, color: string | null) => (color === null ? name : `${name}, ${color}`),
     /** An item's color, when it has one, and size, e.g. "Rosa · Talle M". */
@@ -349,6 +349,12 @@ export const es = {
     quantityOf: (name: string) => `Cantidad de ${name}`,
     decrease: (name: string) => `Restar una unidad de ${name}`,
     increase: (name: string) => `Sumar una unidad de ${name}`,
+    /** T-E7-133: the units beside the title, and one unit's price when there are more. */
+    units: (count: number) => `(${String(count)})`,
+    each: (price: string) => `${price} c/u`,
+    /** T-E7-133: why "+" is off. */
+    maxReached: (available: number) =>
+      available === 1 ? 'Es la última que queda.' : `Llegaste al máximo: quedan ${String(available)}.`,
     remove: 'Quitar',
     removeLabel: (name: string) => `Quitar ${name} del carrito`,
     changeError: 'No pudimos cambiar el carrito. Probá de nuevo.',
@@ -364,6 +370,13 @@ export const es = {
     acknowledgeError: 'No pudimos confirmar los precios. Probá de nuevo.',
     unknownProduct: 'Producto no disponible',
     subtotal: 'Subtotal',
+    /** T-E7-133: the cart does not know the province yet; the checkout says the cost (UC-12). */
+    shipping: 'Envío',
+    shippingLater: 'Se calcula al comprar',
+    totalNow: (total: string) => `Total del carrito: ${total}`,
+    securePayment: 'Pagás de forma segura con Mercado Pago',
+    /** T-E7-133: only with INSTALLMENTS_WITHOUT_INTEREST filled in, e.g. "3 y 6 cuotas sin interés". */
+    installments: (counts: readonly number[]) => `${counts.join(' y ')} cuotas sin interés`,
     discount: 'Descuento',
     /** The discount line of the coupon that discounts (UC-10, UC-23), e.g. "Descuento PIJAMA10". */
     discountWith: (code: string) => `Descuento ${code}`,
@@ -427,8 +440,8 @@ export const es = {
     otherAddress: 'Otra dirección',
     saveAddress: 'Guardar en mis direcciones',
     /** D-13 (T-E7-10): a guest on step 1 may sign in and come back to the checkout with the cart. */
-    haveAccount: '¿Ya tenés una cuenta?',
-    signIn: 'Iniciar sesión',
+    haveAccount: '¿Ya tenés cuenta?',
+    signIn: 'Iniciá sesión',
     fields: {
       firstName: 'Nombre',
       lastName: 'Apellido',
@@ -442,6 +455,21 @@ export const es = {
       city: 'Ciudad',
       province: 'Provincia',
       postalCode: 'Código postal',
+    },
+    /** T-E7-132: an example in each field; the optional ones have none. */
+    examples: {
+      firstName: 'ej. María',
+      lastName: 'ej. González',
+      email: 'ej. maria@correo.com',
+      phone: 'ej. 342 123-4567',
+      nationalId: 'ej. 12345678',
+      street: 'ej. San Martín',
+      number: 'ej. 1234',
+      floor: undefined,
+      apartment: undefined,
+      city: 'ej. Santa Fe',
+      postalCode: 'ej. 3000',
+      province: undefined,
     },
     phoneHint: 'Con código de área',
     optional: 'Opcional',
@@ -466,7 +494,7 @@ export const es = {
     emailSuggestion: '¿Quisiste decir',
     shippingLoading: 'Calculando el envío…',
     shippingError: 'No pudimos calcular el envío.',
-    toPayment: 'Continuar a pago',
+    toPayment: 'Continuar al pago',
     paymentTitle: 'Medio de pago',
     /** The options of step 2 (T-E3b-04); MODO's name stands in for its logo until the brand kit arrives. */
     providers: {
@@ -522,6 +550,13 @@ export const es = {
       unknown: 'No pudimos confirmar tu compra. Probá de nuevo.',
     },
     summaryTitle: 'Mi compra',
+    /** T-E7-132: on a phone the summary is folded under this button. */
+    showSummary: (total: string) => `Ver resumen · ${total}`,
+    hideSummary: 'Ocultar resumen',
+    /** T-E7-132: beside the button that goes on, in a phone's bar. */
+    barTotal: (total: string) => `Total ${total}`,
+    /** T-E7-132: the owner's words (2026-12-26): where it is paid, not a promise. */
+    securePayment: 'Pagás de forma segura con Mercado Pago',
     /** T-E7-38: opens the cart panel, where quantities and the coupon change. */
     backToCart: 'Volver al carrito',
     /** An item's color and size, e.g. "Rosa · Talle M"; the quantity goes on its own line (T-E7-38). */
