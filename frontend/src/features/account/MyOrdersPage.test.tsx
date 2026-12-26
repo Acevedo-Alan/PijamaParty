@@ -220,7 +220,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     expect(screen.queryByRole('link', { name: messages.trackAtCorreo })).not.toBeInTheDocument();
   });
 
-  it('given a shipped order and a delivered one, when "Mis pedidos" opens, then the first card shows 3 of 4 steps and "Seguir envío", the second 4 of 4 and "Entregado" (T-E7-64)', async () => {
+  it('given a shipped order and a delivered one, when "Mis pedidos" opens, then the first card shows 3 of 4 steps and the way to Correo Argentino, the second 4 of 4 and "Entregado" (T-E7-64, T-E7-127)', async () => {
     stubOrders(() =>
       answer(200, {
         orders: [
@@ -242,14 +242,89 @@ describe('my orders (UC-22, T-E4-07)', () => {
     expect(shippedSteps.filter((step) => step.classList.contains('is-reached'))).toHaveLength(3);
     expect(shippedSteps[2]).toHaveAttribute('aria-current', 'step');
     expect(shipped).toHaveTextContent(messages.step(3));
-    expect(within(shipped).getByRole('link', { name: `${messages.trackShipment} · Pedido #1002` })).toHaveAttribute(
+    expect(within(shipped).getByRole('link', { name: `${messages.trackAtCorreo} · Pedido #1002` })).toHaveAttribute(
       'href',
-      `/cuenta/pedidos/${SECOND}`,
+      CORREO_TRACKING_URL,
     );
+    expect(shippedSteps.map((step) => step.textContent)).toEqual([
+      `Pago aprobado (${messages.stepDone})`,
+      `Preparando (${messages.stepDone})`,
+      'Enviado',
+      'Entregado',
+    ]);
     const deliveredSteps = within(delivered).getAllByRole('listitem');
     expect(deliveredSteps.filter((step) => step.classList.contains('is-reached'))).toHaveLength(4);
     expect(delivered.querySelector('.order-progress-caption')).toHaveTextContent(es.tracking.statuses.DELIVERED);
-    expect(within(delivered).queryByRole('link', { name: new RegExp(messages.trackShipment) })).not.toBeInTheDocument();
+    expect(within(delivered).queryByRole('link', { name: new RegExp(messages.trackAtCorreo) })).not.toBeInTheDocument();
+  });
+
+  it('given a shipped order with five products, when its card shows, then it has three lazy photos, how many more, and its tracking number, all from its own detail (T-E7-127)', async () => {
+    const image = { placeholder: 'data:image/webp;base64,UklGRg==', files: [{ width: 400, url: '/uploads/luna-rosa-400.webp' }] };
+    const [item] = detail().items;
+    const items = Array.from({ length: 5 }, (_, i) => ({ ...item, sku: `SKU-${String(i)}`, image }));
+    const get = stubOrders(
+      () => answer(200, { orders: [summary(SECOND, 1002, '2026-10-14T15:00:00Z', 'SHIPPED', 100)], hasMore: false }),
+      () => answer(200, detail({ items })),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    const photos = await screen.findByRole('list', { name: messages.photos });
+    const pictures = within(photos).getAllByRole('img', { name: es.cart.photoAlt('Pijama Luna', 'Rosa') });
+    expect(pictures).toHaveLength(3);
+    expect(pictures[0]).toHaveAttribute('loading', 'lazy');
+    expect(pictures[0]).toHaveAttribute('width', '56');
+    expect(photos).toHaveTextContent(messages.morePhotos(2));
+    expect(screen.getByText('CA123456789AR')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: messages.copy })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(
+      '/api/account/orders/{id}',
+      expect.objectContaining({ params: { path: { id: SECOND } } }),
+    );
+  });
+
+  it('given an order whose detail cannot be read, when its card shows, then it stays without photos nor number (T-E7-127)', async () => {
+    stubOrders(() =>
+      answer(200, { orders: [summary(SECOND, 1002, '2026-10-14T15:00:00Z', 'SHIPPED', 100)], hasMore: false }),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    const card = await within(await screen.findByRole('main')).findByRole('article');
+    await waitFor(() => {
+      expect(card.querySelector('.order-photos')).toBeNull();
+    });
+    expect(card).not.toHaveTextContent(messages.trackingNumber);
+    expect(within(card).getByRole('link', { name: `${messages.viewDetail} · Pedido #1002` })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['PAID', 'Pago aprobado', 1],
+    ['PREPARING', 'Preparando', 2],
+    ['SHIPPED', 'Enviado', 3],
+    ['DELIVERED', 'Entregado', 4],
+  ])('given a %s order, when its card shows, then its timeline is at "%s" (T-E7-127)', async (status, name, reached) => {
+    stubOrders(() =>
+      answer(200, { orders: [summary(FIRST, 1001, '2026-10-13T15:00:00Z', status, 100)], hasMore: false }),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    const steps = within(await screen.findByRole('list', { name: es.tracking.paid.progress })).getAllByRole('listitem');
+    expect(steps).toHaveLength(4);
+    expect(steps.filter((step) => step.classList.contains('is-reached'))).toHaveLength(reached);
+    const current = steps.filter((step) => step.getAttribute('aria-current') === 'step');
+    expect(current.map((step) => step.textContent)).toEqual([name]);
+  });
+
+  it.each([
+    ['CANCELLED', messages.cancelledNote],
+    ['EXPIRED', messages.expiredNote],
+  ])('given a %s order, when its card shows, then it has no timeline and says what happened (T-E7-127)', async (status, note) => {
+    stubOrders(() =>
+      answer(200, { orders: [summary(FIRST, 1001, '2026-10-13T15:00:00Z', status, 100)], hasMore: false }),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: es.tracking.paid.progress })).not.toBeInTheDocument();
   });
 
   it('given an order awaiting payment, when "Mis pedidos" opens, then its card has no bar and says it is paid from the email (T-E7-64)', async () => {

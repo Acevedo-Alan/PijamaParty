@@ -49,8 +49,8 @@ describe('the account redesign (T-E7-63)', () => {
     expect(rule('.account-icon[data-leaving] .account-icon-initials')).toContain('opacity: 0');
   });
 
-  it('given an empty address book, when it shows, then it is the one dashed card of the account (T-E7-68)', () => {
-    expect(rule('.address-empty')).toContain('border: 1.5px dashed var(--line-strong)');
-    expect(rule('.address-empty')).toContain('background: var(--surface)');
+  it('given the section titles, when they show, then they are in the serif of the product page, not in grey capitals (T-E7-127)', () => {
+    expect(rule('.group-caption')).toContain('font-family: var(--ff-editorial)');
+    expect(rule('.group-caption')).not.toContain('uppercase');
   });
 });

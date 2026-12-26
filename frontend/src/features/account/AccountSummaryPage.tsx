@@ -1,17 +1,23 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { formatDate } from '../../i18n/formatDate.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
+import { AccountEmpty } from './AccountEmpty.tsx';
 import type { Customer } from './accountApi.ts';
 import { ADDRESSES_PATH, DATA_PATH, ORDERS_PATH, SIGN_IN_PATH } from './AccountLink.tsx';
 import { ADDRESSES_KEY, fetchAddresses } from './addressBookApi.ts';
 import { addressLine, addressPlace } from './addressText.ts';
 import { Group } from './Group.tsx';
 import { fetchMyOrders, MY_ORDERS_KEY } from './myOrdersApi.ts';
+import { OPEN_FORM } from './openForm.ts';
 import { OrderCard } from './OrderCard.tsx';
+import { ProfileProgressCard } from './ProfileProgressCard.tsx';
+import { profileProgress } from './profileSteps.ts';
 import { firstName, useCustomer } from './useCustomer.ts';
+import { WelcomeCard } from './WelcomeCard.tsx';
 import './account.css';
+import './accountHome.css';
 
 const messages = es.account.summary;
 
@@ -58,12 +64,11 @@ function RecentOrders() {
           <LoadError text={messages.ordersError} onRetry={() => void orders.refetch()} />
         )}
         {recent?.length === 0 && (
-          <>
-            <p className="group-row group-missing">{es.account.orders.empty}</p>
-            <Group.ActionLink to="/" icon="parcel">
+          <AccountEmpty pose="orders" text={es.account.orders.empty}>
+            <Link className="btn" to="/">
               {es.account.orders.goShopping}
-            </Group.ActionLink>
-          </>
+            </Link>
+          </AccountEmpty>
         )}
         {recent !== undefined &&
           recent.length > 0 &&
@@ -73,8 +78,8 @@ function RecentOrders() {
                 <span className="summary-order-number">{es.tracking.title(order.number)}</span>
                 <span className="summary-order-total">{formatMoney(order.totalCents)}</span>
                 <span className="summary-order-status">
-                  <OrderCard.StatusDot status={order.status} />
-                  {`${es.tracking.statuses[order.status]} · ${formatDate(order.createdAt)}`}
+                  <OrderCard.StatusBadge status={order.status} />
+                  <span>{formatDate(order.createdAt)}</span>
                 </span>
               </span>
             </Group.RowLink>
@@ -105,12 +110,11 @@ function PrimaryAddress() {
         )}
         {addresses.data !== undefined &&
           (primary === undefined ? (
-            <>
-              <p className="group-row group-missing">{messages.noAddresses}</p>
-              <Group.ActionLink to={ADDRESSES_PATH} icon="plus">
+            <AccountEmpty pose="guide" text={messages.noAddresses}>
+              <Link className="btn" to={ADDRESSES_PATH} state={OPEN_FORM}>
                 {messages.addAddress}
-              </Group.ActionLink>
-            </>
+              </Link>
+            </AccountEmpty>
           ) : (
             <>
               <div className="group-row">
@@ -124,6 +128,19 @@ function PrimaryAddress() {
           ))}
       </Group.Card>
     </Group.Section>
+  );
+}
+
+/** "Completá tu perfil" (T-E7-127), once the customer and the address book are here; its place is kept meanwhile. */
+function Profile({ customer }: { customer: Customer | undefined }) {
+  const addresses = useQuery({ queryKey: ADDRESSES_KEY, queryFn: ({ signal }) => fetchAddresses(signal) });
+  if (addresses.isError || addresses.data === null) {
+    return null;
+  }
+  return customer === undefined || addresses.data === undefined ? (
+    <div className="profile-waiting" aria-hidden="true" />
+  ) : (
+    <ProfileProgressCard progress={profileProgress(customer, addresses.data)} />
   );
 }
 
@@ -166,8 +183,12 @@ export function AccountSummaryPage() {
   return (
     <div className="account-page account-summary">
       <title>{`${es.account.myAccountLink} | ${es.store.name}`}</title>
-      <h1>{customer === undefined ? es.account.myAccountLink : es.account.greeting(firstName(customer.name))}</h1>
-      <p className="account-intro">{messages.intro}</p>
+      <WelcomeCard
+        title={customer === undefined ? es.account.myAccountLink : es.account.greeting(firstName(customer.name))}
+      >
+        {messages.intro}
+      </WelcomeCard>
+      <Profile customer={customer} />
       <RecentOrders />
       <PrimaryAddress />
       {customer !== undefined && <YourData customer={customer} />}
