@@ -1600,7 +1600,7 @@ export interface paths {
         };
         /**
          * Listed products, filtered and sorted, or searched by text
-         * @description 24 per page, from page 0. Repeat a filter for several values: they combine with OR, and different filters with AND. Size and color apply to one variant with stock; prices are in cents and apply to the "from" price. With q, only products matching the text (accents and case ignored, web search syntax) and, without a sort, the most relevant first; without q, the default sort is NEWEST.
+         * @description 24 per page, from page 0. Repeat a filter for several values: they combine with OR, and different filters with AND. Size and color apply to one variant with stock; prices are in cents and apply to the "from" price; inStock=true leaves out the sold-out products. With q, only products matching the text (accents and case ignored, web search syntax) and, without a sort, the most relevant first; without q, the default sort is NEWEST.
          */
         get: operations["listProducts"];
         put?: never;
@@ -1703,6 +1703,26 @@ export interface paths {
          * @description From the listed products of the category, or of the whole shop; the other filters do not narrow it. Prices are in cents and null without listed products.
          */
         get: operations["getFilterOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/filters/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many listed products each option of the filter panel would show
+         * @description Takes the filters of the listing. The count of an option is that of the current filters with the option alone in its group; an option without products is left out. The prices are the "from" prices, in cents, of the products that pass every filter but the price range.
+         */
+        get: operations["countFilterMatches"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3091,6 +3111,29 @@ export interface components {
             minPriceCents?: number | null;
             /** Format: int64 */
             maxPriceCents?: number | null;
+        };
+        FilterCountsResponse: {
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            inStock?: number;
+            sizes?: components["schemas"]["OptionCountResponse"][];
+            colors?: components["schemas"]["OptionCountResponse"][];
+            materials?: components["schemas"]["OptionCountResponse"][];
+            seasons?: components["schemas"]["OptionCountResponse"][];
+            audiences?: components["schemas"]["OptionCountResponse"][];
+            prices?: components["schemas"]["PriceCountResponse"][];
+        };
+        OptionCountResponse: {
+            value?: string;
+            /** Format: int64 */
+            products?: number;
+        };
+        PriceCountResponse: {
+            /** Format: int64 */
+            priceCents?: number;
+            /** Format: int64 */
+            products?: number;
         };
         ShopCategoriesResponse: {
             items?: components["schemas"]["ShopCategoryResponse"][];
@@ -7916,6 +7959,7 @@ export interface operations {
                 audience?: ("WOMEN" | "MEN" | "UNISEX" | "KIDS")[];
                 minPrice?: number;
                 maxPrice?: number;
+                inStock?: boolean;
                 sort?: "NEWEST" | "PRICE_ASC" | "PRICE_DESC";
                 page?: number;
                 size?: string[];
@@ -8135,6 +8179,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FilterOptionsResponse"];
+                };
+            };
+            /** @description Invalid parameters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No active category has this slug */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Over the catalog limit (RNF-22); Retry-After says when to retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    countFilterMatches: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: string;
+                season?: ("SUMMER" | "MID_SEASON" | "WINTER")[];
+                audience?: ("WOMEN" | "MEN" | "UNISEX" | "KIDS")[];
+                minPrice?: number;
+                maxPrice?: number;
+                inStock?: boolean;
+                size?: string[];
+                color?: string[];
+                material?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilterCountsResponse"];
                 };
             };
             /** @description Invalid parameters */

@@ -32,7 +32,7 @@ describe('search results page (UC-26)', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: es.sort.label }), 'NEWEST');
     await userEvent.click(screen.getByRole('button', { name: /^Talle/ }));
     const panel = screen.getByRole('dialog', { name: es.filters.title });
-    const sizes = within(panel).getByRole('group', { name: es.filters.size });
+    const sizes = await within(panel).findByRole('group', { name: es.filters.size });
     await userEvent.click(within(sizes).getByRole('checkbox', { name: 'M' }));
     await userEvent.click(within(panel).getByRole('button', { name: es.filters.apply }));
 

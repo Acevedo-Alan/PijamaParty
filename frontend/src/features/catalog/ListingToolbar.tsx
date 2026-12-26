@@ -13,7 +13,8 @@ interface ListingToolbarProps {
   /** The search page offers relevance first (UC-26). */
   searching?: boolean;
   view: ListingView;
-  onFilters: (filters: ProductFilters) => void;
+  /** The panel applies its order with its filters (T-E7-128); a removed chip keeps the order. */
+  onFilters: (filters: ProductFilters, sort?: ProductSort) => void;
   onSort: (sort: ProductSort) => void;
   onView: (view: ListingView) => void;
 }
@@ -43,7 +44,8 @@ export function ListingToolbar({
     <div className="listing-toolbar">
       <FilterPanel
         category={category}
-        filters={criteria.filters}
+        criteria={criteria}
+        searching={searching}
         namedByHeading={!searching && category === undefined && storeLinkLabel(criteria.filters) !== undefined}
         onApply={onFilters}
       />

@@ -12,7 +12,17 @@ const PRODUCTS = '/api/catalog/products';
 
 async function openFilters(button: string = es.filters.size) {
   await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${button}`) }));
-  return screen.getByRole('dialog', { name: es.filters.title });
+  const panel = screen.getByRole('dialog', { name: es.filters.title });
+  // Its inside loads apart from the page (T-E7-128).
+  await within(panel).findByRole('button', { name: es.filters.close });
+  return panel;
+}
+
+/** Writes a price over the one its field shows. */
+async function typePrice(panel: HTMLElement, name: string, pesos: string) {
+  const field = within(panel).getByRole('textbox', { name });
+  await userEvent.clear(field);
+  await userEvent.type(field, pesos);
 }
 
 /** A group of the panel, opened first when it starts collapsed. */
@@ -67,7 +77,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(within(await group(panel, es.filters.size)).getByRole('checkbox', { name: 'S' })).not.toBeChecked();
     expect(within(await group(panel, es.filters.color)).getByRole('checkbox', { name: 'Rosa' })).toBeChecked();
     expect(within(await group(panel, es.filters.season)).getByRole('checkbox', { name: 'Verano' })).toBeChecked();
-    expect(within(panel).getByRole('spinbutton', { name: es.filters.maxPrice })).toHaveValue(20000);
+    expect(within(panel).getByRole('textbox', { name: es.filters.maxPrice })).toHaveValue(formatMoney(2_000_000));
   });
 
   it('given filters with no matches, when applied, then a message and a "clear filters" option are shown', async () => {
@@ -170,9 +180,11 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     const { router } = renderRoute('/');
 
     const panel = await openFilters(es.filters.price);
-    expect(within(panel).getByText('Entre $ 12.000 y $ 34.500,50')).toBeInTheDocument();
-    await userEvent.type(within(panel).getByRole('spinbutton', { name: es.filters.minPrice }), '15000');
-    await userEvent.type(within(panel).getByRole('spinbutton', { name: es.filters.maxPrice }), '30000');
+    // The catalog's limits, out to the nearest 500.
+    expect(within(panel).getByRole('textbox', { name: es.filters.minPrice })).toHaveValue(formatMoney(1_200_000));
+    expect(within(panel).getByRole('textbox', { name: es.filters.maxPrice })).toHaveValue(formatMoney(3_500_000));
+    await typePrice(panel, es.filters.minPrice, '15000');
+    await typePrice(panel, es.filters.maxPrice, '30000');
     await userEvent.click(within(panel).getByRole('button', { name: es.filters.apply }));
 
     await waitFor(() => {
@@ -188,12 +200,12 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     await screen.findByRole('link', { name: /Pijama rosa/i });
 
     const panel = await openFilters(es.filters.price);
-    await userEvent.type(within(panel).getByRole('spinbutton', { name: es.filters.minPrice }), '30000');
-    await userEvent.type(within(panel).getByRole('spinbutton', { name: es.filters.maxPrice }), '10000');
+    await typePrice(panel, es.filters.minPrice, '30000');
+    await typePrice(panel, es.filters.maxPrice, '10000');
     await userEvent.click(within(panel).getByRole('button', { name: es.filters.apply }));
 
     expect(within(panel).getByRole('alert')).toHaveTextContent(es.filters.priceRangeError);
-    expect(within(panel).getByRole('spinbutton', { name: es.filters.minPrice })).toHaveAttribute('aria-invalid', 'true');
+    expect(within(panel).getByRole('textbox', { name: es.filters.minPrice })).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(queriesTo(get, PRODUCTS)).toHaveLength(1);
     expect(router.state.location.search).toBe('');
@@ -221,7 +233,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     await userEvent.click(within(panel).getByRole('button', { name: es.filters.clear }));
 
     expect(within(panel).getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).checked)).toHaveLength(0);
-    expect(within(panel).getByRole('spinbutton', { name: es.filters.minPrice })).toHaveValue(null);
+    expect(within(panel).getByRole('textbox', { name: es.filters.minPrice })).toHaveValue(formatMoney(1_200_000));
     await userEvent.click(within(panel).getByRole('button', { name: es.filters.apply }));
 
     await waitFor(() => {
@@ -275,7 +287,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     const legends = within(panel)
       .getAllByRole('group')
       .map((fieldset) => fieldset.querySelector('legend button span')?.textContent);
-    expect(legends).toEqual([es.filters.audience, es.filters.size, es.filters.color, es.filters.season]);
+    expect(legends).toEqual([es.filters.audience, es.filters.size, es.filters.color, es.filters.season, es.sort.label]);
   });
 
   it('given a shared value no longer offered, when the panel opens, then it is still shown checked to remove it', async () => {
@@ -424,7 +436,7 @@ describe('filter bar (T-E7-06, changes to UC-02)', () => {
     const panel = await openFilters(es.filters.price);
 
     await waitFor(() => {
-      expect(within(panel).getByRole('spinbutton', { name: es.filters.minPrice })).toHaveFocus();
+      expect(within(panel).getByRole('slider', { name: es.filters.minPriceSlider })).toHaveFocus();
     });
   });
 

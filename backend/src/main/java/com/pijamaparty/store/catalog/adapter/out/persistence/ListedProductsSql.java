@@ -64,6 +64,7 @@ final class ListedProductsSql {
             FROM listed l
             WHERE (CAST(:minPriceCents AS bigint) IS NULL OR l.from_price_cents >= CAST(:minPriceCents AS bigint))
               AND (CAST(:maxPriceCents AS bigint) IS NULL OR l.from_price_cents <= CAST(:maxPriceCents AS bigint))
+              AND (NOT :inStockOnly OR NOT l.sold_out)
               AND (cardinality(CAST(:sizes AS text[])) = 0 AND cardinality(CAST(:colors AS text[])) = 0
                    OR EXISTS (
                        SELECT 1
@@ -141,6 +142,7 @@ final class ListedProductsSql {
             .addValue("audiences", texts(Audience.shownBy(filter.audiences()), Audience::name), Types.ARRAY)
             .addValue("minPriceCents", filter.minPrice().map(Money::cents).orElse(null), Types.BIGINT)
             .addValue("maxPriceCents", filter.maxPrice().map(Money::cents).orElse(null), Types.BIGINT)
+            .addValue("inStockOnly", filter.inStockOnly(), Types.BOOLEAN)
             .addValue("sort", sort)
             .addValue("offset", offset)
             .addValue("limit", limit);

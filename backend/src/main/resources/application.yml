@@ -304,9 +304,10 @@ store:
         keys: [cart, ip]
         capacity: 10
         period: 1m
-      # UC-26: a catalog request with the text parameter q (search or suggestions); it also counts for catalog
+      # UC-26: a catalog request with the text parameter q (search, its filter counts or suggestions); it also counts
+      # for catalog
       - name: search
-        paths: [/api/catalog/products, /api/catalog/suggestions]
+        paths: [/api/catalog/products, /api/catalog/filters/counts, /api/catalog/suggestions]
         methods: [GET]
         keys: [search, ip]
         capacity: 60

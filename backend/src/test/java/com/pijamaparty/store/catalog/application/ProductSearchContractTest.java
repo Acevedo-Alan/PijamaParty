@@ -94,7 +94,7 @@ public abstract class ProductSearchContractTest<T extends ProductSearchQuery & S
         persistAndForget();
 
         var sizeM = new ProductFilter(Optional.empty(), Set.of(new Size("M")), Set.of(), Set.of(), Set.of(), Set.of(),
-            Optional.empty(), Optional.empty());
+            Optional.empty(), Optional.empty(), false);
         assertThat(names("pijama", sizeM, Optional.empty())).containsExactly("Pijama M");
     }
 
@@ -172,7 +172,7 @@ public abstract class ProductSearchContractTest<T extends ProductSearchQuery & S
 
         assertThat(subject.count(text("pijama"), ProductFilter.none())).isEqualTo(3);
         assertThat(subject.count(text("pijama"), new ProductFilter(Optional.empty(), Set.of(), Set.of(), Set.of(),
-            Set.of(), Set.of(), Optional.of(Money.of(2000)), Optional.empty()))).isEqualTo(2);
+            Set.of(), Set.of(), Optional.of(Money.of(2000)), Optional.empty(), false))).isEqualTo(2);
         assertThat(subject.count(text("seda"), ProductFilter.none())).isZero();
     }
 

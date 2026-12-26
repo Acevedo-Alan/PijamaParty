@@ -72,6 +72,12 @@ const TARGETS: [name: string, build: Build][] = [
   ],
   ['GET /api/catalog/suggestions', () => ({ path: '/api/catalog/suggestions?q=pijama' })],
   ['GET /api/catalog/products/{slug}', (p) => ({ path: `/api/catalog/products/${p.slug}*` })],
+  [
+    'GET /api/catalog/filters/counts',
+    (p) => ({
+      path: `/api/catalog/filters/counts?q=pijama&category=${p.category.slug}&size=M&color=Rosa&minPrice=100&maxPrice=5000000&inStock=true`,
+    }),
+  ],
   ['GET /api/catalog/filters', (p) => ({ path: `/api/catalog/filters?category=${p.category.slug}` })],
   // Cart, coupon and checkout
   [

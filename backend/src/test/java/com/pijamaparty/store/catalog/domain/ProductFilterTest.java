@@ -59,11 +59,12 @@ class ProductFilterTest {
         assertThat(parse(List.of(), List.of(), List.of(), Optional.empty(), Optional.of(-1L))).isEmpty();
         assertThat(parse(List.of(), List.of(), List.of(), Optional.of(2000L), Optional.of(1999L))).isEmpty();
         assertThatThrownBy(() -> new ProductFilter(Optional.empty(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(),
-            Optional.of(Money.of(2)), Optional.of(Money.of(1)))).isInstanceOf(IllegalArgumentException.class);
+            Optional.of(Money.of(2)), Optional.of(Money.of(1)), false)).isInstanceOf(IllegalArgumentException.class);
     }
 
     private static Optional<ProductFilter> parse(List<String> sizes, List<String> colors, List<String> materials,
                                                  Optional<Long> min, Optional<Long> max) {
-        return ProductFilter.parse(Optional.empty(), sizes, colors, materials, Set.of(), Set.of(), min, max);
+        return ProductFilter.parse(Optional.empty(), sizes, colors, materials, Set.of(), Set.of(), min, max,
+            false);
     }
 }

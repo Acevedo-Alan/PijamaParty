@@ -33,6 +33,8 @@ interface FilterBarProps {
   /** Absent while the options load or after they fail: every button shows, and the panel says why it is empty. */
   options: FilterOptions | undefined;
   filters: ProductFilters;
+  /** A finger, the mouse or the focus is on a button: the panel can start loading (T-E7-128). */
+  onApproach: () => void;
   onOpen: (group: FilterGroup) => void;
 }
 
@@ -41,14 +43,14 @@ interface FilterBarProps {
  * group are chosen; a group without options has no button, unless a shared link chose a value in it. On phones the
  * buttons scroll sideways across the whole width (T-E7-70: the count moved to the sort's row).
  */
-export function FilterBar({ options, filters, onOpen }: FilterBarProps) {
+export function FilterBar({ options, filters, onApproach, onOpen }: FilterBarProps) {
   const groups = FILTER_GROUPS.filter(
     (group) => options === undefined || hasOptions(group, options) || chosen(group, filters) > 0,
   );
   return (
     <div className="filters-row">
       {groups.length > 0 && (
-        <div className="filters-bar" role="group" aria-label={es.filters.bar}>
+        <div className="filters-bar" role="group" aria-label={es.filters.bar} onPointerOver={onApproach} onFocus={onApproach}>
           {groups.map((group) => {
             const count = chosen(group, filters);
             return (

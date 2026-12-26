@@ -21,7 +21,8 @@ public interface SearchProducts {
      */
     record Query(String text, Optional<String> category, List<String> sizes, List<String> colors,
                  List<String> materials, Set<Season> seasons, Set<Audience> audiences,
-                 Optional<Long> minPriceCents, Optional<Long> maxPriceCents, Optional<ProductSort> sort, int page) {
+                 Optional<Long> minPriceCents, Optional<Long> maxPriceCents, boolean inStockOnly,
+                 Optional<ProductSort> sort, int page) {
 
         public Query {
             Objects.requireNonNull(text, "text");

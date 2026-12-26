@@ -16,6 +16,8 @@ export interface ProductFilters {
   audiences: Audience[];
   minPriceCents?: number;
   maxPriceCents?: number;
+  /** "Solo con stock" (T-E7-128): absent, the sold-out products show too. */
+  inStock?: boolean | undefined;
 }
 
 export interface ListingCriteria {
@@ -48,12 +50,15 @@ const KEYS = {
   audiences: 'publico',
   minPrice: 'precio-desde',
   maxPrice: 'precio-hasta',
+  inStock: 'stock',
   sort: 'orden',
   text: 'q',
 } as const;
 
 const SEASON_SLUGS: Record<Season, string> = { SUMMER: 'verano', MID_SEASON: 'media-estacion', WINTER: 'invierno' };
 const AUDIENCE_SLUGS: Record<Audience, string> = { WOMEN: 'mujer', MEN: 'hombre', UNISEX: 'unisex', KIDS: 'infantil' };
+/** The one value of `stock` in the URL. */
+const ONLY_IN_STOCK = 'si';
 /** RELEVANCE is never written: it is only ever the default. NEWEST is written in a search, where it is not. */
 const SORT_SLUGS: Record<Exclude<ProductSort, 'RELEVANCE'>, string> = {
   NEWEST: 'novedades',
@@ -112,6 +117,7 @@ export function parseCriteria(params: URLSearchParams): ListingCriteria {
       seasons: fromSlugs(params, KEYS.seasons, SEASON_SLUGS),
       audiences: fromSlugs(params, KEYS.audiences, AUDIENCE_SLUGS),
       ...priceRange(params),
+      ...(params.get(KEYS.inStock) === ONLY_IN_STOCK ? { inStock: true } : {}),
     },
     sort: sortOf(params, text),
     ...(text === undefined ? {} : { text }),
@@ -146,6 +152,9 @@ export function toSearchParams(criteria: ListingCriteria): URLSearchParams {
   if (filters.maxPriceCents !== undefined) {
     params.set(KEYS.maxPrice, String(Math.floor(filters.maxPriceCents / CENTS_PER_PESO)));
   }
+  if (filters.inStock === true) {
+    params.set(KEYS.inStock, ONLY_IN_STOCK);
+  }
   if (sort !== defaultSort(criteria) && sort !== 'RELEVANCE') {
     params.set(KEYS.sort, SORT_SLUGS[sort]);
   }
@@ -161,7 +170,7 @@ export function countFilters(filters: ProductFilters): number {
     filters.seasons.length +
     filters.audiences.length;
   const price = filters.minPriceCents !== undefined || filters.maxPriceCents !== undefined ? 1 : 0;
-  return values + price;
+  return values + price + (filters.inStock === true ? 1 : 0);
 }
 
 /** The criteria of a listing that is not a search: a text in its URL is ignored, and so is a sort by relevance. */

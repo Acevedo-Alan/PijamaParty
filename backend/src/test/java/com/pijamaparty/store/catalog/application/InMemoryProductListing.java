@@ -159,6 +159,7 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
                 (filter.sizes().isEmpty() || filter.sizes().contains(variant.size()))
                     && (filter.colors().isEmpty() || filter.colors().contains(variant.color())));
         return variantMatches
+            && (!filter.inStockOnly() || sellable(product).stream().anyMatch(this::hasStock))
             && (filter.materials().isEmpty() || filter.materials().contains(product.details().material()))
             && (filter.seasons().isEmpty() || filter.seasons().contains(product.details().season()))
             && (filter.audiences().isEmpty() || Audience.shownBy(filter.audiences()).contains(product.details().audience()))

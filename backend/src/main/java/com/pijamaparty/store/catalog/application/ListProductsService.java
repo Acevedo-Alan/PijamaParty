@@ -33,7 +33,8 @@ class ListProductsService implements ListProducts {
             return new Result.UnknownCategory();
         }
         Optional<ProductFilter> filter = ProductFilter.parse(category, query.sizes(), query.colors(),
-            query.materials(), query.seasons(), query.audiences(), query.minPriceCents(), query.maxPriceCents());
+            query.materials(), query.seasons(), query.audiences(), query.minPriceCents(), query.maxPriceCents(),
+            query.inStockOnly());
         if (filter.isEmpty()) {
             return new Result.InvalidFilter();
         }

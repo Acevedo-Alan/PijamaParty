@@ -83,7 +83,7 @@ class StorePreviewController {
     /** The photo of the first product with one, in the order the category opens with. */
     private Optional<Photo> firstPhoto(ShopCategory category) {
         var query = new ListProducts.Query(Optional.of(category.slug()), List.of(), List.of(), List.of(), Set.of(),
-            Set.of(), Optional.empty(), Optional.empty(), ProductSort.NEWEST, 0);
+            Set.of(), Optional.empty(), Optional.empty(), false, ProductSort.NEWEST, 0);
         return switch (listProducts.execute(query)) {
             case ListProducts.Result.Listed listed -> listed.products().stream()
                 .flatMap(product -> product.image().stream()

@@ -143,7 +143,7 @@ class CatalogListingServicesTest {
     @Test
     void givenAnInvalidFilter_whenListed_thenItIsRejected() {
         var minAboveMax = new ListProducts.Query(Optional.empty(), List.of(), List.of(), List.of(), Set.of(), Set.of(),
-            Optional.of(2000L), Optional.of(1000L), ProductSort.NEWEST, 0);
+            Optional.of(2000L), Optional.of(1000L), false, ProductSort.NEWEST, 0);
 
         assertThat(list.execute(minAboveMax)).isEqualTo(new ListProducts.Result.InvalidFilter());
         assertThat(list.execute(query(Optional.empty(), List.of("x".repeat(100)), Set.of(), 0)))
@@ -165,7 +165,7 @@ class CatalogListingServicesTest {
     private static ListProducts.Query query(Optional<String> category, List<String> sizes, Set<Season> seasons,
                                             int page) {
         return new ListProducts.Query(category, sizes, List.of(), List.of(), seasons, Set.of(), Optional.empty(),
-            Optional.empty(), ProductSort.NEWEST, page);
+            Optional.empty(), false, ProductSort.NEWEST, page);
     }
 
     private Category saved(Category category) {
