@@ -30,6 +30,12 @@ describe('design tokens', () => {
     expect(contrast('#ffffff', resolve('accent'))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('given a text link, when its line is drawn, then it reaches 3:1 on the page and on a white card (T-E7-124)', () => {
+    for (const background of ['bg', 'surface']) {
+      expect(contrast(resolve('link-line'), resolve(background))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('given form controls, when their border is drawn, then it reaches the 3:1 WCAG asks for UI components', () => {
     for (const background of ['bg', 'surface', 'peach-soft']) {
       expect(contrast(resolve('line-strong'), resolve(background))).toBeGreaterThanOrEqual(3);

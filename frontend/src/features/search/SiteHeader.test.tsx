@@ -250,6 +250,16 @@ describe('phone menu (UC-31)', () => {
     const networks = menu().getByRole('region', { name: es.header.help });
     const instagram = within(networks).getByRole('link', { name: es.footer.instagram });
     expect(instagram).toHaveTextContent(es.footer.instagram);
+    // T-E7-124: the floral divider under the title, and every link the same card: its icon, its words and an arrow.
+    expect(networks.querySelector('.floral-divider')).toHaveAttribute('aria-hidden', 'true');
+    const cards = within(networks).getAllByRole('link');
+    expect(cards.map((card) => [...card.children].map((part) => part.tagName.toLowerCase()))).toEqual(
+      cards.map(() => ['svg', 'span', 'svg']),
+    );
+    for (const card of cards.slice(1)) {
+      expect(card).toHaveAttribute('target', '_blank');
+      expect(card).toHaveAttribute('rel', 'noopener noreferrer');
+    }
     expect(menu().getByRole('link', { name: es.header.audiences.KIDS }).querySelector('.menu-chevron')).toBeNull();
   });
 
@@ -260,6 +270,8 @@ describe('phone menu (UC-31)', () => {
     expect(searchCss).toMatch(/\.menu-links a\[aria-current='page'\]::after \{[^}]*transform: rotate\(45deg\);/);
     expect(searchCss).toMatch(/\.menu-shortcuts::before \{[^}]*filigree\.svg/);
     expect(searchCss).toMatch(/\.menu-help \{[^}]*background: var\(--peach-soft\);/);
+    expect(searchCss).toMatch(/\.menu-help-title \{[^}]*font-family: var\(--ff-editorial\);/);
+    expect(searchCss).toMatch(/\.menu-help > ul a \{[^}]*min-height: 48px;[^}]*text-decoration: none;/);
   });
 
   it('given the open menu, when Escape is pressed, then it closes and the focus goes back to the menu button', async () => {

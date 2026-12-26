@@ -1,6 +1,7 @@
 import { m } from 'motion/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
+import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { staggered, useEntranceMotion } from '../../components/motion/useActionMotion.ts';
 import { es } from '../../i18n/es.ts';
@@ -13,7 +14,7 @@ import { useCart } from '../cart/useCart.ts';
 import { FAQ_PATH, SIZE_GUIDES_PATH } from '../help/FaqLink.tsx';
 import { whatsAppUrl } from '../help/storeContact.ts';
 import { useStoreContact } from '../help/useStoreContact.ts';
-import { SocialIconLinks } from './SiteFooter.tsx';
+import { useLinkedNetworks, whatsAppIcon } from './socialNetworks.tsx';
 import { StoreLogo } from './StoreLogo.tsx';
 import { StoreNavigationLink, useStoreLinks, type StoreLink } from './StoreNavigation.tsx';
 import { useShopCategories } from './useShopCategories.ts';
@@ -39,6 +40,15 @@ function TapeIcon() {
     </svg>
   );
 }
+
+/** A question mark in a circle, in line like the networks' drawings. */
+const questionIcon = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.6 9.7a2.4 2.4 0 1 1 3.5 2.1c-.7.4-1.1.9-1.1 1.7" />
+    <path d="M12 16.4v.1" />
+  </svg>
+);
 
 interface OpenLevel {
   /** Opens a level; the button that asked is where the focus returns from it. */
@@ -99,28 +109,52 @@ function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpe
   );
 }
 
-/** "¿Necesitás ayuda?" with the FAQ and, with the store's number (UC-36), WhatsApp; then the networks. */
+/** What each card of the help shows: the drawing, the words and the arrow. */
+function HelpCard({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      {icon}
+      <span>{children}</span>
+      <Chevron direction="right" />
+    </>
+  );
+}
+
+/**
+ * "¿Necesitás ayuda?" with the FAQ and, with the store's number (UC-36), WhatsApp; then the networks. T-E7-124: the
+ * title in the serif over the floral divider, and every link the same card.
+ */
 function MenuHelp({ onChoose }: { onChoose: () => void }) {
   const titleId = useId();
   const number = useStoreContact().whatsAppNumber;
+  const networks = useLinkedNetworks(false);
   return (
     <section className="menu-help" aria-labelledby={titleId}>
-      <p id={titleId}>{es.header.help}</p>
+      <p id={titleId} className="menu-help-title">
+        {es.header.help}
+      </p>
+      <FloralDivider />
       <ul>
         <li>
           <Link to={FAQ_PATH} onClick={onChoose}>
-            {es.faq.title}
+            <HelpCard icon={questionIcon}>{es.faq.title}</HelpCard>
           </Link>
         </li>
         {number !== undefined && (
           <li>
             <a href={whatsAppUrl(number)} target="_blank" rel="noopener noreferrer">
-              {es.contact.whatsAppButton}
+              <HelpCard icon={whatsAppIcon}>{es.contact.whatsAppButton}</HelpCard>
             </a>
           </li>
         )}
+        {networks.map(({ name, url, icon }) => (
+          <li key={name}>
+            <a href={url} target="_blank" rel="noopener noreferrer" aria-label={name}>
+              <HelpCard icon={icon}>{name}</HelpCard>
+            </a>
+          </li>
+        ))}
       </ul>
-      <SocialIconLinks className="menu-social" withLabel />
     </section>
   );
 }

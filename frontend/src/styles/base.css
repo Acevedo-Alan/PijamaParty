@@ -60,8 +60,25 @@
     background: none;
   }
 
+  /* T-E7-124: every text link has one look: bordó over a fine rose line that turns bordó on hover. Navigation, cards
+     and buttons take the line off with their own rule. */
   a {
     color: var(--accent-text);
+  }
+
+  a,
+  .link-btn {
+    text-decoration-line: underline;
+    text-decoration-color: var(--link-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  @media (hover: hover) {
+    a:hover,
+    .link-btn:hover {
+      text-decoration-color: currentColor;
+    }
   }
 
   input,
@@ -144,7 +161,6 @@
     min-height: 44px;
     color: var(--accent-text);
     font-weight: 700;
-    text-decoration: underline;
   }
 
   /*
