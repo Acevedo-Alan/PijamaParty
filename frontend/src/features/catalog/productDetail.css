@@ -882,15 +882,9 @@
   gap: var(--space-2);
 }
 
-.breadcrumbs li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .breadcrumbs li + li::before {
   content: '/';
-  content: '/' / '';
+  margin-right: var(--space-2);
   color: var(--line-strong);
 }
 
@@ -907,8 +901,10 @@
 }
 
 /*
- * T-E7-105, T-E7-135: from 860 px the product's name is in the editorial serif and the links underline in the bordó on
- * hover; the separators are plain and nothing closes the trail. On a phone the pastel pills stay.
+ * T-E7-105: from 860 px the trail takes the store's Baroque hand, nothing else of it moves. The "/" becomes the
+ * fleuron of the cards' sizes plaque (T-E7-100), the product's name is in the editorial serif, the links underline in
+ * the bordó on hover and a faint filigree closes the trail, left-aligned as the trail itself. All decorative; the
+ * links, their order and their names are the same. On a phone the pastel pills stay.
  */
 @media (min-width: 860px) {
   .breadcrumbs {
@@ -917,6 +913,23 @@
 
   .breadcrumbs ol {
     align-items: center;
+    gap: var(--space-1);
+  }
+
+  .breadcrumbs li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .breadcrumbs li + li::before {
+    content: '';
+    flex: none;
+    width: 22px;
+    height: 11px;
+    margin: 0;
+    background: url('../../assets/ornaments/fleuron.svg') center / contain no-repeat;
+    opacity: 0.8;
   }
 
   .breadcrumbs a {
@@ -933,6 +946,15 @@
     letter-spacing: -0.005em;
   }
 
+  .breadcrumbs::after {
+    content: '';
+    display: block;
+    width: 140px;
+    height: 14px;
+    margin-top: var(--space-2);
+    background: url('../../assets/ornaments/filigree.svg') left center / contain no-repeat;
+    opacity: 0.45;
+  }
 }
 
 @media (min-width: 860px) and (hover: hover) {
@@ -957,7 +979,7 @@
 
 /*
  * T-E7-51: on a phone, pastel pills on one line: a white pill with a house for Inicio, a rose one for the category and
- * the product in bold, cut with "…", with a plain "/" between them. A trail too long for the screen
+ * the product in bold, cut with "…"; a small pink sparkle between them instead of "/". A trail too long for the screen
  * scrolls sideways (its scrollbar hidden) and never wraps. The pills are 36 px tall; each link's tap area reaches 44 px.
  */
 @media (max-width: 859px) {
@@ -983,7 +1005,20 @@
   }
 
   .breadcrumbs li {
+    display: flex;
     flex: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .breadcrumbs li + li::before {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0;
+    background: var(--spark-pink);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
   }
 
   .breadcrumbs a {
