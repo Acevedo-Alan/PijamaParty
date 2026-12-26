@@ -5,6 +5,7 @@ import { api } from '../../api/client.ts';
 import { es } from '../../i18n/es.ts';
 import { answer, NO_CART, withHeader } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import drawingCss from '../../components/chibi/chibi.css?raw';
 import chibiCss from './authChibi.css?raw';
 
 const ANA = { id: '00000000-0000-0000-0000-000000000001', email: 'ana@example.com', name: 'Ana Pérez' };
@@ -100,6 +101,30 @@ describe('the chibi of the account pages (UC-19, T-E7-47)', () => {
 
     await userEvent.click(screen.getByRole('heading', { level: 1 }));
     expect(chibi()).toHaveAttribute('data-mood', 'idle');
+  });
+
+  it('given the chibi hiding its eyes, when the stylesheet is read, then it does not blink and breathes without a break (T-E7-125)', () => {
+    const selectorsOf = (animation: string) =>
+      [...drawingCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, , body]) => body?.includes(`animation: ${animation} `))
+        .flatMap(([, selectors = '']) => [...selectors.matchAll(/data-mood='(\w+)'/g)].map(([, mood]) => mood));
+
+    expect(selectorsOf('chibi-blink')).toEqual(['idle']);
+    expect(selectorsOf('chibi-breathe')).toEqual(expect.arrayContaining(['idle', 'text', 'password', 'peek']));
+  });
+
+  it('given an account page, when it opens, then its card has the ornate corners and the floral divider under the title, all decorative (T-E7-125)', async () => {
+    stubStore();
+    renderRoute('/cuenta/ingresar');
+
+    const title = await screen.findByRole('heading', { level: 1 });
+    const card = title.closest('.ornate-card') as HTMLElement;
+    expect(card).toHaveClass('auth-card');
+    expect([...card.querySelectorAll('.ornate-corner')].map((corner) => corner.getAttribute('aria-hidden'))).toEqual([
+      'true', 'true', 'true', 'true',
+    ]);
+    expect(title.nextElementSibling).toHaveClass('floral-divider-across');
+    expect(title.nextElementSibling).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('given the sign-in page, when the API refuses the credentials, then the chibi is sad until a field is typed in', async () => {

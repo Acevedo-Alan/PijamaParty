@@ -4,7 +4,8 @@
  * transform-box is the view box. Under reduced motion nothing loops, hops or shakes, and the poses change at once.
  * The scene (sky, stars, moon, clouds and the store's sign) is clipped to its own box; the chibi is not, so it can
  * stand out of the frame. The moon keeps to the top right corner and the clouds to the bottom edge, so the low band of
- * a phone shows them too.
+ * a phone shows them too. T-E7-125: with motion the moon sways and the clouds drift, very slowly; below 768 px the sky
+ * is a low band, so only the stars and the chibi move, and fewer stars show.
  */
 
 .auth-sky {
@@ -100,9 +101,10 @@
 }
 
 .auth-sky-clouds {
-  left: 0;
+  /* Wider than the sky at both sides: the room of its drift. */
+  left: -8%;
   bottom: 0;
-  width: 100%;
+  width: 116%;
   height: clamp(24px, 14%, 96px);
 }
 
@@ -186,8 +188,49 @@
     display: block;
   }
 
+  @media (min-width: 768px) {
+    .auth-sky-moon {
+      transform-origin: 60% 0;
+      animation: moon-sway 11s ease-in-out infinite;
+    }
+
+    .auth-sky-clouds {
+      animation: clouds-drift 64s ease-in-out infinite;
+    }
+  }
+
   [data-mood='success'] .auth-rain-star {
     animation: star-rain 1.8s ease-in both;
+  }
+}
+
+/* A phone's simpler sky: every other star, and nothing crosses it. */
+@media (max-width: 767px) {
+  .auth-sky-stars g:nth-child(even),
+  .auth-sky .auth-shooting-star {
+    display: none;
+  }
+}
+
+@keyframes moon-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+/* From the middle to one side, to the other and back, so it starts and ends where the still clouds are. */
+@keyframes clouds-drift {
+  25% {
+    transform: translateX(5%);
+  }
+
+  75% {
+    transform: translateX(-5%);
   }
 }
 

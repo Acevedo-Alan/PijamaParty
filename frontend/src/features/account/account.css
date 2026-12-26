@@ -666,7 +666,7 @@
   }
 
   /* A short page (T-E7-111) sits in the middle of the sky's height instead of leaving its lower half empty. */
-  .auth-panel .auth-card {
+  .auth-page .auth-panel .auth-card {
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -678,18 +678,28 @@
   }
 }
 
-.auth-card {
-  padding: var(--space-6) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
+/* T-E7-125: the store's ornate sheet (OrnateCard.css): its stitches and corners; these rules only fit it to the page. */
+.auth-panel .auth-card {
+  padding: var(--space-10) var(--space-5) var(--space-8);
   box-shadow: var(--shadow-auth);
 }
 
 @media (min-width: 640px) {
-  .auth-card {
-    padding: var(--space-6) var(--space-6);
+  .auth-panel .auth-card {
+    padding-inline: var(--space-8);
   }
+}
+
+/*
+ * T-E7-125: behind the account pages, a very soft wash from cream to rose with the damask as a watermark and a few
+ * stars. On the body, so it reaches both sides of the page; still, and no text sits on it but the header's and footer's,
+ * which have their own planes.
+ */
+body:has(.auth-page) {
+  background:
+    url('../../assets/ornaments/sprinkle.svg') center top / 620px 540px,
+    url('../../assets/ornaments/damask.svg') center top / 160px 200px,
+    linear-gradient(180deg, var(--bg) 0%, var(--peach-soft) 45%, var(--rose-soft) 100%);
 }
 
 /* A short line above the title, e.g. the back office's step (UC-04). */
@@ -707,15 +717,12 @@
   font-family: var(--ff-editorial);
   font-weight: 600;
   line-height: 1.2;
+  text-align: center;
   text-wrap: balance;
 }
 
-.auth-filigree {
-  display: block;
-  width: 160px;
-  height: 16px;
-  margin-bottom: var(--space-5);
-  background: url('../../assets/ornaments/filigree.svg') left center / contain no-repeat;
+.auth-card .floral-divider {
+  margin-bottom: var(--space-4);
 }
 
 /* T-E7-111: every control of these pages is a pill. The edge stays --line-strong: a field needs 3:1 (WCAG 1.4.11). */
@@ -731,6 +738,48 @@
   justify-content: center;
   text-align: center;
   text-decoration: none;
+}
+
+/* T-E7-125: the main button is a bordó gradient, never lighter than --accent (white text at 4.5:1), and a soft band of
+   light crosses it once on hover. "Crear cuenta" is its ghost: no fill, the same bordó on its edge and words. */
+.auth-card .btn:not(.btn-secondary, :disabled, [data-pending]) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--accent), var(--accent-hover));
+}
+
+.auth-card .btn:not(.btn-secondary, :disabled, [data-pending])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--surface) 18%, transparent) 50%, transparent 65%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .auth-card .btn:not(.btn-secondary, :disabled, [data-pending]):hover::before {
+    transform: translateX(100%);
+    transition: transform 700ms var(--ease-standard);
+  }
+}
+
+.auth-card .auth-switch .btn {
+  border-color: var(--accent-text);
+  background: transparent;
+  color: var(--accent-text);
+}
+
+.auth-card .auth-switch .btn:active {
+  background: var(--rose-soft);
+}
+
+@media (hover: hover) {
+  .auth-card .auth-switch .btn:hover {
+    background: var(--rose-soft);
+  }
 }
 
 /* T-E7-111: the account was created: the email on its own line, the way on and, quieter, sending it again. */
@@ -785,6 +834,7 @@
 
 .auth-card .account-intro {
   margin-bottom: var(--space-6);
+  text-align: center;
   text-wrap: pretty;
 }
 
@@ -851,6 +901,23 @@
  */
 .auth-control {
   position: relative;
+}
+
+/* T-E7-125: the light around the focused field, over the ring below: a layer that fades in, as tall as the control. */
+.auth-control::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 18px 2px var(--focus-ring);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-standard);
+  pointer-events: none;
+}
+
+.auth-control:has(input:focus-visible)::after {
+  opacity: 1;
 }
 
 .auth-control-icon {

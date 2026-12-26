@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" width="160" height="200">
+  <!-- T-E7-125: the watermark behind the account pages: the floral divider's flower and scrolls (T-E7-119) as a damask,
+       one motif in the middle and a quarter in each corner. Almost invisible. Decorative. -->
+  <defs>
+    <g id="m" fill="none" stroke="#a83f57" stroke-width="1.1" stroke-linecap="round">
+      <path d="M0-3C-5-6-4.5-12 0-12.5 4.5-12 5-6 0-3Z" />
+      <path d="M0-3C-5-6-4.5-12 0-12.5 4.5-12 5-6 0-3Z" transform="rotate(72)" />
+      <path d="M0-3C-5-6-4.5-12 0-12.5 4.5-12 5-6 0-3Z" transform="rotate(144)" />
+      <path d="M0-3C-5-6-4.5-12 0-12.5 4.5-12 5-6 0-3Z" transform="rotate(216)" />
+      <path d="M0-3C-5-6-4.5-12 0-12.5 4.5-12 5-6 0-3Z" transform="rotate(288)" />
+      <circle r="2.2" />
+      <path d="M0-17C10-20 22-30 14-37 8-41 3-34 8-31M0-17C-10-20-22-30-14-37-8-41-3-34-8-31M0-17V-46M0-46C-5-52-4-58 0-62 4-58 5-52 0-46Z" />
+      <path d="M0 17C10 20 22 30 14 37 8 41 3 34 8 31M0 17C-10 20-22 30-14 37-8 41-3 34-8 31M0 17V46M0 46C-5 52-4 58 0 62 4 58 5 52 0 46Z" />
+      <path d="M17 0C26-8 34-6 36 0 34 6 26 8 17 0ZM-17 0C-26-8-34-6-36 0-34 6-26 8-17 0Z" />
+    </g>
+  </defs>
+  <g opacity="0.07">
+    <use href="#m" x="80" y="100" />
+    <use href="#m" /><use href="#m" x="160" /><use href="#m" y="200" /><use href="#m" x="160" y="200" />
+  </g>
+</svg>

@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
+import { FloralDivider } from '../../components/FloralDivider.tsx';
+import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { es } from '../../i18n/es.ts';
 import { AuthChibi, type ChibiMood, type ChibiPose } from './AuthChibi.tsx';
 import './account.css';
@@ -50,8 +52,6 @@ interface AuthCardProps {
   /** A short line above the title, e.g. the back office's "Backoffice · Paso 1 de 2" (UC-04). */
   eyebrow?: string | undefined;
   intro?: string | undefined;
-  /** The store's filigree under the title, for a step that ended (T-E7-111). */
-  ornament?: boolean;
   /** The page's request, which the chibi waits for, is sad about or celebrates (T-E7-47). */
   outcome?: AuthOutcome;
   /** Which page it is, for the chibi's touch of its own (T-E7-47). */
@@ -63,9 +63,10 @@ interface AuthCardProps {
  * The sign-in, registration, password recovery and reset pages (UC-19, T-E7-23): a card with the title and the intro,
  * the page's content, and below it the way to the other page. Beside it, the chibi in its sky (T-E7-47): on the left
  * from 860 px, a band above the card below that. The chibi follows the focus and the request; a refusal makes it sad
- * until a field is typed in again.
+ * until a field is typed in again. T-E7-125: the card is the store's ornate sheet, with the floral divider under the
+ * title, over a faint damask with a few stars (account.css).
  */
-export function AuthCard({ title, eyebrow, intro, ornament = false, outcome, pose, children }: AuthCardProps) {
+export function AuthCard({ title, eyebrow, intro, outcome, pose, children }: AuthCardProps) {
   const [focus, setFocus] = useState<FocusKind>('none');
   const [passwordShown, setPasswordShown] = useState(false);
   const [errorSeen, setErrorSeen] = useState(false);
@@ -94,13 +95,13 @@ export function AuthCard({ title, eyebrow, intro, ornament = false, outcome, pos
       <title>{`${title} | ${es.store.name}`}</title>
       <AuthChibi mood={moodOf(outcome, errorSeen, focus, passwordShown)} pose={pose} />
       <div className="wrap auth-panel">
-        <div className="auth-card">
+        <OrnateCard className="auth-card">
           {eyebrow !== undefined && <p className="auth-eyebrow">{eyebrow}</p>}
           <h1>{title}</h1>
-          {ornament && <span className="auth-filigree" aria-hidden="true" />}
+          <FloralDivider across />
           {intro !== undefined && <p className="account-intro">{intro}</p>}
           <PasswordShownContext value={setPasswordShown}>{children}</PasswordShownContext>
-        </div>
+        </OrnateCard>
       </div>
     </main>
   );

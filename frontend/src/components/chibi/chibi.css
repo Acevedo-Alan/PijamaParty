@@ -467,12 +467,20 @@
 }
 
 /*
+ * T-E7-125: it goes on breathing while it looks at a field or hides its eyes, in one unbroken animation, so nothing
+ * jumps when the focus comes or goes; it blinks only while idle, never behind its hands, and the first blink comes
+ * almost 5 s after it is idle again.
+ */
+/*
  * The moves of their own, only when the visitor did not ask for less motion: it breathes, blinks and dozes while idle
  * (blinking only awake), breathes and dozes asleep, and hops with hearts (and, on the paid order, falling stars) when
  * it is happy.
  */
 @media (prefers-reduced-motion: no-preference) {
   [data-mood='idle'] .chibi-breath,
+  [data-mood='text'] .chibi-breath,
+  [data-mood='password'] .chibi-breath,
+  [data-mood='peek'] .chibi-breath,
   [data-mood='asleep'] .chibi-breath {
     animation: chibi-breathe 3.2s ease-in-out infinite;
   }
