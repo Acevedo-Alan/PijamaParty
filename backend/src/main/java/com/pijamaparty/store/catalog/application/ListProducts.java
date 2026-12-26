@@ -21,7 +21,7 @@ public interface ListProducts {
      */
     record Query(Optional<String> category, List<String> sizes, List<String> colors, List<String> materials,
                  Set<Season> seasons, Set<Audience> audiences, Optional<Long> minPriceCents,
-                 Optional<Long> maxPriceCents, ProductSort sort, int page) {
+                 Optional<Long> maxPriceCents, boolean inStockOnly, ProductSort sort, int page) {
 
         public Query {
             Objects.requireNonNull(category, "category");

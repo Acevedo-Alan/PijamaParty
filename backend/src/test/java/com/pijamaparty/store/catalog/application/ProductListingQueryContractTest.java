@@ -72,6 +72,17 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
     }
 
     @Test
+    void givenASoldOutProduct_whenListingOnlyWhatIsInStock_thenItIsLeftOutAndNotCounted() {
+        stocked(product(summer, "Con stock", 0, M, ROSA, 1000), 1);
+        stocked(product(summer, "Agotado", 1, M, ROSA, 1000), 0);
+        persistAndForget();
+
+        ProductFilter inStock = filter(FilterBuilder::inStockOnly);
+        assertThat(names(inStock)).containsExactly("Con stock");
+        assertThat(subject.count(inStock)).isEqualTo(1);
+    }
+
+    @Test
     void givenActivePricedVariantsWithTwoPrices_whenListing_thenItsPriceVaries() {
         stocked(product(summer, "Dos precios", 0, List.of("S", "M"), ROSA, 1000, p -> p.price("M", "Rosa", 1200)), 1);
         stocked(product(summer, "Un precio", 1, List.of("S", "M"), ROSA, 1000), 1);
@@ -336,6 +347,7 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
         private Set<Audience> audiences = Set.of();
         private Optional<Money> minPrice = Optional.empty();
         private Optional<Money> maxPrice = Optional.empty();
+        private boolean inStockOnly;
 
         FilterBuilder category(CategoryId value) {
             category = Optional.of(value);
@@ -367,6 +379,11 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
             return this;
         }
 
+        FilterBuilder inStockOnly() {
+            inStockOnly = true;
+            return this;
+        }
+
         FilterBuilder minPrice(long cents) {
             minPrice = Optional.of(Money.of(cents));
             return this;
@@ -378,7 +395,8 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
         }
 
         ProductFilter build() {
-            return new ProductFilter(category, sizes, colors, materials, seasons, audiences, minPrice, maxPrice);
+            return new ProductFilter(category, sizes, colors, materials, seasons, audiences, minPrice, maxPrice,
+                inStockOnly);
         }
     }
 }

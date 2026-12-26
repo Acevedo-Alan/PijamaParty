@@ -31,8 +31,8 @@ export function CatalogListing({ category, heading, photosBelowFold = false }: C
         category={category}
         criteria={criteria}
         view={view}
-        onFilters={(filters) => {
-          setCriteria({ ...criteria, filters });
+        onFilters={(filters, sort = criteria.sort) => {
+          setCriteria({ ...criteria, filters, sort });
         }}
         onSort={(sort) => {
           setCriteria({ ...criteria, sort });

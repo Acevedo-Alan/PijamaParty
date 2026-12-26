@@ -251,6 +251,32 @@ class CatalogApiTest {
     }
 
     @Test
+    void givenFiltersChosenInThePanel_whenAVisitorCountsThem_thenEachOptionSaysItsProductsAndABadFilterIsRejected()
+        throws Exception {
+        UUID product = product(summer, "Pijama", "SUMMER", true);
+        variant(product, "S", "Rosa", 2500, 0);
+        variant(product, "M", "Celeste", 4000, 1);
+        UUID hidden = product(summer, "Oculto", "SUMMER", false);
+        variant(hidden, "M", "Celeste", 100, 1);
+
+        mvc.perform(get(FILTERS + "/counts").param("inStock", "true").param("season", "SUMMER"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.total").value(1))
+            .andExpect(jsonPath("$.inStock").value(1))
+            .andExpect(jsonPath("$.sizes[*].value", contains("M")))
+            .andExpect(jsonPath("$.colors[0].products").value(1))
+            .andExpect(jsonPath("$.audiences[*].value", contains("WOMEN")))
+            .andExpect(jsonPath("$.prices[*].priceCents", contains(2500)));
+        mvc.perform(get(FILTERS + "/counts").param("size", "M' OR '1'='1")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get(FILTERS + "/counts").param("minPrice", "2000").param("maxPrice", "1000"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        mvc.perform(get(FILTERS + "/counts").param("q", "a")).andExpect(status().isBadRequest());
+        mvc.perform(get(FILTERS + "/counts").param("category", "no-existe")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void givenPinkMInStockAndLightBlueMOutOfStock_whenAVisitorOpensTheDetail_thenOnlyLightBlueMHasNothingAvailable()
         throws Exception {
         UUID pajama = product(summer, "Pijama rosa", "SUMMER", true);

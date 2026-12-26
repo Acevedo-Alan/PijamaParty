@@ -41,6 +41,9 @@ function chips(filters: ProductFilters): Chip[] {
     ...values('materials', (material) => material),
     ...values('seasons', (season) => es.filters.seasons[season]),
     ...(price === null ? [] : [{ key: 'price', label: price, without: withoutPrice }]),
+    ...(filters.inStock === true
+      ? [{ key: 'inStock', label: es.filters.inStockChip, without: { ...filters, inStock: undefined } }]
+      : []),
   ];
 }
 
@@ -54,13 +57,23 @@ interface ActiveFiltersProps {
   onApply: (filters: ProductFilters) => void;
   /** The filter is the listing's title already (T-E7-108): the chip would repeat it. */
   hidden?: boolean;
+  /** Names the row when it is not the listing's: the panel's own (T-E7-128). */
+  label?: string;
+  /** What takes the focus once no chip is left. */
+  fallbackFocus?: () => HTMLElement | null;
 }
 
 /**
  * The applied filters as chips above the grid (changes to UC-02): each one removes its value at once, and "Clear all"
  * removes them all; the sort stays. Nothing shows without filters.
  */
-export function ActiveFilters({ filters, onApply, hidden = false }: ActiveFiltersProps) {
+export function ActiveFilters({
+  filters,
+  onApply,
+  hidden = false,
+  label = es.filters.applied,
+  fallbackFocus = findFilterButton,
+}: ActiveFiltersProps) {
   const row = useRef<HTMLDivElement>(null);
   /**
    * The position of the removed chip and how many chips there were: once fewer show, the focus goes to the chip now
@@ -75,7 +88,7 @@ export function ActiveFilters({ filters, onApply, hidden = false }: ActiveFilter
       return;
     }
     const remaining = row.current?.querySelectorAll<HTMLElement>('.active-chip') ?? [];
-    const target = remaining[Math.min(refocus.current.index, remaining.length - 1)] ?? findFilterButton();
+    const target = remaining[Math.min(refocus.current.index, remaining.length - 1)] ?? fallbackFocus();
     refocus.current = null;
     target?.focus();
   });
@@ -90,7 +103,7 @@ export function ActiveFilters({ filters, onApply, hidden = false }: ActiveFilter
   }
 
   return (
-    <div ref={row} className="active-filters" role="group" aria-label={es.filters.applied}>
+    <div ref={row} className="active-filters" role="group" aria-label={label}>
       <ul>
         {applied.map((chip, index) => (
           <li key={chip.key}>

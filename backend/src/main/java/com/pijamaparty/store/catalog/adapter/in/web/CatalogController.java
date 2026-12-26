@@ -1,5 +1,7 @@
 package com.pijamaparty.store.catalog.adapter.in.web;
 
+import com.pijamaparty.store.catalog.application.CountFilterMatches;
+import com.pijamaparty.store.catalog.application.FilterCounts;
 import com.pijamaparty.store.catalog.application.FilterOptions;
 import com.pijamaparty.store.catalog.application.GetFilterOptions;
 import com.pijamaparty.store.catalog.application.GetProductDetail;
@@ -30,7 +32,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -66,17 +70,19 @@ class CatalogController {
     private final SearchProducts searchProducts;
     private final SuggestProducts suggestProducts;
     private final GetFilterOptions getFilterOptions;
+    private final CountFilterMatches countFilterMatches;
     private final GetProductDetail getProductDetail;
     private final ListShopCategories listShopCategories;
     private final ListSizeGuides listSizeGuides;
 
     CatalogController(ListProducts listProducts, SearchProducts searchProducts, SuggestProducts suggestProducts,
-                      GetFilterOptions getFilterOptions, GetProductDetail getProductDetail,
-                      ListShopCategories listShopCategories, ListSizeGuides listSizeGuides) {
+                      GetFilterOptions getFilterOptions, CountFilterMatches countFilterMatches,
+                      GetProductDetail getProductDetail, ListShopCategories listShopCategories, ListSizeGuides listSizeGuides) {
         this.listProducts = listProducts;
         this.searchProducts = searchProducts;
         this.suggestProducts = suggestProducts;
         this.getFilterOptions = getFilterOptions;
+        this.countFilterMatches = countFilterMatches;
         this.getProductDetail = getProductDetail;
         this.listShopCategories = listShopCategories;
         this.listSizeGuides = listSizeGuides;
@@ -109,7 +115,7 @@ class CatalogController {
     @Operation(summary = "Listed products, filtered and sorted, or searched by text",
         description = "24 per page, from page 0. Repeat a filter for several values: they combine with OR, and "
             + "different filters with AND. Size and color apply to one variant with stock; prices are in cents and "
-            + "apply to the \"from\" price. With q, only products matching the text (accents and case ignored, web "
+            + "apply to the \"from\" price; inStock=true leaves out the sold-out products. With q, only products matching the text (accents and case ignored, web "
             + "search syntax) and, without a sort, the most relevant first; without q, the default sort is NEWEST.")
     @ApiResponse(responseCode = "200", description = "One page of products", content = @Content(
         mediaType = "application/json", schema = @Schema(implementation = ProductListPageResponse.class)))
@@ -123,16 +129,17 @@ class CatalogController {
         @RequestParam(name = "audience", defaultValue = "") Set<Audience> audiences,
         @RequestParam(required = false) Long minPrice,
         @RequestParam(required = false) Long maxPrice,
+        @RequestParam(defaultValue = "false") boolean inStock,
         @RequestParam(required = false) ProductSort sort,
         @RequestParam(defaultValue = "0") @Min(0) @Max(MAX_PAGE) int page,
         @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
         if (q != null) {
-            return search(q, category, seasons, audiences, minPrice, maxPrice, sort, page, parameters);
+            return search(q, category, seasons, audiences, minPrice, maxPrice, inStock, sort, page, parameters);
         }
         var query = new ListProducts.Query(Optional.ofNullable(category), texts(parameters, "size"),
             texts(parameters, "color"), texts(parameters, "material"), seasons, audiences,
-            Optional.ofNullable(minPrice), Optional.ofNullable(maxPrice), sort == null ? ProductSort.NEWEST : sort,
-            page);
+            Optional.ofNullable(minPrice), Optional.ofNullable(maxPrice), inStock,
+            sort == null ? ProductSort.NEWEST : sort, page);
         return switch (listProducts.execute(query)) {
             case ListProducts.Result.Listed listed -> page(listed.products(), listed.hasMore(), listed.total());
             case ListProducts.Result.UnknownCategory unknown -> unknownCategory();
@@ -141,17 +148,17 @@ class CatalogController {
     }
 
     private ResponseEntity<?> search(String q, String category, Set<Season> seasons, Set<Audience> audiences,
-                                     Long minPrice, Long maxPrice, ProductSort sort, int page,
+                                     Long minPrice, Long maxPrice, boolean inStock, ProductSort sort, int page,
                                      MultiValueMap<String, String> parameters) {
         var query = new SearchProducts.Query(q, Optional.ofNullable(category), texts(parameters, "size"),
             texts(parameters, "color"), texts(parameters, "material"), seasons, audiences,
-            Optional.ofNullable(minPrice), Optional.ofNullable(maxPrice), Optional.ofNullable(sort), page);
+            Optional.ofNullable(minPrice), Optional.ofNullable(maxPrice), inStock,
+            Optional.ofNullable(sort), page);
         return switch (searchProducts.execute(query)) {
             case SearchProducts.Result.Listed listed -> page(listed.products(), listed.hasMore(), listed.total());
             case SearchProducts.Result.UnknownCategory unknown -> unknownCategory();
             case SearchProducts.Result.InvalidFilter invalid -> invalidFilter();
-            case SearchProducts.Result.TextTooShort tooShort -> problem(HttpStatus.BAD_REQUEST, "Search text too short",
-                "Search with at least " + SearchText.MIN_LENGTH + " characters.");
+            case SearchProducts.Result.TextTooShort tooShort -> textTooShort();
         };
     }
 
@@ -197,6 +204,36 @@ class CatalogController {
         };
     }
 
+    @GetMapping("/filters/counts")
+    @Operation(summary = "How many listed products each option of the filter panel would show",
+        description = "Takes the filters of the listing. The count of an option is that of the current filters with "
+            + "the option alone in its group; an option without products is left out. The prices are the \"from\" "
+            + "prices, in cents, of the products that pass every filter but the price range.")
+    @ApiResponse(responseCode = "200", description = "The counts", content = @Content(
+        mediaType = "application/json", schema = @Schema(implementation = FilterCountsResponse.class)))
+    @Parameter(name = "size", in = ParameterIn.QUERY, array = @ArraySchema(schema = @Schema(type = "string")))
+    @Parameter(name = "color", in = ParameterIn.QUERY, array = @ArraySchema(schema = @Schema(type = "string")))
+    @Parameter(name = "material", in = ParameterIn.QUERY, array = @ArraySchema(schema = @Schema(type = "string")))
+    ResponseEntity<?> countFilterMatches(
+        @RequestParam(required = false) @Size(max = SLACK * SearchText.MAX_LENGTH) String q,
+        @RequestParam(required = false) @Size(max = SLACK * Slug.MAX_LENGTH) String category,
+        @RequestParam(name = "season", defaultValue = "") Set<Season> seasons,
+        @RequestParam(name = "audience", defaultValue = "") Set<Audience> audiences,
+        @RequestParam(required = false) Long minPrice,
+        @RequestParam(required = false) Long maxPrice,
+        @RequestParam(defaultValue = "false") boolean inStock,
+        @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
+        var query = new CountFilterMatches.Query(Optional.ofNullable(q), Optional.ofNullable(category),
+            texts(parameters, "size"), texts(parameters, "color"), texts(parameters, "material"), seasons, audiences,
+            Optional.ofNullable(minPrice), Optional.ofNullable(maxPrice), inStock);
+        return switch (countFilterMatches.execute(query)) {
+            case CountFilterMatches.Result.Counted counted -> ResponseEntity.ok(FilterCountsResponse.of(counted.counts()));
+            case CountFilterMatches.Result.UnknownCategory unknown -> unknownCategory();
+            case CountFilterMatches.Result.InvalidFilter invalid -> invalidFilter();
+            case CountFilterMatches.Result.TextTooShort tooShort -> textTooShort();
+        };
+    }
+
     /**
      * The values of a free-text filter exactly as sent. Binding them to a {@code List} would split a single value on
      * its commas, and a color may contain one. The use case checks their number and length.
@@ -215,6 +252,11 @@ class CatalogController {
         return problem(HttpStatus.BAD_REQUEST, "Invalid filter",
             "At most " + ProductFilter.MAX_VALUES + " values per filter, sizes, colors and materials as the shop "
                 + "names them, and prices from 0 with the minimum not above the maximum.");
+    }
+
+    private static ResponseEntity<ProblemDetail> textTooShort() {
+        return problem(HttpStatus.BAD_REQUEST, "Search text too short",
+            "Search with at least " + SearchText.MIN_LENGTH + " characters.");
     }
 
     private static ResponseEntity<ProblemDetail> unknownCategory() {
@@ -359,4 +401,29 @@ class CatalogController {
                 options.maxPrice().map(Money::cents).orElse(null));
         }
     }
+
+    /** {@code total} counts the filters sent, {@code inStock} the same ones with only products in stock. */
+    record FilterCountsResponse(long total, long inStock, List<OptionCountResponse> sizes,
+                                List<OptionCountResponse> colors, List<OptionCountResponse> materials,
+                                List<OptionCountResponse> seasons, List<OptionCountResponse> audiences,
+                                List<PriceCountResponse> prices) {
+
+        static FilterCountsResponse of(FilterCounts counts) {
+            return new FilterCountsResponse(counts.total(), counts.inStock(), options(counts.sizes()),
+                options(counts.colors()), options(counts.materials()), options(counts.seasons()),
+                options(counts.audiences()), counts.prices().stream()
+                    .map(price -> new PriceCountResponse(price.price().cents(), price.products())).toList());
+        }
+
+        private static List<OptionCountResponse> options(Map<?, Long> counts) {
+            return counts.entrySet().stream()
+                .map(entry -> new OptionCountResponse(entry.getKey().toString(), entry.getValue()))
+                .sorted(Comparator.comparing(OptionCountResponse::value))
+                .toList();
+        }
+    }
+
+    record OptionCountResponse(String value, long products) {}
+
+    record PriceCountResponse(long priceCents, long products) {}
 }

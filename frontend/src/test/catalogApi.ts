@@ -56,6 +56,28 @@ export function filterOptions(overrides: Partial<FilterOptionsBody> = {}) {
   });
 }
 
+/** The counts of the filters panel (T-E7-128): 9 products, none in size L nor for kids. */
+export function filterCounts(overrides: Partial<components['schemas']['FilterCountsResponse']> = {}) {
+  return answer(200, {
+    total: 9,
+    inStock: 7,
+    sizes: [
+      { value: 'S', products: 4 },
+      { value: 'M', products: 6 },
+    ],
+    colors: [{ value: 'Rosa', products: 5 }],
+    materials: [{ value: 'Algodón', products: 9 }],
+    seasons: [{ value: 'SUMMER', products: 9 }],
+    audiences: [{ value: 'WOMEN', products: 9 }],
+    prices: [
+      { priceCents: 1_200_000, products: 4 },
+      { priceCents: 2_000_000, products: 3 },
+      { priceCents: 3_450_050, products: 2 },
+    ],
+    ...overrides,
+  });
+}
+
 /** The cart of a visitor without one, which the header of every public page reads (UC-08). */
 export const NO_CART = answer(200, { items: [], subtotalCents: 0, discountCents: 0, totalCents: 0 });
 
@@ -84,6 +106,8 @@ interface CatalogAnswers {
   listings: unknown[];
   /** Answer of GET /api/catalog/filters. */
   filters?: unknown;
+  /** Answer of GET /api/catalog/filters/counts: unavailable unless told, so the panel works without counts. */
+  counts?: unknown;
   /** Answer of GET /api/catalog/suggestions, or a function of the text. */
   suggestions?: unknown;
   /** Answer of GET /api/catalog/categories. */
@@ -109,6 +133,7 @@ interface CatalogAnswers {
 export function stubCatalogApi({
   listings,
   filters = filterOptions(),
+  counts = answer(503),
   suggestions = suggested([]),
   categories = shopCategories([]),
   cart = NO_CART,
@@ -124,6 +149,9 @@ export function stubCatalogApi({
     const total = audiences?.length === 1 ? audienceTotals?.[audiences[0] ?? ''] : undefined;
     if (path === '/api/catalog/products' && total !== undefined) {
       return Promise.resolve(listed([], false, total));
+    }
+    if (path === '/api/catalog/filters/counts') {
+      return Promise.resolve(counts);
     }
     if (path === '/api/catalog/suggestions') {
       return Promise.resolve(

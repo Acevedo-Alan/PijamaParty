@@ -164,7 +164,7 @@ class CatalogSearchServicesTest {
 
     private static SearchProducts.Query query(String text, Optional<String> category, List<String> sizes, int page) {
         return new SearchProducts.Query(text, category, sizes, List.of(), List.of(), Set.of(), Set.of(),
-            Optional.empty(), Optional.empty(), Optional.<ProductSort>empty(), page);
+            Optional.empty(), Optional.empty(), false, Optional.<ProductSort>empty(), page);
     }
 
     private Category saved(Category category) {

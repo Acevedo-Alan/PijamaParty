@@ -2,12 +2,14 @@ import { api } from '../../api/client.ts';
 import type { components, paths } from '../../api/schema.d.ts';
 import { displayProductName, isSingleValue, isUnspecifiedMaterial } from './displayText.ts';
 import type { PlaceholderDataUrl } from '../../components/BlurredImage.tsx';
-import { defaultSort, type Audience, type ListingCriteria, type Season } from './listingCriteria.ts';
+import type { PriceCount } from './priceScale.ts';
+import { defaultSort, type Audience, type ListingCriteria, type ProductFilters, type Season } from './listingCriteria.ts';
 
 type ListItemResponse = components['schemas']['ProductListItemResponse'];
 /** The placeholder and files of a photo, as the listing and the detail send them. */
 type ImageResponse = Pick<components['schemas']['ListingImageResponse'], 'placeholder' | 'files'>;
 type ListingQuery = NonNullable<paths['/api/catalog/products']['get']['parameters']['query']>;
+type FilterQuery = NonNullable<paths['/api/catalog/filters/counts']['get']['parameters']['query']>;
 
 export interface ListingImage {
   /** The smallest file, for browsers that ignore srcset. */
@@ -91,9 +93,8 @@ function toProduct(item: ListItemResponse): ListedProduct {
   };
 }
 
-/** The API query of a listing or search page: empty filters and the default sort are left out. */
-function toQuery(category: string | undefined, criteria: ListingCriteria, page: number): ListingQuery {
-  const { filters, sort, text } = criteria;
+/** The filters of a listing or search as the API takes them: the empty ones are left out. */
+function filterQuery(category: string | undefined, text: string | undefined, filters: ProductFilters): FilterQuery {
   return {
     ...(text === undefined ? {} : { q: text }),
     ...(category === undefined ? {} : { category }),
@@ -104,6 +105,15 @@ function toQuery(category: string | undefined, criteria: ListingCriteria, page: 
     ...(filters.audiences.length === 0 ? {} : { audience: filters.audiences }),
     ...(filters.minPriceCents === undefined ? {} : { minPrice: filters.minPriceCents }),
     ...(filters.maxPriceCents === undefined ? {} : { maxPrice: filters.maxPriceCents }),
+    ...(filters.inStock === true ? { inStock: true } : {}),
+  };
+}
+
+/** The API query of a listing or search page; the default sort is left out. */
+function toQuery(category: string | undefined, criteria: ListingCriteria, page: number): ListingQuery {
+  const { filters, sort, text } = criteria;
+  return {
+    ...filterQuery(category, text, filters),
     ...(sort === defaultSort(criteria) || sort === 'RELEVANCE' ? {} : { sort }),
     page,
   };
@@ -169,5 +179,47 @@ export async function fetchFilterOptions(
           ? { minCents: minPriceCents, maxCents: maxPriceCents }
           : null,
     },
+  };
+}
+
+/** How many products each option of the panel would show (T-E7-128); an option without products has no entry. */
+export interface FilterCounts {
+  total: number;
+  /** The same choices with "Solo con stock" on. */
+  inStock: number;
+  sizes: ReadonlyMap<string, number>;
+  colors: ReadonlyMap<string, number>;
+  materials: ReadonlyMap<string, number>;
+  seasons: ReadonlyMap<string, number>;
+  audiences: ReadonlyMap<string, number>;
+  /** The "from" prices of the products that pass every filter but the price range. */
+  prices: PriceCount[];
+}
+
+function toCounts(options: components['schemas']['OptionCountResponse'][] | undefined): ReadonlyMap<string, number> {
+  return new Map((options ?? []).map(({ value, products }) => [value ?? '', products ?? 0]));
+}
+
+/** The counts of the whole shop, one category or a search, for some filters. */
+export async function fetchFilterCounts(
+  category: string | undefined,
+  text: string | undefined,
+  filters: ProductFilters,
+  signal?: AbortSignal,
+): Promise<FilterCounts> {
+  const query = filterQuery(category, text, filters);
+  const { data, response } = await api.GET('/api/catalog/filters/counts', { params: { query }, signal: signal ?? null });
+  if (data === undefined) {
+    throw new Error(`Filter counts failed with status ${String(response.status)}`);
+  }
+  return {
+    total: data.total ?? 0,
+    inStock: data.inStock ?? 0,
+    sizes: toCounts(data.sizes),
+    colors: toCounts(data.colors),
+    materials: toCounts(data.materials),
+    seasons: toCounts(data.seasons),
+    audiences: toCounts(data.audiences),
+    prices: (data.prices ?? []).map(({ priceCents, products }) => ({ cents: priceCents ?? 0, products: products ?? 0 })),
   };
 }
