@@ -10,7 +10,6 @@
   display: flex;
   align-items: center;
   height: 36px;
-  overflow: hidden;
   background: var(--rose);
   color: var(--ink);
   font-size: var(--text-sm);
@@ -18,9 +17,27 @@
 }
 
 .announce-viewport {
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow: hidden;
+}
+
+/* T-E7-131: the messages fade in and out at both ends instead of being cut in the middle of a letter. */
+.announce-viewport::before,
+.announce-viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: var(--space-10);
+  background: linear-gradient(90deg, var(--rose) 15%, transparent);
+  pointer-events: none;
+}
+
+.announce-viewport::after {
+  inset: 0 0 0 auto;
+  transform: scaleX(-1);
 }
 
 .announce-track {
@@ -58,17 +75,26 @@
 }
 
 .announce-toggle {
+  position: relative;
+  z-index: 47; /* over the header's empty edge, for the last pixels of its touch area */
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
+  width: 44px;
   height: 36px;
   padding: 0;
   border: none;
   background: var(--rose);
   color: var(--ink);
   cursor: pointer;
+}
+
+/* T-E7-131: 44 × 44 px to touch in a 36 px bar: the rest hangs, unseen, over the header's empty edge. */
+.announce-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(var(--space-2) * -1);
 }
 
 .announce-toggle svg {
@@ -120,7 +146,9 @@
     padding-left: 0;
   }
 
-  .announce-items li::before {
+  .announce-items li::before,
+  .announce-viewport::before,
+  .announce-viewport::after {
     display: none;
   }
 }

@@ -28,8 +28,8 @@
 }
 
 /*
- * The stage holds the chibi and, in front of it, the store's sign. On a phone it makes no box of its own, so the sign
- * sits at the left of the band and the chibi in its middle, over the card. From 860 px it is one box in the lower part
+ * The stage holds the chibi and, in front of it, the store's sign. On a phone it makes no box of its own and
+ * shows no sign: the chibi is in the middle of the band, over the card. From 860 px it is one box in the lower part
  * of the sky, as wide as the sign: the sign is in the foreground and the chibi peeks over its frame, its head and
  * hands above it. Both are sized from the stage's width, so they keep fitting whatever the height of the sky.
  */
@@ -37,11 +37,9 @@
   display: contents;
 }
 
+/* T-E7-131: not on a phone, where the header's logo is right above it. */
 .auth-logo {
-  left: max(12px, calc(50% - 170px));
-  top: 10px;
-  width: auto;
-  height: 76px;
+  display: none;
   user-select: none;
 }
 

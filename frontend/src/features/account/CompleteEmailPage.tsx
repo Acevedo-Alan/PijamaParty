@@ -64,6 +64,7 @@ export function CompleteEmailPage() {
               id={`${id}-email`}
               name="email"
               type="email"
+              placeholder={es.account.emailExample}
               inputMode="email"
               autoComplete="email"
               maxLength={254}

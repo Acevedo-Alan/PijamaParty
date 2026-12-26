@@ -27,6 +27,7 @@ describe('design tokens', () => {
       expect(contrast(resolve('ink'), resolve(background))).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(resolve('ink-soft'), resolve('bg'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(resolve('field-edge'), resolve('surface'))).toBeGreaterThanOrEqual(3);
     expect(contrast(resolve('sand-ink'), resolve('sand'))).toBeGreaterThanOrEqual(4.5);
     // The grid card's paper (T-E7-129): the name, "Desde" (and a sold-out one's price) and the bordó price.
     for (const text of ['ink', 'ink-soft', 'accent-text']) {

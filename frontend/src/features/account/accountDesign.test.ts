@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import raw from './account.css?raw';
 import area from './AccountArea.tsx?raw';
+import chibi from './authChibi.css?raw';
+import header from '../search/search.css?raw';
 
 /** Every source file of the store outside the account, to check what they import. */
 const others = import.meta.glob<string>(['../../**/*.{ts,tsx,css}', '!./**', '!../../**/*.test.{ts,tsx}'], {
@@ -52,5 +54,23 @@ describe('the account redesign (T-E7-63)', () => {
   it('given the section titles, when they show, then they are in the serif of the product page, not in grey capitals (T-E7-127)', () => {
     expect(rule('.group-caption')).toContain('font-family: var(--ff-editorial)');
     expect(rule('.group-caption')).not.toContain('uppercase');
+  });
+});
+
+describe('the sign-in and the ticker, touched up (T-E7-131)', () => {
+  it('given a phone, when the sky shows, then the store sign is hidden: the header has the logo; from 860 px it is back', () => {
+    const [phone = '', wide = ''] = chibi.split('@media (min-width: 860px)');
+    expect(phone).toMatch(/\.auth-logo \{\s*display: none;/);
+    expect(wide).toMatch(/\.auth-stage \.auth-logo \{[^}]*display: block;/);
+  });
+
+  it('given the fields of the account sheets, when they rest, then their edge is the 3:1 rose', () => {
+    expect(css).toMatch(/\.account-form \.auth-field input \{\s*border-color: var\(--field-edge\);/);
+  });
+
+  it('given the ticker, when it runs, then it fades at both ends and its pause takes a 44 px touch in the 36 px bar', () => {
+    expect(header).toMatch(/\.announce-viewport::before,\s*\.announce-viewport::after \{[^}]*linear-gradient\(90deg, var\(--rose\) 15%, transparent\)/);
+    expect(header).toMatch(/\.announce-toggle \{[^}]*width: 44px;\s*height: 36px;/);
+    expect(header).toMatch(/\.announce-toggle::after \{[^}]*inset: 0 0 calc\(var\(--space-2\) \* -1\);/);
   });
 });

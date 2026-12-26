@@ -840,6 +840,7 @@ export const es = {
     error: 'No pudimos enviar la solicitud. Probá de nuevo.',
   },
   account: {
+    emailExample: 'nombre@ejemplo.com',
     signInLink: 'Ingresar',
     greeting: (firstName: string) => `Hola, ${firstName}`,
     signOut: 'Salir',
@@ -890,10 +891,11 @@ export const es = {
       error: 'No pudimos crear la cuenta. Probá de nuevo.',
     },
     signIn: {
-      title: 'Ingresar',
+      /** T-E7-131: a greeting, so "Ingresar" is only the button. */
+      title: '¡Hola de nuevo!',
       send: 'Ingresar',
       sending: 'Ingresando…',
-      intro: 'Ingresá para ver tus pedidos y comprar más rápido.',
+      intro: 'Mirá tus pedidos y comprá más rápido.',
       firstTime: '¿Primera vez acá?',
       verified: '¡Listo! Verificaste tu email. Ya podés ingresar.',
       invalidCredentials: 'El email o la contraseña no son correctos.',

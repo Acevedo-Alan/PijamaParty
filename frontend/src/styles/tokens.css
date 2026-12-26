@@ -30,6 +30,8 @@
    */
   --accent-text: var(--accent-hover);
   --line-strong: #958178;
+  /* T-E7-131: the edge of the fields of the account's sheets, a dusty rose at 3:1 or more on --surface. */
+  --field-edge: #b5707f;
   /* T-E7-124: the fine line under a text link, the store's rose at 3:1 on --bg and --surface; bordó on hover. */
   --link-line: #cf7286;
   /*

@@ -725,11 +725,23 @@ body:has(.auth-page) {
   margin-bottom: var(--space-4);
 }
 
-/* T-E7-111: every control of these pages is a pill. The edge stays --line-strong: a field needs 3:1 (WCAG 1.4.11). */
+/* T-E7-111: every control of these pages is a pill. T-E7-131: its edge is the sheet's rose, dark enough for a field
+   (3:1, WCAG 1.4.11; tokens.test.ts). */
 .auth-card .btn,
 .auth-card .social-button,
 .account-form .auth-field input {
   border-radius: var(--radius-pill);
+}
+
+.auth-card .social-button,
+.account-form .auth-field input {
+  border-color: var(--field-edge);
+}
+
+/* The example of an email reads as one: the hint's gray at 4.5:1, never the ink of what is typed. */
+.account-form .auth-field input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
 }
 
 .auth-card .btn {
