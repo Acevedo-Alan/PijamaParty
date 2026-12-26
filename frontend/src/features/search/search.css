@@ -918,70 +918,78 @@ header.site[data-scrolled]::before {
   font-weight: 700;
 }
 
-/* The help at the end, in small type, then Instagram and TikTok as bare icons (D-15: only those the business sent). */
-/* T-E7-109: the foot is a band of its own, a little warmer than the cream and edge to edge (it takes the level's
-   padding back), so the help does not float in the empty space; the links stack, and each network has its name. */
+/* T-E7-109: the help at the end is a band of its own, a little warmer than the cream and edge to edge (it takes the
+   level's padding back), so it does not float in the empty space. T-E7-124: its title in the serif over the small
+   floral divider, and each link (the FAQ, WhatsApp, the networks the business sent, D-15) the same cream card. */
 .menu-help {
   margin: auto calc(var(--space-6) * -1) calc(var(--space-6) * -1);
   padding: var(--space-5) var(--space-6) var(--space-6);
   border-top: 1px solid var(--line);
   background: var(--peach-soft);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
+}
+
+.menu-help-title {
+  color: var(--ink);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  text-align: center;
 }
 
 .menu-help > ul {
   list-style: none;
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .menu-help > ul a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--accent-text);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--rose);
-  text-underline-offset: 4px;
-}
-
-.menu-social {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-}
-
-.menu-social a {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4) 0 var(--space-3);
-  border: 1px solid var(--plaque-edge);
-  border-radius: 999px;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-s);
+  background: var(--bg);
   color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: 500;
+  text-decoration: none;
 }
 
-.menu-social .social-link::before {
-  border-radius: inherit;
-}
-
-.menu-social .footer-icon {
-  width: 24px;
-  height: 24px;
+.menu-help > ul svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.menu-help > ul svg:first-child {
+  color: var(--accent-text);
+}
+
+.menu-help > ul .menu-chevron {
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  color: var(--ink-soft);
+}
+
+.menu-help > ul a:focus-visible,
+.menu-help > ul a:active {
+  border-color: var(--accent-text);
+  background: var(--rose-soft);
+}
+
+.menu-help > ul a:focus-visible {
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
 }
 
 @media (hover: hover) {
@@ -998,7 +1006,8 @@ header.site[data-scrolled]::before {
   }
 
   .menu-help > ul a:hover {
-    text-decoration-color: currentColor;
+    border-color: var(--accent-text);
+    background: var(--rose-soft);
   }
 }
 

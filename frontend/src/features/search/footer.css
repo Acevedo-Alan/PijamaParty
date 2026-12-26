@@ -520,8 +520,7 @@
 @media (hover: hover) {
   .footer-links a:hover {
     color: var(--accent-text);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-line: underline;
   }
 }
 

@@ -30,6 +30,8 @@
    */
   --accent-text: var(--accent-hover);
   --line-strong: #958178;
+  /* T-E7-124: the fine line under a text link, the store's rose at 3:1 on --bg and --surface; bordó on hover. */
+  --link-line: #cf7286;
   /*
    * The focus of an account page's field (T-E7-47): a soft ring of the accent around a 1 px --accent edge, which is
    * what carries the 4.29:1; the ring only softens it.

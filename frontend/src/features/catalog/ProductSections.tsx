@@ -28,7 +28,7 @@ function Description({ text }: { text: string }) {
       </p>
       <button
         type="button"
-        className="pdp-desc-more"
+        className="link-btn pdp-desc-more"
         aria-expanded={whole}
         aria-controls={textId}
         onClick={() => {
