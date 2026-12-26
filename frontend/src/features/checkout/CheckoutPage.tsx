@@ -327,7 +327,7 @@ function Summary({ cart, amounts, payOnStore }: { cart: Cart; amounts: Amounts; 
               {es.checkout.backToCart}
             </button>
           </div>
-          <FloralDivider across />
+          <FloralDivider />
           <ul className="checkout-summary-items">
             {cart.items
               .filter((item) => item.status === 'AVAILABLE')

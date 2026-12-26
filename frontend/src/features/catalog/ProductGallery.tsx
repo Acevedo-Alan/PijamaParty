@@ -7,11 +7,8 @@ import type { DetailImage } from './productDetailApi.ts';
 import { ProductLightbox } from './ProductLightbox.tsx';
 import { useSwipe } from './useSwipe.ts';
 
-/**
- * One column on mobile; from 860 px the gallery takes about half of the 1180 px content width, less the strip of
- * thumbnails on its left.
- */
-const MAIN_IMAGE_SIZES = '(min-width: 1180px) 530px, (min-width: 860px) calc(52vw - 80px), calc(100vw - 72px)';
+/** One column on mobile; from 860 px half of the 1180 px content width; always less the mat around the photo (T-E7-135). */
+const MAIN_IMAGE_SIZES = '(min-width: 1180px) 540px, (min-width: 860px) calc(50vw - 58px), calc(100vw - 54px)';
 const THUMB_SIZES = '64px';
 
 interface ProductGalleryProps {

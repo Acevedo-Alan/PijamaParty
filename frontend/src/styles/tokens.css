@@ -91,6 +91,9 @@
   --photo-edge: rgb(74 58 58 / 0.12);
   /* T-E7-100: the 1 px edge of a card's sizes plaque, the ornaments' bordó at 35 %, and its almost invisible shadow */
   --plaque-edge: rgb(168 63 87 / 0.35);
+  /* T-E7-135: the cream mat around a product's photo and the thin rose-sand line that closes it */
+  --photo-mat: #fffdfa;
+  --photo-edge: #d8b4a4;
   --shadow-plaque: 0 1px 2px rgb(74 58 58 / 0.06);
   /* T-E7-129: the embroidered card of the grids: its paper, rosier than the page; its stitches at rest; and the veil
      over a sold-out photo, the page's cream. T-E7-130: the warm sand of "Agotado". */

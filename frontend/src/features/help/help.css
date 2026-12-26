@@ -136,44 +136,36 @@
 /* RNF-31.6 as the trust icons of E7 (D-12), the FAQ link below. T-E7-97: on a phone three columns squeezed the text
    (five lines in one, two in another), so below 860 px they are a compact list in a soft card, each icon beside its
    text, left-aligned; from 860 px one column per line, as before. */
+/* T-E7-135: a strip under the product's photos, as wide as them: each icon with its words on two lines at most, on a
+   faint cream, then the link. The heights are kept before the payment methods arrive, so nothing moves. */
 .purchase-info {
-  margin-top: var(--space-4);
-  text-align: center;
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--peach-soft) 75%, var(--bg));
 }
 
 .trust-badges {
   list-style: none;
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  min-height: 40px;
 }
 
 .trust-badge {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
+  gap: var(--space-2);
   color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.4;
 }
 
-@media (min-width: 860px) {
-  .trust-badges {
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-    padding: 0;
-    border: 0;
-    background: none;
-    text-align: center;
-  }
-
-  .trust-badge {
-    flex-direction: column;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-  }
+.trust-badge span {
+  max-width: 34ch;
+  text-wrap: balance;
 }
 
 .trust-badge svg {
@@ -181,19 +173,19 @@
   width: 24px;
   height: 24px;
   fill: none;
-  stroke: currentColor;
+  stroke: var(--accent-text);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .purchase-info a {
-  font-size: var(--text-sm);
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-weight: 600;
   color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 /* "Contactanos" at the end of the home page (UC-30, D-09): the email and the WhatsApp link, no form. T-E7-75: a card

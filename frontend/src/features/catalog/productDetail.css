@@ -20,28 +20,75 @@
   gap: var(--space-2);
 }
 
-/* T-E7-119: the photos, the floral divider and the purchase card. */
+/* T-E7-135: on a phone the photos, the purchase card and the trust strip, in that order whatever the page's order, so
+   nothing comes between the photo and the name. */
+.pdp-layout {
+  grid-template-areas:
+    'photos'
+    'info'
+    'trust';
+}
+
+.pdp-media {
+  display: contents;
+}
+
+.pdp-media > .pdp-gallery,
+.pdp-media > .skeleton-ph {
+  grid-area: photos;
+}
+
+.pdp-media > .purchase-info {
+  grid-area: trust;
+}
+
+.pdp-info {
+  grid-area: info;
+}
+
+/* From 860 px the photos and the strip under them are one column beside the card. */
 @media (min-width: 860px) {
   .pdp-layout {
-    grid-template-columns: minmax(0, 1.15fr) 28px minmax(0, 1fr);
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'media info';
+    gap: var(--space-8);
     align-items: start;
   }
 
-  /* As tall as what the screen shows of the photo, and beside it while the page scrolls. */
-  .pdp-layout > .floral-divider {
+  .pdp-media {
+    grid-area: media;
+    display: grid;
+    gap: var(--space-4);
+    /* Below the header, which stays on screen, and the 16 px its bar takes to fade out. The administrator's bar is not
+       counted: it scrolls away with the page. */
+    top: 80px;
+  }
+
+  /* Only when the whole column fits on the screen (useFitsScreen.ts): otherwise the photo would be cut. */
+  .pdp-media[data-fits] {
     position: sticky;
-    top: 96px;
-    height: min(640px, calc(100vh - 120px));
+  }
+
+  .pdp-media > :is(.pdp-gallery, .skeleton-ph, .purchase-info) {
+    grid-area: auto;
   }
 }
 
-.pdp-gallery .pdp-main,
-.pdp-layout > .skeleton-ph {
-  border-radius: var(--radius-m);
+.pdp-image-frame .pdp-main {
+  border-radius: calc(var(--radius-m) - 7px);
 }
 
-/* UC-03: the thumbnails in a row below the photo on phones, in a strip on its left from 860 px. */
+.pdp-media > .skeleton-ph,
+.pdp-gallery > .pdp-main {
+  /* No photo yet, or none at all: the frame's own mat, so what replaces it takes the same room. */
+  box-sizing: content-box;
+  width: calc(100% - 14px);
+  border: 7px solid var(--photo-mat);
+  border-radius: var(--radius-m);
+  box-shadow: 0 0 0 1px var(--photo-edge);
+}
+
+/* UC-03, T-E7-135: the thumbnails in a row below the photo. */
 .pdp-gallery {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -68,21 +115,6 @@
 }
 
 @media (min-width: 860px) {
-  .pdp-gallery:has(.pdp-thumbs) {
-    grid-template-columns: 68px minmax(0, 1fr);
-    grid-template-areas: 'thumbs main';
-    gap: var(--space-2);
-  }
-
-  /* As tall as the photo, never taller: more thumbnails scroll inside the strip. */
-  .pdp-thumbs {
-    flex-direction: column;
-    height: 0;
-    min-height: 100%;
-    margin-top: 0;
-    overflow: hidden auto;
-  }
-
   /* UC-03: the info column stays on screen, below the sticky header, while the photo scrolls. */
   .pdp-info {
     position: sticky;
@@ -94,19 +126,23 @@
 .pdp-thumb {
   display: block;
   border-radius: var(--radius-s);
-  opacity: 0.55;
-  transition: opacity var(--dur-base) var(--ease-standard);
+  outline: 1px solid var(--photo-edge);
 }
 
 .pdp-thumb .ph {
   width: 64px;
   height: 80px;
   border-radius: var(--radius-s);
+  opacity: 0.7;
+  transition: opacity var(--dur-base) var(--ease-standard);
 }
 
 .pdp-thumb[aria-pressed='true'] {
+  outline: 2px solid var(--accent-text);
+}
+
+.pdp-thumb[aria-pressed='true'] .ph {
   opacity: 1;
-  outline: 1.5px solid var(--ink);
 }
 
 /* The picked thumbnail has its own outline, which would hide the focus ring */
@@ -715,8 +751,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 48px;
-  padding: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-4);
   border: 1px solid var(--rose);
   border-radius: var(--radius-s);
   background: var(--bg);
@@ -736,16 +772,10 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--rose);
-  border-radius: 50%;
-  background: var(--surface);
   color: var(--whatsapp);
 }
 
 .pdp-whatsapp-text {
-  flex: 1;
   min-width: 0;
 }
 
@@ -754,17 +784,6 @@
   color: var(--ink-soft);
   font-size: var(--text-xs);
   font-weight: 500;
-}
-
-.pdp-whatsapp-arrow {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .pdp-whatsapp:active {
@@ -776,16 +795,6 @@
   .pdp-whatsapp:hover {
     border-color: var(--accent-text);
     background: var(--rose-soft);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .pdp-whatsapp-arrow {
-    transition: transform var(--dur-base) var(--ease-standard);
-  }
-
-  .pdp-whatsapp:is(:hover, :focus-visible, :active) .pdp-whatsapp-arrow {
-    transform: translateX(4px);
   }
 }
 
@@ -854,7 +863,7 @@
 }
 
 @media (hover: hover) {
-  .pdp-thumb:hover {
+  .pdp-thumb:hover .ph {
     opacity: 1;
   }
 }
@@ -873,9 +882,15 @@
   gap: var(--space-2);
 }
 
+.breadcrumbs li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .breadcrumbs li + li::before {
   content: '/';
-  margin-right: var(--space-2);
+  content: '/' / '';
   color: var(--line-strong);
 }
 
@@ -892,10 +907,8 @@
 }
 
 /*
- * T-E7-105: from 860 px the trail takes the store's Baroque hand, nothing else of it moves. The "/" becomes the
- * fleuron of the cards' sizes plaque (T-E7-100), the product's name is in the editorial serif, the links underline in
- * the bordó on hover and a faint filigree closes the trail, left-aligned as the trail itself. All decorative; the
- * links, their order and their names are the same. On a phone the pastel pills stay.
+ * T-E7-105, T-E7-135: from 860 px the product's name is in the editorial serif and the links underline in the bordó on
+ * hover; the separators are plain and nothing closes the trail. On a phone the pastel pills stay.
  */
 @media (min-width: 860px) {
   .breadcrumbs {
@@ -904,23 +917,6 @@
 
   .breadcrumbs ol {
     align-items: center;
-    gap: var(--space-1);
-  }
-
-  .breadcrumbs li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .breadcrumbs li + li::before {
-    content: '';
-    flex: none;
-    width: 22px;
-    height: 11px;
-    margin: 0;
-    background: url('../../assets/ornaments/fleuron.svg') center / contain no-repeat;
-    opacity: 0.8;
   }
 
   .breadcrumbs a {
@@ -937,15 +933,6 @@
     letter-spacing: -0.005em;
   }
 
-  .breadcrumbs::after {
-    content: '';
-    display: block;
-    width: 140px;
-    height: 14px;
-    margin-top: var(--space-2);
-    background: url('../../assets/ornaments/filigree.svg') left center / contain no-repeat;
-    opacity: 0.45;
-  }
 }
 
 @media (min-width: 860px) and (hover: hover) {
@@ -970,7 +957,7 @@
 
 /*
  * T-E7-51: on a phone, pastel pills on one line: a white pill with a house for Inicio, a rose one for the category and
- * the product in bold, cut with "…"; a small pink sparkle between them instead of "/". A trail too long for the screen
+ * the product in bold, cut with "…", with a plain "/" between them. A trail too long for the screen
  * scrolls sideways (its scrollbar hidden) and never wraps. The pills are 36 px tall; each link's tap area reaches 44 px.
  */
 @media (max-width: 859px) {
@@ -996,20 +983,7 @@
   }
 
   .breadcrumbs li {
-    display: flex;
     flex: none;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .breadcrumbs li + li::before {
-    content: '';
-    flex: none;
-    width: 7px;
-    height: 7px;
-    margin: 0;
-    background: var(--spark-pink);
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
   }
 
   .breadcrumbs a {
@@ -1090,7 +1064,11 @@
 .pdp-image-frame {
   position: relative;
   overflow: hidden;
+  /* T-E7-135: a cream mat with a thin line around it. As a border it clips the sliding photos at its inner edge; the photo
+     keeps its 4:5 inside it, and the placeholder of the page that loads has the same one, so nothing moves. */
+  border: 7px solid var(--photo-mat);
   border-radius: var(--radius-m);
+  box-shadow: 0 0 0 1px var(--photo-edge);
   /* A vertical move scrolls the page; a horizontal one swipes between the photos (E7 gallery motion). */
   touch-action: pan-y;
   user-select: none;
@@ -1630,51 +1608,26 @@
   }
 }
 
-/* E7 (D-07): the shipping cost of one province: the label, the province, the cost below. T-E7-97: in a card of its
-   own, so it does not read as part of the returns section, with the select a pill as tall as the buying buttons. Its
-   border stays --line-strong: a form control's edge needs 3:1 (WCAG 1.4.11). */
+/* E7 (D-07), T-E7-135: the shipping cost of one province, always in sight in the purchase card between the buttons and
+   the folding sections: a plain cream box, without stitches or filigree of its own. The select's edge keeps 3:1 (WCAG
+   1.4.11). */
 .shipping-estimator {
-  position: relative;
-  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  /* T-E7-101: the stitched buttons' look, cream with a thin bordó edge and stitches inside it */
-  border: 1px solid var(--plaque-edge);
-  border-radius: var(--radius-m);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
   background: var(--bg);
   font-size: var(--text-sm);
 }
 
-/* T-E7-101: the line of stitches 5 px inside the edge, its corners 5 px tighter, as the hem of the stitched buttons */
-.shipping-estimator::before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  z-index: -1;
-  border: 1px dashed var(--stitch-accent);
-  border-radius: calc(var(--radius-m) - 5px);
-  pointer-events: none;
-}
-
-/* T-E7-101: the title in the section titles' serif, with the store's filigree under it. T-E7-102: one step smaller than
-   before, so the product's name leads the column. */
 .shipping-estimator label {
   font-family: var(--ff-editorial);
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--ink);
-}
-
-.shipping-estimator label::after {
-  content: '';
-  display: block;
-  width: 96px;
-  height: 10px;
-  margin-top: var(--space-1);
-  background: url('../../assets/ornaments/filigree.svg') left center / contain no-repeat;
 }
 
 /* T-E7-102: the browser's arrow gives way to the store's own chevron, 20 px from the curve; the edge is a warm sand
@@ -1702,6 +1655,13 @@
 
 .shipping-result:empty {
   display: none;
+}
+
+.shipping-result a {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* T-E7-121: the folding sections, at the end of the purchase card. */

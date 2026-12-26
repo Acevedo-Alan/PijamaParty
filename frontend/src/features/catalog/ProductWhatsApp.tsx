@@ -18,7 +18,7 @@ interface ProductWhatsAppProps {
  * UC-03: "Consultar por WhatsApp" under the add button, for a picked variant with stock (the parent decides when).
  * A question to the business, not another way to buy: the message names the product, the picks, the price and the
  * product's address, nothing about the visitor (R-05). T-E7-126: a cream button with a rose edge, WhatsApp's green only
- * in its drawing and an arrow that moves on hover, quieter than the add button. Nothing without the store's number (UC-36).
+ * in its drawing, icon and words centered (T-E7-135), quieter than the add button. Nothing without the store's number (UC-36).
  */
 export function ProductWhatsApp({ name, slug, size, color, priceCents }: ProductWhatsAppProps) {
   const number = useStoreContact().whatsAppNumber;
@@ -42,9 +42,6 @@ export function ProductWhatsApp({ name, slug, size, color, priceCents }: Product
         {es.product.whatsAppAsk}
         {WHATSAPP_REPLY_TIME_SHOWN && <small>{es.product.whatsAppReplyTime}</small>}
       </span>
-      <svg className="pdp-whatsapp-arrow" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" />
-      </svg>
     </a>
   );
 }

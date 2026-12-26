@@ -278,7 +278,10 @@ export const es = {
     chooseProvince: 'Elegí tu provincia',
     shippingTo: (province: string, cost: string) => `Envío a ${province}: ${cost}`,
     freeShippingTo: (province: string) => `Envío gratis a ${province}`,
-    noShippingTo: 'No hacemos envíos a esa provincia',
+    shippingLoading: 'Buscando el costo…',
+    /** T-E7-135: a province without a cost loaded; then the link to WhatsApp. */
+    noShippingCost: 'Todavía no tenemos el costo para esa provincia',
+    askShippingCost: 'consultanos por WhatsApp',
     /** E7 (D-08): the newest products of the same category, below the product. */
     related: 'Completá tu look',
     /** T-E7-33: the last products this browser opened. */

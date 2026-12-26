@@ -16,7 +16,7 @@ export function WelcomeCard({ title, children }: { title: string; children: Reac
       <Chibi mood="idle" pose="register" className="account-welcome-chibi" />
       <div className="account-welcome-text">
         <h1>{title}</h1>
-        <FloralDivider across />
+        <FloralDivider />
         <p className="account-intro">{children}</p>
       </div>
     </OrnateCard>

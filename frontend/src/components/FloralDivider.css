@@ -23,30 +23,3 @@
 .floral-divider::after {
   transform: scaleX(-1);
 }
-
-/* Upright between the two columns: the drawing turned a quarter, in a box as tall as it is long. */
-@media (min-width: 860px) {
-  .floral-divider:not(.floral-divider-across) {
-    flex-direction: column;
-    width: 28px;
-  }
-
-  .floral-divider:not(.floral-divider-across) svg {
-    width: 124px;
-    height: 28px;
-    margin-block: var(--space-12);
-    margin-inline: calc(var(--space-12) * -1);
-    transform: rotate(90deg);
-  }
-
-  .floral-divider:not(.floral-divider-across)::before,
-  .floral-divider:not(.floral-divider-across)::after {
-    width: 1px;
-    height: auto;
-    background: linear-gradient(to bottom, transparent, var(--plaque-edge));
-  }
-
-  .floral-divider:not(.floral-divider-across)::after {
-    transform: scaleY(-1);
-  }
-}
