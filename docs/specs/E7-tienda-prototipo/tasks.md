@@ -124,6 +124,7 @@
 - [x] **T-E7-131** (UC-19, UC-31) Retoques de la pantalla de ingreso y de la barra de anuncios: en el celular el logo no se repite debajo del encabezado; los mensajes de la barra se desvanecen en los dos bordes y su botón de pausa se toca en 44 px con el mismo ícono; el título pasa a "¡Hola de nuevo!" para no repetir "Ingresar"; bordes de los campos en rosa viejo y un email de ejemplo (pedido del dueño el 2026-12-26).
 - [x] **T-E7-132** (UC-13) Checkout bordado: pasos, campos, resumen plegable y barra fija en celular. Solo visual: sin cambios de campos, validaciones, envío, totales ni pago.
 - [x] **T-E7-133** (UC-08, UC-09) Carrito bordado: marco con esquinas, título con la cantidad, precio por unidad, aviso de tope de stock, resumen con líneas punteadas y panel a todo el ancho en celular. Solo visual.
+- [x] **T-E7-134** (CU-13, CU-21) El código postal abre el teclado de texto del celular en mayúsculas, en la compra y en las direcciones guardadas; lo que se escribe y su validación no cambian (pedido el 2026-12-26).
 - [x] **T-E7-117** Una categoría que no existe, o que está desactivada, muestra "No encontramos esta página" en vez de una lista vacía (CU-01; pedido del dueño el 2026-12-24).
 - [x] **T-E7-116** Los botones de filtro, el orden y el cambio de vista miden 44 px de alto, no 38, para tocarlos cómodo (CU-02; pedido del dueño el 2026-12-24).
 - [x] **T-E7-115** El material "Sin especificar" de los productos importados no se muestra en la ficha ni en el filtro (CU-02, CU-03; pedido del dueño el 2026-12-24).

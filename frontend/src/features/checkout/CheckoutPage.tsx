@@ -213,7 +213,8 @@ function Field({
           value={form[field]}
           autoComplete={autoComplete}
           spellCheck={NO_SPELLCHECK.includes(field) ? false : undefined}
-          autoCapitalize={field === 'email' ? 'off' : undefined}
+          // T-E7-134: the phone's text keyboard opens in capitals for a postal code such as "S3000ABC".
+          autoCapitalize={field === 'email' ? 'off' : field === 'postalCode' ? 'characters' : undefined}
           maxLength={maxLength}
           required={required}
           aria-invalid={isInvalid}
