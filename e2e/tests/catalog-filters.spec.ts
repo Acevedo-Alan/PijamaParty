@@ -28,10 +28,13 @@ test('the panel counts before applying, the listing follows, and the chips undo 
   await expect(opener).toBeFocused();
 
   await opener.click();
-  await panel.getByRole('checkbox', { name: 'M', exact: true }).check({ force: true });
-  await panel.getByRole('switch', { name: /Solo con stock/ }).check({ force: true });
+  // The labels, as a finger does: the click waits for the sheet to be still.
+  await panel.locator('label', { has: page.getByRole('checkbox', { name: 'M', exact: true }) }).click();
+  await expect(panel.getByRole('checkbox', { name: 'M', exact: true })).toBeChecked();
+  await panel.locator('label', { has: page.getByRole('switch') }).click();
   await panel.getByRole('button', { name: 'Ver 1 resultado' }).click();
 
+  await expect(panel).toBeHidden();
   await expect(page).toHaveURL(/\?talle=M&stock=si$/);
   await expect(page.getByRole('link', { name: product.name }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Limpiar todo' }).click();
