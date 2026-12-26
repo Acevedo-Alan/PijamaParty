@@ -26,7 +26,8 @@ test('the chibi hides its eyes from the password without blinking, and goes back
   await page.getByLabel('Contraseña', { exact: true }).focus();
   await expect(sky).toHaveAttribute('data-mood', 'password');
   expect(await running(page, '.auth-sky .chibi-eyes-open')).toEqual([]);
-  await expect.poll(restingHand).toContain('1.3');
+  // Its resting place, not the 1.316 it passes through while it bounces.
+  await expect.poll(restingHand).toContain('matrix(1.3,');
   // Covered, the eyes stay as they are for longer than a whole blink cycle would take to start.
   const covered = await restingHand();
   await page.waitForTimeout(1_000);
