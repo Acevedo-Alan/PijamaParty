@@ -1,6 +1,7 @@
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { whatsAppUrl } from '../help/storeContact.ts';
+import { WHATSAPP_REPLY_TIME_SHOWN } from '../help/whatsAppReplyTime.ts';
 import { WhatsAppGlyph } from '../help/WhatsAppGlyph.tsx';
 import { useStoreContact } from '../help/useStoreContact.ts';
 
@@ -16,8 +17,8 @@ interface ProductWhatsAppProps {
 /**
  * UC-03: "Consultar por WhatsApp" under the add button, for a picked variant with stock (the parent decides when).
  * A question to the business, not another way to buy: the message names the product, the picks, the price and the
- * product's address, nothing about the visitor (R-05). A pill like the add button, with the store's WhatsApp drawing
- * (T-E7-77). Nothing without the store's number (UC-36).
+ * product's address, nothing about the visitor (R-05). T-E7-126: a cream button with a rose edge, WhatsApp's green only
+ * in its drawing and an arrow that moves on hover, quieter than the add button. Nothing without the store's number (UC-36).
  */
 export function ProductWhatsApp({ name, slug, size, color, priceCents }: ProductWhatsAppProps) {
   const number = useStoreContact().whatsAppNumber;
@@ -34,8 +35,16 @@ export function ProductWhatsApp({ name, slug, size, color, priceCents }: Product
       rel="noopener noreferrer"
       aria-label={es.product.whatsAppAskLabel}
     >
-      <WhatsAppGlyph />
-      {es.product.whatsAppAsk}
+      <span className="pdp-whatsapp-icon" aria-hidden="true">
+        <WhatsAppGlyph />
+      </span>
+      <span className="pdp-whatsapp-text">
+        {es.product.whatsAppAsk}
+        {WHATSAPP_REPLY_TIME_SHOWN && <small>{es.product.whatsAppReplyTime}</small>}
+      </span>
+      <svg className="pdp-whatsapp-arrow" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" />
+      </svg>
     </a>
   );
 }

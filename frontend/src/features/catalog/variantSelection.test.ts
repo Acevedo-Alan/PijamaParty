@@ -92,6 +92,13 @@ describe('variant selection (UC-03)', () => {
     expect(pickColor(VARIANTS, { size: 'S', color: null }, 'Rosa')).toEqual({ size: 'S', color: 'Rosa' });
   });
 
+  it('given the only size lost with a sold-out color, when a color that has it is picked, then it comes back by itself (T-E7-126)', () => {
+    const only = VARIANTS.filter((variant) => variant.size === 'M');
+    const lost = pickColor(only, { size: 'M', color: 'Celeste' }, 'Rosa');
+    expect(lost).toEqual({ size: null, color: 'Rosa' });
+    expect(pickColor(only, lost, 'Celeste')).toEqual({ size: 'M', color: 'Celeste' });
+  });
+
   it('given a full pick, when the price is shown, then it is that variant price', () => {
     expect(shownPrice(VARIANTS, { size: 'M', color: 'Celeste' })).toEqual({ cents: 1_200_000, from: false });
   });

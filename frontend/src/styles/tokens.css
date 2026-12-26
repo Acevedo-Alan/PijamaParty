@@ -75,6 +75,8 @@
   --shadow-toast: 0 10px 24px rgb(74 58 58 / 0.18);
   /* The disabled button, the edge of a color swatch and the add button sparkles */
   --disabled-bg: #d9d2c4;
+  /* T-E7-126: WhatsApp's green, for its drawing only (3:1 on white); the words beside it are bordó. */
+  --whatsapp: #1da851;
   --swatch-edge: rgb(0 0 0 / 0.12);
   --spark-pink: #f2a7c3;
   --spark-blue: #a9c8f5;

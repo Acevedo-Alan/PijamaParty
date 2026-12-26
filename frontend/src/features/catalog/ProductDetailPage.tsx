@@ -19,7 +19,7 @@ import { PageMeta } from '../seo/PageMeta.tsx';
 import { productDescription } from '../seo/productMeta.ts';
 import { ProductStructuredData } from '../seo/ProductStructuredData.tsx';
 import { AddButtonLabel, addButtonState } from './AddButtonLabel.tsx';
-import { displayColor } from './displayText.ts';
+import { displayColor, isSingleValue } from './displayText.ts';
 import { ProductBreadcrumbs } from './ProductBreadcrumbs.tsx';
 import { useIsPreview } from './previewMode.ts';
 import { ProductGallery } from './ProductGallery.tsx';
@@ -42,6 +42,7 @@ import {
   findVariant,
   galleryFor,
   hasStockFor,
+  LOW_STOCK_UNITS,
   initialSelection,
   pickColor,
   productPhotos,
@@ -78,7 +79,13 @@ function StockNote({
     );
   }
   if (available > 0) {
-    return <>{es.product.available(available)}</>;
+    const few = available <= LOW_STOCK_UNITS;
+    return (
+      <span className={few ? 'stock-last' : 'stock-ok'}>
+        <span className="stock-dot" aria-hidden="true" />
+        {few ? es.product.lastUnits(available) : es.product.available(available)}
+      </span>
+    );
   }
   return <>{oneColor ? es.product.noStockInSize : es.product.noStock}</>;
 }
@@ -267,7 +274,10 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
   const lastUnit = variant?.available === 1;
   // E7: the fixed bar says what its button adds, as the picker is off screen by then.
   const namedColor = selection.color === null ? null : displayColor(selection.color);
-  const picked = es.product.pickedSummary(selection.size, namedColor);
+  const picked =
+    selection.size !== null && isSingleValue(selection.size)
+      ? [es.product.onlySize(null), namedColor].filter((part) => part !== null).join(' · ')
+      : es.product.pickedSummary(selection.size, namedColor);
   const pickedId = useId();
   // T-E7-90: while the store comes here from a listing's card, the main photo takes the card's name, so it travels.
   const arriving = useViewTransitionState(productPath(product.slug)); // eslint-disable-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up

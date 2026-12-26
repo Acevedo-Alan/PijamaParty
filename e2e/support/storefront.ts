@@ -48,7 +48,10 @@ async function pickOption(page: Page, group: 'Talle' | 'Color', name: string): P
 /** UC-03, UC-08: picks the variant on the product page and adds it; the cart panel opens to confirm. */
 export async function addToCart(page: Page, product: ProductForSale, variant: Variant): Promise<void> {
   await page.goto(`/producto/${product.slug}`);
-  await pickOption(page, 'Talle', variant.size);
+  // A single size is a label, already picked (T-E7-126).
+  if (new Set(product.variants.map(({ size }) => size)).size > 1) {
+    await pickOption(page, 'Talle', variant.size);
+  }
   // With one color there is nothing to pick (T-E1-31).
   if (new Set(product.variants.map(({ color }) => color)).size > 1) {
     await pickOption(page, 'Color', variant.color);
