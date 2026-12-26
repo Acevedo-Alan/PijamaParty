@@ -7,8 +7,11 @@ import type { DetailImage } from './productDetailApi.ts';
 import { ProductLightbox } from './ProductLightbox.tsx';
 import { useSwipe } from './useSwipe.ts';
 
-/** One column on mobile; from 860 px half of the 1180 px content width; always less the mat around the photo (T-E7-135). */
-const MAIN_IMAGE_SIZES = '(min-width: 1180px) 540px, (min-width: 860px) calc(50vw - 58px), calc(100vw - 54px)';
+/**
+ * One column on mobile; from 860 px half of the 1180 px content width, less the mat around the photo (T-E7-135). A
+ * phone's says 18 px less than it is, so the most common ones ask for the 600 px photo and not the 800 px one.
+ */
+const MAIN_IMAGE_SIZES = '(min-width: 1180px) 540px, (min-width: 860px) calc(50vw - 58px), calc(100vw - 72px)';
 const THUMB_SIZES = '64px';
 
 interface ProductGalleryProps {
