@@ -954,6 +954,69 @@ export const esAdmin = {
       NO_PHOTOS: 'Faltan fotos',
       READY: 'Listo para publicar',
     },
+    /** T-E8-40: a chip of "Qué falta" with how many products it lists; nothing in brackets until all are read. */
+    chip: (label: string, count: number | null) => (count === null ? label : `${label} (${formatNumber(count)})`),
+    sort: 'Ordenar',
+    sorts: { newest: 'Más nuevos', name: 'Nombre (A a Z)', leastStock: 'Menos stock primero' },
+    /** The lowest price of its variants, e.g. "Desde $ 15.721". */
+    from: (price: string) => `Desde ${price}`,
+    noPrice: 'Sin precio',
+    select: (name: string) => `Elegir ${name}`,
+    selectPage: 'Elegir los de esta página',
+    selectAll: (count: number) => `Elegir los ${formatNumber(count)} de la lista`,
+    viewInStore: (name: string) => `Ver ${name} en la tienda (se abre en una pestaña nueva)`,
+    /** The switch of a row: on while the product is published. */
+    publishedSwitch: (name: string) => `Publicado: ${name}`,
+    switchPublish: 'Publicar',
+    switchHide: 'Ocultar',
+    switchFailed: 'No pudimos guardar el cambio. Probá de nuevo.',
+    pages: 'Páginas de productos',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    /** E.g. "1 a 50 de 323". */
+    range: (from: number, to: number, total: number) =>
+      `${formatNumber(from)} a ${formatNumber(to)} de ${formatNumber(total)}`,
+    reading: 'Leyendo el resto de los productos…',
+    /** T-E8-40: what is done to the ticked products. */
+    bulk: {
+      label: 'Productos elegidos',
+      selected: (count: number) => (count === 1 ? '1 producto elegido' : `${formatNumber(count)} productos elegidos`),
+      progress: (done: number, total: number) => `Guardando ${formatNumber(done)} de ${formatNumber(total)}…`,
+      nothing: 'Los elegidos ya están así: no hay nada que cambiar.',
+      publish: 'Publicar',
+      hide: 'Ocultar',
+      category: 'Cambiar categoría',
+      clear: 'Quitar selección',
+      confirmPublish: (count: number, lacks: { noPrice: number; noStock: number; noPhotos: number }) =>
+        [
+          count === 1 ? '¿Publicar 1 producto?' : `¿Publicar ${formatNumber(count)} productos?`,
+          lacks.noPrice > 0 ? `Sin precio, no se van a poder publicar: ${formatNumber(lacks.noPrice)}.` : null,
+          lacks.noStock > 0 ? `Sin stock: ${formatNumber(lacks.noStock)}.` : null,
+          lacks.noPhotos > 0 ? `Sin fotos: ${formatNumber(lacks.noPhotos)}.` : null,
+        ]
+          .filter((line) => line !== null)
+          .join('\n'),
+      confirmHide: (count: number) =>
+        count === 1
+          ? '¿Ocultar 1 producto? Deja de verse en la tienda.'
+          : `¿Ocultar ${formatNumber(count)} productos? Dejan de verse en la tienda.`,
+      confirmCategory: (count: number, name: string) =>
+        count === 1 ? `¿Pasar 1 producto a "${name}"?` : `¿Pasar ${formatNumber(count)} productos a "${name}"?`,
+      done: {
+        publish: (count: number) => (count === 1 ? 'Se publicó 1 producto.' : `Se publicaron ${formatNumber(count)} productos.`),
+        hide: (count: number) => (count === 1 ? 'Se ocultó 1 producto.' : `Se ocultaron ${formatNumber(count)} productos.`),
+        category: (count: number) =>
+          count === 1 ? 'Cambió de categoría 1 producto.' : `Cambiaron de categoría ${formatNumber(count)} productos.`,
+      },
+      failed: (count: number) => (count === 1 ? '1 no se pudo cambiar:' : `${formatNumber(count)} no se pudieron cambiar:`),
+      reasons: {
+        needsPrice: 'le falta una variante activa con precio',
+        notFound: 'ya no existe',
+        invalid: 'el servidor no aceptó sus datos; abrilo para revisarlo',
+        connection: 'se cortó la conexión; probá de nuevo',
+      },
+      dismiss: 'Cerrar el resumen',
+    },
   },
   /** UC-50: what is being edited, as the store would show it. */
   preview: {
@@ -1369,51 +1432,72 @@ export const esAdmin = {
     /** A signed quantity, e.g. "+3" or "−2". */
     signedQuantity: (quantity: number) => (quantity > 0 ? `+${String(quantity)}` : `−${String(-quantity)}`),
   },
-  /** T-E8-09, UC-07: the Stock screen, every active variant with its units and a quick adjustment. */
+  /** T-E8-09, T-E8-41, UC-07: the Stock screen, every product with its sizes. */
   stockOverview: {
     title: 'Stock',
-    lead: 'De menos a más disponibles. Escribí cuántas unidades y tocá + para sumarlas o − para restarlas.',
+    lead: 'Primero lo que menos tiene. En "Cantidad" escribí cuántas unidades hay, o cambiala de a una con − y +. Se guarda recién con "Guardar cambios".',
+    quickLead:
+      'Una fila por producto y una columna por talle: escribí cuántas unidades hay. Movete con Tab, Enter o las flechas y guardá todo junto al final.',
     filters: 'Buscar en el stock',
     search: 'Buscar',
     searchHint: 'Nombre del producto o SKU de la variante.',
-    searchInvalid: 'Escribí al menos 2 caracteres.',
     category: 'Categoría',
     allCategories: 'Todas',
     unknownCategory: 'Categoría que ya no existe',
     filter: 'Stock',
-    all: 'Todas',
-    filterNames: { LOW: 'Stock bajo', OUT: 'Agotadas' },
-    apply: 'Buscar',
+    all: 'Todos',
+    levels: { OUT: 'Sin stock', LOW: 'Pocas unidades', OK: 'Con stock' },
+    mode: 'Forma de cargar',
+    modes: { cards: 'Tarjetas', quick: 'Carga rápida' },
     empty: 'Todavía no hay variantes activas.',
-    emptyFiltered: 'No hay variantes con estos filtros.',
-    /** The variant of a row, e.g. "M · Rosa"; the size alone for a product without colors (T-E1-34). */
-    variant: (size: string, color: string | null) => (color === null ? size : `${size} · ${color}`),
+    emptyFiltered: 'No hay productos con estos filtros.',
+    units: (units: number) => formatNumber(units),
+    unitsWord: (units: number) => (units === 1 ? 'unidad' : 'unidades'),
     availableUnits: (units: number) =>
       units === 0 ? 'Sin stock' : `${formatNumber(units)} ${units === 1 ? 'disponible' : 'disponibles'}`,
-    /** Opens and closes the rest of a row: figures, note, SKU and history. */
-    more: 'Más',
-    less: 'Menos',
-    sku: 'SKU',
+    /** Units held by orders awaiting payment (UC-16), e.g. "2 reservadas, quedan 3 para vender". */
+    held: (reserved: number, available: number) =>
+      `${formatNumber(reserved)} ${reserved === 1 ? 'reservada' : 'reservadas'}, ${available === 1 ? 'queda' : 'quedan'} ${formatNumber(available)} para vender`,
     published: 'Publicado',
     hidden: 'Oculto',
-    onHand: 'En mano',
-    reserved: 'Reservadas',
-    available: 'Disponibles',
-    /** The quick adjustment of a row, named for screen readers, e.g. "Ajustar Pijama Luna, M · Rosa". */
-    adjust: (product: string, variant: string) => `Ajustar ${product}, ${variant}`,
+    onlyColor: (color: string) => `Color: ${color}`,
+    noColor: 'Sin color',
     quantity: 'Cantidad',
-    note: 'Motivo (opcional)',
-    /** The quick adjustment's buttons, with their sign. */
-    add: '+ Sumar',
-    subtract: '− Restar',
-    quantityInvalid: 'Ingresá una cantidad entera mayor que 0.',
-    connectionLost: 'Se cortó la conexión. Volvé a tocar el mismo botón: el ajuste no se va a duplicar.',
-    history: 'Ver movimientos',
+    lessOne: (name: string) => `Restar una unidad: ${name}`,
+    oneMore: (name: string) => `Sumar una unidad: ${name}`,
+    unsaved: 'Sin guardar',
+    unsavedCell: (name: string) => `${name}, sin guardar`,
+    unitsInvalid: 'Ingresá un número entero, 0 o más.',
+    history: 'Movimientos',
+    historyOf: (name: string) => `Movimientos: ${name}`,
     backToStock: 'Volver a Stock',
-    /** Leaving the screen, or changing its filters, with a row not saved yet. */
+    /** The quick load. */
+    quickLoad: 'Carga rápida',
+    product: 'Producto',
+    noSize: 'No tiene este talle',
+    same: 'Mismo stock para todos',
+    sameFor: (name: string) => `Mismo stock para todos los talles: ${name}`,
+    applySame: 'Aplicar',
+    /** The bar of what is not saved yet. */
+    pendingLabel: 'Cambios sin guardar',
+    pending: (count: number) => (count === 1 ? '1 talle sin guardar' : `${formatNumber(count)} talles sin guardar`),
+    progress: (done: number, total: number) => `Guardando ${formatNumber(done)} de ${formatNumber(total)}…`,
+    note: 'Motivo (opcional)',
+    save: 'Guardar cambios',
+    discard: 'Descartar',
+    confirmSave: (count: number) =>
+      count === 1 ? '¿Guardar el stock de 1 talle?' : `¿Guardar el stock de ${formatNumber(count)} talles?`,
+    savedCount: (count: number) =>
+      count === 1 ? 'Se guardó el stock de 1 talle.' : `Se guardó el stock de ${formatNumber(count)} talles.`,
+    moved: (name: string, units: number) =>
+      `${name}: quedó en ${formatNumber(units)}, porque el stock cambió mientras lo editabas.`,
+    failedCount: (count: number) =>
+      count === 1
+        ? '1 talle no se pudo guardar. Está marcado con el motivo.'
+        : `${formatNumber(count)} talles no se pudieron guardar. Están marcados con el motivo.`,
+    connectionLost: 'Se cortó la conexión. Volvé a guardar: el cambio no se va a duplicar.',
+    /** Leaving the screen with something not saved yet. */
     unsavedChanges: 'Hay cambios sin guardar en el stock. ¿Salir igual?',
-    /** UC-07: adds back the units of the last saved subtraction. */
-    undo: (units: number) => `Deshacer (sumar ${formatNumber(units)})`,
   },
   /** UC-47 (T-E8-31): the "?" after each screen's title, with the chibi and two or three lines on the screen. */
   screenHelp: {
@@ -1450,7 +1534,8 @@ export const esAdmin = {
         'Cada una tiene su guía de talles, que se ve en la ficha de sus productos.',
       ],
       stock: [
-        'Cada variante activa con sus unidades: ajustá sumando o restando, con un motivo.',
+        'Escribí cuántas unidades hay de cada talle y tocá "Guardar cambios"; el motivo es opcional.',
+        'Con "Carga rápida" cargás muchos productos juntos, como en una planilla.',
         'Las compras descuentan solas: ajustá solo lo que cambie fuera de la tienda.',
         'El umbral de stock bajo se elige en "Datos de la tienda".',
       ],

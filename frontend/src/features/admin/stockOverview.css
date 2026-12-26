@@ -1,0 +1,331 @@
+/* T-E8-41: the Stock screen, a card per product with a card per size, and the quick load table. */
+.stock-product {
+  gap: 12px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}
+
+.stock-product-head {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.stock-product h2 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.admin-main .stock-product h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.stock-color {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.size-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 8px;
+  list-style: none;
+}
+
+.size-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+}
+
+.size-card.pending {
+  border-color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.size-card-name {
+  font-weight: 700;
+}
+
+.size-card-units {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.size-card-units strong {
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.size-card-level {
+  align-self: flex-start;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.size-card[data-level='LOW'] .size-card-level {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.size-card[data-level='OUT'] .size-card-level {
+  background: var(--danger-bg);
+  color: var(--danger-strong);
+}
+
+.size-card-note,
+.size-card-label,
+.size-card-pending {
+  font-size: 13px;
+}
+
+.size-card-note {
+  color: var(--ink-soft);
+}
+
+.size-card-label {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.size-card-pending {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.size-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.size-stepper button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.size-stepper button:disabled {
+  color: var(--line-strong);
+  cursor: not-allowed;
+}
+
+.size-stepper input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.size-stepper :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.size-stepper:has([aria-invalid='true']) {
+  border-color: var(--danger);
+}
+
+.admin-main .size-card-history {
+  font-size: 13px;
+}
+
+.stock-note-field {
+  width: 200px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.bulk-result.with-errors {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+/* The table scrolls inside itself, with the products always in sight. */
+.quick-scroll {
+  /* What only screen readers get stays inside it. */
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.quick-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.quick-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.quick-table th,
+.quick-table td {
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.quick-table thead th {
+  padding-block: 8px;
+  background: var(--peach-soft);
+  white-space: nowrap;
+}
+
+.quick-table .quick-size,
+.quick-table .quick-none,
+.quick-table .quick-none {
+  color: var(--ink-soft);
+}
+
+.quick-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 260px;
+  min-width: 160px;
+  padding-left: 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.quick-table thead th:first-child {
+  background: var(--peach-soft);
+}
+
+.quick-product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.quick-product .product-thumb {
+  width: 40px;
+  height: 40px;
+}
+
+.quick-product small {
+  display: block;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.quick-cell input,
+.quick-same input {
+  width: 56px;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-cell {
+  text-align: center;
+}
+
+.quick-cell input {
+  width: 100%;
+  min-width: 56px;
+  max-width: 88px;
+}
+
+.quick-cell[data-level='LOW'] input {
+  background: var(--warning-bg);
+}
+
+.quick-cell[data-level='OUT'] input {
+  background: var(--danger-bg);
+}
+
+.quick-cell.pending input {
+  border: 2px solid var(--accent-text);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.quick-cell input[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+}
+
+.quick-table input:focus-visible,
+.quick-same button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.quick-same {
+  display: flex;
+  gap: 4px;
+}
+
+.quick-same button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quick-same button:disabled {
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
+@media (max-width: 639px) {
+  .quick-product .product-thumb {
+    display: none;
+  }
+
+  .quick-table th:first-child {
+    min-width: 120px;
+    max-width: 120px;
+  }
+
+  .stock-note-field {
+    width: 100%;
+  }
+}

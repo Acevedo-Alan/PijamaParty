@@ -24,6 +24,7 @@ import com.pijamaparty.store.catalog.domain.Slug;
 import com.pijamaparty.store.catalog.domain.Sku;
 import com.pijamaparty.store.catalog.domain.StorageKey;
 import com.pijamaparty.store.catalog.domain.UploadKey;
+import com.pijamaparty.store.catalog.domain.Variant;
 import com.pijamaparty.store.catalog.domain.VariantId;
 import com.pijamaparty.store.catalog.domain.VariantIdentities;
 import com.pijamaparty.store.catalog.domain.VariantMatrix;
@@ -194,10 +195,13 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
         persistAndForget();
 
         assertThat(subject.list(AdminProductFilter.ALL, 0, 2)).containsExactly(
-            new ProductSummaryView(newest.id(), category, "Bata", "bata", false, 0, false, false, 0),
-            new ProductSummaryView(middle.id(), category, "Camisón", "camison", false, 0, false, false, 0));
+            new ProductSummaryView(newest.id(), category, "Bata", "bata", false, 0, false, false, 0, 0,
+                Optional.empty(), Optional.empty()),
+            new ProductSummaryView(middle.id(), category, "Camisón", "camison", false, 0, false, false, 0, 0,
+                Optional.empty(), Optional.empty()));
         assertThat(subject.list(AdminProductFilter.ALL, 2, 2)).containsExactly(
-            new ProductSummaryView(oldest.id(), category, "Pijama", "pijama", false, 2, false, false, 0));
+            new ProductSummaryView(oldest.id(), category, "Pijama", "pijama", false, 2, false, false, 0, 0,
+                Optional.empty(), Optional.empty()));
         assertThat(subject.list(AdminProductFilter.ALL, 3, 2)).isEmpty();
     }
 
@@ -307,6 +311,24 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
             assertThat(row.priced()).isTrue();
             assertThat(row.inStock()).isTrue();
             assertThat(row.photoCount()).isEqualTo(1);
+            assertThat(row.cover()).contains(published.images().getFirst().storageKey());
+        });
+    }
+
+    @Test
+    void givenActiveAndInactiveVariants_whenListing_thenTheRowHasTheUnitsAndTheLowestPriceOfTheActiveOnes() {
+        Product product = stocked("Pijama", 0, new int[] {4, 0}, new int[] {3, 0}, new int[] {9, 0});
+        List<VariantId> ids = product.variants().stream().map(Variant::id).toList();
+        product.changeVariant(ids.get(0), Optional.of(Money.of(2_000)), Optional.of(true), CREATED);
+        product.changeVariant(ids.get(1), Optional.of(Money.of(1_500)), Optional.of(true), CREATED);
+        product.changeVariant(ids.get(2), Optional.of(Money.of(500)), Optional.of(false), CREATED);
+        subject.update(product);
+        persistAndForget();
+
+        assertThat(subject.list(AdminProductFilter.ALL, 0, 1)).singleElement().satisfies(row -> {
+            assertThat(row.availableUnits()).isEqualTo(7);
+            assertThat(row.fromPrice()).contains(Money.of(1_500));
+            assertThat(row.cover()).isEmpty();
         });
     }
 
@@ -389,7 +411,10 @@ public abstract class ProductStoreContractTest<T extends LoadProducts & SaveProd
         assertSameState(stored, product);
         assertThat(stored.images()).extracting(ProductImage::id).containsExactly(photo, table);
         assertThat(subject.list(AdminProductFilter.ALL, 0, 1)).singleElement()
-            .satisfies(row -> assertThat(row.photoCount()).isEqualTo(1));
+            .satisfies(row -> {
+                assertThat(row.photoCount()).isEqualTo(1);
+                assertThat(row.cover()).contains(stored.images().getFirst().storageKey());
+            });
 
         stored.removeImage(photo);
         subject.update(stored);

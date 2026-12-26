@@ -1,0 +1,305 @@
+/* T-E8-40: the product list with covers, and what it shares with the Stock screen. */
+.product-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--peach-soft);
+}
+
+.product-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-thumb-chibi {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.readiness-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.readiness-chips button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.readiness-chips button[aria-pressed='true'] {
+  border-color: var(--accent-text);
+  background: var(--accent-text);
+  color: var(--on-accent);
+}
+
+.readiness-chips button:focus-visible,
+.bulk-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .readiness-chips button:hover:not([aria-pressed='true']) {
+    border-color: var(--accent-text);
+    background: var(--rose-soft);
+  }
+}
+
+.product-select-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 14px;
+}
+
+.product-select-all label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-left: 12px;
+  cursor: pointer;
+}
+
+.product-select-all input,
+.product-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent-text);
+}
+
+.bulk-clear {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* On a phone: the cover beside the name, then price and stock, then the state and the switch. */
+.product-row {
+  display: grid;
+  grid-template-columns: 44px 56px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'check thumb main main'
+    '. price price stock'
+    '. badges badges actions'
+    'error error error error';
+  align-items: center;
+  gap: 4px 8px;
+  scroll-margin-top: 80px;
+}
+
+.product-row.selected {
+  border-color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.product-check {
+  grid-area: check;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.product-row .product-thumb {
+  grid-area: thumb;
+}
+
+.product-row-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.admin-main a.product-row-name {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .admin-main a.product-row-name:hover {
+    color: var(--accent-text);
+  }
+}
+
+.product-row-price {
+  grid-area: price;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-row-stock {
+  grid-area: stock;
+  justify-self: end;
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.product-row-stock.none {
+  color: var(--danger);
+}
+
+.product-row .product-badges {
+  grid-area: badges;
+}
+
+.product-row-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.product-row-store {
+  justify-content: center;
+  color: var(--accent-text);
+}
+
+.product-row-store svg {
+  width: 20px;
+  height: 20px;
+}
+
+.product-switch {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.product-row-error {
+  grid-area: error;
+}
+
+@media (min-width: 1080px) {
+  .product-row {
+    grid-template-columns: 44px 56px minmax(0, 1fr) 120px 96px 200px 96px;
+    grid-template-areas:
+      'check thumb main price stock badges actions'
+      'error error error error error error error';
+    gap: 0 12px;
+    padding-block: 8px;
+  }
+
+  .product-row-stock {
+    justify-self: start;
+  }
+}
+
+.list-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--success);
+  border-radius: var(--radius-s);
+  background: var(--success-bg);
+  font-size: 14px;
+}
+
+.bulk-result ul {
+  max-height: 200px;
+  padding-left: 20px;
+  overflow-y: auto;
+}
+
+/* The bar of what is pending or ticked: over the end of the list, always in sight. */
+.bulk-bar {
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-toast);
+}
+
+.bulk-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bulk-actions .btn,
+.bulk-actions select {
+  min-height: 44px;
+}
+
+.bulk-actions select {
+  max-width: 200px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+/* On a phone the chips are one row that slides, so the list starts higher. */
+@media (max-width: 639px) {
+  .readiness-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    padding-block: 4px;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+  }
+
+  .readiness-chips button {
+    flex: none;
+  }
+}

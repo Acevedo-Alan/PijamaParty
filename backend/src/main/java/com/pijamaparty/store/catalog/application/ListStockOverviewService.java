@@ -34,8 +34,9 @@ class ListStockOverviewService implements ListStockOverview {
         }
         var filter = new StockOverviewFilter(query.filter(), threshold.units(), search, query.category());
         // One more than a page tells whether another page follows.
-        List<StockOverviewRow> rows = pages.page(filter, Math.multiplyExact(query.page(), PAGE_SIZE), PAGE_SIZE + 1);
-        boolean hasMore = rows.size() > PAGE_SIZE;
-        return new Result.Listed(hasMore ? rows.subList(0, PAGE_SIZE) : rows, hasMore);
+        List<StockOverviewRow> rows = pages.page(filter, Math.multiplyExact(query.page(), query.size()),
+            query.size() + 1);
+        boolean hasMore = rows.size() > query.size();
+        return new Result.Listed(hasMore ? rows.subList(0, query.size()) : rows, hasMore);
     }
 }

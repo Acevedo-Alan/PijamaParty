@@ -47,6 +47,8 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-37** (UC-50, UC-36) Vista previa del pie y de "Contactanos" en Datos de la tienda.
 - [x] **T-E8-38** (UC-06) Ficha en dos columnas con la previa y "Publicar" siempre a la vista, un solo "Guardar cambios" y un botón principal por momento; barra de acciones en el celular.
 - [x] **T-E8-39** (UC-06) La chibi en "Publicar", al publicar y en los estados vacíos de Fotos y variantes, con los dibujos que ya existen.
+- [x] **T-E8-40** (UC-06) Productos con miniatura de portada, precio, stock, orden, páginas y contadores de "Qué falta"; publicar u ocultar desde la fila y acciones sobre varios a la vez (pedido del dueño el 2026-12-25). La API del panel suma `availableUnits`, `fromPriceCents` y `coverUrl`, solo lectura y sin migraciones.
+- [x] **T-E8-41** (UC-07) Stock con una tarjeta por talle, "Cantidad" que fija las unidades, "Guardar cambios" para todo junto y "Carga rápida" en planilla (pedido del dueño el 2026-12-25). La API del panel suma `coverUrl` y `size` a `GET /api/admin/catalog/stock`.
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

@@ -9,8 +9,10 @@ import com.pijamaparty.store.catalog.domain.ProductSearch;
 import com.pijamaparty.store.catalog.domain.ProductState;
 import com.pijamaparty.store.catalog.domain.ProductStock;
 import com.pijamaparty.store.catalog.domain.Slug;
+import com.pijamaparty.store.catalog.domain.StorageKey;
 import com.pijamaparty.store.catalog.domain.Variant;
 import com.pijamaparty.store.catalog.domain.VariantId;
+import com.pijamaparty.store.platform.domain.Money;
 import com.pijamaparty.store.platform.testing.InMemoryStore;
 import java.text.Normalizer;
 import java.util.Comparator;
@@ -80,7 +82,10 @@ public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductS
             .limit(limit)
             .map(product -> new ProductSummaryView(product.id(), product.details().categoryId(),
                 product.details().name().value(), product.slug().value(), product.published(),
-                product.variants().size(), priced(product), inStock(product), photosOf(product).size()))
+                product.variants().size(), priced(product), inStock(product), photosOf(product).size(),
+                units(product), product.variants().stream().filter(Variant::isActiveAndPriced)
+                    .map(variant -> variant.price().orElseThrow()).min(Comparator.comparing(Money::cents)),
+                coverOf(product)))
             .toList();
     }
 
@@ -117,6 +122,16 @@ public class InMemoryProductStore implements LoadProducts, SaveProduct, ProductS
     /** Its photos without the size tables (T-E1-33). */
     static List<ProductImage> photosOf(Product product) {
         return product.images().stream().filter(image -> !image.sizeTable()).toList();
+    }
+
+    /** The files of the first photo that is not a size table (T-E8-40). */
+    static Optional<StorageKey> coverOf(Product product) {
+        return photosOf(product).stream().findFirst().map(ProductImage::storageKey);
+    }
+
+    private int units(Product product) {
+        return product.variants().stream().filter(Variant::active)
+            .mapToInt(variant -> Math.max(0, available.getOrDefault(variant.id(), 0))).sum();
     }
 
     private static boolean priced(Product product) {

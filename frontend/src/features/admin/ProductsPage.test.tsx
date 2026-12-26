@@ -15,6 +15,22 @@ function summary(id: string, name: string, published: boolean, variantCount: num
   return { id, categoryId: 'c-1', name, slug: id, published, variantCount };
 }
 
+/** With everything needed to publish it. */
+function complete(id: string, name: string, overrides: Record<string, unknown> = {}) {
+  return {
+    ...summary(id, name, false, 2),
+    priced: true,
+    inStock: true,
+    photoCount: 2,
+    availableUnits: 5,
+    fromPriceCents: 1_572_100,
+    coverUrl: `/uploads/${id}-400.webp`,
+    ...overrides,
+  };
+}
+
+const names = () => screen.getAllByRole('listitem').map((row) => within(row).getAllByRole('link')[0]?.textContent);
+
 async function fillNewProduct() {
   await userEvent.type(await screen.findByLabelText(form.name), 'Pijama Luna');
   await userEvent.type(screen.getByLabelText(form.description), 'Pijama largo.');
@@ -24,12 +40,23 @@ async function fillNewProduct() {
   await userEvent.selectOptions(screen.getByLabelText(form.category), form.inactiveCategory('Batas'));
 }
 
+function open(items: unknown[], routes: Record<string, unknown> = {}, address = '/admin/productos') {
+  const api = stubApi({
+    'GET /api/admin/auth/me': signedIn,
+    'GET /api/admin/catalog/categories': categories,
+    'GET /api/admin/catalog/products': answer(200, { items, hasMore: false }),
+    ...routes,
+  });
+  renderRoute(address);
+  return api;
+}
+
 describe('product list and creation (UC-06)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('given products, when the list opens, then each shows category, state and variants, with more on request', async () => {
+  it('given products, when the list opens, then each shows category, state and variants, and the rest of the pages are read behind (T-E8-40)', async () => {
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
@@ -45,18 +72,16 @@ describe('product list and creation (UC-06)', () => {
     expect(await sun.findByText(`Pijamas · ${messages.variants(6)}`)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pijama Sol' })).toHaveAttribute('href', '/admin/productos/p-2');
 
-    await userEvent.click(screen.getByRole('button', { name: esAdmin.showMore }));
-
     expect(await screen.findByRole('link', { name: 'Pijama Luna' })).toBeInTheDocument();
     expect(screen.getByText(messages.hidden)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: esAdmin.showMore })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: messages.chip(messages.allReadiness, 2) })).toBeInTheDocument();
     expect(api.callsTo('GET /api/admin/catalog/products').map((call) => call.options.params?.query)).toEqual([
       { page: 0 },
       { page: 1 },
     ]);
   });
 
-  it('given products at each stage, when the list opens, then each says what it lacks first or that it is ready (T-E1-30)', async () => {
+  it('given products at each stage, when the list opens, then each says what it lacks first or that it is ready, and the chips count and filter them (T-E1-30, T-E8-40)', async () => {
     const complete = { priced: true, inStock: true, photoCount: 2 };
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
@@ -71,7 +96,7 @@ describe('product list and creation (UC-06)', () => {
         hasMore: false,
       }),
     });
-    renderRoute('/admin/productos?falta=NO_STOCK');
+    renderRoute('/admin/productos');
 
     const rowOf = async (name: string) =>
       within((await screen.findByRole('link', { name })).closest('li') as HTMLElement);
@@ -79,14 +104,11 @@ describe('product list and creation (UC-06)', () => {
     expect((await rowOf('Sin fotos')).getByText('Falta: fotos')).toBeInTheDocument();
     expect((await rowOf('Completo')).getByText(messages.ready)).toBeInTheDocument();
     expect((await rowOf('En la tienda')).queryByText(messages.ready)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(messages.readiness)).toHaveValue('NO_STOCK');
-
-    await userEvent.selectOptions(screen.getByLabelText(messages.readiness), messages.readinessOptions.READY);
-    await screen.findByRole('link', { name: 'Completo' });
-    expect(api.callsTo('GET /api/admin/catalog/products').map((call) => call.options.params?.query)).toEqual([
-      { page: 0, readiness: 'NO_STOCK' },
-      { page: 0, readiness: 'READY' },
-    ]);
+    await userEvent.click(screen.getByRole('button', { name: messages.chip(messages.readinessOptions.NO_PHOTOS, 2) }));
+    expect(names()).toEqual(['Sin stock ni fotos', 'Sin fotos']);
+    await userEvent.click(screen.getByRole('button', { name: messages.chip(messages.readinessOptions.READY, 1) }));
+    expect(names()).toEqual(['Completo']);
+    expect(api.callsTo('GET /api/admin/catalog/products')).toHaveLength(1);
   });
 
   it('given filters in the address, when the list opens, then they are asked for and the fields show them (T-E8-08)', async () => {
@@ -236,6 +258,109 @@ describe('product list and creation (UC-06)', () => {
     expect(field).toHaveFocus();
     expect(field).toHaveAccessibleDescription(`${messages.searchHint} ${messages.searchInvalid}`);
     expect(api.callsTo('GET /api/admin/catalog/products')).toHaveLength(1);
+  });
+
+  it('given a complete product, when listed, then it shows its cover, price, units and its page in the store; without a photo, the chibi (T-E8-40)', async () => {
+    open([complete('p-1', 'Pijama Luna', { published: true }), complete('p-2', 'Bata', { photoCount: 0, coverUrl: null, fromPriceCents: null, priced: false })]);
+
+    const luna = (await screen.findByRole('link', { name: 'Pijama Luna' })).closest('li') as HTMLElement;
+    const cover = luna.querySelector('img');
+    expect(cover).toHaveAttribute('src', '/uploads/p-1-400.webp');
+    expect(cover).toHaveAttribute('loading', 'lazy');
+    expect(cover).toHaveAttribute('width', '56');
+    expect(within(luna).getByText('Desde $ 15.721')).toBeInTheDocument();
+    expect(within(luna).getByText('5 disponibles')).toBeInTheDocument();
+    expect(within(luna).getByRole('link', { name: messages.viewInStore('Pijama Luna') })).toHaveAttribute('href', '/producto/p-1');
+    const bata = (await screen.findByRole('link', { name: 'Bata' })).closest('li') as HTMLElement;
+    expect(bata.querySelector('img')).toBeNull();
+    expect(within(bata).getByText(messages.noPrice)).toBeInTheDocument();
+    expect(within(bata).queryByRole('link', { name: messages.viewInStore('Bata') })).not.toBeInTheDocument();
+  });
+
+  it('given the switch of a row, when pressed, then the product is published without reading the list again; one the server refuses says why (T-E8-40)', async () => {
+    const api = open([complete('p-1', 'Pijama Luna'), complete('p-2', 'Bata', { priced: false })], {
+      'POST /api/admin/catalog/products/{id}/publish': [answer(200, adminProduct({ published: true })), problem(409)],
+    });
+    const luna = await screen.findByRole('switch', { name: messages.publishedSwitch('Pijama Luna') });
+    expect(luna).not.toBeChecked();
+
+    await userEvent.click(luna);
+    await vi.waitFor(() => {
+      expect(luna).toBeChecked();
+    });
+    const bata = screen.getByRole('switch', { name: messages.publishedSwitch('Bata') });
+    await userEvent.click(bata);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(esAdmin.productEdit.needsPricedVariant);
+    expect(bata).not.toBeChecked();
+    expect(api.callsTo('GET /api/admin/catalog/products')).toHaveLength(1);
+  });
+
+  it('given a product without photos, when its switch is pressed, then it asks as its page does and "no" changes nothing (T-E8-40)', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const api = open([complete('p-1', 'Pijama Luna', { photoCount: 0 })]);
+
+    await userEvent.click(await screen.findByRole('switch', { name: messages.publishedSwitch('Pijama Luna') }));
+
+    expect(confirm).toHaveBeenCalledWith(esAdmin.productEdit.confirmPublish(false, true));
+    expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
+  });
+
+  it('given three ticked, when published together, then it asks first, says how many were and which was not and why, which stays ticked (T-E8-40)', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const api = open(
+      [complete('p-1', 'Pijama Luna'), complete('p-2', 'Bata', { priced: false }), complete('p-3', 'Medias', { published: true })],
+      { 'POST /api/admin/catalog/products/{id}/publish': [answer(200, adminProduct({ published: true })), problem(409)] },
+    );
+    await userEvent.click(await screen.findByRole('checkbox', { name: messages.selectPage }));
+    const bar = within(screen.getByRole('region', { name: messages.bulk.label }));
+    expect(bar.getByRole('status')).toHaveTextContent(messages.bulk.selected(3));
+
+    await userEvent.click(bar.getByRole('button', { name: messages.bulk.publish }));
+
+    expect(confirm).toHaveBeenCalledWith(messages.bulk.confirmPublish(2, { noPrice: 1, noStock: 0, noPhotos: 0 }));
+    expect(await screen.findByText(messages.bulk.done.publish(1))).toBeInTheDocument();
+    expect(screen.getByText(`: ${messages.bulk.reasons.needsPrice}`)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: messages.select('Bata') })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: messages.select('Pijama Luna') })).not.toBeChecked();
+    expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish').map((call) => call.options.params?.path?.id)).toEqual(['p-1', 'p-2']);
+  });
+
+  it('given one ticked, when moved to a category, then its other details go back as they were (T-E8-40)', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const api = open([complete('p-1', 'Pijama Luna')], {
+      'GET /api/admin/catalog/products/{id}': answer(200, adminProduct()),
+      'PUT /api/admin/catalog/products/{id}': answer(200, adminProduct({ categoryId: 'c-2' })),
+    });
+    await userEvent.click(await screen.findByRole('checkbox', { name: messages.select('Pijama Luna') }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: messages.bulk.category }), 'c-2');
+
+    expect(await screen.findByText(messages.bulk.done.category(1))).toBeInTheDocument();
+    expect(await screen.findByText(`Batas · ${messages.variants(2)}`)).toBeInTheDocument();
+    expect(api.callsTo('PUT /api/admin/catalog/products/{id}')[0]?.options.body).toEqual({
+      categoryId: 'c-2',
+      name: 'Pijama Luna',
+      description: 'Pijama largo.',
+      material: 'Algodón',
+      season: 'WINTER',
+      audience: 'WOMEN',
+    });
+  });
+
+  it('given 60 products, when sorted and paged, then 50 show at a time and the order stays in the address (T-E8-40)', async () => {
+    const many = Array.from({ length: 60 }, (_, index) =>
+      complete(`p-${String(index)}`, `Pijama ${String(60 - index)}`, { availableUnits: index === 30 ? 0 : 9 }));
+    open(many, {}, '/admin/productos?orden=leastStock');
+
+    await screen.findByRole('link', { name: 'Pijama 30' });
+    expect(names()).toHaveLength(50);
+    expect(names()[0]).toBe('Pijama 30');
+    await userEvent.selectOptions(screen.getByLabelText(messages.sort), messages.sorts.name);
+    expect(names().slice(0, 2)).toEqual(['Pijama 1', 'Pijama 2']);
+    await userEvent.click(screen.getByRole('button', { name: messages.next }));
+
+    expect(names()).toHaveLength(10);
+    expect(screen.getByText(messages.range(51, 60, 60))).toBeInTheDocument();
   });
 
   it('given the details of a new product, when created, then it is sent and opens to add variants', async () => {

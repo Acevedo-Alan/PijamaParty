@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esAdmin } from '../../i18n/esAdmin.ts';
@@ -7,12 +7,14 @@ import { answer } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.stockOverview;
+const chip = esAdmin.productList.chip;
 const STOCK = 'GET /api/admin/catalog/stock';
 const ADJUST = 'POST /api/admin/stock-adjustments';
 const SUMMER = '6f1c2b3a-0000-4000-8000-0000000000c1';
 const categories = answer(200, [category(SUMMER, 'Verano')]);
+const LUNA_M = 'Pijama Luna, Talle M';
 
-function row(size: string, onHand: number, reserved: number, overrides: Record<string, unknown> = {}) {
+function row(size: string, onHand: number, reserved = 0, overrides: Record<string, unknown> = {}) {
   return {
     variantId: `v-${size}`,
     productId: 'p-1',
@@ -24,458 +26,333 @@ function row(size: string, onHand: number, reserved: number, overrides: Record<s
     onHand,
     reserved,
     available: onHand - reserved,
+    coverUrl: '/uploads/luna-400.webp',
     ...overrides,
   };
 }
 
-function rowOf(size: string) {
-  const name = messages.adjust('Pijama Luna', messages.variant(size, 'Rosa'));
-  return within(screen.getByRole('form', { name }).closest('li') as HTMLElement);
+function other(size: string, onHand: number, overrides: Record<string, unknown> = {}) {
+  return row(size, onHand, 0, {
+    variantId: `b-${size}`,
+    productId: 'p-2',
+    productName: 'Bata',
+    color: 'Único',
+    published: false,
+    coverUrl: null,
+    ...overrides,
+  });
 }
 
-/** Opens "Más" of a row, unless it is open. */
-async function openMore(size: string) {
-  const more = rowOf(size).queryByRole('button', { name: messages.more });
-  if (more !== null) {
-    await userEvent.click(more);
-  }
+function open(items: unknown[], routes: Record<string, unknown> = {}, address = '/admin/stock') {
+  const api = stubApi({
+    'GET /api/admin/auth/me': signedIn,
+    'GET /api/admin/catalog/categories': categories,
+    'GET /api/admin/store/settings': answer(200, { version: 1, lowStockThreshold: 3 }),
+    [STOCK]: answer(200, { items, hasMore: false }),
+    ...routes,
+  });
+  return { api, ...renderRoute(address) };
 }
 
-function figure(card: ReturnType<typeof rowOf>, label: string) {
-  return card.getByText(label).nextElementSibling;
+const field = (name: string) => screen.findByRole('textbox', { name: `${messages.quantity} ${name}` });
+
+async function set(name: string, units: string) {
+  const input = await field(name);
+  await userEvent.clear(input);
+  await userEvent.type(input, units);
 }
 
-async function press(size: string, button: string, quantity: string, note = '') {
-  const card = rowOf(size);
-  const field = card.getByLabelText(messages.quantity);
-  await userEvent.clear(field);
-  await userEvent.type(field, quantity);
-  if (note !== '') {
-    await openMore(size);
-    await userEvent.type(card.getByLabelText(messages.note), note);
-  }
-  await userEvent.click(card.getByRole('button', { name: button }));
+async function save() {
+  await userEvent.click(screen.getByRole('button', { name: messages.save }));
 }
 
-describe('Stock screen (UC-07, T-E8-09)', () => {
+describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('given variants, when the screen opens, then each row shows its units, state, SKU and history link', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: [
-        answer(200, { items: [row('S', 0, 0), row('M', 4, 3)], hasMore: true }),
-        answer(200, { items: [row('L', 9, 0)], hasMore: false }),
-      ],
-    });
-    renderRoute('/admin/stock');
+  it('given sizes of two products, when the screen opens, then each product has a card with its cover, state and every size in order', async () => {
+    const { api } = open([row('M', 0), other('Único', 1), row('S', 4, 3), row('L', 9)]);
 
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-    expect(screen.getAllByRole('heading', { name: 'Pijama Luna' })).toHaveLength(1);
-    expect(screen.getByText(messages.published)).toBeInTheDocument();
-    expect(rowOf('S').getByText(messages.availableUnits(0))).toBeVisible();
-    const medium = rowOf('M');
-    expect(medium.getByText(messages.availableUnits(1))).toBeVisible();
-    expect(medium.queryByRole('link', { name: messages.history })).not.toBeInTheDocument();
-    await openMore('M');
-    expect(medium.getByRole('button', { name: messages.less })).toHaveAttribute('aria-expanded', 'true');
-    expect(figure(medium, messages.onHand)).toHaveTextContent('4');
-    expect(figure(medium, messages.reserved)).toHaveTextContent('3');
-    expect(figure(medium, messages.available)).toHaveTextContent('1');
-    expect(medium.getByText('PP-M')).toHaveAttribute('translate', 'no');
-    expect(medium.getByRole('link', { name: messages.history })).toHaveAttribute(
-      'href',
-      '/admin/productos/p-1/variantes/v-M/stock',
-    );
-    expect(medium.getByLabelText(messages.quantity)).toHaveValue(1);
-
-    await userEvent.click(screen.getByRole('button', { name: esAdmin.showMore }));
-
-    expect(await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('L', 'Rosa')) }))
-      .toBeInTheDocument();
-    expect(api.callsTo(STOCK).map((call) => call.options.params?.query)).toEqual([{ page: 0 }, { page: 1 }]);
-  });
-
-  it('given sizes of two products mixed by their units, when shown, then each product has one card with its sizes', async () => {
-    const other = { productId: 'p-2', productName: 'Bata', color: 'Único', published: false };
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, {
-        items: [row('S', 0, 0), row('Único', 1, 0, other), row('M', 4, 0)],
-        hasMore: false,
-      }),
-    });
-    renderRoute('/admin/stock');
-
-    const luna = (await screen.findByRole('heading', { name: 'Pijama Luna' })).closest('li') as HTMLElement;
-    expect(within(luna).getAllByRole('form')).toHaveLength(2);
+    const luna = within((await screen.findByRole('heading', { name: 'Pijama Luna' })).closest('li') as HTMLElement);
+    expect(luna.getByText(messages.published)).toBeInTheDocument();
+    expect(luna.getByText(messages.onlyColor('Rosa'))).toBeInTheDocument();
+    const sizes = luna.getAllByRole('listitem');
+    expect(sizes.map((size) => size.dataset.level)).toEqual(['LOW', 'OUT', 'OK']);
+    expect(sizes[0]).toHaveTextContent('Talle S');
+    expect(sizes[0]).toHaveTextContent(messages.held(3, 1));
+    expect(sizes[1]).toHaveTextContent(messages.levels.OUT);
+    expect(await field('Pijama Luna, Talle L')).toHaveValue('9');
+    const cover = document.querySelector('.product-thumb img');
+    expect(cover).toHaveAttribute('src', '/uploads/luna-400.webp');
+    expect(cover).toHaveAttribute('loading', 'lazy');
+    expect(cover).toHaveAttribute('width', '56');
     const bata = within(screen.getByRole('heading', { name: 'Bata' }).closest('li') as HTMLElement);
     expect(bata.getByText(messages.hidden)).toBeInTheDocument();
-    expect(bata.getByRole('form', { name: messages.adjust('Bata', 'Único') })).toBeInTheDocument();
+    expect(await field('Bata, Único')).toHaveValue('1');
+    expect(api.callsTo(STOCK)[0]?.options.params?.query).toEqual({ page: 0, size: 500 });
   });
 
-  it('given filters in the address, when the screen opens, then they are asked for; refused values are left out', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [], hasMore: false }),
-    });
-    renderRoute(`/admin/stock?filtro=LOW&buscar=luna&categoria=${SUMMER}`);
+  it('given a color typed as "Si", when shown, then it is named as a color beside the product and never glued to the size', async () => {
+    open([row('S', 1, 0, { color: 'Si' })]);
 
-    expect(await screen.findByText(messages.emptyFiltered)).toBeInTheDocument();
-    expect(api.callsTo(STOCK)[0]?.options.params?.query).toEqual({
-      page: 0,
-      filter: 'LOW',
-      q: 'luna',
-      category: SUMMER,
-    });
-    expect(screen.getByLabelText(messages.filter)).toHaveValue('LOW');
-    expect(screen.getByLabelText(messages.search)).toHaveValue('luna');
+    expect(await screen.findByText('Color: Si')).toBeInTheDocument();
+    expect(screen.getByText('Talle S')).toBeInTheDocument();
+    expect(screen.queryByText('S · Si')).not.toBeInTheDocument();
   });
 
-  it('given values the server would refuse in the address, when the screen opens, then they are left out', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [], hasMore: false }),
-    });
-    renderRoute('/admin/stock?filtro=SOME&buscar=a&categoria=verano');
+  it('given a product in two colors, when shown, then its sizes are gathered by color and named with it', async () => {
+    open([row('S', 1), row('S', 2, 0, { variantId: 'v-azul', color: 'Azul' })]);
 
-    expect(await screen.findByText(messages.empty)).toBeInTheDocument();
-    expect(api.callsTo(STOCK)[0]?.options.params?.query).toEqual({ page: 0 });
+    expect(await field('Pijama Luna, Talle S, Azul')).toHaveValue('2');
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Azul', 'Rosa']);
   });
 
-  it('given the filter changed to sold out and a search, when applied, then both are asked for and kept in the address', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('S', 0, 0)], hasMore: false }),
-    });
-    const { router } = renderRoute('/admin/stock');
-    const filters = within(await screen.findByRole('search', { name: messages.filters }));
+  it('given a longer stock than one page, when the screen opens, then every page is read', async () => {
+    const { api } = open([], { [STOCK]: [answer(200, { items: [row('S', 1)], hasMore: true }), answer(200, { items: [row('M', 2)], hasMore: false })] });
 
-    await userEvent.selectOptions(filters.getByLabelText(messages.filter), messages.filterNames.OUT);
-    await userEvent.type(filters.getByLabelText(messages.search), ' pp-s ');
-    await userEvent.click(filters.getByRole('button', { name: messages.apply }));
-
-    await vi.waitFor(() => {
-      expect(api.callsTo(STOCK).at(-1)?.options.params?.query).toEqual({ page: 0, filter: 'OUT', q: 'pp-s' });
-    });
-    const address = new URLSearchParams(router.state.location.search);
-    expect(address.get('filtro')).toBe('OUT');
-    expect(address.get('buscar')).toBe('pp-s');
+    expect(await field(LUNA_M)).toHaveValue('2');
+    expect(api.callsTo(STOCK).map((call) => call.options.params?.query)).toEqual([{ page: 0, size: 500 }, { page: 1, size: 500 }]);
   });
 
-  it('given a search of one letter, when submitted, then the field says why, takes the focus and nothing is asked', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [], hasMore: false }),
+  it('given filters in the address, when the screen opens, then the category is asked for and the rest filter what was read, whole products', async () => {
+    const { api } = open([row('M', 0), row('L', 9), other('Único', 0)], {}, `/admin/stock?filtro=OUT&buscar=LUNA&categoria=${SUMMER}`);
+
+    expect(await field('Pijama Luna, Talle L')).toBeInTheDocument();
+    expect(screen.queryByText('Bata')).not.toBeInTheDocument();
+    expect(api.callsTo(STOCK)[0]?.options.params?.query).toEqual({ page: 0, size: 500, category: SUMMER });
+    expect(screen.getByLabelText(messages.search)).toHaveValue('LUNA');
+    expect(screen.getByRole('button', { name: chip(messages.levels.OUT, 1) })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('given a whole SKU typed, when it is a size of a product, then only that product shows; nothing else is asked for', async () => {
+    const { api, router } = open([row('M', 0), other('Único', 0)]);
+    await field(LUNA_M);
+
+    await userEvent.type(screen.getByLabelText(messages.search), 'pp-m');
+
+    expect(screen.queryByText('Bata')).not.toBeInTheDocument();
+    expect(await field(LUNA_M)).toBeInTheDocument();
+    expect(new URLSearchParams(router.state.location.search).get('buscar')).toBe('pp-m');
+    expect(api.callsTo(STOCK)).toHaveLength(1);
+
+    await userEvent.type(screen.getByLabelText(messages.search), 'zzz');
+    expect(screen.getByText(messages.emptyFiltered)).toBeInTheDocument();
+  });
+
+  it('given units set and one more by the button, when saved, then each size sends its difference with the note and shows the new units', async () => {
+    const { api } = open([row('S', 1), row('M', 4, 3)], {
+      [ADJUST]: [answer(201, { variantId: 'v-S', onHand: 2 }), answer(201, { variantId: 'v-M', onHand: 7 })],
     });
-    renderRoute('/admin/stock');
-    await screen.findByText(messages.empty);
 
-    await userEvent.type(screen.getByLabelText(messages.search), 'a');
-    await userEvent.click(screen.getByRole('button', { name: messages.apply }));
+    await userEvent.click(await screen.findByRole('button', { name: messages.oneMore('Pijama Luna, Talle S') }));
+    await set(LUNA_M, '7');
+    expect(screen.getByText(messages.pending(2))).toBeInTheDocument();
+    expect(api.callsTo(ADJUST)).toHaveLength(0);
+    await userEvent.type(screen.getByLabelText(messages.note), ' Llegó el pedido ');
+    await save();
 
-    const field = screen.getByLabelText(messages.search);
-    expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field).toHaveFocus();
+    expect(await screen.findByText(messages.savedCount(2))).toBeInTheDocument();
+    expect(api.callsTo(ADJUST).map((call) => call.options.body)).toEqual([
+      { variantId: 'v-S', quantity: 1, note: 'Llegó el pedido' },
+      { variantId: 'v-M', quantity: 3, note: 'Llegó el pedido' },
+    ]);
+    const medium = (await field(LUNA_M)).closest('li');
+    expect(medium).toHaveTextContent('7 unidades');
+    expect(medium).toHaveAttribute('data-level', 'OK');
+    expect(screen.queryByRole('region', { name: messages.pendingLabel })).not.toBeInTheDocument();
     expect(api.callsTo(STOCK)).toHaveLength(1);
   });
 
-  it('given a row, when 3 are added with a note, then they are saved signed and the row shows the new units in place', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('S', 0, 0), row('M', 4, 3)], hasMore: false }),
-      [ADJUST]: answer(201, { variantId: 'v-M', onHand: 7 }),
-    });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
+  it('given units typed back to what they were, then nothing is pending; "Descartar" forgets the rest', async () => {
+    open([row('M', 4)]);
 
-    await press('M', messages.add, '3', 'Llegó el pedido');
+    await set(LUNA_M, '7');
+    await set(LUNA_M, '4');
+    expect(screen.queryByRole('region', { name: messages.pendingLabel })).not.toBeInTheDocument();
+    await set(LUNA_M, '7');
+    await userEvent.click(screen.getByRole('button', { name: messages.discard }));
 
-    const medium = rowOf('M');
-    expect(await medium.findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(7));
-    expect(figure(medium, messages.onHand)).toHaveTextContent('7');
-    expect(figure(medium, messages.available)).toHaveTextContent('4');
-    expect(api.callsTo(ADJUST)[0]?.options.body).toEqual({ variantId: 'v-M', quantity: 3, note: 'Llegó el pedido' });
-    expect(api.callsTo(STOCK)).toHaveLength(1);
-    const forms = screen.getAllByRole('form');
-    expect(forms[1]).toHaveAccessibleName(messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')));
+    expect(await field(LUNA_M)).toHaveValue('4');
   });
 
-  it('given 4 on hand and 3 reserved, when 2 are subtracted, then it is refused as UC-07 refuses it and the row stays', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 4, 3)], hasMore: false }),
-      [ADJUST]: problem(409, { problem: 'WOULD_GO_BELOW_RESERVED', onHand: 4, reserved: 3 }),
-    });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
+  it('given less than the reserved units or no number, when saved, then the field says why and nothing is sent', async () => {
+    const { api } = open([row('M', 4, 3), row('L', 1)]);
 
-    await press('M', messages.subtract, '2');
+    await set(LUNA_M, '2');
+    await set('Pijama Luna, Talle L', 'dos');
+    await save();
 
-    const medium = rowOf('M');
-    expect(await medium.findByRole('alert')).toHaveTextContent(esAdmin.stock.wouldGoBelowReserved(3, 4));
-    expect(figure(medium, messages.onHand)).toHaveTextContent('4');
-    expect(figure(medium, messages.available)).toHaveTextContent('1');
-    expect(api.callsTo(ADJUST)[0]?.options.body).toEqual({ variantId: 'v-M', quantity: -2 });
-  });
-
-  it('given a lost connection, when the same button is pressed again, then the same key goes; another quantity gets a new one', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 4, 0)], hasMore: false }),
-      [ADJUST]: [connectionLost(), answer(201, { variantId: 'v-M', onHand: 7 }), answer(201, { variantId: 'v-M', onHand: 8 })],
-    });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-
-    await press('M', messages.add, '3');
-    expect(await rowOf('M').findByRole('alert')).toHaveTextContent(messages.connectionLost);
-    await userEvent.click(rowOf('M').getByRole('button', { name: messages.add }));
-    expect(await rowOf('M').findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(7));
-    await press('M', messages.add, '1');
-
-    const keys = api.callsTo(ADJUST).map((call) => call.options.params?.header?.['Idempotency-Key']);
-    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
-    expect(keys[1]).toBe(keys[0]);
-    expect(keys[2]).not.toBe(keys[0]);
-  });
-
-  it('given a quantity that is not a whole number above 0, when a button is pressed, then the field says why and nothing is sent', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 4, 0)], hasMore: false }),
-    });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-
-    await press('M', messages.add, '0');
-
-    const field = rowOf('M').getByLabelText(messages.quantity);
-    expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field).toHaveAccessibleDescription(messages.quantityInvalid);
-    expect(field).toHaveFocus();
+    expect(await field(LUNA_M)).toHaveAccessibleDescription(esAdmin.stock.wouldGoBelowReserved(3, 4));
+    expect(await field('Pijama Luna, Talle L')).toHaveAccessibleDescription(messages.unitsInvalid);
+    expect(await field('Pijama Luna, Talle L')).toHaveAttribute('aria-invalid', 'true');
     expect(api.callsTo(ADJUST)).toHaveLength(0);
   });
 
-  it('given an adjustment on its way, when the row shows, then the pressed button says it is saving', async () => {
-    let answerAdjustment: (value: unknown) => void = () => undefined;
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 1200, 0)], hasMore: false }),
-      [ADJUST]: () =>
-        new Promise((resolve) => {
-          answerAdjustment = resolve;
-        }),
+  it('given one refused and one lost, when saved again, then only they go, the lost one with its key', async () => {
+    const { api } = open([row('S', 1), row('M', 4), row('L', 2)], {
+      [ADJUST]: [
+        answer(201, { variantId: 'v-S', onHand: 5 }),
+        connectionLost(),
+        problem(409, { problem: 'WOULD_GO_NEGATIVE', onHand: 0 }),
+        answer(201, { variantId: 'v-M', onHand: 5 }),
+        answer(201, { variantId: 'v-L', onHand: 1 }),
+      ],
     });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-    expect(figure(rowOf('M'), messages.onHand)).toHaveTextContent('1.200');
+    await set('Pijama Luna, Talle S', '5');
+    await set(LUNA_M, '5');
+    await set('Pijama Luna, Talle L', '1');
+    await save();
 
-    await press('M', messages.add, '2');
+    expect(await screen.findByText(messages.failedCount(2))).toBeInTheDocument();
+    expect(await field(LUNA_M)).toHaveAccessibleDescription(messages.connectionLost);
+    expect(await field('Pijama Luna, Talle L')).toHaveAccessibleDescription(esAdmin.stock.wouldGoNegative(0));
+    await save();
 
-    expect(rowOf('M').getByRole('button', { name: esAdmin.stock.submitting })).toBeDisabled();
-    expect(rowOf('M').getByRole('button', { name: messages.subtract })).toBeDisabled();
-    answerAdjustment(answer(201, { variantId: 'v-M', onHand: 1202 }));
-    expect(await rowOf('M').findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(1202));
-    expect(figure(rowOf('M'), messages.onHand)).toHaveTextContent('1.202');
+    await screen.findByText(messages.savedCount(2));
+    const calls = api.callsTo(ADJUST).map((call) => call.options);
+    const key = (index: number) => calls[index]?.params?.header?.['Idempotency-Key'];
+    expect(calls).toHaveLength(5);
+    expect(key(1)).toMatch(/^[0-9a-f-]{36}$/);
+    expect(key(3)).toBe(key(1));
+    expect(key(4)).not.toBe(key(2));
   });
 
-  it('given "Ver más" failing, when pressed, then the rows read so far stay and it says why', async () => {
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: [answer(200, { items: [row('M', 4, 0)], hasMore: true }), connectionLost()],
-    });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
+  it('given a sale while editing, when saved, then it says the units it ended with', async () => {
+    open([row('M', 4)], { [ADJUST]: answer(201, { variantId: 'v-M', onHand: 6 }) });
 
-    await userEvent.click(screen.getByRole('button', { name: esAdmin.showMore }));
+    await set(LUNA_M, '7');
+    await save();
 
-    expect(await screen.findByText(esAdmin.loadError)).toHaveAttribute('role', 'alert');
-    expect(rowOf('M').getByText(messages.onHand)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: esAdmin.showMore })).toBeEnabled();
+    expect(await screen.findByText(messages.moved('Pijama Luna, Talle M, Rosa', 6))).toBeInTheDocument();
   });
 
-  it('given the screen filtered by low stock, when a history opens and its back link is followed, then the filters stay', async () => {
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 2, 0)], hasMore: false }),
+  it('given something typed, when the filter changes, then it stays without asking; leaving the screen asks', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { router } = open([row('M', 0)]);
+    await set(LUNA_M, '7');
+
+    await userEvent.click(screen.getByRole('button', { name: chip(messages.levels.LOW, 0) }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByText(messages.pending(1))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: chip(messages.levels.OUT, 1) }));
+    expect(await field(LUNA_M)).toHaveValue('7');
+
+    await userEvent.click(screen.getByRole('link', { name: messages.historyOf(LUNA_M) }));
+    expect(confirm).toHaveBeenCalledWith(messages.unsavedChanges);
+    expect(router.state.location.pathname).toBe('/admin/stock');
+  });
+
+  it('given the filtered screen, when a history opens and its back link is followed, then the filters stay', async () => {
+    const { router } = open([row('M', 2)], {
       'GET /api/admin/catalog/products/{id}': answer(404, {}),
       'GET /api/admin/variants/{id}/stock-movements': answer(200, { variantId: 'v-M', onHand: 2, items: [], hasMore: false }),
-    });
-    const { router } = renderRoute('/admin/stock?filtro=LOW');
+    }, '/admin/stock?filtro=LOW');
 
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-    await openMore('M');
-    await userEvent.click(screen.getByRole('link', { name: messages.history }));
-    const back = await screen.findByRole('link', { name: messages.backToStock });
-    expect(back).toHaveAttribute('href', '/admin/stock?filtro=LOW');
-    await userEvent.click(back);
+    await userEvent.click(await screen.findByRole('link', { name: messages.historyOf(LUNA_M) }));
+    await userEvent.click(await screen.findByRole('link', { name: messages.backToStock }));
 
-    expect(router.state.location.pathname).toBe('/admin/stock');
-    expect(router.state.location.search).toBe('?filtro=LOW');
+    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/admin/stock?filtro=LOW');
   });
 
   it('given a history opened from its address, when shown, then its back link goes to the product', async () => {
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
+    open([], {
       'GET /api/admin/catalog/products/{id}': answer(404, {}),
       'GET /api/admin/variants/{id}/stock-movements': answer(200, { variantId: 'v-M', onHand: 2, items: [], hasMore: false }),
-    });
-    renderRoute('/admin/productos/p-1/variantes/v-M/stock');
+    }, '/admin/productos/p-1/variantes/v-M/stock');
 
-    expect(await screen.findByRole('link', { name: esAdmin.stock.backToProduct })).toHaveAttribute(
-      'href',
-      '/admin/productos/p-1',
-    );
+    expect(await screen.findByRole('link', { name: esAdmin.stock.backToProduct })).toHaveAttribute('href', '/admin/productos/p-1');
   });
 
-  it('given −2 saved on 5 on hand, when "Deshacer" is pressed, then +2 is saved with a new key and the row shows 5 again', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 5, 0)], hasMore: false }),
-      [ADJUST]: [answer(201, { variantId: 'v-M', onHand: 3 }), answer(201, { variantId: 'v-M', onHand: 5 })],
-    });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
+  it('given more than 25 products, when the next page is asked for, then it shows the rest', async () => {
+    const many = Array.from({ length: 27 }, (_, index) =>
+      row('M', index, 0, { variantId: `v-${String(index)}`, productId: `p-${String(index)}`, productName: `Pijama ${String(index)}` }));
+    open(many);
 
-    await press('M', messages.subtract, '2', 'Error de carga');
-    expect(await rowOf('M').findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(3));
-    expect(rowOf('M').getByLabelText(messages.quantity)).toHaveValue(1);
-    expect(rowOf('M').getByLabelText(messages.note)).toHaveValue('');
-    await userEvent.click(rowOf('M').getByRole('button', { name: messages.undo(2) }));
+    expect(await screen.findAllByRole('heading', { level: 2 })).toHaveLength(25);
+    await userEvent.click(screen.getByRole('button', { name: esAdmin.productList.next }));
 
-    expect(await rowOf('M').findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(5));
-    expect(figure(rowOf('M'), messages.onHand)).toHaveTextContent('5');
-    expect(rowOf('M').queryByRole('button', { name: messages.undo(2) })).not.toBeInTheDocument();
-    const calls = api.callsTo(ADJUST);
-    expect(calls.map((call) => call.options.body)).toEqual([
-      { variantId: 'v-M', quantity: -2, note: 'Error de carga' },
-      { variantId: 'v-M', quantity: 2 },
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2);
+    expect(screen.getByText(esAdmin.productList.range(26, 27, 27))).toBeInTheDocument();
+  });
+
+  it('given the stock failing to load, when retried, then it shows', async () => {
+    open([], { [STOCK]: [connectionLost(), answer(200, { items: [row('M', 4)], hasMore: false })] });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(esAdmin.loadError);
+    await userEvent.click(screen.getByRole('button', { name: esAdmin.retry }));
+
+    expect(await field(LUNA_M)).toBeInTheDocument();
+  });
+});
+
+describe('quick load of the stock (UC-07, T-E8-41)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const items = [row('S', 1), row('M', 2), row('L', 3), other('M', 0)];
+  const cell = (name: string) => screen.findByRole('textbox', { name: new RegExp(`^${name}(, sin guardar)?$`) });
+
+  it('given the quick load, when the keys move, then Enter and the arrows go from cell to cell over the sizes a product lacks', async () => {
+    open(items, {}, '/admin/stock?modo=rapida');
+
+    expect(await screen.findAllByRole('columnheader')).toHaveLength(5);
+    expect(screen.getAllByText(messages.noSize)).toHaveLength(2);
+    const small = await cell('Pijama Luna, Talle S');
+    await userEvent.click(small);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(await cell('Pijama Luna, Talle M')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(await cell('Bata, Talle M')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(await cell('Bata, Talle M')).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}{ArrowLeft}');
+    expect(small).toHaveFocus();
+  });
+
+  it('given the same units for every size, when applied and confirmed, then each cell is marked and saved', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const { api } = open(items, { [ADJUST]: answer(201, { onHand: 3 }) }, '/admin/stock?modo=rapida');
+
+    await userEvent.type(await screen.findByLabelText(messages.sameFor('Pijama Luna')), '3{Enter}');
+
+    expect(await screen.findByRole('textbox', { name: messages.unsavedCell('Pijama Luna, Talle S') })).toHaveValue('3');
+    expect(screen.getByRole('textbox', { name: 'Pijama Luna, Talle L' })).toHaveValue('3');
+    await save();
+    expect(confirm).toHaveBeenCalledWith(messages.confirmSave(2));
+    expect(api.callsTo(ADJUST)).toHaveLength(0);
+    await save();
+
+    await screen.findByText(messages.savedCount(2));
+    expect(api.callsTo(ADJUST).map((call) => call.options.body)).toEqual([
+      { variantId: 'v-S', quantity: 2 },
+      { variantId: 'v-M', quantity: 1 },
     ]);
-    expect(calls[1]?.options.params?.header?.['Idempotency-Key']).not.toBe(
-      calls[0]?.options.params?.header?.['Idempotency-Key'],
-    );
   });
 
-  it('given an addition saved, when the row shows, then there is nothing to undo', async () => {
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 5, 0)], hasMore: false }),
-      [ADJUST]: answer(201, { variantId: 'v-M', onHand: 6 }),
+  it('given a cell the server refuses, when saved, then the cell keeps what was typed and says why', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    open(items, { [ADJUST]: problem(409, { problem: 'WOULD_GO_NEGATIVE', onHand: 0 }) }, '/admin/stock?modo=rapida');
+    const small = await cell('Pijama Luna, Talle S');
+    await userEvent.clear(small);
+    await userEvent.type(small, '0');
+    await save();
+
+    await waitFor(() => {
+      expect(small).toHaveAttribute('aria-invalid', 'true');
     });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-
-    await press('M', messages.add, '1');
-
-    expect(await rowOf('M').findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(6));
-    expect(rowOf('M').queryByRole('button', { name: /Deshacer/ })).not.toBeInTheDocument();
+    expect(small).toHaveValue('0');
+    expect(small).toHaveAccessibleDescription(esAdmin.stock.wouldGoNegative(0));
   });
 
-  it('given a note typed and not saved, when the screen is left, then it asks first and staying keeps the note', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      'GET /api/admin/catalog/products/{id}': answer(404, {}),
-      'GET /api/admin/variants/{id}/stock-movements': answer(200, { variantId: 'v-M', onHand: 5, items: [], hasMore: false }),
-      [STOCK]: answer(200, { items: [row('M', 5, 0)], hasMore: false }),
-    });
-    const { router } = renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-    await openMore('M');
-    await userEvent.type(rowOf('M').getByLabelText(messages.note), 'Falta contar');
-    const history = rowOf('M').getByRole('link', { name: messages.history });
+  it('given something typed in the cards, when the mode changes, then the table has it too', async () => {
+    const { router } = open(items);
+    await set('Pijama Luna, Talle S', '8');
 
-    await userEvent.click(history);
+    await userEvent.click(screen.getByRole('radio', { name: messages.modes.quick }));
 
-    expect(confirm).toHaveBeenCalledWith(esAdmin.stockOverview.unsavedChanges);
-    expect(router.state.location.pathname).toBe('/admin/stock');
-    expect(rowOf('M').getByLabelText(messages.note)).toHaveValue('Falta contar');
-
-    await userEvent.click(history);
-
-    await vi.waitFor(() => {
-      expect(router.state.location.pathname).toBe('/admin/productos/p-1/variantes/v-M/stock');
-    });
-  });
-
-  it('given nothing typed, when the filter changes, then it does not ask', async () => {
-    const confirm = vi.spyOn(window, 'confirm');
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 5, 0)], hasMore: false }),
-    });
-    const { router } = renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-
-    await userEvent.selectOptions(screen.getByLabelText(messages.filter), messages.filterNames.LOW);
-
-    expect(router.state.location.search).toBe('?filtro=LOW');
-    expect(confirm).not.toHaveBeenCalled();
-  });
-
-  it('given a saved subtraction, when a later attempt is refused, then "Deshacer" stays; after an undo the focus is on the quantity', async () => {
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 5, 0)], hasMore: false }),
-      [ADJUST]: [
-        answer(201, { variantId: 'v-M', onHand: 3 }),
-        problem(409, { problem: 'WOULD_GO_NEGATIVE', onHand: 3 }),
-        answer(201, { variantId: 'v-M', onHand: 5 }),
-      ],
-    });
-    renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-
-    await press('M', messages.subtract, '2');
-    expect(await rowOf('M').findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(3));
-    await press('M', messages.subtract, '9');
-    expect(await rowOf('M').findByRole('alert')).toHaveTextContent(esAdmin.stock.wouldGoNegative(3));
-    await userEvent.click(rowOf('M').getByRole('button', { name: messages.undo(2) }));
-
-    expect(await rowOf('M').findByRole('status')).toHaveTextContent(esAdmin.stock.adjusted(5));
-    expect(rowOf('M').getByLabelText(messages.quantity)).toHaveFocus();
-  });
-
-  it('given a quantity typed and not saved, when the filter changes, then it asks first and staying keeps the filter', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      'GET /api/admin/catalog/categories': categories,
-      [STOCK]: answer(200, { items: [row('M', 5, 0)], hasMore: false }),
-    });
-    const { router } = renderRoute('/admin/stock');
-    await screen.findByRole('form', { name: messages.adjust('Pijama Luna', messages.variant('M', 'Rosa')) });
-    const field = rowOf('M').getByLabelText(messages.quantity);
-    await userEvent.clear(field);
-    await userEvent.type(field, '4');
-
-    await userEvent.selectOptions(screen.getByLabelText(messages.filter), messages.filterNames.OUT);
-
-    expect(confirm).toHaveBeenCalledWith(esAdmin.stockOverview.unsavedChanges);
-    expect(router.state.location.search).toBe('');
-    expect(screen.getByLabelText(messages.filter)).toHaveValue('');
-    expect(rowOf('M').getByLabelText(messages.quantity)).toHaveValue(4);
-    expect(api.callsTo(STOCK)).toHaveLength(1);
+    expect(await cell('Pijama Luna, Talle S')).toHaveValue('8');
+    expect(router.state.location.search).toBe('?modo=rapida');
   });
 });
