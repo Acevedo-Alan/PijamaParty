@@ -103,7 +103,7 @@ export function RegisterPage() {
       : undefined;
   if (registeredEmail !== undefined) {
     return (
-      <AuthCard title={messages.doneTitle} ornament outcome="success" pose="register">
+      <AuthCard title={messages.doneTitle} outcome="success" pose="register">
         <CheckYourEmail email={registeredEmail} passwordRef={password} resendable={attempt.data?.status === 'registered'} />
       </AuthCard>
     );
