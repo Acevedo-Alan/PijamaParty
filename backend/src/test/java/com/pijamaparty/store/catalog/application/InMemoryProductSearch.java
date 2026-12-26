@@ -83,7 +83,8 @@ public class InMemoryProductSearch implements ProductSearchQuery, SearchVectors 
             .sorted(Comparator.comparingDouble(
                 (ListedProduct item) -> rank(item.slug(), terms, isPrefix(words))).reversed())
             .limit(limit)
-            .map(item -> new ProductSuggestion(item.slug(), item.name(), item.image()))
+            .map(item -> new ProductSuggestion(item.slug(), item.name(), item.image(), item.fromPrice(),
+                item.priceVaries(), item.soldOut()))
             .toList();
     }
 

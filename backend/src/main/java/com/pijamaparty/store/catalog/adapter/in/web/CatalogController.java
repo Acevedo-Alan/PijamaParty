@@ -156,7 +156,7 @@ class CatalogController {
     }
 
     @GetMapping("/suggestions")
-    @Operation(summary = "Up to 5 listed products while the visitor types",
+    @Operation(summary = "Up to 6 listed products while the visitor types",
         description = "Every word of q must match, the last one as a prefix; most relevant first. A text under 2 "
             + "characters gets no suggestions.")
     @ApiResponse(responseCode = "200", description = "The suggestions", content = @Content(
@@ -289,12 +289,14 @@ class CatalogController {
 
     record SuggestionsResponse(List<SuggestionResponse> items) {}
 
-    /** {@code image} is the product's first photo, null when it has none. */
-    record SuggestionResponse(String slug, String name, @Schema(nullable = true) ListingImageResponse image) {
+    /** {@code image} is the product's first photo, null when it has none; the price and stock are those of the grid. */
+    record SuggestionResponse(String slug, String name, @Schema(nullable = true) ListingImageResponse image,
+                              long fromPriceCents, boolean priceVaries, boolean soldOut) {
 
         static SuggestionResponse of(ProductSuggestion suggestion) {
             return new SuggestionResponse(suggestion.slug(), suggestion.name(),
-                suggestion.image().map(ListingImageResponse::of).orElse(null));
+                suggestion.image().map(ListingImageResponse::of).orElse(null), suggestion.fromPrice().cents(),
+                suggestion.priceVaries(), suggestion.soldOut());
         }
     }
 

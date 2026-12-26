@@ -139,17 +139,20 @@ class ProductSearchApiTest {
     }
 
     @Test
-    void givenTypedText_whenSuggesting_thenUpTo5ListedProductsWithPhotoAndNameMatchTheStartOfTheLastWord()
+    void givenTypedText_whenSuggesting_thenUpTo6ListedProductsWithPhotoNamePriceAndStockMatchTheStartOfTheLastWord()
         throws Exception {
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 7; i++) {
             listed("Pijama " + i, "", "Modal", "M", 1);
         }
 
         mvc.perform(get(SUGGESTIONS).param("q", "pija"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.items[*].name", contains("Pijama 6", "Pijama 5", "Pijama 4", "Pijama 3",
-                "Pijama 2")))
-            .andExpect(jsonPath("$.items[0].slug").value("pijama-6"))
+            .andExpect(jsonPath("$.items[*].name", contains("Pijama 7", "Pijama 6", "Pijama 5", "Pijama 4",
+                "Pijama 3", "Pijama 2")))
+            .andExpect(jsonPath("$.items[0].slug").value("pijama-7"))
+            .andExpect(jsonPath("$.items[0].fromPriceCents").isNumber())
+            .andExpect(jsonPath("$.items[0].priceVaries").value(false))
+            .andExpect(jsonPath("$.items[0].soldOut").value(false))
             .andExpect(jsonPath("$.items[0].image").value(nullValue()));
         mvc.perform(get(SUGGESTIONS).param("q", "p")).andExpect(jsonPath("$.items", hasSize(0)));
     }

@@ -7,6 +7,10 @@ export interface Suggestion {
   slug: string;
   name: string;
   image: ListingImage | null;
+  /** The lowest price of its variants, in cents; `priceVaries` when they have more than one. */
+  fromPriceCents: number;
+  priceVaries: boolean;
+  soldOut: boolean;
 }
 
 export interface ShopCategory {
@@ -14,7 +18,7 @@ export interface ShopCategory {
   name: string;
 }
 
-/** Up to 5 listed products for a text of at least 2 characters (the server answers none for less). */
+/** Up to 6 listed products for a text of at least 2 characters (the server answers none for less). */
 export async function fetchSuggestions(text: string, signal?: AbortSignal): Promise<Suggestion[]> {
   const { data, response } = await api.GET('/api/catalog/suggestions', {
     params: { query: { q: text } },
@@ -23,8 +27,10 @@ export async function fetchSuggestions(text: string, signal?: AbortSignal): Prom
   if (data === undefined) {
     throw new Error(`Suggestions failed with status ${String(response.status)}`);
   }
-  return (data.items ?? []).flatMap(({ slug, name, image }) =>
-    slug === undefined || name === undefined ? [] : [{ slug, name: displayProductName(name), image: toImage(image) }],
+  return (data.items ?? []).flatMap(({ slug, name, image, fromPriceCents = 0, priceVaries = false, soldOut = false }) =>
+    slug === undefined || name === undefined
+      ? []
+      : [{ slug, name: displayProductName(name), image: toImage(image), fromPriceCents, priceVaries, soldOut }],
   );
 }
 

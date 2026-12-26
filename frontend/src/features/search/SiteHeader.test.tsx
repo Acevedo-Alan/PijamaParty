@@ -627,6 +627,6 @@ describe('header on the purchase pages (UC-31)', () => {
     renderRoute('/preguntas-frecuentes');
 
     expect(await screen.findByRole('navigation', { name: es.header.navigation })).toBeInTheDocument();
-    expect(header().getByRole('search')).toBeInTheDocument();
+    expect(header().getByRole('button', { name: es.search.open })).toBeInTheDocument();
   });
 });

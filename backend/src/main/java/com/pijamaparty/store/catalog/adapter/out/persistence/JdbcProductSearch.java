@@ -9,6 +9,7 @@ import com.pijamaparty.store.catalog.domain.ProductFilter;
 import com.pijamaparty.store.catalog.domain.ProductId;
 import com.pijamaparty.store.catalog.domain.ProductSort;
 import com.pijamaparty.store.catalog.domain.SearchText;
+import com.pijamaparty.store.platform.domain.Money;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -25,14 +26,23 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcProductSearch implements ProductSearchQuery, SearchVectors {
 
-    // A listed product (as in ListedProductsSql.LIST) whose vector holds the prefix query.
+    // A listed product (as in ListedProductsSql.LIST, with its price and stock) whose vector holds the prefix query.
     private static final String SUGGEST = """
         WITH suggestion AS (
             SELECT to_tsquery('spanish', unaccent(CAST(:prefixQuery AS text))) AS query
         )
-        SELECT p.slug, p.name, i.storage_key, i.placeholder
+        SELECT p.slug, p.name, i.storage_key, i.placeholder, o.from_price_cents, o.price_varies, o.sold_out
         FROM product p
         JOIN category c ON c.id = p.category_id AND c.active
+        JOIN LATERAL (
+            SELECT min(v.price_cents) AS from_price_cents,
+                   min(v.price_cents) <> max(v.price_cents) AS price_varies,
+                   NOT bool_or(coalesce(a.available, 0) > 0) AS sold_out
+            FROM variant v
+            LEFT JOIN v_variant_availability a ON a.variant_id = v.id
+            WHERE v.product_id = p.id AND v.active AND v.price_cents IS NOT NULL
+            HAVING count(*) > 0
+        ) o ON true
         LEFT JOIN LATERAL (
             SELECT storage_key, placeholder
             FROM product_image
@@ -41,7 +51,6 @@ class JdbcProductSearch implements ProductSearchQuery, SearchVectors {
             LIMIT 1
         ) i ON true
         WHERE p.active
-          AND EXISTS (SELECT 1 FROM variant v WHERE v.product_id = p.id AND v.active AND v.price_cents IS NOT NULL)
           AND p.search_vector @@ (SELECT query FROM suggestion)
         ORDER BY ts_rank(p.search_vector, (SELECT query FROM suggestion)) DESC, p.created_at DESC, p.id DESC
         LIMIT :limit
@@ -106,6 +115,7 @@ class JdbcProductSearch implements ProductSearchQuery, SearchVectors {
     }
 
     private static ProductSuggestion toSuggestion(ResultSet row, int rowNumber) throws SQLException {
-        return new ProductSuggestion(row.getString("slug"), row.getString("name"), ListedProductsSql.image(row));
+        return new ProductSuggestion(row.getString("slug"), row.getString("name"), ListedProductsSql.image(row),
+            Money.of(row.getLong("from_price_cents")), row.getBoolean("price_varies"), row.getBoolean("sold_out"));
     }
 }

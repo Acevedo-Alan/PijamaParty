@@ -190,6 +190,19 @@ public abstract class ProductSearchContractTest<T extends ProductSearchQuery & S
         ProductSuggestion suggestion = subject.suggest(text("pija"), 5).getFirst();
         assertThat(suggestion.slug()).isEqualTo("pijama-de-algodon");
         assertThat(suggestion.image()).isPresent();
+        assertThat(suggestion.fromPrice()).isEqualTo(Money.of(1000));
+        assertThat(suggestion.priceVaries()).isFalse();
+        assertThat(suggestion.soldOut()).isFalse();
+    }
+
+    @Test
+    void givenAProductWithoutStock_whenSuggesting_thenItAppearsAsSoldOut() {
+        Product soldOut = stored(product(summer.id(), "Pijama agotado", 0, M, ROSA, 1000));
+        subject.refreshProduct(soldOut.id());
+        persistAndForget();
+
+        assertThat(subject.suggest(text("pija"), 5)).singleElement()
+            .satisfies(suggestion -> assertThat(suggestion.soldOut()).isTrue());
     }
 
     @Test

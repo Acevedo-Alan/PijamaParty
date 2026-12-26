@@ -3,10 +3,10 @@ package com.pijamaparty.store.catalog.application;
 import java.util.List;
 import java.util.Objects;
 
-/** UC-26: up to 5 listed products while the visitor types. */
+/** UC-26: up to 6 listed products while the visitor types. */
 public interface SuggestProducts {
 
-    int LIMIT = 5;
+    int LIMIT = 6;
 
     Result execute(Query query);
 
