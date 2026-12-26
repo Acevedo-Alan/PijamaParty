@@ -76,23 +76,24 @@ class CatalogApiTest {
         mvc.perform(get(PRODUCTS))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.hasMore").value(false))
-            .andExpect(jsonPath("$.items[*].name", contains("Camisón", "Pijama rosa")))
-            .andExpect(jsonPath("$.items[0].soldOut").value(true))
-            .andExpect(jsonPath("$.items[0].image").value(nullValue()))
-            .andExpect(jsonPath("$.items[1].slug").value("pijama-rosa"))
-            .andExpect(jsonPath("$.items[1].fromPriceCents").value(4500))
-            .andExpect(jsonPath("$.items[1].soldOut").value(false))
-            .andExpect(jsonPath("$.items[1].image.placeholder").value(PLACEHOLDER))
-            .andExpect(jsonPath("$.items[1].image.files[*].width", contains(400, 600, 800, 1200)))
-            .andExpect(jsonPath("$.items[1].image.files[0].url").value("/uploads/" + storageKey + "-400.webp"))
-            .andExpect(jsonPath("$.items[1].secondImage").value(nullValue()));
+            .andExpect(jsonPath("$.items[*].name", contains("Pijama rosa", "Camisón")))
+            .andExpect(jsonPath("$.items[1].soldOut").value(true))
+            .andExpect(jsonPath("$.items[1].image").value(nullValue()))
+            .andExpect(jsonPath("$.items[0].slug").value("pijama-rosa"))
+            .andExpect(jsonPath("$.items[0].fromPriceCents").value(4500))
+            .andExpect(jsonPath("$.items[0].soldOut").value(false))
+            .andExpect(jsonPath("$.items[0].availableUnits").value(2))
+            .andExpect(jsonPath("$.items[0].image.placeholder").value(PLACEHOLDER))
+            .andExpect(jsonPath("$.items[0].image.files[*].width", contains(400, 600, 800, 1200)))
+            .andExpect(jsonPath("$.items[0].image.files[0].url").value("/uploads/" + storageKey + "-400.webp"))
+            .andExpect(jsonPath("$.items[0].secondImage").value(nullValue()));
         String secondKey = image(withStock, null, 1);
         mvc.perform(get(PRODUCTS))
-            .andExpect(jsonPath("$.items[1].image.files[0].url").value("/uploads/" + storageKey + "-400.webp"))
-            .andExpect(jsonPath("$.items[1].secondImage.placeholder").value(PLACEHOLDER))
-            .andExpect(jsonPath("$.items[1].secondImage.files[0].url").value("/uploads/" + secondKey + "-400.webp"));
+            .andExpect(jsonPath("$.items[0].image.files[0].url").value("/uploads/" + storageKey + "-400.webp"))
+            .andExpect(jsonPath("$.items[0].secondImage.placeholder").value(PLACEHOLDER))
+            .andExpect(jsonPath("$.items[0].secondImage.files[0].url").value("/uploads/" + secondKey + "-400.webp"));
         app.update("update stock_level set on_hand = 0 where variant_id = ?", rosaM);
-        mvc.perform(get(PRODUCTS)).andExpect(jsonPath("$.items[1].soldOut").value(true));
+        mvc.perform(get(PRODUCTS)).andExpect(jsonPath("$.items[0].soldOut").value(true));
     }
 
     @Test

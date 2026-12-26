@@ -34,7 +34,7 @@ function NoResults({ text }: { text: string }) {
           </li>
         </ul>
       </nav>
-      <NewestProducts />
+      <NewestProducts framed />
     </div>
   );
 }

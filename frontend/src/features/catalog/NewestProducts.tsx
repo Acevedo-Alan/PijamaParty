@@ -13,7 +13,14 @@ const SHOWN = 4;
  * results): the newest listed products not sold out, from the first page of the listing (UC-01). Nothing shows while
  * it loads, when it fails or when no product is left.
  */
-export function NewestProducts({ className, onOpen }: { className?: string; onOpen?: () => void }) {
+interface NewestProductsProps {
+  className?: string;
+  onOpen?: () => void;
+  /** The embroidered cards of the listing (T-E7-129); the cart panel keeps the plain ones. */
+  framed?: boolean;
+}
+
+export function NewestProducts({ className, onOpen, framed = false }: NewestProductsProps) {
   const titleId = useId();
   const listing = useQuery(newestPageQuery(undefined));
   const page = listing.data;
@@ -39,7 +46,7 @@ export function NewestProducts({ className, onOpen }: { className?: string; onOp
       >
         {newest.map((product) => (
           <li key={product.slug}>
-            <ProductCard product={product} />
+            <ProductCard product={product} framed={framed} />
           </li>
         ))}
       </ul>

@@ -45,8 +45,14 @@ export const es = {
     /** T-E7-35: what a screen reader hears for the sizes in stock of a card, e.g. "Talles: S y L". */
     sizes: (sizes: readonly string[]) =>
       `${sizes.length === 1 ? 'Talle' : 'Talles'}: ${new Intl.ListFormat('es', { type: 'conjunction' }).format(sizes)}`,
+    /** T-E7-130: the product comes in one size, "10" or "Único"; as its page says it (`product.onlySize`). */
+    onlySizeLabel: (named: boolean) => (named ? 'Talle único:' : 'Talle único'),
+    /** T-E7-130: of several sizes, one is left. */
+    lastSizeLabel: 'Solo talle',
+    lastSize: (size: string) => `Solo queda el talle ${size}`,
+    /** T-E7-130: up to LOW_STOCK_UNITS units left among all its sizes. */
+    lastUnits: 'Últimas unidades',
     /** The gray word before the sizes of a card, so a lone "4" reads as a size. */
-    sizeLabel: 'Talle',
     sizesLabel: 'Talles',
     /** D-11: the number of products that match, e.g. "1 producto" or "1.250 productos". */
     productCount: (count: number) =>
@@ -834,6 +840,7 @@ export const es = {
     error: 'No pudimos enviar la solicitud. Probá de nuevo.',
   },
   account: {
+    emailExample: 'nombre@ejemplo.com',
     signInLink: 'Ingresar',
     greeting: (firstName: string) => `Hola, ${firstName}`,
     signOut: 'Salir',
@@ -884,10 +891,11 @@ export const es = {
       error: 'No pudimos crear la cuenta. Probá de nuevo.',
     },
     signIn: {
-      title: 'Ingresar',
+      /** T-E7-131: a greeting, so "Ingresar" is only the button. */
+      title: '¡Hola de nuevo!',
       send: 'Ingresar',
       sending: 'Ingresando…',
-      intro: 'Ingresá para ver tus pedidos y comprar más rápido.',
+      intro: 'Mirá tus pedidos y comprá más rápido.',
       firstTime: '¿Primera vez acá?',
       verified: '¡Listo! Verificaste tu email. Ya podés ingresar.',
       invalidCredentials: 'El email o la contraseña no son correctos.',

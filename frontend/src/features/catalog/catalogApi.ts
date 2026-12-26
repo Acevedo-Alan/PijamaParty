@@ -30,6 +30,8 @@ export interface ListedProduct {
   /** Its variants have more than one price: the card says "Desde" only then (UC-01). */
   priceVaries: boolean;
   soldOut: boolean;
+  /** The available units of all its variants together, for "Últimas unidades" (T-E1-36). */
+  availableUnits: number;
   /** The colors with stock, in display order (D-04). */
   colors: string[];
   /** Every size, in display order, each saying whether one of its colors has stock (T-E7-35). */
@@ -87,6 +89,7 @@ function toProduct(item: ListItemResponse): ListedProduct {
     fromPriceCents,
     priceVaries: item.priceVaries === true,
     soldOut: item.soldOut === true,
+    availableUnits: item.availableUnits ?? 0,
     colors: item.colors ?? [],
     sizes: (item.sizes ?? []).flatMap(({ size, inStock }) => (size === undefined ? [] : [{ size, inStock: inStock === true }])),
     isNew: item.isNew === true,

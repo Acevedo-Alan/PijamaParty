@@ -30,6 +30,8 @@
    */
   --accent-text: var(--accent-hover);
   --line-strong: #958178;
+  /* T-E7-131: the edge of the fields of the account's sheets, a dusty rose at 3:1 or more on --surface. */
+  --field-edge: #b5707f;
   /* T-E7-124: the fine line under a text link, the store's rose at 3:1 on --bg and --surface; bordó on hover. */
   --link-line: #cf7286;
   /*
@@ -90,6 +92,14 @@
   /* T-E7-100: the 1 px edge of a card's sizes plaque, the ornaments' bordó at 35 %, and its almost invisible shadow */
   --plaque-edge: rgb(168 63 87 / 0.35);
   --shadow-plaque: 0 1px 2px rgb(74 58 58 / 0.06);
+  /* T-E7-129: the embroidered card of the grids: its paper, rosier than the page; its stitches at rest; and the veil
+     over a sold-out photo, the page's cream. T-E7-130: the warm sand of "Agotado". */
+  --card-paper: #fff0f0;
+  --stitch-rose: rgb(194 80 106 / 0.4);
+  --sold-out-veil: rgb(255 248 240 / 0.38);
+  --sand: #efe5da;
+  --sand-edge: #cdbcab;
+  --sand-ink: #66574f;
   --card-dot-fill: rgb(255 255 255 / 0.7);
   --card-dot-edge: rgb(58 50 45 / 0.18);
   --wash: rgb(255 255 255 / 0.35);

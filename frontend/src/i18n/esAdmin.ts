@@ -1144,6 +1144,8 @@ export const esAdmin = {
     priceLabel: (size: string, color: string) => `Precio de ${size}, ${color} ($)`,
     noPrice: 'Sin precio',
     savePrice: 'Guardar precio',
+    /** T-E8-42: a warning, not an error. */
+    unusualPrice: 'Revisá el precio: tiene centavos o no es múltiplo de $ 100. Si está bien, podés guardarlo igual.',
     active: 'Activa',
     /** The active switch of one variant, e.g. "M, Rosa activa". */
     activeLabel: (size: string, color: string) => `${size}, ${color} activa`,
@@ -1241,7 +1243,7 @@ export const esAdmin = {
     rejected: (count: number) => `Filas con problemas (${String(count)})`,
     toClassify: (count: number) => `Categoría a revisar (${String(count)})`,
     goesTo: (category: string, original: string) => `va a ${category}. En el archivo dice "${original}".`,
-    toPrice: (count: number) => `Precio a revisar, no es múltiplo de $ 100 (${String(count)})`,
+    toPrice: (count: number) => `Precio a revisar: tiene centavos o no es múltiplo de $ 100 (${String(count)})`,
     bySize: (count: number) => `Precios distintos por talle (${String(count)})`,
     undescribed: (count: number) => `Sin descripción (${String(count)})`,
     stockIgnored: (count: number) => `Stock del archivo que no se carga (${String(count)})`,

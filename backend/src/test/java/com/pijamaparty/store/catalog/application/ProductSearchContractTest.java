@@ -150,6 +150,18 @@ public abstract class ProductSearchContractTest<T extends ProductSearchQuery & S
     }
 
     @Test
+    void givenASoldOutProductThatMatchesBest_whenSearching_thenItGoesAfterTheOnesWithStock() {
+        Product best = stored(product(summer.id(), "Pijama pijama agotado", 1, M, ROSA, 1000));
+        subject.refreshProduct(best.id());
+        indexed(product(summer.id(), "Camisón", 0, M, ROSA, 2000, p -> p.description("Como un pijama.")));
+        persistAndForget();
+
+        assertThat(names("pijama")).containsExactly("Camisón", "Pijama pijama agotado");
+        assertThat(names("pijama", ProductFilter.none(), Optional.of(ProductSort.PRICE_ASC)))
+            .containsExactly("Camisón", "Pijama pijama agotado");
+    }
+
+    @Test
     void givenMoreMatchesThanTheLimit_whenSearching_thenOffsetAndLimitPageThem() {
         for (int i = 1; i <= 5; i++) {
             indexed(product(summer.id(), "Pijama " + i, i, M, ROSA, 1000));

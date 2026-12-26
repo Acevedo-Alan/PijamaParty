@@ -49,6 +49,7 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-39** (UC-06) La chibi en "Publicar", al publicar y en los estados vacíos de Fotos y variantes, con los dibujos que ya existen.
 - [x] **T-E8-40** (UC-06) Productos con miniatura de portada, precio, stock, orden, páginas y contadores de "Qué falta"; publicar u ocultar desde la fila y acciones sobre varios a la vez (pedido del dueño el 2026-12-25). La API del panel suma `availableUnits`, `fromPriceCents` y `coverUrl`, solo lectura y sin migraciones.
 - [x] **T-E8-41** (UC-07) Stock con una tarjeta por talle, "Cantidad" que fija las unidades, "Guardar cambios" para todo junto y "Carga rápida" en planilla (pedido del dueño el 2026-12-25). La API del panel suma `coverUrl` y `size` a `GET /api/admin/catalog/stock`.
+- [x] **T-E8-42** (UC-06, UC-49) Aviso, sin bloquear, cuando un precio tiene centavos o no es múltiplo de $ 100: en el campo de precio de cada variante y en la vista previa del importador, que ahora muestra esa lista abierta (pedido del dueño el 2026-12-26).
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

@@ -1,6 +1,6 @@
 import { es } from '../../i18n/es.ts';
 import type { SizeOffer } from './catalogApi.ts';
-import { displaySize } from './displayText.ts';
+import { displaySize, isSingleValue } from './displayText.ts';
 import { sortBySize } from './sizeGroups.ts';
 
 /** T-E7-35 on the card: at most 4 sizes, then "+N", so they keep to one line on a phone. */
@@ -34,8 +34,9 @@ function fitting(sizes: readonly string[]): string[] {
 /**
  * The sizes of a product on its card, "Talles S · M · L" (T-E7-35). T-E7-98: only the sizes with stock, so a card
  * never shows a struck-through size and "Talle" or "Talles" follows how many are left; a product without stock shows
- * none ("Agotado" says it). Screen readers hear the same sizes as one sentence. In the body font with tabular figures
- * (T-E7-89).
+ * none ("Agotado" says it). T-E7-130: a product of one size says "Talle único" (and which, unless it is "Único"), and
+ * one of several with a single size left, "Solo talle 10". Screen readers hear the same sizes as one sentence. In the body font with tabular
+ * figures (T-E7-89).
  */
 export function CardSizes({ sizes }: { sizes: readonly SizeOffer[] }) {
   const inStock = sortBySize(sizes, (offer) => offer.size)
@@ -44,16 +45,21 @@ export function CardSizes({ sizes }: { sizes: readonly SizeOffer[] }) {
   if (inStock.length === 0) {
     return null;
   }
-  const shown = fitting(inStock);
-  const more = inStock.length - shown.length;
-  // T-E7-100: long sizes ("Infantil/Adulto") drop the visible "Talle" on the grid's plaque, so they are not cut.
+  const only = sizes.length === 1;
+  const oneSize = only && sizes[0] !== undefined && isSingleValue(sizes[0].size);
+  const shown = oneSize ? [] : fitting(inStock);
+  const more = oneSize ? 0 : inStock.length - shown.length;
+  // T-E7-100: long sizes ("Infantil/Adulto") drop the visible words on the grid's plaque, so they are not cut.
   const long = shown.join('').length + (more > 0 ? `+${String(more)}`.length : 0) > LONG_SIZES_CHARACTERS;
+  const [first = ''] = inStock;
 
   return (
     <p className="card-sizes" data-long={long ? '' : undefined}>
-      <span className="visually-hidden">{es.catalog.sizes(inStock)}</span>
+      <span className="visually-hidden">
+        {only ? es.product.onlySize(oneSize ? null : first) : inStock.length === 1 ? es.catalog.lastSize(first) : es.catalog.sizes(inStock)}
+      </span>
       <span className="card-sizes-label" aria-hidden="true">
-        {inStock.length === 1 ? es.catalog.sizeLabel : es.catalog.sizesLabel}
+        {only ? es.catalog.onlySizeLabel(!oneSize) : inStock.length === 1 ? es.catalog.lastSizeLabel : es.catalog.sizesLabel}
       </span>
       {shown.map((size) => (
         <span key={size} aria-hidden="true">

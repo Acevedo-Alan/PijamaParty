@@ -61,6 +61,7 @@ export function RecoverPasswordPage() {
                 id={emailId}
                 name="email"
                 type="email"
+                placeholder={es.account.emailExample}
                 inputMode="email"
                 autoComplete="email"
                 autoCapitalize="none"

@@ -131,6 +131,7 @@ export function RegisterPage() {
             id={emailId}
             name="email"
             type="email"
+            placeholder={es.account.emailExample}
             inputMode="email"
             autoComplete="email"
             autoCapitalize="none"
@@ -179,7 +180,7 @@ export function RegisterPage() {
         </p>
       </form>
       <AuthSwitch question={messages.haveAccount} to={SIGN_IN_PATH}>
-        {es.account.signIn.title}
+        {es.account.signIn.send}
       </AuthSwitch>
     </AuthCard>
   );

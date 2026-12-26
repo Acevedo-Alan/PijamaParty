@@ -145,6 +145,15 @@
   background: var(--warning-bg);
 }
 
+/* T-E8-42: a price with cents or not a multiple of $ 100: a warning beside the field, not an error. */
+.price-warning {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
 .publish-guide.ready {
   background: var(--success-bg);
 }

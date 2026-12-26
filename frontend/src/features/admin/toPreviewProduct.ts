@@ -86,6 +86,7 @@ export function toPreviewCard(detail: ProductDetail): ListedProduct | null {
     fromPriceCents,
     priceVaries: variants.some((variant) => variant.priceCents !== fromPriceCents),
     soldOut: inStock.length === 0,
+    availableUnits: inStock.reduce((units, variant) => units + variant.available, 0),
     colors: colors.filter((color) => inStock.some((variant) => variant.color === color)),
     sizes: sizes.map((size) => ({ size, inStock: inStock.some((variant) => variant.size === size) })),
     isNew: false,

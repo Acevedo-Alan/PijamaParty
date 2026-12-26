@@ -55,8 +55,8 @@ public class InMemoryProductSearch implements ProductSearchQuery, SearchVectors 
         Stream<ListedProduct> matching = matching(terms, filter, sort.orElse(ProductSort.NEWEST));
         if (sort.isEmpty()) {
             // Stable: ties keep the newest-first order of the listing.
-            matching = matching.sorted(Comparator.comparingDouble(
-                (ListedProduct item) -> rank(item.slug(), terms, false)).reversed());
+            matching = matching.sorted(Comparator.comparing(ListedProduct::soldOut).thenComparing(Comparator.comparingDouble(
+                (ListedProduct item) -> rank(item.slug(), terms, false)).reversed()));
         }
         return matching.skip(offset).limit(limit).toList();
     }

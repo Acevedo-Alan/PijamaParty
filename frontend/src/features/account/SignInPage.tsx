@@ -130,6 +130,7 @@ function CustomerSignIn() {
             id={emailId}
             name="email"
             type="email"
+            placeholder={es.account.emailExample}
             inputMode="email"
             autoComplete="username"
             autoCapitalize="none"

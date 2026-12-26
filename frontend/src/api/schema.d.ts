@@ -3034,6 +3034,8 @@ export interface components {
             fromPriceCents?: number;
             priceVaries?: boolean;
             soldOut?: boolean;
+            /** Format: int64 */
+            availableUnits?: number;
             colors?: string[];
             sizes?: components["schemas"]["SizeOfferResponse"][];
             isNew?: boolean;

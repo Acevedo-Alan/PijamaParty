@@ -28,6 +28,7 @@ export function product(slug: string, overrides: Partial<ListItem> = {}): ListIt
     },
     fromPriceCents: 1_234_500,
     soldOut: false,
+    availableUnits: 12,
     colors: [],
     isNew: false,
     ...overrides,

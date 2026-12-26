@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centsToPesosInput, parsePesos, parseQuantity, splitList } from './adminInput.ts';
+import { centsToPesosInput, isUnusualPrice, parsePesos, parseQuantity, splitList } from './adminInput.ts';
 
 describe('price in pesos', () => {
   it.each([
@@ -25,6 +25,17 @@ describe('price in pesos', () => {
     expect(centsToPesosInput(1_250_000)).toBe('12500');
     expect(centsToPesosInput(1_250_005)).toBe('12500,05');
     expect(parsePesos(centsToPesosInput(1_250_050))).toBe(1_250_050);
+  });
+});
+
+describe('price to look at twice (T-E8-42)', () => {
+  it.each([
+    [1_028_342, true],
+    [1_025_000, true],
+    [1_020_000, false],
+    [3_000_000, false],
+  ])('given %i cents, when checked against a multiple of $ 100, then unusual is %s', (cents, unusual) => {
+    expect(isUnusualPrice(cents)).toBe(unusual);
   });
 });
 

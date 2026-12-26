@@ -91,7 +91,12 @@ describe('product edit (UC-06)', () => {
     });
     renderRoute('/admin/productos/p-1');
 
-    await userEvent.type(await screen.findByLabelText(variants.priceLabel('M', 'Rosa')), '12.500,50');
+    const price = await screen.findByLabelText(variants.priceLabel('M', 'Rosa'));
+    await userEvent.type(price, '12.500');
+    expect(screen.queryByText(variants.unusualPrice)).not.toBeInTheDocument();
+    await userEvent.type(price, ',50');
+    // T-E8-42: a warning, tied to its field; it does not stop the save.
+    expect(price).toHaveAccessibleDescription(variants.unusualPrice);
     await userEvent.click(screen.getByRole('button', { name: variants.savePrice }));
 
     expect(await screen.findByText(esAdmin.saved)).toBeInTheDocument();

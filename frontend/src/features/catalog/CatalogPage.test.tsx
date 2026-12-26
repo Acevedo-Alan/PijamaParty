@@ -102,7 +102,7 @@ describe('catalog grid (UC-01)', () => {
     expect(within(card).getByText('Colores: Snoopy en su casita y Snoopy y amigos')).toBeInTheDocument();
     expect(card.querySelector('.card-media .swatches-mini')).not.toBeNull();
     expect(card.querySelector('.card-meta .swatches-mini')).toBeNull();
-    expect(card.querySelector('.card-meta .card-sizes')).toHaveTextContent('Único');
+    expect(card.querySelector('.card-meta .card-sizes')).toHaveTextContent(es.catalog.onlySizeLabel(false));
     // T-E7-100: the top-right corner, clear of the sizes' plaque.
     expect(catalogCss).toMatch(/\.card-media \.swatches-mini \{[^}]*position: absolute;[^}]*top: var\(--space-2\);[^}]*right: var\(--space-2\);/);
     expect(catalogCss).toMatch(/\.card-media \.swatches-mini:has\(\.dot\) \{[^}]*border-radius: var\(--radius-pill\);/);
@@ -124,7 +124,7 @@ describe('catalog grid (UC-01)', () => {
     expect(within(pooh).getByText('Color: Estampado')).toBeInTheDocument();
   });
 
-  it('given a name typed in capitals and the size "Unico", when listed, then the card shows it in title case and "Único" (T-E7-71)', async () => {
+  it('given a name typed in capitals and the size "Unico", when listed, then the card shows it in title case and "Talle único" (T-E7-71, T-E7-130)', async () => {
     stubCatalogApi({
       listings: [listed([{ ...product('kuromi'), name: 'TOALLON KUROMI', sizes: [{ size: 'Unico', inStock: true }] }])],
     });
@@ -133,8 +133,8 @@ describe('catalog grid (UC-01)', () => {
 
     const card = await screen.findByRole('link', { name: /Toallon Kuromi/ });
     expect(within(card).getByRole('heading', { name: 'Toallon Kuromi' })).toBeInTheDocument();
-    expect(card.querySelector('.card-sizes')).toHaveTextContent('Único');
-    expect(card).toHaveAccessibleName(expect.stringContaining(es.catalog.sizes(['Único'])) as string);
+    expect(card.querySelector('.card-sizes')).toHaveTextContent(es.catalog.onlySizeLabel(false));
+    expect(card).toHaveAccessibleName(expect.stringContaining(es.product.onlySize(null)) as string);
   });
 
   it('given a new and an older product, when listed, then only the new one says "Nuevo" (D-05)', async () => {
@@ -291,20 +291,41 @@ describe('catalog grid (UC-01)', () => {
     expect(within(card).getByTestId('no-photo')).toBeInTheDocument();
   });
 
-  it('given a product with two photos, when listed, then its card holds the second one, lazy and decorative (T-E7-14)', async () => {
+  it('given a product with two photos, when listed, then the second one is asked for only under the mouse, and is decorative (T-E7-14, T-E7-129)', async () => {
     const second = { ...product('segunda').image, files: [{ width: 400, url: '/media/rosa-2-400.webp' }] };
     stubCatalogApi({ listings: [listed([product('rosa', { secondImage: second }), product('una-foto')])] });
 
     renderRoute('/');
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
+    expect(within(card).queryByTestId('second-photo')).not.toBeInTheDocument();
+    await userEvent.hover(card);
     const photo = within(card).getByTestId('second-photo');
+    // It fades in once it has arrived.
+    expect(photo).not.toHaveClass('ready');
+    fireEvent.load(photo);
+    expect(photo).toHaveClass('ready');
     expect(photo).toHaveAttribute('src', '/media/rosa-2-400.webp');
     expect(photo).toHaveAttribute('alt', '');
-    expect(photo).toHaveAttribute('loading', 'lazy');
-    expect(within(card).getAllByRole('presentation')).toHaveLength(1);
+    expect(photo).toHaveAttribute('srcset');
     const single = screen.getByRole('link', { name: /Pijama una-foto/i });
     expect(within(single).queryByTestId('second-photo')).not.toBeInTheDocument();
+  });
+
+  it('given a grid and then the list, when shown, then only the grid cards are embroidered labels, each still one link (T-E7-129)', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa', { soldOut: true })])] });
+    renderRoute('/categoria/verano');
+
+    const card = await screen.findByRole('link', { name: /Pijama rosa/i });
+    expect(card).toHaveClass('framed');
+    expect(card).toHaveClass('sold-out');
+    const corners = [...card.querySelectorAll('.card-corners')];
+    expect(corners.map((corner) => corner.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: es.catalog.listView }));
+
+    expect(card).not.toHaveClass('framed');
+    expect(card.querySelector('.card-corners')).toBeNull();
   });
 
   it('given a listing on its way, when it loads, then the card placeholders show, and a band of light crosses them by transform only, still under reduced motion (T-E7-96)', async () => {
@@ -331,9 +352,9 @@ describe('catalog grid (UC-01)', () => {
   });
 
   it('given its styles, when read, then the second photo shows on hover after a short pause and leaves at once (T-E7-88)', () => {
-    expect(catalogCss).toMatch(/\.card:hover \.card-second-photo \{\s*opacity: 1;\s*transition-delay: 120ms;\s*\}/);
+    expect(catalogCss).toMatch(/\.card:hover \.card-second-photo\.ready \{\s*opacity: 1;\s*transition-delay: 120ms;\s*\}/);
     // The delay is on the hover only: the resting rule has none, so leaving starts at once.
-    expect(/\.card-second-photo \{[^}]*transition-delay/.test(catalogCss.replace(/\.card:hover \.card-second-photo \{[^}]*\}/, '')))
+    expect(/\.card-second-photo \{[^}]*transition-delay/.test(catalogCss.replace(/\.card:hover \.card-second-photo\.ready \{[^}]*\}/, '')))
       .toBe(false);
   });
 
@@ -374,7 +395,7 @@ describe('catalog grid (UC-01)', () => {
     expect(card.querySelector('.card-meta')?.children).toHaveLength(1);
   });
 
-  it('given sizes 6 and 8 with stock only in 8, when listed, then the card says "Talle 8"; a sold-out product shows no sizes (T-E7-98)', async () => {
+  it('given sizes 6 and 8 with stock only in 8, when listed, then the card says "Solo talle 8"; a sold-out one says "Agotado" there (T-E7-98, T-E7-130)', async () => {
     stubCatalogApi({
       listings: [
         listed([
@@ -387,8 +408,43 @@ describe('catalog grid (UC-01)', () => {
     renderRoute('/');
 
     const one = await screen.findByRole('link', { name: /Pijama uno/i });
-    expect(one.querySelector('.card-sizes')?.textContent).toMatch(new RegExp(`${es.catalog.sizeLabel}\\s*8$`));
-    expect(screen.getByRole('link', { name: /Pijama agotado/i }).querySelector('.card-sizes')).toBeNull();
+    expect(one.querySelector('.card-sizes')?.textContent).toMatch(new RegExp(`${es.catalog.lastSizeLabel}\\s*8$`));
+    expect(within(one).getByText(es.catalog.lastSize('8'))).toHaveClass('visually-hidden');
+    // Words of the card's link, so a screen reader hears them too.
+    const soldOut = screen.getByRole('link', { name: /Pijama agotado.*Agotado|Agotado.*Pijama agotado/i });
+    expect(soldOut.querySelector('.card-sizes')).toHaveTextContent(es.catalog.soldOut);
+    expect(soldOut.querySelector('.badge')).toBeNull();
+  });
+
+  it('given a product of one size, when listed, then its plaque says "Talle único", and which when it has a name (T-E7-130)', async () => {
+    stubCatalogApi({
+      listings: [
+        listed([
+          product('unico', { sizes: [{ size: 'Único', inStock: true }] }),
+          product('diez', { sizes: [{ size: '10', inStock: true }] }),
+        ]),
+      ],
+    });
+    renderRoute('/');
+
+    const unique = (await screen.findByRole('link', { name: /Pijama unico/i })).querySelector('.card-sizes');
+    expect(unique?.querySelectorAll('[aria-hidden]')).toHaveLength(1);
+    expect(unique?.querySelector('.card-sizes-label')).toHaveTextContent(es.catalog.onlySizeLabel(false));
+    const ten = screen.getByRole('link', { name: /Pijama diez/i }).querySelector('.card-sizes');
+    expect(ten?.textContent).toMatch(new RegExp(`${es.catalog.onlySizeLabel(true)}\\s*10$`));
+    expect(ten?.querySelector('.visually-hidden')).toHaveTextContent(es.product.onlySize('10'));
+  });
+
+  it('given three units left or fewer, when listed, then its label says "Últimas unidades" instead of "Nuevo" (T-E7-130)', async () => {
+    stubCatalogApi({
+      listings: [listed([product('pocas', { isNew: true, availableUnits: 3 }), product('cuatro', { isNew: true, availableUnits: 4 })])],
+    });
+    renderRoute('/');
+
+    const few = await screen.findByRole('link', { name: /Pijama pocas/i });
+    expect(within(few).getByText(es.catalog.lastUnits)).toHaveClass('badge', 'last');
+    expect(within(few).queryByText(es.catalog.isNew)).not.toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /Pijama cuatro/i })).getByText(es.catalog.isNew)).toBeInTheDocument();
   });
 
   it('given sizes in stock, when listed in the grid, then they are a cream plaque on the photo\'s bottom edge with a fleuron on each side, and long sizes drop the visible "Talle" (T-E7-100)', async () => {
@@ -396,7 +452,7 @@ describe('catalog grid (UC-01)', () => {
       listings: [
         listed([
           product('corto', { sizes: [{ size: '4', inStock: true }, { size: '8', inStock: true }] }),
-          product('largo', { sizes: [{ size: 'Infantil/Adulto', inStock: true }] }),
+          product('largo', { sizes: [{ size: 'Infantil/Adulto', inStock: true }, { size: '4', inStock: false }] }),
         ]),
       ],
     });
@@ -408,7 +464,7 @@ describe('catalog grid (UC-01)', () => {
     expect(short).not.toHaveAttribute('data-long');
     expect(long).toHaveAttribute('data-long');
     // Screen readers still hear "Talles: …" whole.
-    expect(long?.querySelector('.visually-hidden')).toHaveTextContent(es.catalog.sizes(['Infantil/Adulto']));
+    expect(long?.querySelector('.visually-hidden')).toHaveTextContent(es.catalog.lastSize('Infantil/Adulto'));
     // Mounted half over the photo: the row rises half its height; a plaque of cream, a thin bordó edge and fleurons.
     expect(catalogCss).toMatch(/\.card-meta \{[^}]*justify-content: center;[^}]*margin-top: calc\(var\(--space-3\) \* -1\);/);
     expect(catalogCss).toMatch(/\.card \.card-sizes \{[^}]*max-width: 92%;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*background: var\(--bg\);/);
@@ -457,7 +513,7 @@ describe('catalog grid (UC-01)', () => {
     const { router } = renderRoute('/');
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     const photo = within(card).getByRole('presentation');
-    expect(within(card).getByTestId('second-photo')).not.toHaveClass('touched');
+    expect(within(card).queryByTestId('second-photo')).not.toBeInTheDocument();
 
     fireEvent.pointerDown(photo, { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 100 });
     fireEvent.pointerMove(photo, { pointerId: 1, pointerType: 'touch', clientX: 140, clientY: 102 });
@@ -465,7 +521,7 @@ describe('catalog grid (UC-01)', () => {
     fireEvent.click(photo);
 
     // Requested only now that a finger touched it
-    expect(within(card).getByTestId('second-photo')).toHaveClass('touched');
+    expect(within(card).getByTestId('second-photo')).toBeInTheDocument();
     expect(within(card).getByTestId('photo-dots').children[1]).toHaveClass('on');
     expect(router.state.location.pathname).toBe('/');
 
@@ -510,6 +566,7 @@ describe('grid or list view (T-E7-06, changes to UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('rosa', { secondImage: second })])] });
     renderRoute('/categoria/pijamas');
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
+    await userEvent.hover(card);
     expect(within(card).getByTestId('second-photo')).toBeInTheDocument();
 
     await userEvent.click(toggle().getByRole('button', { name: es.catalog.listView }));
@@ -541,8 +598,8 @@ describe('grid or list view (T-E7-06, changes to UC-01)', () => {
     renderRoute('/categoria/pijamas');
 
     const card = await screen.findByRole('link', { name: /Pijama ultimo/i });
-    expect(card.querySelectorAll('.badge')).toHaveLength(1);
-    expect(within(card).getByText(es.catalog.soldOut)).toHaveClass('badge', 'sold-out');
+    expect(card.querySelectorAll('.badge')).toHaveLength(0);
+    expect(within(card).getByText(es.catalog.soldOut)).toHaveClass('card-sizes', 'sold-out');
     expect(within(card).queryByText(es.catalog.isNew)).not.toBeInTheDocument();
 
     await userEvent.click(toggle().getByRole('button', { name: es.catalog.listView }));
