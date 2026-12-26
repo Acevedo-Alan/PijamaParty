@@ -446,6 +446,32 @@ describe('cart side panel changes (UC-09)', () => {
     expect(await within(panel()).findByText(es.cart.changeError)).toHaveAttribute('role', 'alert');
   });
 
+  it('given an item at its stock, when the cart shows, then "+" is off and says why; with stock left it says nothing (T-E7-133)', async () => {
+    await openWith(cart([cartItem({ quantity: 3, available: 3 }), cartItem({ id: 'item-2', quantity: 1, available: 5 })]));
+    const [full, free] = within(panel()).getAllByRole('listitem').map((item) => within(item));
+
+    expect(full?.getByRole('button', { name: es.cart.increase('Pijama Luna') })).toBeDisabled();
+    expect(full?.getByText(es.cart.maxReached(3))).toHaveAttribute('aria-live', 'polite');
+    expect(free?.queryByText(es.cart.maxReached(5))).not.toBeInTheDocument();
+  });
+
+  it('given items of 1 and of 2 units, when the cart shows, then only the second says the price of each and the title counts 3 (T-E7-133)', async () => {
+    await openWith(cart([cartItem({ quantity: 2, available: 5 }), cartItem({ id: 'item-2', quantity: 1, available: 5 })]));
+    const [two, one] = within(panel()).getAllByRole('listitem').map((item) => within(item));
+
+    expect(two?.getByText(/^\$\s25\.000 c\/u$/)).toBeInTheDocument();
+    expect(one?.queryByText(/c\/u$/)).not.toBeInTheDocument();
+    expect(within(panel()).getByRole('heading', { level: 2, name: `${es.cart.title} (3)` })).toBeInTheDocument();
+  });
+
+  it('given a cart, when its summary shows, then the shipping waits for the checkout and nothing is said of installments or guarantees (T-E7-133, D-01)', async () => {
+    await openWith(cart([cartItem()]));
+
+    expect(within(panel()).getByText(es.cart.shipping).nextElementSibling).toHaveTextContent(es.cart.shippingLater);
+    expect(within(panel()).getByText(es.cart.securePayment)).toBeInTheDocument();
+    expect(panel()).not.toHaveTextContent(/cuotas|100%|env[ií]o gratis/i);
+  });
+
   it('given an item at 1 with stock 5, when "+" is pressed twice before the server answers, then 2 and 3 show at once, the totals wait faded and the server gets 2 then 3 in order (T-E7-90)', async () => {
     await openWith(cart([cartItem({ quantity: 1, available: 5 })]));
     const answers: ((value: unknown) => void)[] = [];

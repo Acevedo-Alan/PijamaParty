@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState, type SubmitEvent } fro
 import { Link, useLocation, useNavigate } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
+import { ArrowIcon, PadlockIcon } from '../../components/LineIcons.tsx';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { Toast } from '../../components/motion/Toast.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
@@ -10,9 +11,10 @@ import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { displayColor, displaySize } from '../catalog/displayText.ts';
 import { NewestProducts } from '../catalog/NewestProducts.tsx';
-import { isCouponOutdone, type Cart, type CartItem, type CouponRefusal } from './cartApi.ts';
+import { isCouponOutdone, unitCount, type Cart, type CartItem, type CouponRefusal } from './cartApi.ts';
 import { useCartPanel } from './CartPanelContext.tsx';
 import { FreeShippingProgress } from './FreeShippingProgress.tsx';
+import { INSTALLMENTS_WITHOUT_INTEREST } from './storeOffers.ts';
 import {
   CART_CHANGE_KEY,
   useAcknowledgePrices,
@@ -22,6 +24,7 @@ import {
   useRemoveCoupon,
   useRestoreItem,
 } from './useCart.ts';
+import '../../components/OrnateCard.css';
 import './cart.css';
 
 /** Why an item cannot be bought as it is (UC-09); an AVAILABLE item has nothing to say. */
@@ -136,9 +139,16 @@ function QuantityControl({ item, name, quantity }: { item: CartItem; name: strin
             quantity.remove(true);
           }}
         >
+          <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 10.5v6M13.5 10.5v6" />
+          </svg>
           {es.cart.remove}
         </button>
       </div>
+      {/* T-E7-133: why "+" is off; always mounted, so it is announced when it appears. */}
+      <p className="cart-item-max" aria-live="polite">
+        {item.status === 'AVAILABLE' && shown >= item.available ? es.cart.maxReached(item.available) : null}
+      </p>
       <p className="cart-item-problem" role="alert">
         {!pending && <ChangeProblem item={item} change={quantity.change} />}
       </p>
@@ -181,6 +191,9 @@ function Item({
             </Link>
             <p className="cart-item-meta">{es.cart.variant(displayColor(product.color), displaySize(product.size))}</p>
           </>
+        )}
+        {item.status === 'AVAILABLE' && quantity.shown > 1 && item.previousUnitPriceCents === null && (
+          <p className="cart-item-meta">{es.cart.each(formatMoney(item.unitPriceCents))}</p>
         )}
         {item.previousUnitPriceCents !== null && (
           <p className="cart-item-meta cart-price-change">
@@ -303,6 +316,10 @@ function CouponField({ cart }: { cart: Cart }) {
         </>
       )}
       <form className="cart-coupon-form" onSubmit={submit}>
+        <svg className="line-icon cart-coupon-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 4.5h7.5l8.5 8.5-7 7L4.5 11.5z" />
+          <circle cx="8.3" cy="8.3" r="1.1" />
+        </svg>
         <label htmlFor={inputId} className="visually-hidden">
           {es.cart.couponCode}
         </label>
@@ -350,6 +367,10 @@ function Totals({ cart, changing }: { cart: Cart; changing: boolean }) {
           <dd>−{formatMoney(cart.discountCents)}</dd>
         </div>
       )}
+      <div className="cart-row">
+        <dt>{es.cart.shipping}</dt>
+        <dd>{es.cart.shippingLater}</dd>
+      </div>
       <div className="cart-row total">
         <dt>{es.cart.total}</dt>
         <dd>{formatMoney(cart.totalCents)}</dd>
@@ -521,8 +542,16 @@ export function CartPanel() {
       onClosed={panel.closed}
     >
       <div className="cart-panel-inner">
+        {/* T-E7-133: the store's double frame, as the ornate sheet; the content stays inside it. */}
+        <span className="ornate-corner tl" aria-hidden="true" />
+        <span className="ornate-corner tr" aria-hidden="true" />
+        <span className="ornate-corner bl" aria-hidden="true" />
+        <span className="ornate-corner br" aria-hidden="true" />
         <header className="cart-head">
-          <h2 id={titleId}>{es.cart.title}</h2>
+          <h2>
+            <span id={titleId}>{es.cart.title}</span>
+            {cart.data !== undefined && cart.data.items.length > 0 && <> {es.cart.units(unitCount(cart.data))}</>}
+          </h2>
           <button
             ref={closeButton}
             type="button"
@@ -588,6 +617,9 @@ export function CartPanel() {
               <FreeShippingProgress totalCents={cart.data.totalCents} />
               <CouponField cart={cart.data} />
               <Totals cart={cart.data} changing={changing} />
+              <p className="visually-hidden" aria-live="polite">
+                {changing ? null : es.cart.totalNow(formatMoney(cart.data.totalCents))}
+              </p>
               <button
                 type="button"
                 className="btn cart-checkout"
@@ -601,7 +633,13 @@ export function CartPanel() {
                 }}
               >
                 {es.cart.startCheckout}
+                <ArrowIcon />
               </button>
+              <p className="cart-trust">
+                <PadlockIcon />
+                {es.cart.securePayment}
+                {INSTALLMENTS_WITHOUT_INTEREST.length > 0 && ` · ${es.cart.installments(INSTALLMENTS_WITHOUT_INTEREST)}`}
+              </p>
             </footer>
           </>
         )}

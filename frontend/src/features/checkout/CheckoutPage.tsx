@@ -5,7 +5,10 @@ import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { AlertBox } from '../../components/AlertBox.tsx';
 import { ButtonProgress, type ProgressState } from '../../components/ButtonProgress.tsx';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
+import { ArrowIcon, PadlockIcon, WarningIcon } from '../../components/LineIcons.tsx';
+import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
+import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
@@ -195,24 +198,32 @@ function Field({
         {es.checkout.fields[field]}
         {!required && <span className="checkout-optional"> ({es.checkout.optional})</span>}
       </label>
-      <input
-        id={id}
-        name={field}
-        type={type}
-        inputMode={inputMode}
-        value={form[field]}
-        autoComplete={autoComplete}
-        spellCheck={NO_SPELLCHECK.includes(field) ? false : undefined}
-        autoCapitalize={field === 'email' ? 'off' : undefined}
-        maxLength={maxLength}
-        required={required}
-        aria-invalid={isInvalid}
-        aria-describedby={descriptions.length > 0 ? descriptions.join(' ') : undefined}
-        onChange={(event: ChangeEvent<HTMLInputElement>) => {
-          onChange(field, event.target.value);
-        }}
-        onBlur={onBlur}
-      />
+      <div className="checkout-control">
+        {field === 'email' && (
+          <svg className="checkout-control-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6.5h16v11H4zM4.5 7l7.5 6 7.5-6" />
+          </svg>
+        )}
+        <input
+          id={id}
+          name={field}
+          placeholder={es.checkout.examples[field]}
+          type={type}
+          inputMode={inputMode}
+          value={form[field]}
+          autoComplete={autoComplete}
+          spellCheck={NO_SPELLCHECK.includes(field) ? false : undefined}
+          autoCapitalize={field === 'email' ? 'off' : undefined}
+          maxLength={maxLength}
+          required={required}
+          aria-invalid={isInvalid}
+          aria-describedby={descriptions.length > 0 ? descriptions.join(' ') : undefined}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            onChange(field, event.target.value);
+          }}
+          onBlur={onBlur}
+        />
+      </div>
       {hint !== undefined && (
         <p id={`${id}-hint`} className="checkout-note">
           {hint}
@@ -220,6 +231,7 @@ function Field({
       )}
       {isInvalid && (
         <p id={`${id}-error`} className="checkout-field-error">
+          <WarningIcon />
           {es.checkout.errors[field]}
         </p>
       )}
@@ -280,79 +292,107 @@ interface Amounts {
 }
 
 /**
- * The second column: the items and the amounts as the server sent them; nothing is added up here. "Volver al carrito"
- * opens the cart panel over the checkout, so what was typed stays (T-E7-38).
+ * The second column (T-E7-132: folded over the form below 900 px): the items and the amounts as the server sent them;
+ * nothing is added up here. "Volver al carrito" opens the cart panel over the checkout, so what was typed stays
+ * (T-E7-38).
  */
-function Summary({ cart, amounts }: { cart: Cart; amounts: Amounts }) {
+function Summary({ cart, amounts, payOnStore }: { cart: Cart; amounts: Amounts; payOnStore: boolean }) {
+  // T-E7-132: below 900 px it is folded over the form, under a button with the total.
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   const remove = useRemoveCoupon();
   const panel = useCartPanel();
-  const titleId = useId();
   const note = couponNote(cart);
   return (
-    <aside className="checkout-summary" aria-labelledby={titleId}>
-      <div className="checkout-summary-head">
-        <h2 id={titleId}>{es.checkout.summaryTitle}</h2>
-        <button type="button" className="link-btn" aria-haspopup="dialog" onClick={panel.open}>
-          {es.checkout.backToCart}
-        </button>
-      </div>
-      <ul className="checkout-summary-items">
-        {cart.items
-          .filter((item) => item.status === 'AVAILABLE')
-          .map((item) => (
-            <MemoSummaryItem key={item.id} item={item} />
-          ))}
-      </ul>
-      {cart.coupon !== null && (
-        <div className="checkout-coupon">
-          <div className="checkout-coupon-applied">
-            <p>{es.cart.coupon(cart.coupon.code)}</p>
-            <button
-              type="button"
-              className="link-btn"
-              aria-label={es.cart.removeCouponLabel(cart.coupon.code)}
-              disabled={remove.isPending}
-              onClick={() => {
-                remove.mutate();
-              }}
-            >
-              {es.cart.removeCoupon}
+    <aside className="checkout-summary" aria-label={es.checkout.summaryTitle}>
+      <button
+        type="button"
+        className="checkout-summary-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        <span>{open ? es.checkout.hideSummary : es.checkout.showSummary(formatMoney(amounts.totalCents))}</span>
+        <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9.5l6 6 6-6" />
+        </svg>
+      </button>
+      <div id={panelId} className="checkout-summary-panel" data-open={open ? '' : undefined}>
+        <OrnateCard>
+          <div className="checkout-summary-head">
+            <h2>{es.checkout.summaryTitle}</h2>
+            <button type="button" className="link-btn" aria-haspopup="dialog" onClick={panel.open}>
+              {es.checkout.backToCart}
             </button>
           </div>
-          {note !== null && <p className="checkout-coupon-note">{note}</p>}
-          <AlertBox message={remove.isError ? es.cart.couponRemoveError : null} />
-        </div>
-      )}
-      <dl className="checkout-amounts">
-        <div>
-          <dt>{es.checkout.subtotal}</dt>
-          <dd>{formatMoney(amounts.subtotalCents)}</dd>
-        </div>
-        {amounts.discountCents > 0 && (
-          <div>
-            <dt>
-              {cart.appliedDiscount === null
-                ? es.checkout.discount
-                : es.checkout.discountWith(cart.appliedDiscount.code)}
-            </dt>
-            <dd>−{formatMoney(amounts.discountCents)}</dd>
-          </div>
-        )}
-        <div>
-          <dt>{es.checkout.shipping}</dt>
-          <dd>
-            {amounts.shippingCents === null
-              ? es.checkout.shippingPending
-              : amounts.shippingCents === 0
-                ? <span className="checkout-free">{es.checkout.free}</span>
-                : formatMoney(amounts.shippingCents)}
-          </dd>
-        </div>
-        <div className="checkout-total">
-          <dt>{es.checkout.total}</dt>
-          <dd>{formatMoney(amounts.totalCents)}</dd>
-        </div>
-      </dl>
+          <FloralDivider across />
+          <ul className="checkout-summary-items">
+            {cart.items
+              .filter((item) => item.status === 'AVAILABLE')
+              .map((item) => (
+                <MemoSummaryItem key={item.id} item={item} />
+              ))}
+          </ul>
+          {cart.coupon !== null && (
+            <div className="checkout-coupon">
+              <div className="checkout-coupon-applied">
+                <p>{es.cart.coupon(cart.coupon.code)}</p>
+                <button
+                  type="button"
+                  className="link-btn"
+                  aria-label={es.cart.removeCouponLabel(cart.coupon.code)}
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    remove.mutate();
+                  }}
+                >
+                  {es.cart.removeCoupon}
+                </button>
+              </div>
+              {note !== null && <p className="checkout-coupon-note">{note}</p>}
+              <AlertBox message={remove.isError ? es.cart.couponRemoveError : null} />
+            </div>
+          )}
+          <dl className="checkout-amounts">
+            <div>
+              <dt>{es.checkout.subtotal}</dt>
+              <dd>{formatMoney(amounts.subtotalCents)}</dd>
+            </div>
+            {amounts.discountCents > 0 && (
+              <div>
+                <dt>
+                  {cart.appliedDiscount === null
+                    ? es.checkout.discount
+                    : es.checkout.discountWith(cart.appliedDiscount.code)}
+                </dt>
+                <dd>−{formatMoney(amounts.discountCents)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{es.checkout.shipping}</dt>
+              <dd>
+                {amounts.shippingCents === null
+                  ? es.checkout.shippingPending
+                  : amounts.shippingCents === 0
+                    ? <span className="checkout-free">{es.checkout.free}</span>
+                    : formatMoney(amounts.shippingCents)}
+              </dd>
+            </div>
+            <div className="checkout-total">
+              <dt>{es.checkout.total}</dt>
+              <dd>{formatMoney(amounts.totalCents)}</dd>
+            </div>
+          </dl>
+          {payOnStore && (
+            <p className="checkout-trust">
+              <PadlockIcon />
+              {es.checkout.securePayment}
+            </p>
+          )}
+        </OrnateCard>
+      </div>
     </aside>
   );
 }
@@ -694,333 +734,360 @@ function CheckoutWizard({ cart, steps, onLeave }: { cart: Cart; steps: CheckoutS
         <MemoSteps step={step} />
         {!ready && <CartNotice />}
 
-        {step === 1 && (
-          <section aria-labelledby={`${prefix}-heading`}>
-            <h2 id={`${prefix}-heading`} ref={heading} tabIndex={-1}>
-              {es.checkout.shippingTitle}
-            </h2>
-            <form
-              noValidate
-              onSubmit={(event) => {
-                event.preventDefault();
-                toPayment();
-              }}
-            >
-              <Field
-                field="email"
-                {...fieldProps}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                maxLength={254}
-                onBlur={() => {
-                  setSuggestion(suggestEmail(form.email));
-                }}
-                {...(suggestion === null ? {} : { describedBy: suggestionId })}
-              >
-                <p id={suggestionId} className="checkout-note" aria-live="polite">
-                  {suggestion !== null && (
+        <OrnateCard className="checkout-card">
+          {step === 1 && (
+            <section aria-labelledby={`${prefix}-heading`}>
+              {/* Its place is kept until the session is known, so the form does not move for a guest. */}
+              {!signedIn && (
+                <p className="checkout-sign-in" data-waiting={customer === undefined ? '' : undefined}>
+                  {customer === null && (
                     <>
-                      {es.checkout.emailSuggestion}{' '}
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => {
-                          applySuggestion(suggestion);
-                        }}
-                      >
-                        {suggestion}
-                      </button>
-                      ?
+                      <PadlockIcon />
+                      <span>
+                        {es.checkout.haveAccount} <Link to={signInBackTo('/checkout')}>{es.checkout.signIn}</Link>
+                      </span>
                     </>
                   )}
                 </p>
-              </Field>
-              {customer === null && (
-                <p className="checkout-sign-in">
-                  {es.checkout.haveAccount} <Link to={signInBackTo('/checkout')}>{es.checkout.signIn}</Link>
-                </p>
               )}
-              <div className="checkout-row">
-                <Field field="firstName" {...fieldProps} autoComplete="given-name" maxLength={50} />
-                <Field field="lastName" {...fieldProps} autoComplete="family-name" maxLength={50} />
-              </div>
-              <div className="checkout-row">
-                <Field field="nationalId" {...fieldProps} inputMode="numeric" autoComplete="off" maxLength={12} />
+              <h2 id={`${prefix}-heading`} ref={heading} tabIndex={-1}>
+                {es.checkout.shippingTitle}
+              </h2>
+              <form
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  toPayment();
+                }}
+              >
                 <Field
-                  field="phone"
+                  field="email"
                   {...fieldProps}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  maxLength={25}
-                  hint={es.checkout.phoneHint}
-                />
-              </div>
-              {savedAddresses.length > 0 && (
-                <fieldset className="checkout-addresses">
-                  <legend>{es.checkout.savedAddresses}</legend>
-                  {savedAddresses.map((address) => (
-                    <label
-                      key={address.id}
-                      className={address.id === chosenAddress ? 'checkout-pay-option active' : 'checkout-pay-option'}
-                    >
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  onBlur={() => {
+                    setSuggestion(suggestEmail(form.email));
+                  }}
+                  {...(suggestion === null ? {} : { describedBy: suggestionId })}
+                >
+                  <p id={suggestionId} className="checkout-note" aria-live="polite">
+                    {suggestion !== null && (
+                      <>
+                        {es.checkout.emailSuggestion}{' '}
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() => {
+                            applySuggestion(suggestion);
+                          }}
+                        >
+                          {suggestion}
+                        </button>
+                        ?
+                      </>
+                    )}
+                  </p>
+                </Field>
+                <div className="checkout-row">
+                  <Field field="firstName" {...fieldProps} autoComplete="given-name" maxLength={50} />
+                  <Field field="lastName" {...fieldProps} autoComplete="family-name" maxLength={50} />
+                </div>
+                <div className="checkout-row">
+                  <Field field="nationalId" {...fieldProps} inputMode="numeric" autoComplete="off" maxLength={12} />
+                  <Field
+                    field="phone"
+                    {...fieldProps}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    maxLength={25}
+                    hint={es.checkout.phoneHint}
+                  />
+                </div>
+                {savedAddresses.length > 0 && (
+                  <fieldset className="checkout-addresses">
+                    <legend>{es.checkout.savedAddresses}</legend>
+                    {savedAddresses.map((address) => (
+                      <label
+                        key={address.id}
+                        className={address.id === chosenAddress ? 'checkout-pay-option active' : 'checkout-pay-option'}
+                      >
+                        <input
+                          type="radio"
+                          name="savedAddress"
+                          value={address.id}
+                          checked={address.id === chosenAddress}
+                          onChange={() => {
+                            chooseAddress(address);
+                          }}
+                        />
+                        <span>
+                          <span className="checkout-pay-name">{addressLine(withAddress(EMPTY_FORM, address))}</span>
+                          <span className="checkout-pay-hint">
+                            {es.checkout.place(address.city, es.provinces[address.province], address.postalCode)}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                    <label className={typingAddress ? 'checkout-pay-option active' : 'checkout-pay-option'}>
                       <input
                         type="radio"
                         name="savedAddress"
-                        value={address.id}
-                        checked={address.id === chosenAddress}
+                        value=""
+                        checked={typingAddress}
                         onChange={() => {
-                          chooseAddress(address);
+                          chooseAddress(null);
                         }}
                       />
-                      <span>
-                        <span className="checkout-pay-name">{addressLine(withAddress(EMPTY_FORM, address))}</span>
-                        <span className="checkout-pay-hint">
-                          {es.checkout.place(address.city, es.provinces[address.province], address.postalCode)}
-                        </span>
-                      </span>
+                      <span className="checkout-pay-name">{es.checkout.otherAddress}</span>
                     </label>
-                  ))}
-                  <label className={typingAddress ? 'checkout-pay-option active' : 'checkout-pay-option'}>
+                  </fieldset>
+                )}
+                {!typingAddress && (
+                  <>
+                    {noShipping && (
+                      <p className="checkout-field-error">
+                        <WarningIcon />
+                        {es.checkout.noShipping}
+                      </p>
+                    )}
+                    {shippingNotes}
+                  </>
+                )}
+                {typingAddress && (
+                  <>
+                    <Field field="street" {...fieldProps} autoComplete="address-line1" maxLength={100} />
+                    <div className="checkout-row checkout-row-three">
+                      <Field field="number" {...fieldProps} autoComplete="off" maxLength={10} />
+                      <Field field="floor" {...fieldProps} autoComplete="off" maxLength={10} required={false} />
+                      <Field field="apartment" {...fieldProps} autoComplete="off" maxLength={10} required={false} />
+                    </div>
+                    <div className="checkout-row">
+                      <Field field="city" {...fieldProps} autoComplete="address-level2" maxLength={80} />
+                      <div className={provinceInvalid || noShipping ? 'checkout-field error' : 'checkout-field'}>
+                      <label htmlFor={provinceId}>{es.checkout.fields.province}</label>
+                      <select
+                        id={provinceId}
+                        name="province"
+                        value={form.province}
+                        autoComplete="address-level1"
+                        required
+                        aria-invalid={provinceInvalid || noShipping}
+                        aria-describedby={`${provinceId}-status`}
+                        onChange={changeProvince}
+                      >
+                        <option value="">{es.checkout.chooseProvince}</option>
+                        {PROVINCES.map((province) => (
+                          <option key={province} value={province}>
+                            {es.provinces[province]}
+                          </option>
+                        ))}
+                      </select>
+                      <p id={`${provinceId}-status`} className="checkout-field-error" aria-live="polite">
+                        {(provinceInvalid || noShipping) && <WarningIcon />}
+                        {provinceInvalid ? es.checkout.errors.province : noShipping ? es.checkout.noShipping : null}
+                      </p>
+                      {shippingNotes}
+                      </div>
+                    </div>
+                    <div className="checkout-row">
+                      <Field field="postalCode" {...fieldProps} autoComplete="postal-code" maxLength={8} />
+                    </div>
+                  </>
+                )}
+                {canSaveAddress && (
+                  <div className="checkout-save">
                     <input
-                      type="radio"
-                      name="savedAddress"
-                      value=""
-                      checked={typingAddress}
-                      onChange={() => {
-                        chooseAddress(null);
+                      id={saveAddressId}
+                      type="checkbox"
+                      checked={saveAddress}
+                      onChange={(event) => {
+                        setSaveAddress(event.target.checked);
                       }}
                     />
-                    <span className="checkout-pay-name">{es.checkout.otherAddress}</span>
-                  </label>
-                </fieldset>
-              )}
-              {!typingAddress && (
-                <>
-                  {noShipping && <p className="checkout-field-error">{es.checkout.noShipping}</p>}
-                  {shippingNotes}
-                </>
-              )}
-              {typingAddress && (
-                <>
-                  <Field field="street" {...fieldProps} autoComplete="address-line1" maxLength={100} />
-                  <div className="checkout-row checkout-row-three">
-                    <Field field="number" {...fieldProps} autoComplete="off" maxLength={10} />
-                    <Field field="floor" {...fieldProps} autoComplete="off" maxLength={10} required={false} />
-                    <Field field="apartment" {...fieldProps} autoComplete="off" maxLength={10} required={false} />
+                    <label htmlFor={saveAddressId}>{es.checkout.saveAddress}</label>
                   </div>
-                  <div className="checkout-row">
-                    <Field field="city" {...fieldProps} autoComplete="address-level2" maxLength={80} />
-                    <div className={provinceInvalid || noShipping ? 'checkout-field error' : 'checkout-field'}>
-                    <label htmlFor={provinceId}>{es.checkout.fields.province}</label>
-                    <select
-                      id={provinceId}
-                      name="province"
-                      value={form.province}
-                      autoComplete="address-level1"
-                      required
-                      aria-invalid={provinceInvalid || noShipping}
-                      aria-describedby={`${provinceId}-status`}
-                      onChange={changeProvince}
-                    >
-                      <option value="">{es.checkout.chooseProvince}</option>
-                      {PROVINCES.map((province) => (
-                        <option key={province} value={province}>
-                          {es.provinces[province]}
-                        </option>
-                      ))}
-                    </select>
-                    <p id={`${provinceId}-status`} className="checkout-field-error" aria-live="polite">
-                      {provinceInvalid ? es.checkout.errors.province : noShipping ? es.checkout.noShipping : null}
-                    </p>
-                    {shippingNotes}
-                    </div>
-                  </div>
-                  <div className="checkout-row">
-                    <Field field="postalCode" {...fieldProps} autoComplete="postal-code" maxLength={8} />
-                  </div>
-                </>
-              )}
-              {canSaveAddress && (
-                <div className="checkout-save">
-                  <input
-                    id={saveAddressId}
-                    type="checkbox"
-                    checked={saveAddress}
-                    onChange={(event) => {
-                      setSaveAddress(event.target.checked);
-                    }}
-                  />
-                  <label htmlFor={saveAddressId}>{es.checkout.saveAddress}</label>
+                )}
+                <div className="checkout-bar">
+                  <p className="checkout-bar-total">{es.checkout.barTotal(formatMoney(amounts.totalCents))}</p>
+                  <button type="submit" className="btn checkout-next" disabled={!ready}>
+                    {es.checkout.toPayment}
+                    <ArrowIcon />
+                  </button>
                 </div>
-              )}
-              <button type="submit" className="btn checkout-next" disabled={!ready}>
-                {es.checkout.toPayment}
-              </button>
-            </form>
-          </section>
-        )}
+              </form>
+            </section>
+          )}
 
-        {step === 2 && (
-          <section aria-labelledby={`${prefix}-heading`}>
-            <h2 id={`${prefix}-heading`} ref={heading} tabIndex={-1}>
-              {es.checkout.paymentTitle}
-            </h2>
-            <fieldset className="checkout-payment">
-              <legend className="visually-hidden">{es.checkout.paymentTitle}</legend>
-              {providers.map((each) => (
-                <label key={each} className={each === provider ? 'checkout-pay-option active' : 'checkout-pay-option'}>
-                  <input
-                    type="radio"
-                    name="paymentProvider"
-                    value={each}
-                    checked={each === provider}
-                    onChange={() => {
-                      setChosenProvider(each);
-                      setRefusal(null);
-                    }}
-                  />
-                  <span>
-                    <span className={each === 'MODO' ? 'checkout-pay-name checkout-pay-modo' : 'checkout-pay-name'}>
-                      {es.checkout.providers[each].name}
+          {step === 2 && (
+            <section aria-labelledby={`${prefix}-heading`}>
+              <h2 id={`${prefix}-heading`} ref={heading} tabIndex={-1}>
+                {es.checkout.paymentTitle}
+              </h2>
+              <fieldset className="checkout-payment">
+                <legend className="visually-hidden">{es.checkout.paymentTitle}</legend>
+                {providers.map((each) => (
+                  <label key={each} className={each === provider ? 'checkout-pay-option active' : 'checkout-pay-option'}>
+                    <input
+                      type="radio"
+                      name="paymentProvider"
+                      value={each}
+                      checked={each === provider}
+                      onChange={() => {
+                        setChosenProvider(each);
+                        setRefusal(null);
+                      }}
+                    />
+                    <span>
+                      <span className={each === 'MODO' ? 'checkout-pay-name checkout-pay-modo' : 'checkout-pay-name'}>
+                        {es.checkout.providers[each].name}
+                      </span>
+                      <span className="checkout-pay-hint">{es.checkout.providers[each].hint}</span>
                     </span>
-                    <span className="checkout-pay-hint">{es.checkout.providers[each].hint}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <AlertBox message={refusalShown} />
-            <div className="checkout-actions">
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => {
+                  </label>
+                ))}
+              </fieldset>
+              <AlertBox message={refusalShown} />
+              <div className="checkout-bar">
+                <p className="checkout-bar-total">{es.checkout.barTotal(formatMoney(amounts.totalCents))}</p>
+                <button
+                  type="button"
+                  className="btn checkout-next"
+                  disabled={!ready}
+                  onClick={toReview}
+                >
+                  {es.checkout.toReview}
+                  <ArrowIcon />
+                </button>
+              </div>
+              <div className="checkout-actions">
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    goBack(1);
+                  }}
+                >
+                  {es.checkout.back}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {step === 3 && (
+            <section aria-labelledby={`${prefix}-heading`}>
+              <h2 id={`${prefix}-heading`} ref={heading} tabIndex={-1}>
+                {es.checkout.reviewTitle}
+              </h2>
+              <ReviewBlock
+                title={es.checkout.contactAndShipping}
+                onEdit={() => {
                   goBack(1);
                 }}
               >
-                {es.checkout.back}
-              </button>
-              <button
-                type="button"
-                className="btn checkout-next"
-                disabled={!ready}
-                onClick={toReview}
-              >
-                {es.checkout.toReview}
-              </button>
-            </div>
-          </section>
-        )}
-
-        {step === 3 && (
-          <section aria-labelledby={`${prefix}-heading`}>
-            <h2 id={`${prefix}-heading`} ref={heading} tabIndex={-1}>
-              {es.checkout.reviewTitle}
-            </h2>
-            <ReviewBlock
-              title={es.checkout.contactAndShipping}
-              onEdit={() => {
-                goBack(1);
-              }}
-            >
-              {/* T-E7-45: who buys, then where and how it goes, under faint subtitles. */}
-              <div className="checkout-review-group">
-                <h4>{es.checkout.contactGroup}</h4>
-                <p>{capitalizeWords(`${form.firstName.trim()} ${form.lastName.trim()}`)}</p>
-                <p>{form.email.trim()}</p>
-                <p>{form.phone.trim()}</p>
-                <p>{es.checkout.nationalIdLine(form.nationalId.trim())}</p>
-              </div>
-              <div className="checkout-review-group">
-                <h4>{es.checkout.deliveryGroup}</h4>
-                <p>{addressLine(form)}</p>
-                {isProvince(form.province) && (
-                  <p>{es.checkout.place(capitalizeWords(form.city.trim()), es.provinces[form.province], form.postalCode.trim().toUpperCase())}</p>
-                )}
-                {amounts.shippingCents !== null && (
-                  <p>
-                    {es.checkout.deliveryMethod(
-                      amounts.shippingCents === 0 ? es.checkout.free : formatMoney(amounts.shippingCents),
-                    )}
-                  </p>
-                )}
-              </div>
-            </ReviewBlock>
-            <ReviewBlock
-              title={es.checkout.paymentMethod}
-              onEdit={() => {
-                goBack(2);
-              }}
-            >
-              <p>{es.checkout.providers[provider].name}</p>
-              <p className="checkout-review-hint">{es.checkout.providers[provider].hint}</p>
-            </ReviewBlock>
-            <div className={termsError ? 'checkout-terms error' : 'checkout-terms'}>
-              <input
-                id={termsId}
-                type="checkbox"
-                checked={acceptedTerms}
-                aria-invalid={termsError}
-                aria-describedby={termsError ? `${termsId}-error` : undefined}
-                onChange={(event) => {
-                  setAcceptedTerms(event.target.checked);
-                  setTermsError(false);
-                }}
-              />
-              <label htmlFor={termsId}>
-                {es.checkout.termsBefore}
-                <Link to={TERMS_PATH} target="_blank" rel="noopener">
-                  {es.checkout.terms}
-                  <span className="visually-hidden">{es.checkout.opensInNewTab}</span>
-                </Link>
-                {es.checkout.termsBetween}
-                <Link to={RETURNS_POLICY_PATH} target="_blank" rel="noopener">
-                  {es.checkout.returns}
-                  <span className="visually-hidden">{es.checkout.opensInNewTab}</span>
-                </Link>
-              </label>
-              {termsError && (
-                <p id={`${termsId}-error`} className="checkout-field-error">
-                  {es.checkout.termsRequired}
-                </p>
-              )}
-            </div>
-            <AlertBox message={refusalShown} />
-            {/* T-E7-38: the final action as wide as the form, with the total, and where the payment happens. */}
-            <div className="checkout-final">
-              <button
-                type="button"
-                className="btn checkout-next checkout-pay btn-progress"
-                data-state={payButtonState(place)}
-                aria-disabled={place.isPending ? true : undefined}
-                disabled={!ready}
-                onClick={confirm}
-              >
-                <ButtonProgress />
-                {place.isPending
-                  ? es.checkout.confirming
-                  : es.checkout.confirmWithTotal(formatMoney(amounts.totalCents))}
-              </button>
-              {/* Always mounted, so the progress is announced when its text appears. */}
-              <p className="visually-hidden" role="status">
-                {place.isPending ? es.checkout.confirming : ''}
-              </p>
-              <p className="checkout-pay-at">{es.checkout.providers[provider].payAt}</p>
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => {
+                {/* T-E7-45: who buys, then where and how it goes, under faint subtitles. */}
+                <div className="checkout-review-group">
+                  <h4>{es.checkout.contactGroup}</h4>
+                  <p>{capitalizeWords(`${form.firstName.trim()} ${form.lastName.trim()}`)}</p>
+                  <p>{form.email.trim()}</p>
+                  <p>{form.phone.trim()}</p>
+                  <p>{es.checkout.nationalIdLine(form.nationalId.trim())}</p>
+                </div>
+                <div className="checkout-review-group">
+                  <h4>{es.checkout.deliveryGroup}</h4>
+                  <p>{addressLine(form)}</p>
+                  {isProvince(form.province) && (
+                    <p>{es.checkout.place(capitalizeWords(form.city.trim()), es.provinces[form.province], form.postalCode.trim().toUpperCase())}</p>
+                  )}
+                  {amounts.shippingCents !== null && (
+                    <p>
+                      {es.checkout.deliveryMethod(
+                        amounts.shippingCents === 0 ? es.checkout.free : formatMoney(amounts.shippingCents),
+                      )}
+                    </p>
+                  )}
+                </div>
+              </ReviewBlock>
+              <ReviewBlock
+                title={es.checkout.paymentMethod}
+                onEdit={() => {
                   goBack(2);
                 }}
               >
-                {es.checkout.back}
-              </button>
-            </div>
-          </section>
-        )}
+                <p>{es.checkout.providers[provider].name}</p>
+                <p className="checkout-review-hint">{es.checkout.providers[provider].hint}</p>
+              </ReviewBlock>
+              <div className={termsError ? 'checkout-terms error' : 'checkout-terms'}>
+                <input
+                  id={termsId}
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  aria-invalid={termsError}
+                  aria-describedby={termsError ? `${termsId}-error` : undefined}
+                  onChange={(event) => {
+                    setAcceptedTerms(event.target.checked);
+                    setTermsError(false);
+                  }}
+                />
+                <label htmlFor={termsId}>
+                  {es.checkout.termsBefore}
+                  <Link to={TERMS_PATH} target="_blank" rel="noopener">
+                    {es.checkout.terms}
+                    <span className="visually-hidden">{es.checkout.opensInNewTab}</span>
+                  </Link>
+                  {es.checkout.termsBetween}
+                  <Link to={RETURNS_POLICY_PATH} target="_blank" rel="noopener">
+                    {es.checkout.returns}
+                    <span className="visually-hidden">{es.checkout.opensInNewTab}</span>
+                  </Link>
+                </label>
+                {termsError && (
+                  <p id={`${termsId}-error`} className="checkout-field-error">
+                    <WarningIcon />
+                    {es.checkout.termsRequired}
+                  </p>
+                )}
+              </div>
+              <AlertBox message={refusalShown} />
+              {/* T-E7-38: the final action as wide as the form, with the total, and where the payment happens. */}
+              <div className="checkout-bar checkout-bar-pay">
+                <button
+                  type="button"
+                  className="btn checkout-next checkout-pay btn-progress"
+                  data-state={payButtonState(place)}
+                  aria-disabled={place.isPending ? true : undefined}
+                  disabled={!ready}
+                  onClick={confirm}
+                >
+                  <ButtonProgress />
+                  {place.isPending
+                    ? es.checkout.confirming
+                    : es.checkout.confirmWithTotal(formatMoney(amounts.totalCents))}
+                </button>
+              </div>
+              <div className="checkout-final">
+                {/* Always mounted, so the progress is announced when its text appears. */}
+                <p className="visually-hidden" role="status">
+                  {place.isPending ? es.checkout.confirming : ''}
+                </p>
+                <p className="checkout-pay-at">{es.checkout.providers[provider].payAt}</p>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    goBack(2);
+                  }}
+                >
+                  {es.checkout.back}
+                </button>
+              </div>
+            </section>
+          )}
+        </OrnateCard>
       </div>
-      <MemoSummary cart={cart} amounts={amounts} />
+      <MemoSummary cart={cart} amounts={amounts} payOnStore={provider === 'MERCADOPAGO'} />
     </div>
   );
 }
@@ -1095,15 +1162,17 @@ export function CheckoutPage() {
         </div>
       )}
       {cart.data !== undefined && cart.data.items.length === 0 && (
-        <div className="checkout-empty">
-          {/* T-E7-88: the empty cart's sleeping chibi, as in the cart panel; decorative, the text says it. */}
-          <LazyChibi mood="asleep" pose="cart" className="checkout-empty-chibi" />
-          <p className="checkout-empty-title">{es.checkout.empty}</p>
-          <p>{es.checkout.emptyHint}</p>
-          <Link to="/" className="btn">
-            {es.checkout.goShopping}
-          </Link>
-        </div>
+        <OrnateCard className="checkout-empty-card">
+          <div className="checkout-empty">
+            {/* T-E7-88: the empty cart's sleeping chibi, as in the cart panel; decorative, the text says it. */}
+            <LazyChibi mood="asleep" pose="cart" className="checkout-empty-chibi" />
+            <p className="checkout-empty-title">{es.checkout.empty}</p>
+            <p>{es.checkout.emptyHint}</p>
+            <Link to="/" className="btn">
+              {es.checkout.goShopping}
+            </Link>
+          </div>
+        </OrnateCard>
       )}
       {cart.data !== undefined && cart.data.items.length > 0 && (
         <CheckoutWizard

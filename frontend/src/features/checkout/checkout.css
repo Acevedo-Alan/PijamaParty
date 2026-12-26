@@ -619,3 +619,346 @@
     background: var(--peach-soft);
   }
 }
+
+/*
+ * T-E7-132: the checkout in the store's embroidered look. Only the look: the fields, their order, their rules, the
+ * steps and the amounts are the ones of UC-13. The step and the summary sit on the ornate sheet; below 900 px the
+ * summary is folded over the form and the button that goes on is in a bar at the bottom of the screen, with the total.
+ */
+.checkout h1,
+.checkout-card h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.checkout h1::after,
+.checkout-card h2::after {
+  content: '';
+  flex: none;
+  width: 40px;
+  height: 20px;
+  background: url('../../assets/ornaments/fleuron.svg') center / contain no-repeat;
+}
+
+.checkout-card h2 {
+  font-family: var(--ff-editorial);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.checkout-card h2::after {
+  width: 28px;
+  height: 14px;
+}
+
+.checkout-card.ornate-card {
+  padding-block: var(--space-10) var(--space-8);
+}
+
+/* The current step's number is filled in bordó; the check is only for the ones done; stitches and a fleuron join them. */
+.checkout-steps li + li::before {
+  width: clamp(20px, 6vw, 64px);
+  height: 10px;
+  margin: 0 var(--space-2) 0 var(--space-2);
+  background:
+    url('../../assets/ornaments/fleuron.svg') right center / 18px 9px no-repeat,
+    repeating-linear-gradient(90deg, var(--stitch-accent) 0 3px, transparent 3px 6px) left center / calc(100% - 18px) 1px no-repeat;
+}
+
+.checkout-steps li.done + li::before {
+  background:
+    url('../../assets/ornaments/fleuron.svg') right center / 18px 9px no-repeat,
+    linear-gradient(var(--accent-text), var(--accent-text)) left center / calc(100% - 18px) 1px no-repeat;
+}
+
+.checkout-step-mark {
+  border-color: var(--field-edge);
+}
+
+.checkout-steps li.active .checkout-step-mark {
+  border-color: var(--accent-text);
+  background: var(--accent-text);
+}
+
+.checkout-steps li.done .checkout-step-mark {
+  border-color: var(--accent-text);
+  background: var(--rose-soft);
+  color: var(--accent-text);
+}
+
+/* The way in for a guest, over the form; its height is kept while the session is read. */
+.checkout-sign-in {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  margin: 0 0 var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-s);
+  background: var(--rose-soft);
+  color: var(--ink);
+}
+
+.checkout-sign-in[data-waiting] {
+  visibility: hidden;
+}
+
+.checkout-control {
+  position: relative;
+}
+
+.checkout-control-icon {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.checkout-field input,
+.checkout-field select {
+  border-color: var(--field-edge);
+  border-radius: var(--radius-pill);
+  /* Clear of the header and of a phone's bar when it takes the focus. */
+  scroll-margin-block: 96px 120px;
+}
+
+.checkout-field input {
+  padding-inline: var(--space-4);
+}
+
+.checkout-field .checkout-control-icon + input {
+  padding-left: var(--space-10);
+}
+
+.checkout-field input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.checkout-field select {
+  padding-left: var(--space-4);
+}
+
+.checkout-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+
+.checkout-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+}
+
+.checkout-pay-option {
+  border-color: var(--field-edge);
+  border-radius: var(--radius-m);
+}
+
+.checkout-pay-option.active {
+  border-color: var(--accent-text);
+  outline: 1px dashed var(--stitch-accent);
+  outline-offset: -5px;
+}
+
+.checkout-pay-option input {
+  accent-color: var(--accent);
+}
+
+.checkout-review-block {
+  border-color: var(--plaque-edge);
+}
+
+.checkout-review-head h3 {
+  color: var(--ink);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-base);
+}
+
+.checkout-actions {
+  justify-content: center;
+}
+
+.checkout-bar-total {
+  display: none;
+}
+
+.checkout-bar-pay .checkout-pay {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--text-base);
+}
+
+.checkout-bar-pay {
+  margin-top: var(--space-4);
+}
+
+.checkout-final {
+  margin-top: var(--space-2);
+}
+
+.checkout-summary {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.checkout-summary .ornate-card {
+  padding: var(--space-10) var(--space-6) var(--space-8);
+}
+
+.checkout-summary h2 {
+  font-family: var(--ff-editorial);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.checkout-summary-toggle {
+  display: none;
+}
+
+.checkout-summary-item {
+  border-bottom: 1px dashed var(--plaque-edge);
+}
+
+.checkout-summary-item:last-child {
+  border-bottom: 0;
+}
+
+.checkout-summary-item .ph {
+  border: 1px solid var(--plaque-edge);
+}
+
+.checkout-amounts {
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--plaque-edge);
+}
+
+.checkout-amounts .checkout-total {
+  border-top: 1px dashed var(--plaque-edge);
+}
+
+.checkout-amounts .checkout-total dd {
+  color: var(--accent-text);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-2xl);
+}
+
+.checkout-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--rose-soft);
+  color: var(--ink);
+  font-size: var(--text-xs);
+}
+
+.checkout-empty-card {
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.checkout-empty {
+  padding: 0;
+}
+
+@media (max-width: 899px) {
+  .checkout-layout {
+    gap: var(--space-5);
+  }
+
+  .checkout-summary {
+    order: -1;
+  }
+
+  .checkout-summary-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--plaque-edge);
+    border-radius: var(--radius-m);
+    background: var(--surface);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .checkout-summary-toggle[aria-expanded='true'] .line-icon {
+    transform: rotate(180deg);
+  }
+
+  .checkout-summary-panel {
+    display: none;
+    margin-top: var(--space-3);
+  }
+
+  .checkout-summary-panel[data-open] {
+    display: block;
+  }
+
+  /* Over the footer, which leaves it room; under the header, the panels and the consent banner. */
+  .checkout-card.ornate-card {
+    z-index: 3;
+  }
+
+  body:has(.checkout-bar) .site-footer {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .checkout-bar {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3) var(--space-5) calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--plaque-edge);
+    background: var(--surface);
+  }
+
+  /* The chibi that runs on the button waits past its end: without this a phone's page is wider than its screen. */
+  .checkout-bar-pay {
+    overflow-x: clip;
+  }
+
+  .checkout-bar-total {
+    display: block;
+    color: var(--accent-text);
+    font-family: var(--ff-editorial);
+    font-weight: 600;
+  }
+
+  .checkout-bar .checkout-next {
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+    padding-inline: var(--space-5);
+  }
+}
+
+/* A phone's bar must not cover the terms nor their error when they take the focus. */
+.checkout-terms input {
+  scroll-margin-block: 96px 160px;
+}

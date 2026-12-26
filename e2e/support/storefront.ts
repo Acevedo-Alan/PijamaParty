@@ -80,7 +80,7 @@ export async function fillCheckout(page: Page, buyer: Buyer): Promise<void> {
   await page.getByLabel('Código postal').fill(buyer.postalCode);
   // The step goes on only once the server quoted the shipping of the province; until then the button does nothing.
   await expect(async () => {
-    await page.getByRole('button', { name: 'Continuar a pago' }).click();
+    await page.getByRole('button', { name: 'Continuar al pago' }).click();
     await expect(page.getByRole('heading', { name: 'Medio de pago' })).toBeVisible({ timeout: 1_000 });
   }).toPass();
 
