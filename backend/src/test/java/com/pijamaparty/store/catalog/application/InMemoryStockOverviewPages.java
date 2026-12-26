@@ -67,7 +67,7 @@ public class InMemoryStockOverviewPages implements StockOverviewPages {
         int held = reserved.getOrDefault(variant.id(), 0);
         return new StockOverviewRow(variant.id(), product.id(), product.details().name().value(),
             variant.size().value(), variant.color().value(), variant.sku().value(), product.published(), units, held,
-            units - held);
+            units - held, InMemoryProductStore.coverOf(product));
     }
 
     private static boolean matches(Product product, Variant variant, ProductSearch search) {

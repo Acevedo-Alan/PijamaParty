@@ -80,14 +80,13 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   await admin.goto('/admin/stock');
   const stockSearch = admin.getByRole('search', { name: 'Buscar en el stock' });
   await stockSearch.getByLabel('Buscar').fill(variant.sku);
-  await stockSearch.getByRole('button', { name: 'Buscar' }).click();
-  const adjust = admin.getByRole('form', { name: `Ajustar ${product.name}, M · Rosa` });
-  await adjust.getByLabel('Cantidad').fill('2');
+  const size = `${product.name}, Talle M`;
+  const units = admin.getByLabel(new RegExp(`^Cantidad ${size}`));
+  await units.fill(String(Number(await units.inputValue()) + 2));
   const note = `Devolución de ${buyer.firstName}`;
-  await adjust.getByRole('button', { name: 'Más' }).click();
-  await adjust.getByLabel('Motivo (opcional)').fill(note);
-  await adjust.getByRole('button', { name: '+ Sumar' }).click();
-  await expect(adjust.getByText(/^Stock actualizado: /)).toBeVisible();
+  await admin.getByLabel('Motivo (opcional)').fill(note);
+  await admin.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(admin.getByText('Se guardó el stock de 1 talle.')).toBeVisible();
 
   // UC-36: the opening hours, without a deploy.
   await admin.goto('/admin/datos-de-la-tienda');

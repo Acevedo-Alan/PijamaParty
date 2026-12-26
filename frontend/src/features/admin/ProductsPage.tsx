@@ -1,5 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useRef, useState, type SubmitEvent } from 'react';
+import { useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
@@ -7,18 +6,21 @@ import { FilterBar, FilterBarActions, FilterBarMore } from '../../components/ui/
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
-import { gapsOf } from './productReadiness.ts';
+import type { BulkAction, BulkResult } from './bulkProducts.ts';
+import { ProductBulkBar } from './ProductBulkBar.tsx';
+import { countByReadiness, listed, PRODUCT_SORTS, PRODUCTS_PER_PAGE } from './productListView.ts';
+import { ProductRow } from './ProductRow.tsx';
 import {
-  fetchProductSummaries,
   PRODUCT_READINESS,
   PRODUCT_STATES,
   PRODUCT_STOCKS,
   type ProductListFilter,
-  type ProductSummary,
 } from './productsApi.ts';
 import { listReturn } from './listReturn.ts';
 import { isUuid, MAX_PRODUCT_SEARCH as MAX_SEARCH, validProductSearch as validSearch } from './productSearch.ts';
 import { useCategories } from './useCategories.ts';
+import { usePatchProducts, useProductList } from './useProductList.ts';
+import './productList.css';
 
 const messages = esAdmin.productList;
 const SEARCH_PARAM = 'buscar';
@@ -26,6 +28,8 @@ const CATEGORY_PARAM = 'categoria';
 const STATE_PARAM = 'estado';
 const STOCK_PARAM = 'stock';
 const READINESS_PARAM = 'falta';
+const SORT_PARAM = 'orden';
+const PAGE_PARAM = 'pagina';
 
 /**
  * The filters in the address, so they survive opening a product and coming back. A search or category the server would
@@ -47,20 +51,9 @@ function filterOf(params: URLSearchParams): ProductListFilter {
 }
 
 /**
- * What a product lacks (T-E1-30): the first gap and how many more, or that it is ready to publish. A published one
- * without gaps already says so.
- */
-function ReadinessBadge({ product }: { product: ProductSummary }) {
-  const [first, ...rest] = gapsOf(product);
-  if (first !== undefined) {
-    return <span className="admin-badge missing">{esAdmin.productSteps.gap(first, rest.length)}</span>;
-  }
-  return product.published ? null : <span className="admin-badge ready">{messages.ready}</span>;
-}
-
-/**
- * UC-06 at /admin/productos: every product, published or not, newest first, 50 at a time, filtered by a search (name or
- * SKU), a category, a state, a stock level (T-E8-08) and what is left to prepare (T-E1-30), all kept in the address.
+ * UC-06 at /admin/productos: every product, published or not, 50 at a time, filtered by a search (name or SKU), a
+ * category, a state, a stock level (T-E8-08) and what is left to prepare (T-E1-30), and sorted, all kept in the address.
+ * T-E8-40: each row publishes or hides its product, and the ticked ones change together.
  */
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
@@ -72,17 +65,61 @@ export function ProductsPage() {
   const searchField = useRef<HTMLInputElement>(null);
   const filtered = Object.values(filter).some((value) => value !== null);
   const categories = useCategories();
-  const products = useInfiniteQuery({
-    queryKey: ['admin', 'products', 'list', filter.q, filter.categoryId, filter.state, filter.stock, filter.readiness],
-    queryFn: ({ pageParam, signal }) => fetchProductSummaries(filter, pageParam, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last, _pages, page) => (last.hasMore ? page + 1 : undefined),
-  });
+  const { query: products, items, complete } = useProductList(filter);
+  const patch = usePatchProducts();
   const categoryNames = new Map(categories.data?.map((category) => [category.id, category.name]));
   // Until the categories arrive, or for one that no longer exists, the select shows its own placeholder option
   // instead of "Todas", so it never claims the list is unfiltered.
   const unknownCategory = filter.categoryId !== null && !categoryNames.has(filter.categoryId);
-  const items = products.data?.pages.flatMap((page) => page.items) ?? [];
+  const sort = PRODUCT_SORTS.find((value) => value === params.get(SORT_PARAM)) ?? 'newest';
+  const counts = useMemo(() => countByReadiness(items), [items]);
+  const rows = useMemo(() => listed(items, filter.readiness, sort), [items, filter.readiness, sort]);
+  // Any order but the server's own needs every product; until then the first rows would jump.
+  const waiting = products.isPending || (!complete && !products.isFetchNextPageError && (sort !== 'newest' || filter.readiness !== null));
+  const pages = Math.max(1, Math.ceil(rows.length / PRODUCTS_PER_PAGE));
+  const typedPage = Number(params.get(PAGE_PARAM) ?? '1');
+  const page = Number.isInteger(typedPage) ? Math.min(Math.max(typedPage, 1), pages) : 1;
+  const start = (page - 1) * PRODUCTS_PER_PAGE;
+  const shown = rows.slice(start, start + PRODUCTS_PER_PAGE);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  const [outcome, setOutcome] = useState<{ action: BulkAction; result: BulkResult } | null>(null);
+  // Only what the list still shows can be changed: a filter never leaves products ticked out of sight.
+  const selected = rows.filter((product) => picked.has(product.id));
+  const list = useRef<HTMLUListElement>(null);
+
+  function select(id: string, on: boolean) {
+    setPicked((before) => {
+      const next = new Set(before);
+      if (on) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  function publishedOne(id: string, published: boolean) {
+    patch(new Set([id]), { published });
+  }
+
+  function bulkDone(action: BulkAction, result: BulkResult) {
+    patch(result.applied, action.kind === 'category' ? { categoryId: action.categoryId } : { published: action.kind === 'publish' });
+    setOutcome({ action, result });
+    // The ones that failed stay ticked, to try again.
+    setPicked(new Set(result.failed.map(({ id }) => id)));
+  }
+
+  function goToPage(next: number) {
+    const address = new URLSearchParams(params);
+    if (next === 1) {
+      address.delete(PAGE_PARAM);
+    } else {
+      address.set(PAGE_PARAM, String(next));
+    }
+    setParams(address);
+    list.current?.scrollIntoView({ block: 'start' });
+  }
 
   function change(name: string, value: string) {
     const next = new URLSearchParams(params);
@@ -91,6 +128,8 @@ export function ProductsPage() {
     } else {
       next.set(name, value);
     }
+    // Another list starts at its first page.
+    next.delete(PAGE_PARAM);
     setParams(next, { replace: true });
   }
 
@@ -141,7 +180,7 @@ export function ProductsPage() {
             }}
           />
         </Field>
-        <FilterBarMore label={esAdmin.moreFilters([filter.categoryId, filter.state, filter.stock, filter.readiness].filter((value) => value !== null).length)}>
+        <FilterBarMore label={esAdmin.moreFilters([filter.categoryId, filter.state, filter.stock].filter((value) => value !== null).length)}>
           <Field>
             <FieldLabel>{messages.category}</FieldLabel>
             <FieldSelect
@@ -196,17 +235,16 @@ export function ProductsPage() {
             </FieldSelect>
           </Field>
           <Field>
-            <FieldLabel>{messages.readiness}</FieldLabel>
+            <FieldLabel>{messages.sort}</FieldLabel>
             <FieldSelect
-              value={filter.readiness ?? ''}
+              value={sort}
               onChange={(event) => {
-                change(READINESS_PARAM, event.target.value);
+                change(SORT_PARAM, event.target.value === 'newest' ? '' : event.target.value);
               }}
             >
-              <option value="">{messages.allReadiness}</option>
-              {PRODUCT_READINESS.map((value) => (
+              {PRODUCT_SORTS.map((value) => (
                 <option key={value} value={value}>
-                  {messages.readinessOptions[value]}
+                  {messages.sorts[value]}
                 </option>
               ))}
             </FieldSelect>
@@ -218,7 +256,50 @@ export function ProductsPage() {
           </Button>
         </FilterBarActions>
       </FilterBar>
-      {products.isPending && <ListSkeleton />}
+      <div className="readiness-chips" role="group" aria-label={messages.readiness}>
+        {[null, ...PRODUCT_READINESS].map((value) => (
+          <button
+            key={value ?? 'ALL'}
+            type="button"
+            aria-pressed={filter.readiness === value}
+            onClick={() => {
+              change(READINESS_PARAM, value ?? '');
+            }}
+          >
+            {messages.chip(
+              value === null ? messages.allReadiness : messages.readinessOptions[value],
+              complete ? (value === null ? items.length : counts[value]) : null,
+            )}
+          </button>
+        ))}
+      </div>
+      {outcome !== null && (
+        <div className="bulk-result" role="status">
+          <p>{messages.bulk.done[outcome.action.kind](outcome.result.applied.size)}</p>
+          {outcome.result.failed.length > 0 && (
+            <>
+              <p>{messages.bulk.failed(outcome.result.failed.length)}</p>
+              <ul>
+                {outcome.result.failed.map(({ id, name, reason }) => (
+                  <li key={id}>
+                    <strong>{name}</strong>: {reason}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <button
+            type="button"
+            className="bulk-clear"
+            onClick={() => {
+              setOutcome(null);
+            }}
+          >
+            {messages.bulk.dismiss}
+          </button>
+        </div>
+      )}
+      {waiting && <ListSkeleton />}
       {products.isError && items.length === 0 && (
         <div role="alert">
           <p>{esAdmin.loadError}</p>
@@ -227,40 +308,102 @@ export function ProductsPage() {
           </button>
         </div>
       )}
-      {products.isSuccess && items.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
-      {items.length > 0 && (
-        <ul className="admin-list product-rows">
-          {items.map((product) => (
-            <li key={product.id} className="admin-card">
-              <div className="admin-card-head">
-                <Link to={`/admin/productos/${product.id}`} state={opened} className="admin-card-title">
-                  {product.name}
-                </Link>
-                <p className="admin-card-meta">
-                  {categoryNames.get(product.categoryId) ?? messages.noCategory} ·{' '}
-                  {messages.variants(product.variantCount)}
-                </p>
-                <div className="product-badges">
-                  <span className={product.published ? 'admin-badge published' : 'admin-badge'}>
-                    {product.published ? messages.published : messages.hidden}
-                  </span>
-                  <ReadinessBadge product={product} />
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {products.isSuccess && !waiting && rows.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
+      {!waiting && shown.length > 0 && (
+        <>
+          <div className="product-select-all">
+            <label>
+              <input
+                type="checkbox"
+                checked={shown.every((product) => picked.has(product.id))}
+                onChange={(event) => {
+                  const next = new Set(picked);
+                  for (const { id } of shown) {
+                    if (event.target.checked) {
+                      next.add(id);
+                    } else {
+                      next.delete(id);
+                    }
+                  }
+                  setPicked(next);
+                }}
+              />
+              {messages.selectPage}
+            </label>
+            {complete && rows.length > shown.length && selected.length < rows.length && (
+              <button
+                type="button"
+                className="bulk-clear"
+                onClick={() => {
+                  setPicked(new Set(rows.map(({ id }) => id)));
+                }}
+              >
+                {messages.selectAll(rows.length)}
+              </button>
+            )}
+          </div>
+          <ul className="admin-list product-list" ref={list}>
+            {shown.map((product) => (
+              <ProductRow
+                key={product.id}
+                product={product}
+                categoryName={categoryNames.get(product.categoryId) ?? null}
+                opened={opened}
+                selected={picked.has(product.id)}
+                onSelect={select}
+                onPublished={publishedOne}
+              />
+            ))}
+          </ul>
+        </>
       )}
-      {products.isFetchNextPageError && <p role="alert">{esAdmin.loadError}</p>}
-      {products.hasNextPage && (
-        <button
-          type="button"
-          className="btn btn-secondary show-more-btn"
-          disabled={products.isFetchingNextPage}
-          onClick={() => void products.fetchNextPage()}
-        >
-          {products.isFetchingNextPage ? esAdmin.loading : esAdmin.showMore}
-        </button>
+      {!waiting && !complete && products.data !== undefined && !products.isFetchNextPageError && (
+        <p className="admin-card-meta" role="status">
+          {messages.reading}
+        </p>
+      )}
+      {products.isFetchNextPageError && (
+        <div role="alert">
+          <p>{esAdmin.loadError}</p>
+          <button type="button" className="btn btn-secondary" onClick={() => void products.fetchNextPage()}>
+            {esAdmin.retry}
+          </button>
+        </div>
+      )}
+      {!waiting && pages > 1 && (
+        <nav className="list-pages" aria-label={messages.pages}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={page === 1}
+            onClick={() => {
+              goToPage(page - 1);
+            }}
+          >
+            {messages.previous}
+          </button>
+          <p>{messages.range(start + 1, start + shown.length, rows.length)}</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={page === pages}
+            onClick={() => {
+              goToPage(page + 1);
+            }}
+          >
+            {messages.next}
+          </button>
+        </nav>
+      )}
+      {selected.length > 0 && (
+        <ProductBulkBar
+          selected={selected}
+          categories={categories.data ?? []}
+          onDone={bulkDone}
+          onClear={() => {
+            setPicked(new Set());
+          }}
+        />
       )}
     </>
   );

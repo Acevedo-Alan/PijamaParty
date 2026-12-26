@@ -6,12 +6,14 @@ import com.pijamaparty.store.catalog.application.StockOverviewRow;
 import com.pijamaparty.store.catalog.domain.CategoryId;
 import com.pijamaparty.store.catalog.domain.ProductId;
 import com.pijamaparty.store.catalog.domain.ProductSearch;
+import com.pijamaparty.store.catalog.domain.StorageKey;
 import com.pijamaparty.store.catalog.domain.VariantId;
 import com.pijamaparty.store.platform.persistence.LikePattern;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -31,10 +33,14 @@ class JdbcStockOverviewPages implements StockOverviewPages {
     private static final String PAGE = """
         SELECT v.id, v.product_id, p.name, v.size, v.color, v.sku, p.active,
                coalesce(a.on_hand, 0) AS on_hand, coalesce(a.reserved, 0) AS reserved,
-               coalesce(a.available, 0) AS available
+               coalesce(a.available, 0) AS available,
+               cover.storage_key AS cover
         FROM variant v
         JOIN product p ON p.id = v.product_id
         LEFT JOIN v_variant_availability a ON a.variant_id = v.id
+        LEFT JOIN LATERAL (SELECT storage_key FROM product_image ci
+                           WHERE ci.product_id = p.id AND NOT ci.size_table
+                           ORDER BY ci.position, ci.id LIMIT 1) cover ON true
         WHERE v.active
           AND (CAST(:filter AS text) = 'ALL'
                OR (CAST(:filter AS text) = 'LOW' AND coalesce(a.available, 0) > 0
@@ -77,6 +83,7 @@ class JdbcStockOverviewPages implements StockOverviewPages {
             row.getBoolean("active"),
             row.getInt("on_hand"),
             row.getInt("reserved"),
-            row.getInt("available"));
+            row.getInt("available"),
+            Optional.ofNullable(row.getString("cover")).map(StorageKey::new));
     }
 }

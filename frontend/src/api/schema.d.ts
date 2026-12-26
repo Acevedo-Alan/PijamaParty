@@ -1982,7 +1982,7 @@ export interface paths {
         };
         /**
          * The active variants of every product with their stock, fewest available first
-         * @description 50 per page, from page 0, then by product name, size and color in display order. `filter` is ALL (the default), LOW (available above 0 and at or under the low-stock threshold of the store's settings) or OUT (none available); available is on hand minus reserved. `q` is 2 to 100 characters that the product's name contains, ignoring case and accents, every character literal, or the variant's whole SKU, ignoring case. Adjust with POST /api/admin/stock-adjustments.
+         * @description 50 per page (`size` 1 to 500), from page 0, then by product name, size and color in display order. `filter` is ALL (the default), LOW (available above 0 and at or under the low-stock threshold of the store's settings) or OUT (none available); available is on hand minus reserved. `q` is 2 to 100 characters that the product's name contains, ignoring case and accents, every character literal, or the variant's whole SKU, ignoring case. Adjust with POST /api/admin/stock-adjustments.
          */
         get: operations["list_7"];
         put?: never;
@@ -3430,6 +3430,7 @@ export interface components {
             reserved?: number;
             /** Format: int32 */
             available?: number;
+            coverUrl?: string | null;
         };
         ProductPageResponse: {
             items?: components["schemas"]["ProductSummaryResponse"][];
@@ -3449,6 +3450,11 @@ export interface components {
             inStock?: boolean;
             /** Format: int32 */
             photoCount?: number;
+            /** Format: int32 */
+            availableUnits?: number;
+            /** Format: int64 */
+            fromPriceCents?: number | null;
+            coverUrl?: string | null;
         };
         CategoryGuideResponse: {
             category?: components["schemas"]["SizeGuideCategoryResponse"];
@@ -8707,6 +8713,7 @@ export interface operations {
                 q?: string;
                 category?: string;
                 page?: number;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -8723,7 +8730,7 @@ export interface operations {
                     "application/json": components["schemas"]["StockPageResponse"];
                 };
             };
-            /** @description Unknown filter, a category that is not a UUID, page out of range, or INVALID_SEARCH (1 character or over 100) */
+            /** @description Unknown filter, a category that is not a UUID, page or size out of range, or INVALID_SEARCH (1 character or over 100) */
             400: {
                 headers: {
                     [name: string]: unknown;

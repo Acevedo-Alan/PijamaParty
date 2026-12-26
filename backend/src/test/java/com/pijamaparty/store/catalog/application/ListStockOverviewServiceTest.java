@@ -63,6 +63,8 @@ class ListStockOverviewServiceTest {
             Optional.empty(), 0))).isEqualTo(new ListStockOverview.Result.Forbidden());
         assertThatThrownBy(() -> new ListStockOverview.Query(ADMIN, StockFilter.ALL, Optional.empty(),
             Optional.empty(), -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ListStockOverview.Query(ADMIN, StockFilter.ALL, Optional.empty(),
+            Optional.empty(), 0, 501)).isInstanceOf(IllegalArgumentException.class);
     }
 
     private static ListStockOverview.Query query(StockFilter filter, Optional<String> search) {

@@ -9,14 +9,16 @@ const SIGN_IN = '/admin/ingresar';
  * asks `question` first, as the back office's other confirmations do, and so do reloading and closing the tab (the
  * browser's own question, whose words it chooses). The app's own redirect to sign in, after the session expired or
  * was closed, never asks. While `saving`, leaving waits for the answer instead: it asks only if something is still
- * unsaved then (UC-06, T-E8-38).
+ * unsaved then (UC-06, T-E8-38). With `scope` "page" changing the filters does not ask, as what is typed outlives them
+ * (UC-07, T-E8-41).
  */
-export function useUnsavedWarning(unsaved: boolean, question: string, saving = false) {
+export function useUnsavedWarning(unsaved: boolean, question: string, saving = false, scope: 'address' | 'page' = 'address') {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       unsaved &&
       nextLocation.pathname !== SIGN_IN &&
-      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+      (currentLocation.pathname !== nextLocation.pathname ||
+        (scope === 'address' && currentLocation.search !== nextLocation.search)),
   );
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 package com.pijamaparty.store.catalog.adapter.in.web;
 
 import com.pijamaparty.store.catalog.application.ProductView;
+import com.pijamaparty.store.catalog.domain.StorageKey;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,12 @@ record ImageResponse(UUID id, @Schema(nullable = true) String color, boolean siz
 
     /** Where Caddy serves the uploads volume (deploy/caddy/Caddyfile). */
     static final String UPLOADS_PATH = "/uploads/";
+    /** T-E8-40: the narrowest file, for the thumbnails of the back office. */
+    private static final int COVER_WIDTH = 400;
+
+    static String cover(StorageKey key) {
+        return UPLOADS_PATH + key.fileName(COVER_WIDTH);
+    }
 
     static ImageResponse of(ProductView.ImageView view) {
         return new ImageResponse(view.id().value(), view.color().orElse(null), view.sizeTable(), view.placeholder(),

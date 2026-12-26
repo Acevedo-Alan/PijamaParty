@@ -59,7 +59,8 @@ public abstract class StockOverviewPagesContractTest<T extends StockOverviewPage
         persistAndForget();
 
         assertThat(subject.page(StockOverviewFilter.of(StockFilter.ALL, 3), 0, 10)).containsExactly(
-            new StockOverviewRow(medium, luna.id(), "Pijama Luna", "M", "Rosa", sku(luna, medium), false, 4, 3, 1));
+            new StockOverviewRow(medium, luna.id(), "Pijama Luna", "M", "Rosa", sku(luna, medium), false, 4, 3, 1,
+                Optional.empty()));
         assertThat(sizes(StockOverviewFilter.of(StockFilter.LOW, 3))).containsExactly("M");
     }
 

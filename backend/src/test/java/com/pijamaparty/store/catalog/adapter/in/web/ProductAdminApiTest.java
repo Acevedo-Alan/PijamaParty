@@ -157,6 +157,7 @@ class ProductAdminApiTest {
             .andExpect(jsonPath("$.items[0].priced").value(true))
             .andExpect(jsonPath("$.items[0].inStock").value(false))
             .andExpect(jsonPath("$.items[0].photoCount").value(0))
+            .andExpect(jsonPath("$.items[0].coverUrl").isEmpty())
             .andExpect(jsonPath("$.hasMore").value(false));
         // T-E1-30: the same product among those without stock or photos, and out of the ones to price or ready.
         for (String gap : List.of("NO_STOCK", "NO_PHOTOS")) {

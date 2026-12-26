@@ -354,11 +354,15 @@ class ProductAdminController {
     record ProductPageResponse(List<ProductSummaryResponse> items, boolean hasMore) {}
 
     record ProductSummaryResponse(UUID id, UUID categoryId, String name, String slug, boolean published,
-                                  int variantCount, boolean priced, boolean inStock, int photoCount) {
+                                  int variantCount, boolean priced, boolean inStock, int photoCount,
+                                  int availableUnits, @Schema(nullable = true) Long fromPriceCents,
+                                  @Schema(nullable = true) String coverUrl) {
 
         static ProductSummaryResponse of(ProductSummaryView view) {
             return new ProductSummaryResponse(view.id().value(), view.categoryId().value(), view.name(), view.slug(),
-                view.published(), view.variantCount(), view.priced(), view.inStock(), view.photoCount());
+                view.published(), view.variantCount(), view.priced(), view.inStock(), view.photoCount(),
+                view.availableUnits(), view.fromPrice().map(Money::cents).orElse(null),
+                view.cover().map(ImageResponse::cover).orElse(null));
         }
     }
 

@@ -14,12 +14,17 @@ export interface ProductSummary {
   id: string;
   categoryId: string;
   name: string;
+  slug: string;
   published: boolean;
   variantCount: number;
   /** T-E1-30: whether an active variant has a price, whether one has available units, and how many photos there are. */
   priced: boolean;
   inStock: boolean;
   photoCount: number;
+  /** T-E8-40: the available units and the lowest price of its active variants, and its first photo (400 px). */
+  availableUnits: number;
+  fromPriceCents: number | null;
+  coverUrl: string | null;
 }
 
 /** What the back office types about a product (UC-06); the server trims and checks it. */
@@ -150,6 +155,10 @@ function toSummary({ id, categoryId, name, published, variantCount, ...rest }: S
     priced: rest.priced === true,
     inStock: rest.inStock === true,
     photoCount: rest.photoCount ?? 0,
+    slug: rest.slug ?? '',
+    availableUnits: rest.availableUnits ?? 0,
+    fromPriceCents: rest.fromPriceCents ?? null,
+    coverUrl: rest.coverUrl ?? null,
   };
 }
 

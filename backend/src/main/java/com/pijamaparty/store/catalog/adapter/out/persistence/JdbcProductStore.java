@@ -108,18 +108,24 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
     private static final String SELECT_SUMMARIES = """
         SELECT p.id, p.category_id, p.name, p.slug, p.active,
                (SELECT count(*) FROM variant v WHERE v.product_id = p.id) AS variant_count,
-               coalesce(s.any_priced, false) AS priced, coalesce(s.any_available, false) AS in_stock, i.photo_count
+               coalesce(s.any_priced, false) AS priced, coalesce(s.any_available, false) AS in_stock, i.photo_count,
+               coalesce(s.units, 0) AS available_units, s.from_price_cents, cover.storage_key AS cover
         FROM product p
         CROSS JOIN LATERAL (
             SELECT bool_or(coalesce(a.available, 0) > 0) AS any_available,
                    bool_or(coalesce(a.available, 0) <= CAST(:threshold AS integer)) AS any_low,
-                   bool_or(v.price_cents IS NOT NULL) AS any_priced
+                   bool_or(v.price_cents IS NOT NULL) AS any_priced,
+                   sum(greatest(coalesce(a.available, 0), 0)) AS units,
+                   min(v.price_cents) AS from_price_cents
             FROM variant v
             LEFT JOIN v_variant_availability a ON a.variant_id = v.id
             WHERE v.product_id = p.id AND v.active
         ) s
         CROSS JOIN LATERAL (SELECT count(*) AS photo_count FROM product_image pi
                             WHERE pi.product_id = p.id AND NOT pi.size_table) i
+        LEFT JOIN LATERAL (SELECT storage_key FROM product_image ci
+                           WHERE ci.product_id = p.id AND NOT ci.size_table
+                           ORDER BY ci.position, ci.id LIMIT 1) cover ON true
         WHERE (CAST(:pattern AS text) IS NULL
                OR lower(unaccent(p.name)) LIKE lower(unaccent(CAST(:pattern AS text))) ESCAPE '\\'
                OR EXISTS (SELECT 1 FROM variant sv
@@ -442,7 +448,10 @@ class JdbcProductStore implements LoadProducts, SaveProduct, ProductSummaries {
             row.getInt("variant_count"),
             row.getBoolean("priced"),
             row.getBoolean("in_stock"),
-            row.getInt("photo_count"));
+            row.getInt("photo_count"),
+            row.getInt("available_units"),
+            Optional.ofNullable(row.getObject("from_price_cents", Long.class)).map(Money::of),
+            Optional.ofNullable(row.getString("cover")).map(StorageKey::new));
     }
 
     private record ProductRow(ProductId id, ProductDetails details, Slug slug, boolean published, Instant createdAt,

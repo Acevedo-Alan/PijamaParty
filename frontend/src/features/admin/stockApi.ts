@@ -127,6 +127,8 @@ export interface StockRow {
   onHand: number;
   reserved: number;
   available: number;
+  /** The product's first photo, 400 px wide (T-E8-40). */
+  coverUrl: string | null;
 }
 
 export interface StockListFilter {
@@ -158,6 +160,7 @@ function toStockRow(row: StockRowResponse): StockRow {
     onHand: row.onHand ?? 0,
     reserved: row.reserved ?? 0,
     available: row.available ?? 0,
+    coverUrl: row.coverUrl ?? null,
   };
 }
 
@@ -195,11 +198,13 @@ export async function fetchStockOverview(
   { filter, q, categoryId }: StockListFilter,
   page: number,
   signal?: AbortSignal,
+  size?: number,
 ): Promise<{ items: StockRow[]; hasMore: boolean }> {
   const { data, response } = await api.GET('/api/admin/catalog/stock', {
     params: {
       query: {
         page,
+        ...(size === undefined ? {} : { size }),
         ...(filter === 'ALL' ? {} : { filter }),
         ...(q === null ? {} : { q }),
         ...(categoryId === null ? {} : { category: categoryId }),
@@ -212,4 +217,22 @@ export async function fetchStockOverview(
     throw failed('Stock overview', response);
   }
   return { items: (data.items ?? []).map(toStockRow), hasMore: data.hasMore === true };
+}
+
+/** The most rows the server gives in one page. */
+const LONGEST_PAGE = 500;
+/** 20,000 variants, far above the shop's catalog. */
+const MAX_STOCK_PAGES = 40;
+
+/** T-E8-41: every active variant, of one category if given, fewest available first, in as few requests as possible. */
+export async function fetchAllStock(categoryId: string | null, signal?: AbortSignal): Promise<StockRow[]> {
+  const rows: StockRow[] = [];
+  for (let page = 0; page < MAX_STOCK_PAGES; page++) {
+    const { items, hasMore } = await fetchStockOverview({ filter: 'ALL', q: null, categoryId }, page, signal, LONGEST_PAGE);
+    rows.push(...items);
+    if (!hasMore) {
+      break;
+    }
+  }
+  return rows;
 }

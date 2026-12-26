@@ -78,7 +78,13 @@ class StockOverviewAdminApiTest {
             .andExpect(jsonPath("$.items[1].available").value(2))
             .andExpect(jsonPath("$.items[1].published").value(false))
             .andExpect(jsonPath("$.items[1].sku").value(product.at("/variants/1/sku").asText()))
+            .andExpect(jsonPath("$.items[1].coverUrl").isEmpty())
             .andExpect(jsonPath("$.hasMore").value(false));
+        mvc.perform(get(STOCK).param("size", "2").with(ADMIN))
+            .andExpect(jsonPath("$.items[*].size", contains("S", "M")))
+            .andExpect(jsonPath("$.hasMore").value(true));
+        mvc.perform(get(STOCK).param("size", "2").param("page", "1").with(ADMIN))
+            .andExpect(jsonPath("$.items[*].size", contains("L")));
         mvc.perform(get(STOCK).param("filter", "LOW").with(ADMIN))
             .andExpect(jsonPath("$.items[*].size", contains("M")));
         mvc.perform(get(STOCK).param("filter", "OUT").with(ADMIN))
@@ -127,6 +133,8 @@ class StockOverviewAdminApiTest {
         mvc.perform(get(STOCK).param("filter", "SOME").with(ADMIN)).andExpect(status().isBadRequest());
         mvc.perform(get(STOCK).param("category", "verano").with(ADMIN)).andExpect(status().isBadRequest());
         mvc.perform(get(STOCK).param("page", "-1").with(ADMIN)).andExpect(status().isBadRequest());
+        mvc.perform(get(STOCK).param("size", "0").with(ADMIN)).andExpect(status().isBadRequest());
+        mvc.perform(get(STOCK).param("size", "501").with(ADMIN)).andExpect(status().isBadRequest());
     }
 
     @Test
