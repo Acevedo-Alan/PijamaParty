@@ -118,7 +118,7 @@ class CatalogSearchServicesTest {
     }
 
     @Test
-    void givenProducts_whenSuggesting_thenAtMost5ListedProductsAppear() {
+    void givenProducts_whenSuggesting_thenAtMost6ListedProductsAppear() {
         for (int i = 0; i < 7; i++) {
             indexed(product(summer.id(), "Pijama " + i, i, List.of("M"), List.of("Rosa"), 1000));
         }
@@ -126,7 +126,7 @@ class CatalogSearchServicesTest {
         var suggested = (SuggestProducts.Result.Suggested) suggest.execute(new SuggestProducts.Query("pij"));
 
         assertThat(suggested.products()).extracting(ProductSuggestion::name)
-            .containsExactly("Pijama 6", "Pijama 5", "Pijama 4", "Pijama 3", "Pijama 2");
+            .containsExactly("Pijama 6", "Pijama 5", "Pijama 4", "Pijama 3", "Pijama 2", "Pijama 1");
     }
 
     @Test

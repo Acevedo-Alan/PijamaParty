@@ -485,11 +485,6 @@ header.site[data-scrolled]::before {
   min-width: 0;
 }
 
-.header-search-inline {
-  width: 100%;
-  min-width: 0;
-}
-
 .icon-btn.search-trigger {
   display: none;
 }
@@ -522,10 +517,6 @@ header.site[data-scrolled]::before {
 @media (max-width: 959px) {
   .header-search {
     flex: none;
-  }
-
-  .header-search-inline {
-    display: none;
   }
 
   .icon-btn.search-trigger {
@@ -1002,7 +993,7 @@ header.site[data-scrolled]::before {
   }
 }
 
-/* The field and its suggestions */
+/* The search field */
 .search-box {
   position: relative;
   display: flex;
@@ -1036,88 +1027,142 @@ header.site[data-scrolled]::before {
   outline: none;
 }
 
+/* The browser's own blue cross to empty the field, in grey. */
+.search-box input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+  cursor: pointer;
+}
+
 .search-box:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.suggestions {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  list-style: none;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  box-shadow: var(--shadow-accent);
-  padding: var(--space-2);
-  z-index: 50;
-}
-
-.suggestion {
+/* What looks like the field in the header from 960 px: it opens the search dialog (T-E1-35). */
+.search-field {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 56px;
-  padding: var(--space-1) var(--space-2);
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: var(--text-md);
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-base);
+  text-align: left;
 }
 
-.suggestion[aria-selected='true'] {
-  background: var(--rose-soft);
+.search-field .search-icon {
+  width: 16px;
+  height: 16px;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+}
+
+.search-field span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-field-hint {
+  color: var(--ink-soft);
 }
 
 @media (hover: hover) {
-  .suggestion:hover {
-    background: var(--peach-soft);
+  .search-field:hover {
+    border-color: var(--accent-text);
   }
 }
 
-.suggestion-ph {
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--peach-soft);
+@media (max-width: 959px) {
+  .search-field {
+    display: none;
+  }
 }
 
-.suggestion-ph .ph {
-  width: 100%;
-  height: 100%;
-}
-
-/* Full-screen search below 960 px */
+/* The search dialog: the whole screen on a phone, as tall as what its keyboard leaves in view. */
 .search-screen {
+  position: fixed;
+  inset: var(--visible-top, 0) 0 auto;
   width: 100%;
   max-width: none;
-  height: 100%;
+  height: var(--visible-height, 100dvh);
   max-height: none;
   margin: 0;
+  padding: 0;
   border: none;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-4);
   background: var(--bg);
   color: var(--ink);
+  overflow: hidden;
 }
 
 .search-screen::backdrop {
   background: rgba(74, 58, 58, 0.25);
 }
 
+.search-screen-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .search-screen-bar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-3);
 }
 
-.search-screen-close {
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  color: var(--accent-text);
-  font-weight: 700;
+.search-screen-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 720px) {
+  .search-screen {
+    inset: 72px 0 auto;
+    width: min(640px, calc(100% - 48px));
+    height: auto;
+    max-height: calc(100dvh - 120px);
+    margin-inline: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-accent);
+  }
+
+  .search-screen-body {
+    height: auto;
+    max-height: calc(100dvh - 122px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-screen[open] {
+    animation: search-in var(--dur-base) var(--ease-standard);
+  }
+
+  .search-screen[open]::backdrop {
+    animation: search-dim var(--dur-base) var(--ease-standard);
+  }
+}
+
+@keyframes search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes search-dim {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Links to the categories when nothing matches */

@@ -536,7 +536,22 @@ export const es = {
     open: 'Buscar productos',
     close: 'Cerrar',
     title: 'Buscar',
-    suggestions: 'Sugerencias',
+    suggestions: 'Productos encontrados',
+    /** T-E1-35: the search dialog. */
+    popular: 'Búsquedas populares',
+    recent: 'Tus últimas búsquedas',
+    forget: (text: string) => `Borrar "${text}" de tus búsquedas`,
+    forgetAll: 'Borrar todas',
+    sections: 'Mirá por sección',
+    allResults: 'Ver todos los resultados',
+    soldOut: 'Sin stock',
+    /** What a screen reader hears when the products arrive. */
+    found: (count: number) =>
+      count === 0 ? 'No encontramos productos.' : count === 1 ? '1 producto encontrado.' : `${String(count)} productos encontrados.`,
+    nothing: (text: string) => `No encontramos "${text}"`,
+    nothingHint: 'Probá con otra palabra o con una de estas.',
+    loadError: 'No pudimos buscar. Revisá tu conexión.',
+    retry: 'Reintentar',
     /** The title of the results page, e.g. "Resultados para "pijama"". */
     resultsFor: (text: string) => `Resultados para "${text}"`,
     noResults: (text: string) => `No encontramos productos para "${text}". Probá con otra palabra o mirá las categorías.`,

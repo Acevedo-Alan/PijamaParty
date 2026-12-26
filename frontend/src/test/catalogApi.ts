@@ -154,7 +154,7 @@ export function stubCatalogApi({
 }
 
 export function suggested(items: ListItem[]) {
-  return answer(200, { items: items.map(({ slug, name, image }) => ({ slug, name, image })) });
+  return answer(200, { items: items.map(({ slug, name, image, fromPriceCents, priceVaries, soldOut }) => ({ slug, name, image, fromPriceCents, priceVaries, soldOut })) });
 }
 
 export function shopCategories(items: { slug: string; name: string }[]) {

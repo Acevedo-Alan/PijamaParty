@@ -1539,7 +1539,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Up to 5 listed products while the visitor types
+         * Up to 6 listed products while the visitor types
          * @description Every word of q must match, the last one as a prefix; most relevant first. A text under 2 characters gets no suggestions.
          */
         get: operations["suggest"];
@@ -2984,6 +2984,10 @@ export interface components {
             slug?: string;
             name?: string;
             image?: components["schemas"]["ListingImageResponse"];
+            /** Format: int64 */
+            fromPriceCents?: number;
+            priceVaries?: boolean;
+            soldOut?: boolean;
         };
         SuggestionsResponse: {
             items?: components["schemas"]["SuggestionResponse"][];

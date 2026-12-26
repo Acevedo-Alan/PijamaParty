@@ -21,7 +21,7 @@ describe('search results page (UC-26)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(es.search.resultsFor('pijama de algodón'));
     expect(queriesTo(get, PRODUCTS)).toEqual([{ q: 'pijama de algodón', page: 0 }]);
     expect(screen.getByRole('combobox', { name: es.sort.label })).toHaveValue('RELEVANCE');
-    expect(screen.getByRole('combobox', { name: es.search.label })).toHaveValue('pijama de algodón');
+    expect(screen.getByText('pijama de algodón', { selector: '.search-field span' })).toBeInTheDocument();
   });
 
   it('given a search, when the sort and size M are chosen, then they apply together with the text', async () => {
