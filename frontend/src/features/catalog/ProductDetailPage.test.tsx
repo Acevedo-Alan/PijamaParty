@@ -1087,6 +1087,16 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(productDetailCss).toMatch(/\.pdp-media\[data-fits\] \{\s*position: sticky;/);
   });
 
+  it('given a page still loading, when styled, then it fills the screen and the WhatsApp button keeps its place, so nothing moves (T-E7-135)', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+
+    const { container } = renderRoute('/producto/luna');
+
+    expect(container.querySelector('.pdp-layout')).toHaveClass('pdp-loading');
+    expect(productDetailCss).toMatch(/\.pdp-loading \{[^}]*min-height: 100vh;/);
+    expect(productDetailCss).toMatch(/\.pdp-whatsapp\.waiting \{\s*visibility: hidden;/);
+  });
+
   it('given two units, when picked, then the add button shows the price of both (T-E7-135)', async () => {
     stubPage(NO_SHIPPING_RATES);
     renderRoute('/producto/luna');

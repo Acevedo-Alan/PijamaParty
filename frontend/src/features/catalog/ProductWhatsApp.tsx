@@ -3,7 +3,7 @@ import { formatMoney } from '../../i18n/formatMoney.ts';
 import { whatsAppUrl } from '../help/storeContact.ts';
 import { WHATSAPP_REPLY_TIME_SHOWN } from '../help/whatsAppReplyTime.ts';
 import { WhatsAppGlyph } from '../help/WhatsAppGlyph.tsx';
-import { useStoreContact } from '../help/useStoreContact.ts';
+import { useStoreContact, useStoreContactPending } from '../help/useStoreContact.ts';
 
 interface ProductWhatsAppProps {
   name: string;
@@ -22,8 +22,10 @@ interface ProductWhatsAppProps {
  */
 export function ProductWhatsApp({ name, slug, size, color, priceCents }: ProductWhatsAppProps) {
   const number = useStoreContact().whatsAppNumber;
+  const pending = useStoreContactPending();
   if (number === undefined) {
-    return null;
+    // Its room while the number loads, so what follows does not move (T-E7-135).
+    return pending ? <div className="pdp-whatsapp waiting" aria-hidden="true" /> : null;
   }
   const link = `${window.location.origin}/producto/${slug}`;
   const message = es.product.whatsAppAskMessage(name, size, color, formatMoney(priceCents), link);

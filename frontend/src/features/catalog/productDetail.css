@@ -46,6 +46,12 @@
   grid-area: info;
 }
 
+/* While it loads it fills the screen, so the footer does not show for an instant and then leave. */
+.pdp-loading {
+  align-content: start;
+  min-height: 100vh;
+}
+
 /* From 860 px the photos and the strip under them are one column beside the card. */
 @media (min-width: 860px) {
   .pdp-layout {
@@ -784,6 +790,10 @@
   color: var(--ink-soft);
   font-size: var(--text-xs);
   font-weight: 500;
+}
+
+.pdp-whatsapp.waiting {
+  visibility: hidden;
 }
 
 .pdp-whatsapp:active {

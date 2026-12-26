@@ -383,7 +383,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
 
 function Skeleton() {
   return (
-    <div className="pdp-layout">
+    <div className="pdp-layout pdp-loading">
       <p className="visually-hidden" role="status">
         {es.product.loading}
       </p>
