@@ -1,0 +1,416 @@
+/* T-E7-127: what only the account area draws; account.css travels with the store's first load, this does not. */
+
+/* The footer starts under the screen, so it does not jump down when the customer's data arrives. */
+.account-area {
+  min-height: 100vh;
+  align-content: start;
+}
+
+.account-profile {
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+}
+
+.account-area .account-welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-6) var(--space-8);
+  overflow: hidden;
+  background: linear-gradient(to bottom, var(--rose-soft), var(--surface) 70%);
+  text-align: center;
+}
+
+.account-welcome-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.account-welcome-moon {
+  position: absolute;
+  top: 28px;
+  right: 40px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: inset -9px -4px 0 0 var(--moon);
+  transform: rotate(-20deg);
+  filter: drop-shadow(0 0 1px var(--stitch-gold));
+}
+
+.account-welcome-star {
+  position: absolute;
+  top: 44px;
+  left: 44px;
+  width: 10px;
+  height: 10px;
+  background: var(--stitch-gold);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+.account-welcome-star:nth-child(3) {
+  top: 96px;
+  left: 72px;
+  width: 6px;
+  height: 6px;
+}
+
+.account-welcome-star:nth-child(4) {
+  top: 104px;
+  right: 88px;
+  left: auto;
+  width: 8px;
+  height: 8px;
+}
+
+.account-welcome-chibi {
+  width: 104px;
+  height: 104px;
+}
+
+.account-welcome-text {
+  width: 100%;
+  max-width: 360px;
+}
+
+.account-area .account-welcome h1 {
+  margin-bottom: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.account-area .account-welcome .account-intro {
+  margin: var(--space-1) 0 0;
+}
+
+@media (min-width: 640px) {
+  .account-area .account-welcome {
+    grid-template-columns: 128px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: var(--space-6);
+    padding-block: var(--space-8);
+    background: linear-gradient(to right, var(--rose-soft), var(--surface) 70%);
+  }
+
+  .account-welcome-chibi {
+    width: 128px;
+    height: 128px;
+  }
+
+  .account-welcome-star:nth-child(3) {
+    top: auto;
+    bottom: 36px;
+    left: 184px;
+  }
+}
+
+/* "Completá tu perfil" */
+.profile-waiting {
+  height: 236px;
+  margin-top: var(--space-6);
+}
+
+.profile-progress p {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.profile-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--rose-soft);
+}
+
+.profile-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.profile-steps {
+  list-style: none;
+}
+
+.profile-steps .group-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding-block: var(--space-1);
+}
+
+.profile-step-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+[data-done] > .profile-mark {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--on-accent);
+}
+
+.profile-mark svg,
+.order-timeline-mark svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.account-area .profile-add {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-md);
+  text-decoration: none;
+}
+
+.profile-complete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* Every empty place of the account */
+.account-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  text-align: center;
+}
+
+.account-page > .account-empty {
+  margin-top: var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-group);
+}
+
+.account-empty-chibi {
+  width: 112px;
+  height: 112px;
+}
+
+.account-empty p {
+  max-width: 340px;
+  text-wrap: balance;
+}
+
+.account-empty .btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+/* The orders */
+.order-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--rose-soft);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.order-badge[data-status='DELIVERED'] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.order-badge[data-status='AWAITING_PAYMENT'] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.order-badge[data-status='CANCELLED'],
+.order-badge[data-status='EXPIRED'] {
+  background: var(--peach-soft);
+  color: var(--ink-soft);
+}
+
+.order-card-status {
+  flex-wrap: wrap;
+}
+
+.order-photos {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  list-style: none;
+}
+
+.order-photo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--space-2);
+  background: var(--peach-soft);
+}
+
+.order-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.order-photo-more {
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.order-progress {
+  margin-top: var(--space-4);
+}
+
+.order-timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-inline: calc(var(--space-2) * -1);
+  list-style: none;
+}
+
+.order-timeline li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-soft);
+  font-size: var(--text-2xs);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.order-timeline li + li::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  right: calc(50% + 14px);
+  left: calc(-50% + 14px);
+  height: 2px;
+  background: var(--line);
+}
+
+.order-timeline li.is-reached + li.is-reached::before {
+  background: var(--accent);
+}
+
+.order-timeline-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--on-accent);
+}
+
+.order-timeline li.is-reached {
+  color: var(--ink);
+}
+
+.order-timeline li.is-reached .order-timeline-mark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* The step the order is at: a filled mark with a ring around it, and its name in bold. */
+.order-timeline li[aria-current] {
+  font-weight: 700;
+}
+
+.order-timeline li[aria-current] .order-timeline-mark {
+  outline: 3px solid var(--rose);
+}
+
+.is-delivered .order-timeline li.is-reached .order-timeline-mark {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.is-delivered .order-timeline li[aria-current] .order-timeline-mark {
+  outline-color: var(--success-bg);
+}
+
+.is-delivered .order-timeline li.is-reached + li.is-reached::before {
+  background: var(--success);
+}
+
+.order-progress-caption {
+  margin-top: var(--space-3);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 640px) {
+  .order-timeline li {
+    font-size: var(--text-sm);
+  }
+}
+
+/* On a phone the row of sections fades where it goes on, and stops with a pill in place. */
+@media (max-width: 859px) {
+  .account-nav-links {
+    --fade-before: 0px;
+    --fade-after: 0px;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 28px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-before),
+      #000 calc(100% - var(--fade-after)),
+      transparent
+    );
+  }
+
+  .account-nav-links[data-more-before] {
+    --fade-before: 28px;
+  }
+
+  .account-nav-links[data-more-after] {
+    --fade-after: 28px;
+  }
+
+  .account-nav-links > li {
+    scroll-snap-align: start;
+  }
+}

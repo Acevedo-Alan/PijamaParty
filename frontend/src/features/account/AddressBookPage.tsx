@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { PROVINCES } from '../checkout/checkoutForm.ts';
+import { AccountEmpty } from './AccountEmpty.tsx';
 import { SIGN_IN_PATH } from './AccountLink.tsx';
 import {
   ADDRESSES_KEY,
@@ -26,8 +27,10 @@ import {
 import { accountIcons } from './accountIcons.tsx';
 import { addressLine, addressPlace, addressUnit } from './addressText.ts';
 import { Group } from './Group.tsx';
+import { asksToOpenForm } from './openForm.ts';
 import { CUSTOMER_KEY, useCustomer } from './useCustomer.ts';
 import './account.css';
+import './accountHome.css';
 
 const messages = es.account.addresses;
 
@@ -42,8 +45,8 @@ type Editing = { kind: 'new' } | { kind: 'edit'; address: SavedAddress };
 /**
  * UC-20 (T-E4-05): the signed-in customer's address book at /cuenta/direcciones. It adds, edits, deletes after a
  * confirmation and marks one address as primary; a visitor who is not signed in goes to sign in. T-E7-63: each address
- * a card with its action rows, and "Agregar dirección" a dashed card at the end; T-E7-68: an empty book is a single
- * dashed card with a pin, the sentence and the button, and "n de 10" shows only from 8 addresses.
+ * a card with its action rows, and "Agregar dirección" a dashed card at the end; T-E7-127: an empty book is the
+ * chibi, the sentence and the button; T-E7-68: "n de 10" shows only from 8 addresses.
  */
 export function AddressBookPage() {
   const customer = useCustomer();
@@ -53,7 +56,9 @@ export function AddressBookPage() {
     queryFn: ({ signal }) => fetchAddresses(signal),
     enabled: customer !== undefined && customer !== null,
   });
-  const [editing, setEditing] = useState<Editing | null>(null);
+  // T-E7-127: "Agregar" of the summary's "Completá tu perfil" comes with the form open.
+  const location = useLocation();
+  const [editing, setEditing] = useState<Editing | null>(() => (asksToOpenForm(location.state) ? { kind: 'new' } : null));
   const [confirming, setConfirming] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
@@ -142,10 +147,7 @@ export function AddressBookPage() {
       ) : (
         <>
           {list.length === 0 && editing === null && (
-            // T-E7-68: the empty book is one dashed card, the only dashed thing of the account: a place to fill.
-            <div className="address-empty">
-              <span className="address-empty-icon">{accountIcons.pin}</span>
-              <p>{messages.empty}</p>
+            <AccountEmpty pose="guide" text={messages.empty}>
               <button
                 type="button"
                 className="btn"
@@ -154,10 +156,9 @@ export function AddressBookPage() {
                   setEditing({ kind: 'new' });
                 }}
               >
-                <span className="group-icon">{accountIcons.plus}</span>
                 {messages.add}
               </button>
-            </div>
+            </AccountEmpty>
           )}
           <ul className="address-list">
             {list.map((address) => {

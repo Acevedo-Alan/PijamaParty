@@ -1513,7 +1513,7 @@
 }
 
 /*
- * T-E7-63: the grouped lists (Group.tsx). A small uppercase caption over a white card with soft corners and shadow,
+ * T-E7-63: the grouped lists (Group.tsx). A serif title (T-E7-127) over a white card with a soft bordó edge and shadow,
  * rows split by hairlines; fields read a label over the value; an action is the whole row, its icon and name in the
  * store's rose (or --ink when quieter, --danger to delete) and a light chevron.
  */
@@ -1522,17 +1522,18 @@
 }
 
 .group-caption {
-  margin: 0 0 var(--space-2) var(--space-4);
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 0 0 var(--space-3) var(--space-1);
+  color: var(--ink);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .group-card {
   overflow: hidden;
-  border-radius: 18px;
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
   background: var(--surface);
   box-shadow: var(--shadow-group);
 }
@@ -1793,95 +1794,10 @@
   font-size: var(--text-md);
 }
 
-/* The thin bar of the four paid steps: rose on the way, green once delivered. */
-.order-progress {
-  margin-top: var(--space-3);
-}
-
-.order-progress-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.order-progress-bar li {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.order-progress-bar li.is-reached {
-  background: var(--accent);
-}
-
-.order-progress.is-delivered .order-progress-bar li.is-reached {
-  background: var(--success);
-}
-
-.order-progress-caption {
-  margin-top: var(--space-2);
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
 /*
  * T-E7-63: the address book. The title with "n de 10" (T-E7-68: from 8 addresses); the cards apart; "Agregar dirección"
- * a dashed card. T-E7-68: an empty book is one white dashed card with a pin, the sentence and the button.
+ * a dashed card. The empty book is AccountEmpty (T-E7-127).
  */
-.address-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-6);
-  border: 1.5px dashed var(--line-strong);
-  border-radius: 18px;
-  background: var(--surface);
-  text-align: center;
-}
-
-.address-empty-icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--rose-soft);
-  color: var(--accent-text);
-}
-
-.address-empty-icon svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.address-empty p {
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 500;
-  text-wrap: pretty;
-}
-
-.address-empty .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.address-empty .group-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
 .address-book-title {
   display: flex;
   flex-wrap: wrap;

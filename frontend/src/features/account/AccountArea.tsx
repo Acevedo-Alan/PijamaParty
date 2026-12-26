@@ -9,12 +9,16 @@ import { isLeaving, isSigningOut, useSignOutFlow } from './signOutFlow.tsx';
 import { accountNavIcons } from './accountNavIcons.tsx';
 import { initials, useCustomer } from './useCustomer.ts';
 import './account.css';
+import './accountHome.css';
 
 export { initials } from './useCustomer.ts';
 
 const messages = es.account.area;
 
 const icons = accountNavIcons;
+
+/** How much of the row's edges fades on a phone, in px (accountHome.css): the current pill stays clear of it. */
+const FADED_EDGE = 28;
 
 function AreaLink({ to, end = false, icon, children }: { to: string; end?: boolean; icon: ReactNode; children: string }) {
   // T-E7-66: while signing out the sections fade and stop answering; "Salir" keeps the focus.
@@ -45,9 +49,24 @@ function AccountNav({ customer }: { customer: Customer | undefined }) {
   useEffect(() => {
     const list = links.current;
     const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (list !== null && current !== null && current !== undefined) {
-      keepInSight(list, current);
+    if (list === null) {
+      return undefined;
     }
+    if (current !== null && current !== undefined) {
+      keepInSight(list, current, FADED_EDGE);
+    }
+    // T-E7-127: an edge fades only while there are more pills past it.
+    const markEdges = () => {
+      list.toggleAttribute('data-more-before', list.scrollLeft > 1);
+      list.toggleAttribute('data-more-after', list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+    };
+    markEdges();
+    list.addEventListener('scroll', markEdges, { passive: true });
+    window.addEventListener('resize', markEdges);
+    return () => {
+      list.removeEventListener('scroll', markEdges);
+      window.removeEventListener('resize', markEdges);
+    };
   }, [pathname]);
 
   return (

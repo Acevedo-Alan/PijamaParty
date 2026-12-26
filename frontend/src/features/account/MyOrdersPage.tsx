@@ -1,13 +1,14 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, Navigate } from 'react-router';
-import { Chibi } from '../../components/chibi/Chibi.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { es } from '../../i18n/es.ts';
+import { AccountEmpty } from './AccountEmpty.tsx';
 import { SIGN_IN_PATH } from './AccountLink.tsx';
 import { fetchMyOrders, MY_ORDERS_KEY } from './myOrdersApi.ts';
 import { MyOrderCard } from './OrderCard.tsx';
 import { useCustomer } from './useCustomer.ts';
 import './account.css';
+import './accountHome.css';
 
 const messages = es.account.orders;
 
@@ -45,12 +46,12 @@ export function MyOrdersPage() {
         </div>
       )}
       {list?.length === 0 && (
-        <div className="empty-state">
-          {/* T-E7-49: the store's chibi with an empty little bag; decorative, the text says there are no orders. */}
-          <Chibi mood="idle" pose="orders" className="empty-state-chibi" />
-          <p>{messages.empty}</p>
-          <Link to="/">{messages.goShopping}</Link>
-        </div>
+        // T-E7-49: the store's chibi with an empty little bag.
+        <AccountEmpty pose="orders" text={messages.empty}>
+          <Link className="btn" to="/">
+            {messages.goShopping}
+          </Link>
+        </AccountEmpty>
       )}
       {list !== undefined && list.length > 0 && (
         <ul className="my-order-list">

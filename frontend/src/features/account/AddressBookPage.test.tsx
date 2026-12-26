@@ -158,13 +158,13 @@ describe('address book (UC-20, T-E4-05)', () => {
     expect(screen.queryByRole('button', { name: messages.add })).not.toBeInTheDocument();
   });
 
-  it('given an empty book, when it opens, then one card holds the pin, the sentence and the only "Agregar dirección" (T-E7-68)', async () => {
+  it('given an empty book, when it opens, then one card holds the chibi, the sentence and the only "Agregar dirección" (T-E7-68, T-E7-127)', async () => {
     stubBook([]);
     renderRoute('/cuenta/direcciones');
 
-    const card = (await screen.findByText(messages.empty)).closest('.address-empty');
+    const card = (await screen.findByText(messages.empty)).closest('.account-empty');
     expect(card).not.toBeNull();
-    expect(card?.querySelector('.address-empty-icon svg[aria-hidden="true"]')).not.toBeNull();
+    expect(card?.querySelector('.chibi[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getAllByRole('button', { name: messages.add })).toHaveLength(1);
     expect(card).toContainElement(screen.getByRole('button', { name: messages.add }));
     expect(screen.queryByText(messages.count(0))).not.toBeInTheDocument();

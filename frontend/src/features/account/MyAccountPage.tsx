@@ -25,6 +25,7 @@ import { useCountdown, waitText } from './countdown.ts';
 import { Group } from './Group.tsx';
 import { CUSTOMER_KEY, useCustomer } from './useCustomer.ts';
 import './account.css';
+import './accountHome.css';
 
 const messages = es.account.myAccount;
 

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { formatDate } from '../../i18n/formatDate.ts';
@@ -10,8 +9,10 @@ import { ORDERS_PATH, SIGN_IN_PATH } from './AccountLink.tsx';
 import { Group } from './Group.tsx';
 import { CORREO_TRACKING_URL, fetchMyOrder, myOrderKey, type MyOrder, type MyOrderAddress } from './myOrdersApi.ts';
 import { OrderCard, stepOf } from './OrderCard.tsx';
+import { TrackingNumber } from './TrackingNumber.tsx';
 import { useCustomer } from './useCustomer.ts';
 import './account.css';
+import './accountHome.css';
 
 const messages = es.account.orders;
 
@@ -35,26 +36,15 @@ function streetLine(address: MyOrderAddress): string {
  * Correo Argentino's page, which does not take the number in its link.
  */
 function Shipment({ order }: { order: MyOrder }) {
-  const [copied, setCopied] = useState(false);
   const number = order.shipmentTrackingNumber;
   const { status } = order;
-
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      // Without clipboard access the number is still on screen to copy by hand.
-    }
-  }
 
   return (
     <Group.Section title={messages.shipment}>
       <Group.Card>
         <div className="group-row order-card-body">
           <p className="order-card-status">
-            <OrderCard.StatusDot status={status} />
-            {es.tracking.statuses[status]}
+            <OrderCard.StatusBadge status={status} />
           </p>
           {isPaid(status) && (
             <OrderCard.Progress
@@ -69,12 +59,7 @@ function Shipment({ order }: { order: MyOrder }) {
         {number !== null && (
           <>
             <Group.Field label={messages.trackingNumber}>
-              <span className="my-order-tracking-number">
-                <span>{number}</span>
-                <button type="button" className="group-inline-button" onClick={() => void copy(number)}>
-                  {copied ? messages.copied : messages.copy}
-                </button>
-              </span>
+              <TrackingNumber number={number} />
             </Group.Field>
             <Group.ActionLink to={CORREO_TRACKING_URL} target="_blank" rel="noopener noreferrer" icon="external">
               {messages.trackAtCorreo}

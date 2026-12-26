@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { useLocation } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { changePhone, type Customer } from './accountApi.ts';
 import { Group } from './Group.tsx';
+import { asksToOpenForm } from './openForm.ts';
 import { CUSTOMER_KEY } from './useCustomer.ts';
 
 const messages = es.account.myAccount;
@@ -23,7 +25,9 @@ type Closed = 'saved' | 'cancelled' | null;
  */
 export function PersonalDataCard({ customer, onSignedOut }: PersonalDataCardProps) {
   const fieldId = useId();
-  const [editing, setEditing] = useState(false);
+  // T-E7-127: "Agregar" of the summary's "Completá tu perfil" comes with the field open.
+  const location = useLocation();
+  const [editing, setEditing] = useState(() => asksToOpenForm(location.state));
   const [closed, setClosed] = useState<Closed>(null);
   const savedRef = useRef<HTMLParagraphElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);

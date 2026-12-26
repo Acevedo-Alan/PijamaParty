@@ -916,11 +916,22 @@ export const es = {
     summary: {
       /** T-E7-63: the line under the greeting. */
       intro: 'Tus pedidos, tu dirección y tus datos.',
+      /** T-E7-127: how complete the account is. */
+      profile: {
+        title: 'Completá tu perfil',
+        count: (done: number, total: number) => `${String(done)} de ${String(total)} listos`,
+        steps: { email: 'Email verificado', phone: 'Teléfono', address: 'Dirección principal' },
+        done: 'listo',
+        missing: 'falta',
+        addShort: 'Agregar',
+        add: { email: '', phone: 'Agregar teléfono', address: 'Agregar dirección principal' },
+        complete: 'Tu perfil está completo. ¡Gracias!',
+      },
       recentOrders: 'Pedidos recientes',
       allOrders: 'Ver todos mis pedidos',
       primaryAddress: 'Dirección principal',
       manageAddresses: 'Administrar direcciones',
-      noAddresses: 'Todavía no guardaste ninguna dirección.',
+      noAddresses: 'Todavía no guardaste ninguna dirección. Con una, tu próxima compra es más rápida.',
       addAddress: 'Agregar una dirección',
       yourData: 'Tus datos',
       dataAndAccess: 'Datos y acceso',
@@ -1039,7 +1050,7 @@ export const es = {
       loading: 'Cargando tus pedidos…',
       loadError: 'No pudimos cargar tus pedidos.',
       retry: 'Reintentar',
-      empty: 'Todavía no hiciste ningún pedido.',
+      empty: 'Todavía no hiciste ningún pedido. ¡Tu próximo pijama te está esperando!',
       goShopping: 'Ir a la tienda',
       /** The order's date, already formatted, e.g. "Hecho el 13/10/2026". */
       placedOn: (date: string) => `Hecho el ${date}`,
@@ -1051,9 +1062,15 @@ export const es = {
       backShort: 'Mis pedidos',
       /** T-E7-64: an order's card and its detail. */
       placedOnShort: (date: string) => `hecho el ${date}`,
+      /** T-E7-127: the steps of the timeline, short enough for four in a row on a phone. */
+      steps: { PAID: 'Pago aprobado', PREPARING: 'Preparando', SHIPPED: 'Enviado', DELIVERED: 'Entregado' },
+      stepDone: 'completado',
+      photos: 'Productos del pedido',
+      morePhotos: (count: number) => `y ${String(count)} más`,
+      cancelledNote: 'Este pedido se canceló.',
+      expiredNote: 'Se venció el plazo para pagarlo.',
       step: (step: number) => `Paso ${String(step)} de 4`,
       stepWithCarrier: (step: number) => `Paso ${String(step)} de 4 · Correo Argentino`,
-      trackShipment: 'Seguir envío',
       viewDetail: 'Ver detalle',
       /** UC-22: the account has no link to pay (its token is kept only as a hash): the email has it. */
       payFromEmail: 'Lo pagás desde el enlace del email que te enviamos al hacer el pedido.',
@@ -1082,7 +1099,7 @@ export const es = {
       loading: 'Cargando tus direcciones…',
       loadError: 'No pudimos cargar tus direcciones.',
       retry: 'Reintentar',
-      empty: 'Todavía no guardaste ninguna dirección.',
+      empty: 'Todavía no guardaste ninguna dirección. Con una, tu próxima compra es más rápida.',
       primary: 'Principal',
       add: 'Agregar dirección',
       newTitle: 'Nueva dirección',
