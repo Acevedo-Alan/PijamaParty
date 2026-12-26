@@ -7,12 +7,14 @@ import type { ListedProduct } from './catalogApi.ts';
 import { CardSizes } from './CardSizes.tsx';
 import { ColorSwatches } from './ColorSwatches.tsx';
 import { PRODUCT_PHOTO_TRANSITION, productPath } from './productTransition.ts';
-import { usePrefetchProduct } from './usePrefetchProduct.ts';
 import type { ListingView } from './useListingView.ts';
+import { usePrefetchProduct } from './usePrefetchProduct.ts';
 import { useSwipe } from './useSwipe.ts';
+import { LOW_STOCK_UNITS } from './variantSelection.ts';
+import './cardFrame.css';
 
 /** Two columns on mobile, three from 640 px and four from 980 px, inside the 1180 px content width. */
-const GRID_IMAGE_SIZES = '(min-width: 980px) 280px, (min-width: 640px) 33vw, 50vw';
+const GRID_IMAGE_SIZES = '(min-width: 980px) 260px, (min-width: 640px) calc(33vw - 60px), calc(50vw - 48px)';
 /** The list view's thumbnail (T-E7-06). */
 const LIST_IMAGE_SIZES = '96px';
 
@@ -20,7 +22,8 @@ const LIST_IMAGE_SIZES = '96px';
 export type CardPhotoPriority = 'lazy' | 'eager' | 'high';
 
 /**
- * A product of the grid (UC-01): first photo, the second one on hover in the grid view (T-E7-14) or by a swipe on
+ * A product of the grid (UC-01), an embroidered label there (T-E7-129): first photo, the second one on hover in the
+ * grid view (T-E7-14) or by a swipe on
  * touch devices (T-E7-32), the "Nuevo" (D-05) and "Sold out" labels, the colors with stock (D-04) at the left of
  * the sizes (T-E7-35), the name and the price, "from" only when its variants have more than one. T-E7-70: in the list
  * view the labels leave the small photo for small words beside the colors, the price sits at the photo's bottom
@@ -38,6 +41,8 @@ interface ProductCardProps {
    * with the page's own gallery.
    */
   travel?: boolean;
+  /** Without it, the plain card (the cart panel's suggestions). */
+  framed?: boolean;
 }
 
 export const ProductCard = memo(function ProductCard(props: ProductCardProps) {
@@ -56,18 +61,22 @@ function CardBody({
   view = 'grid',
   headingLevel = 2,
   travel = false,
+  framed = true,
   photoName,
 }: ProductCardProps & { photoName: string | undefined }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const prefetch = usePrefetchProduct(product.slug);
-  const { slug, name, image, secondImage, fromPriceCents, priceVaries, soldOut, colors, sizes, isNew } = product;
-  // T-E7-79: one label per card, so they never stack; "Agotado" wins over "Nuevo".
-  const label = soldOut ? 'sold-out' : isNew ? 'new' : null;
-  const labelText = soldOut ? es.catalog.soldOut : es.catalog.isNew;
+  const { slug, name, image, secondImage, fromPriceCents, priceVaries, soldOut, availableUnits, colors, sizes, isNew } = product;
+  // T-E7-79: one label per card, so they never stack. T-E7-130: "Agotado" is on the plaque in the grid, where the sizes
+  // go, and "Últimas unidades" wins over "Nuevo".
+  const label = soldOut ? 'sold-out' : availableUnits <= LOW_STOCK_UNITS ? 'last' : isNew ? 'new' : null;
+  const labelText = soldOut ? es.catalog.soldOut : label === 'last' ? es.catalog.lastUnits : es.catalog.isNew;
   const swipeable = image !== null && secondImage !== null && view === 'grid';
   const [shown, setShown] = useState(0);
-  // The second photo is requested on touch devices only once a finger touches this card's photo (T-E7-32).
-  const [touched, setTouched] = useState(false);
+  // The second photo is requested only once the mouse rests on this card (T-E7-129) or a finger touches its photo
+  // (T-E7-32), and fades in once it has arrived.
+  const [secondWanted, setSecondWanted] = useState(false);
+  const [secondReady, setSecondReady] = useState(false);
   const swipe = useSwipe(shown, swipeable ? 2 : 1, setShown);
   const mediaStyle: CSSProperties | undefined =
     swipeable || photoName !== undefined
@@ -78,8 +87,22 @@ function CardBody({
       : undefined;
 
   return (
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up
-    <Link to={productPath(slug)} className="card" viewTransition={travel} {...prefetch}>
+    <Link to={productPath(slug)} className={`card${framed && view === 'grid' ? ' framed' : ''}${soldOut ? ' sold-out' : ''}`}
+      viewTransition={travel} // eslint-disable-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up
+      {...prefetch}
+      onPointerEnter={(event) => {
+        prefetch.onPointerEnter(event);
+        if (event.pointerType === 'mouse') {
+          setSecondWanted(true);
+        }
+      }}
+    >
+      {framed && view === 'grid' && (
+        <>
+          <span className="card-corners" aria-hidden="true" />
+          <span className="card-corners bottom" aria-hidden="true" />
+        </>
+      )}
       <div
         className={`card-media${swipeable ? ' swipeable' : ''}${swipe.offset === null ? '' : ' dragging'}`}
         style={mediaStyle}
@@ -88,7 +111,7 @@ function CardBody({
           // Only a finger swipes: the mouse shows the second photo on hover instead (T-E7-14).
           onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
             if (event.pointerType === 'touch') {
-              setTouched(true);
+              setSecondWanted(true);
               swipe.handlers.onPointerDown(event);
             }
           },
@@ -107,17 +130,18 @@ function CardBody({
             {...(image.placeholder === undefined ? {} : { placeholder: image.placeholder })}
           />
         )}
-        {/* Hidden by CSS except on hover devices, or on touch devices once touched, so a phone downloads it only when
-            it may be swiped to; the first photo carries the name, so this one is decorative. */}
-        {swipeable && (
+        {/* Decorative: the name is in the card's text. */}
+        {swipeable && secondWanted && (
           <img
-            className={`card-second-photo${touched ? ' touched' : ''}`}
+            className={secondReady ? 'card-second-photo ready' : 'card-second-photo'}
             src={secondImage.src}
             srcSet={secondImage.srcSet}
             sizes={GRID_IMAGE_SIZES}
             alt=""
-            loading="lazy"
             decoding="async"
+            onLoad={() => {
+              setSecondReady(true);
+            }}
             data-testid="second-photo"
           />
         )}
@@ -127,7 +151,7 @@ function CardBody({
             <span className={shown === 1 ? 'on' : undefined} />
           </span>
         )}
-        {view === 'grid' && label !== null && (
+        {view === 'grid' && label !== null && !soldOut && (
           <div className="card-badges">
             <span className={`badge ${label}`}>{labelText}</span>
           </div>
@@ -147,12 +171,13 @@ function CardBody({
           </div>
         )
       ) : (
-        // Kept even without sizes in stock, so the names of a row start at one height.
         <div className="card-meta">
-          <CardSizes sizes={sizes} />
+          {soldOut ? <p className="card-sizes sold-out">{labelText}</p> : <CardSizes sizes={sizes} />}
         </div>
       )}
-      <Heading className="card-title">{name}</Heading>
+      <Heading className="card-title">
+        <span className="card-name">{name}</span>
+      </Heading>
       {/* UC-01: "Desde" only when its variants have more than one price. */}
       <p className="price">
         {priceVaries && <span className="price-from">{es.catalog.fromPrice}&nbsp;</span>}

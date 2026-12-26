@@ -126,8 +126,8 @@
   }
 }
 
-/* T-E7-14: the second photo over the first on hover. display: none elsewhere, so a lazy image is never requested on
-   touch devices. Opacity only, which reduced motion allows. */
+/* T-E7-14: the second photo over the first on hover, once it has arrived (T-E7-129). Opacity only, which reduced
+   motion allows. */
 .card-second-photo {
   display: none;
 }
@@ -149,14 +149,14 @@
 
   /* T-E7-88: a short pause before it shows, so sweeping the mouse across the grid does not flash every card; it
      leaves at once. */
-  .card:hover .card-second-photo {
+  .card:hover .card-second-photo.ready {
     opacity: 1;
     transition-delay: 120ms;
   }
 }
 
 /* T-E7-32: on touch devices both photos sit side by side and a swipe slides between them; the second one is only
-   displayed, and so requested, once the card's photo has been touched. */
+   there, and so requested, once the card's photo has been touched. */
 .card-dots {
   display: none;
 }
@@ -183,7 +183,7 @@
     transform: translateX(calc(var(--photo) * -100% + var(--drag)));
   }
 
-  .card-second-photo.touched {
+  .card-second-photo {
     display: block;
     position: absolute;
     inset: 0;
@@ -287,8 +287,10 @@
   color: var(--accent-text);
 }
 
-.badge.sold-out {
-  color: var(--ink-soft);
+/* T-E7-130: three units or fewer left (LOW_STOCK_UNITS), in the price's bordó with stitches of its own. */
+.badge.last {
+  color: var(--accent-text);
+  outline-color: var(--accent);
 }
 
 /* D-04: the colors with stock as small circles; light tones get the strong border (3:1, colorTones.ts). */

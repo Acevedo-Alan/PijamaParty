@@ -108,7 +108,7 @@ describe('product import (UC-49)', () => {
     expect(screen.getByText('Sin precio').closest('li')).toHaveTextContent(messages.problems.EMPTY_PRICE);
     expect(screen.getByText('Rota').closest('li')).toHaveTextContent(messages.misshapen);
     expect(screen.getByText(messages.toClassify(1))).toBeInTheDocument();
-    expect(screen.getByText(messages.toPrice(1))).toBeInTheDocument();
+    expect(screen.getByText(messages.toPrice(1)).closest('details')).toHaveAttribute('open');
     expect(screen.getByText(messages.stockIgnored(1))).toBeInTheDocument();
     expect(api.callsTo(PREVIEW)[0]?.options.body).toMatchObject({ rows: [{ name: 'Pijama Luna', stock: '4' }, {}, {}, {}] });
     expect(api.callsTo(IMPORT)).toHaveLength(0);

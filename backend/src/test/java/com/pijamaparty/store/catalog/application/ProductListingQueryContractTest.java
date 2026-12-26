@@ -109,8 +109,8 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
         assertThat(list(ProductFilter.none(), ProductSort.NEWEST))
             .extracting(ListedProduct::name, ListedProduct::colors)
             .containsExactly(
-                tuple("Agotado", List.of()),
-                tuple("Pijama", List.of("Celeste", "Rosa")));
+                tuple("Pijama", List.of("Celeste", "Rosa")),
+                tuple("Agotado", List.of()));
     }
 
     @Test
@@ -126,9 +126,9 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
         assertThat(list(ProductFilter.none(), ProductSort.NEWEST))
             .extracting(ListedProduct::name, ListedProduct::sizes)
             .containsExactly(
-                tuple("Agotado", List.of(new ProductListingItem.SizeOffer("M", false))),
                 tuple("Pijama", List.of(new ProductListingItem.SizeOffer("S", true),
-                    new ProductListingItem.SizeOffer("M", false), new ProductListingItem.SizeOffer("L", true))));
+                    new ProductListingItem.SizeOffer("M", false), new ProductListingItem.SizeOffer("L", true))),
+                tuple("Agotado", List.of(new ProductListingItem.SizeOffer("M", false))));
     }
 
     @Test
@@ -239,6 +239,40 @@ public abstract class ProductListingQueryContractTest<T extends ProductListingQu
             .containsExactly("Más nuevo 1000", "Nuevo 2000", "Viejo 2000", "Medio 3000");
         assertThat(names(ProductFilter.none(), ProductSort.PRICE_DESC))
             .containsExactly("Medio 3000", "Nuevo 2000", "Viejo 2000", "Más nuevo 1000");
+    }
+
+    @Test
+    void givenSoldOutProducts_whenListingInAnySort_thenTheyGoLastInThatSameOrderAlsoAcrossPages() {
+        stocked(product(summer, "Agotado barato", 3, M, ROSA, 500), 0);
+        stocked(product(summer, "Agotado caro", 2, M, ROSA, 9000), 0);
+        stocked(product(summer, "Con stock 2000", 1, M, ROSA, 2000), 1);
+        stocked(product(summer, "Con stock 1000", 0, M, ROSA, 1000), 1);
+        persistAndForget();
+
+        assertThat(names(ProductFilter.none(), ProductSort.NEWEST))
+            .containsExactly("Con stock 2000", "Con stock 1000", "Agotado barato", "Agotado caro");
+        assertThat(names(ProductFilter.none(), ProductSort.PRICE_ASC))
+            .containsExactly("Con stock 1000", "Con stock 2000", "Agotado barato", "Agotado caro");
+        assertThat(names(ProductFilter.none(), ProductSort.PRICE_DESC))
+            .containsExactly("Con stock 2000", "Con stock 1000", "Agotado caro", "Agotado barato");
+        assertThat(subject.list(ProductFilter.none(), ProductSort.PRICE_ASC, 1, 2))
+            .extracting(ListedProduct::name).containsExactly("Con stock 2000", "Agotado barato");
+    }
+
+    @Test
+    void givenVariantsWithAndWithoutStock_whenListing_thenTheAvailableUnitsAreThoseOfTheActivePricedOnesTogether() {
+        Product product = stored(product(summer, "Pijama", 1, List.of("S", "M", "L", "XL"), ROSA, 1000,
+            p -> p.inactive("L", "Rosa").unpriced("XL", "Rosa")));
+        givenAvailable(variant(product, "S", "Rosa"), 2);
+        givenAvailable(variant(product, "M", "Rosa"), 1);
+        givenAvailable(variant(product, "L", "Rosa"), 7);
+        givenAvailable(variant(product, "XL", "Rosa"), 7);
+        stocked(product(summer, "Agotado", 0, M, ROSA, 1000), 0);
+        persistAndForget();
+
+        assertThat(list(ProductFilter.none(), ProductSort.NEWEST))
+            .extracting(ListedProduct::name, ListedProduct::availableUnits)
+            .containsExactly(tuple("Pijama", 3L), tuple("Agotado", 0L));
     }
 
     @Test

@@ -13,7 +13,7 @@ import java.util.Optional;
  */
 public record ListedProduct(String slug, String name, Optional<ProductListingItem.ListingImage> image,
                             Optional<ProductListingItem.ListingImage> secondImage, Money fromPrice,
-                            boolean priceVaries, boolean soldOut,
+                            boolean priceVaries, boolean soldOut, long availableUnits,
                             List<String> colors, List<ProductListingItem.SizeOffer> sizes, Instant createdAt) {
 
     public ListedProduct {
@@ -32,7 +32,7 @@ public record ListedProduct(String slug, String name, Optional<ProductListingIte
      * at all (T-E7-92: not while most of the catalog is new).
      */
     public ProductListingItem toItem(Instant now, boolean labelsNew) {
-        return new ProductListingItem(slug, name, image, secondImage, fromPrice, priceVaries, soldOut, colors, sizes,
+        return new ProductListingItem(slug, name, image, secondImage, fromPrice, priceVaries, soldOut, availableUnits, colors, sizes,
             labelsNew && Product.isNew(createdAt, now));
     }
 }

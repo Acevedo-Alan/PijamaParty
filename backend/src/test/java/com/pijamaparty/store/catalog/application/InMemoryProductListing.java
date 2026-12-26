@@ -57,7 +57,8 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
         };
         return listed(filter.category()).stream()
             .filter(product -> matches(product, filter))
-            .sorted(order)
+            .sorted(Comparator.comparing((Product product) -> sellable(product).stream().noneMatch(this::hasStock))
+                .thenComparing(order))
             .skip(offset)
             .limit(limit)
             .map(this::toListed)
@@ -175,6 +176,7 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
             InMemoryProductStore.photosOf(product).stream().skip(1).findFirst()
                 .map(image -> ProductListingItem.ListingImage.of(image.storageKey(), image.placeholder())),
             fromPrice(product), priceVaries(product), inStock.isEmpty(),
+            inStock.stream().mapToLong(variant -> available.get(variant.id())).sum(),
             byPositionThenText(inStock, variant -> variant.color().value(), Variant::colorPosition),
             sizes(product), product.createdAt());
     }

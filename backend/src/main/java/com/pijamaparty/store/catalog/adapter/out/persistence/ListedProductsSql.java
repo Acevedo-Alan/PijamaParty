@@ -46,7 +46,8 @@ final class ListedProductsSql {
             SELECT p.id, p.slug, p.name, p.created_at, p.search_vector,
                    min(v.price_cents) AS from_price_cents,
                    min(v.price_cents) <> max(v.price_cents) AS price_varies,
-                   NOT bool_or(coalesce(a.available, 0) > 0) AS sold_out
+                   NOT bool_or(coalesce(a.available, 0) > 0) AS sold_out,
+                   coalesce(sum(a.available) FILTER (WHERE a.available > 0), 0) AS available_units
             FROM product p
             JOIN category c ON c.id = p.category_id AND c.active
             JOIN variant v ON v.product_id = p.id AND v.active AND v.price_cents IS NOT NULL
@@ -79,9 +80,10 @@ final class ListedProductsSql {
     // One page of the matching products with their first two photos (the second shows on hover, T-E7-14) and the
     // colors of their active priced variants with available stock, in display order (D-04, the rule of the color
     // filter), and the sizes of all of them in display order, each with whether one has available stock (T-E7-35, the
-    // order of the size filter): two arrays of the same length.
+    // order of the size filter): two arrays of the same length. Whatever the sort, the sold-out products go last
+    // (T-E1-36); the sort orders each of the two groups.
     static final String LIST = MATCHING + """
-        SELECT m.slug, m.name, m.from_price_cents, m.price_varies, m.sold_out, m.created_at, i.storage_key, i.placeholder,
+        SELECT m.slug, m.name, m.from_price_cents, m.price_varies, m.sold_out, m.available_units, m.created_at, i.storage_key, i.placeholder,
                s.second_storage_key, s.second_placeholder, z.sizes, z.sizes_in_stock,
                ARRAY(SELECT v.color
                      FROM variant v
@@ -115,7 +117,8 @@ final class ListedProductsSql {
                 GROUP BY v.size
             ) o
         ) z ON true
-        ORDER BY CASE WHEN :sort = 'RELEVANCE' THEN ts_rank(m.search_vector, (SELECT query FROM search)) END DESC,
+        ORDER BY m.sold_out,
+                 CASE WHEN :sort = 'RELEVANCE' THEN ts_rank(m.search_vector, (SELECT query FROM search)) END DESC,
                  CASE WHEN :sort = 'PRICE_ASC' THEN m.from_price_cents END ASC,
                  CASE WHEN :sort = 'PRICE_DESC' THEN m.from_price_cents END DESC,
                  m.created_at DESC, m.id DESC
@@ -157,6 +160,7 @@ final class ListedProductsSql {
         return new ListedProduct(row.getString("slug"), row.getString("name"), image(row),
             image(row, "second_storage_key", "second_placeholder"),
             Money.of(row.getLong("from_price_cents")), row.getBoolean("price_varies"), row.getBoolean("sold_out"),
+            row.getLong("available_units"),
             List.of((String[]) row.getArray("colors").getArray()), sizes(row),
             row.getObject("created_at", OffsetDateTime.class).toInstant());
     }

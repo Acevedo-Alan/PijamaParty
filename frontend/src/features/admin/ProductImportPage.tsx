@@ -83,7 +83,7 @@ function PreviewBlocks({ preview }: { preview: Preview }) {
         </ImportBlock>
       )}
       {priced.length > 0 && (
-        <ImportBlock title={messages.toPrice(priced.length)}>
+        <ImportBlock title={messages.toPrice(priced.length)} open>
           {priced.map((product) => (
             <li key={product.row.number}>
               <strong>{rowTitle(product.row)}</strong>:{' '}

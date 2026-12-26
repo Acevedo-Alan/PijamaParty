@@ -1,5 +1,16 @@
 const CENTS_PER_PESO = 100;
 
+/**
+ * T-E8-42: a price that is not a multiple of this is allowed, with a warning. The product import has the same rule on
+ * the server (`ProductImportRow.REVIEWED_MULTIPLE_CENTS`): change both.
+ */
+export const REVIEWED_PRICE_MULTIPLE_CENTS = 100 * CENTS_PER_PESO;
+
+/** Whether a price has cents or is not a multiple of $ 100, which is often a typo or an old price list. */
+export function isUnusualPrice(cents: number): boolean {
+  return cents % REVIEWED_PRICE_MULTIPLE_CENTS !== 0;
+}
+
 /** Whole pesos with dots between thousands, or without them; optional cents after a comma ("12.500,50"). */
 const ARGENTINE_AMOUNT = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;
 /** Also accepted: a dot before 1 or 2 decimals, as a computer keyboard may type it ("12500.5"). */

@@ -26,6 +26,7 @@ function toListed(product: ProductDetail): ListedProduct {
     fromPriceCents: product.fromPriceCents,
     priceVaries: new Set(product.variants.map((variant) => variant.priceCents)).size > 1,
     soldOut: product.variants.every((variant) => variant.available === 0),
+    availableUnits: product.variants.reduce((units, variant) => units + variant.available, 0),
     colors: product.colors.filter(inStock),
     sizes: product.sizes.map((size) => ({ size, inStock: sizeInStock(size) })),
     // The detail does not say it (T-E7-33).

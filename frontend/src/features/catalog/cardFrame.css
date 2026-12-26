@@ -1,0 +1,277 @@
+/*
+ * T-E7-129: a product card of a grid is an embroidered label, a small sister of the store's ornate sheet
+ * (OrnateCard.css): a paper rosier than the page, a rose edge and, inside it, a line of stitches; the photo sits on it
+ * with a margin of its own, so one with a white background no longer melts into the page. Only transform and opacity
+ * move, the shadow is still, and there is no filter: a listing can show hundreds.
+ */
+.product-grid {
+  --card-stitch: 4px;
+  --card-pad: 12px;
+  --card-name-line: 18px;
+  --card-name-lines: 3;
+  --card-price-line: 20px;
+}
+
+@media (min-width: 640px) {
+  .product-grid {
+    --card-stitch: 6px;
+    --card-pad: 16px;
+    --card-name-line: 21px;
+    --card-name-lines: 2;
+    --card-price-line: 24px;
+  }
+}
+
+.product-grid:has(> li > .framed) {
+  gap: var(--space-4) var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .product-grid:has(> li > .framed) {
+    gap: var(--space-6) var(--space-5);
+  }
+}
+
+.card.framed {
+  position: relative;
+  isolation: isolate;
+  padding: var(--card-pad);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-m);
+  background: var(--card-paper);
+  text-align: center;
+}
+
+.card.framed::before,
+.card.framed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  outline: 1px dashed var(--stitch-rose);
+  outline-offset: calc(var(--card-stitch) * -1);
+  pointer-events: none;
+}
+
+/* The bordó stitches and the warm shadow of a card under the mouse or the focus, drawn once and faded in. */
+.card.framed::after {
+  outline-color: var(--accent-text);
+  box-shadow: var(--shadow-accent);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.card.framed:focus-visible {
+  border-radius: var(--radius-m);
+  transform: translateY(-3px);
+}
+
+.card.framed:focus-visible::after {
+  opacity: 1;
+}
+
+.card.framed .card-media::after {
+  box-shadow: inset 0 0 0 1px var(--plaque-edge);
+}
+
+/* T-E7-130: a cream veil over a sold-out photo, thin enough to tell the print; a filter would cost a layer per card. */
+.card.framed.sold-out .card-media::after {
+  background: var(--sold-out-veil);
+}
+
+.card.framed :is(.ph, .card-second-photo) {
+  border-radius: var(--radius-s);
+}
+
+/* T-E7-130: a photo taller than 3:4 loses more from its foot than from its top, where faces and hoods are. */
+.card.framed :is(.ph img, .card-second-photo) {
+  object-position: center 40%;
+}
+
+.card.framed .card-media,
+.card.framed .card-media::after {
+  border-radius: var(--radius-s);
+}
+
+/* T-E7-130: "Agotado" where the sizes go, in warm sand; the word says it, the color only follows. */
+.card .card-sizes.sold-out {
+  border-color: var(--sand-edge);
+  background: var(--sand);
+  color: var(--sand-ink);
+  font-weight: 600;
+}
+
+.card.sold-out .price {
+  color: var(--ink-soft);
+}
+
+/*
+ * T-E7-130: the name in the middle of the room of its longest: two lines, or three on a phone, where it is never cut.
+ * So a name of one line and one of three have the same rhythm, and the price is always as far under it.
+ */
+.card.framed .card-title {
+  display: grid;
+  align-content: center;
+  min-height: calc(var(--card-name-line) * var(--card-name-lines));
+  font-family: var(--ff-editorial);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: var(--card-name-line);
+}
+
+@media (min-width: 640px) {
+  .card.framed .card-name {
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+.card.framed:not(.sold-out) .price {
+  color: var(--accent-text);
+}
+
+.card.framed .price {
+  padding-top: var(--space-1);
+  font-size: var(--text-md);
+  line-height: var(--card-price-line);
+  white-space: nowrap;
+}
+
+/* No line of its own, or its row's price would sit a pixel lower. */
+.card.framed .price-from {
+  font-size: var(--text-2xs);
+  line-height: 1;
+}
+
+/* On a phone the photo is narrow: the sizes' plaque reaches a little past it, onto the paper, so no size is cut. */
+@media (max-width: 639px) {
+  .card.framed .card-meta {
+    margin-inline: calc(var(--space-1) * -1.5);
+  }
+
+  .card.framed .card-sizes {
+    max-width: 100%;
+    padding-inline: calc(var(--space-1) + 12px);
+    font-size: var(--text-2xs);
+    letter-spacing: 0;
+  }
+
+  .card.framed .card-sizes::before {
+    left: var(--space-1);
+  }
+
+  .card.framed .card-sizes::after {
+    right: var(--space-1);
+  }
+}
+
+@media (min-width: 640px) {
+  .card.framed .card-title {
+    font-size: var(--text-base);
+  }
+
+  .card.framed .price {
+    font-size: var(--text-lg);
+  }
+
+  .card.framed .price-from {
+    font-size: var(--text-sm);
+  }
+}
+
+@media (hover: hover) {
+  .card.framed:hover::after {
+    opacity: 1;
+  }
+
+  .card.framed:hover .ph {
+    box-shadow: none;
+  }
+}
+
+/* The sheet's scrolls, small, in the four corners inside the stitches: each strip draws two. Wide screens only. */
+.card-corners {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .card-corners {
+    position: absolute;
+    inset: var(--space-2) var(--space-2) auto;
+    display: block;
+    height: 20px;
+    pointer-events: none;
+  }
+
+  .card-corners.bottom {
+    inset: auto var(--space-2) var(--space-2);
+    transform: scaleY(-1);
+  }
+
+  .card-corners::before,
+  .card-corners::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    background: url('../../assets/ornaments/corner.svg') center / contain no-repeat;
+    opacity: 0.6;
+  }
+
+  .card-corners::after {
+    right: 0;
+    left: auto;
+    transform: scaleX(-1);
+  }
+}
+
+/* The placeholders take the label's shape and height, so nothing moves when the products arrive. */
+.product-grid:not(.list-view):has(> .skeleton-card) {
+  gap: var(--space-4) var(--space-3);
+}
+
+.product-grid:not(.list-view) .skeleton-card {
+  gap: 0;
+  padding: var(--card-pad);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-m);
+  background: var(--card-paper);
+}
+
+.product-grid:not(.list-view) .skeleton-ph {
+  border-radius: var(--radius-s);
+}
+
+/* The sizes' row and the name's margin (24 px), the name's lines, and the price under them. */
+.product-grid:not(.list-view) .skeleton-text {
+  height: calc(var(--card-name-line) * var(--card-name-lines));
+  margin-top: var(--space-6);
+}
+
+.product-grid:not(.list-view) .skeleton-text.short {
+  align-self: center;
+  height: var(--card-price-line);
+  margin-top: var(--space-1);
+}
+
+@media (min-width: 640px) {
+  .product-grid:not(.list-view):has(> .skeleton-card) {
+    gap: var(--space-6) var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.framed:is(:hover, :focus-visible) {
+    transform: none;
+  }
+
+  .card.framed::after {
+    transition: none;
+  }
+}

@@ -2,7 +2,7 @@ import { useId, useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
-import { splitList } from './adminInput.ts';
+import { isUnusualPrice, parsePesos, splitList } from './adminInput.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
 import { sectionId } from './productReadiness.ts';
 import { generateVariants, type AdminProduct, type AdminVariant } from './productsApi.ts';
@@ -19,6 +19,9 @@ const messages = esAdmin.variants;
  */
 function VariantRow({ editor, variant, first }: { editor: ProductEditor; variant: AdminVariant; first: FirstPending }) {
   const [saving, setSaving] = useState(false);
+  const warningId = useId();
+  const typedCents = parsePesos(editor.priceText(variant));
+  const unusual = typedCents !== null && isUnusualPrice(typedCents);
 
   async function run(change: () => Promise<boolean>) {
     setSaving(true);
@@ -49,6 +52,7 @@ function VariantRow({ editor, variant, first }: { editor: ProductEditor; variant
             inputMode="decimal"
             value={editor.priceText(variant)}
             data-gap={first.price === variant.id ? 'price' : undefined}
+            aria-describedby={unusual ? warningId : undefined}
             onChange={(event) => {
               editor.typePrice(variant, event.target.value);
             }}
@@ -60,6 +64,11 @@ function VariantRow({ editor, variant, first }: { editor: ProductEditor; variant
           </button>
         )}
       </form>
+      {unusual && (
+        <p id={warningId} className="price-warning">
+          {messages.unusualPrice}
+        </p>
+      )}
       <div className="admin-actions">
         <label className="switch">
           <input
