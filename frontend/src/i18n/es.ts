@@ -168,6 +168,8 @@ export const es = {
     whatsAppAsk: 'Consultar por WhatsApp',
     /** WCAG 3.2.5: the link opens WhatsApp in a new tab, and says so. */
     whatsAppAskLabel: 'Consultar por WhatsApp (se abre en una pestaña nueva)',
+    /** T-E7-126: hidden until the owner confirms it (whatsAppReplyTime.ts). */
+    whatsAppReplyTime: 'Te respondemos en el día',
     whatsAppAskMessage: (name: string, size: string, color: string | null, price: string, link: string) =>
       `¡Hola! Quería consultar por ${name}, talle ${size}${color === null ? '' : `, color ${color}`} (${price}). ${link}`,
     /** E7: the enlarged view of the main photo. */
@@ -194,6 +196,10 @@ export const es = {
     soldOutOption: (value: string) => `${value}, agotado`,
     /** The exact available stock of the picked size and color (UC-03). */
     available: (count: number) => (count === 1 ? 'Última unidad disponible' : `Hay ${String(count)} disponibles`),
+    /** T-E7-126: few units left, from two up. */
+    lastUnits: (count: number) => `¡Últimas ${String(count)}!`,
+    /** T-E7-126: a product with a single size says it instead of asking for it; the size's name when it has one. */
+    onlySize: (size: string | null) => (size === null ? 'Talle único' : `Talle único: ${size}`),
     noStock: 'Sin stock en este talle y color',
     /** T-E7-36: a picked color sold out in every size. */
     noStockInColor: 'Sin stock en este color',

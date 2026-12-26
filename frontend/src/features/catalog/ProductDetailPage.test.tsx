@@ -155,7 +155,7 @@ describe('product detail (UC-03)', () => {
     const colors = within(await screen.findByRole('group', { name: es.product.color }));
     expect(colors.getByRole('radio', { name: es.product.soldOutOption('Celeste') })).toBeInTheDocument();
     expect(colors.getByRole('radio', { name: 'Rosa' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'M' })).toBeChecked();
+    expect(screen.getByText('Talle único: M').querySelector('.size-check')).not.toBeNull();
   });
 
   it('given both size and color picked with stock, when shown, then the exact stock shows and buying is enabled', async () => {
@@ -164,7 +164,7 @@ describe('product detail (UC-03)', () => {
 
     await userEvent.click(await screen.findByRole('radio', { name: 'Rosa' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent(es.product.available(3));
+    expect(screen.getByRole('status')).toHaveTextContent('¡Últimas 3!');
     expect(addToCart()).toBeEnabled();
   });
 
@@ -172,7 +172,7 @@ describe('product detail (UC-03)', () => {
     stubDetail(answer(200, productDetail()));
     const post = vi.spyOn(api, 'POST');
     renderRoute('/producto/luna');
-    expect(await screen.findByRole('radio', { name: 'M' })).toBeChecked();
+    expect(await screen.findByText('Talle único: M')).toBeInTheDocument();
     expect(screen.queryByText(es.product.pickColor)).not.toBeInTheDocument();
 
     await userEvent.click(addToCart());
@@ -275,7 +275,35 @@ describe('product detail (UC-03)', () => {
     renderRoute('/producto/luna');
 
     expect(await screen.findByRole('radio', { name: 'M' })).toBeChecked();
-    expect(screen.getByRole('status')).toHaveTextContent(es.product.available(3));
+    expect(screen.getByRole('status')).toHaveTextContent('¡Últimas 3!');
+  });
+
+  it.each([
+    ['Único', 'Talle único'],
+    ['unico', 'Talle único'],
+    ['2', 'Talle único: 2'],
+  ])('given the only size %s with stock, when the product page opens, then it is the label "%s", not a button, and it is what is added (T-E7-126)', async (size, label) => {
+    stubDetail(answer(200, productDetail({ sizes: [size], colors: ['Rosa'], variants: [detailVariant(size, 'Rosa', 9)] })));
+    const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(200, { items: [] }));
+    renderRoute('/producto/luna');
+
+    const only = await screen.findByText(label);
+    expect(only.querySelector('.size-check')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(es.product.available(9));
+
+    await userEvent.click(addToCart());
+    expect(post).toHaveBeenCalledOnce();
+    expect(JSON.stringify(post.mock.calls[0])).toContain(detailVariant(size, 'Rosa', 9).id);
+  });
+
+  it('given the only size sold out, when the product page opens, then its label has no tick and nothing can be bought (T-E7-126)', async () => {
+    stubDetail(answer(200, productDetail({ sizes: ['Único'], colors: ['Rosa'], variants: [detailVariant('Único', 'Rosa', 0)] })));
+    renderRoute('/producto/luna');
+
+    expect((await screen.findByText('Talle único')).querySelector('.size-check')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(es.product.noStockAtAll);
+    expect(addToCart()).toBeDisabled();
   });
 
   it('given one unit left of the only size, when the product page opens, then the stock line says it is the last one after a dot for the eyes only (T-E7-77)', async () => {
@@ -294,7 +322,7 @@ describe('product detail (UC-03)', () => {
     expect(productDetailCss).toMatch(/\.stock-dot \{[^}]*background: var\(--accent\);/);
   });
 
-  it('given "Consultar por WhatsApp", when its styles are read, then it is a pill with a soft border and the WhatsApp drawing (T-E7-77)', async () => {
+  it('given "Consultar por WhatsApp", when its styles are read, then it is cream with a rose edge and the WhatsApp drawing in its green, and promises no answer time (T-E7-126)', async () => {
     setStoreContact({ whatsAppNumber: '5493424000000' });
     stubDetail(answer(200, productDetail()));
     renderRoute('/producto/luna');
@@ -303,7 +331,9 @@ describe('product detail (UC-03)', () => {
 
     const ask = screen.getByRole('link', { name: es.product.whatsAppAskLabel });
     expect(ask.querySelector('svg.whatsapp-glyph')).toHaveAttribute('aria-hidden', 'true');
-    expect(productDetailCss).toMatch(/\.pdp-whatsapp \{[^}]*border: 1px solid var\(--line\);[^}]*border-radius: 999px;/);
+    expect(productDetailCss).toMatch(/\.pdp-whatsapp \{[^}]*border: 1px solid var\(--rose\);[^}]*border-radius: var\(--radius-s\);/);
+    expect(productDetailCss).toMatch(/\.pdp-whatsapp-icon \{[^}]*color: var\(--whatsapp\);/);
+    expect(screen.queryByText(es.product.whatsAppReplyTime)).not.toBeInTheDocument();
   });
 
   it('given a color sold out in every size, when it is picked after pressing the buy button, then there is nothing to add, the stock note says why and no size is asked for (T-E7-36)', async () => {
@@ -338,7 +368,8 @@ describe('product detail (UC-03)', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: es.product.soldOutOption('Celeste') }));
 
-    expect(screen.getByRole('radio', { name: es.product.soldOutOption('M') })).toBeDisabled();
+    expect(screen.getByText('Talle único: M').querySelector('.size-check')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(es.product.noStockInColor);
     expect(addToCart()).toBeDisabled();
   });
 
@@ -1021,7 +1052,7 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     const sheet = within(card ?? document.body);
     expect(card?.querySelectorAll('.ornate-corner')).toHaveLength(4);
     expect(sheet.getByRole('heading', { level: 1, name: 'Pijama Luna' })).toBeInTheDocument();
-    expect(sheet.getByRole('group', { name: es.product.size })).toBeInTheDocument();
+    expect(sheet.getByText('Talle único: M')).toBeInTheDocument();
     expect(sheet.getByRole('button', { name: es.product.addToCart })).toBeInTheDocument();
     expect(card?.contains(province)).toBe(false);
     const divider = container.querySelector('.floral-divider');

@@ -15,6 +15,27 @@ interface OptionProps {
   onPick: () => void;
 }
 
+/** T-E7-126: the tick of the picked size and of the only one; CSS shows it when it applies. */
+const SIZE_CHECK = (
+  <svg className="size-check" viewBox="0 0 20 20" aria-hidden="true">
+    <circle cx="10" cy="10" r="9" />
+    <path d="M5.8 10.4l2.8 2.8 5.6-6" />
+  </svg>
+);
+
+/**
+ * T-E7-126: the only size of a product, as a label and not as a button: there is nothing to pick. It is already the
+ * picked one when it has stock, which its tick says.
+ */
+function OnlySize({ size, picked }: { size: string; picked: boolean }) {
+  return (
+    <p className={picked ? 'only-size' : 'only-size sold-out'}>
+      {picked && SIZE_CHECK}
+      {es.product.onlySize(isSingleValue(size) ? null : displaySize(size))}
+    </p>
+  );
+}
+
 /** A size as a square button (E7); the real radio stays in the page for keyboards and screen readers. */
 function SizeOption({ name, value, checked, disabled = false, soldOut, onPick }: OptionProps) {
   return (
@@ -29,6 +50,7 @@ function SizeOption({ name, value, checked, disabled = false, soldOut, onPick }:
         {...(soldOut ? { 'aria-label': es.product.soldOutOption(displaySize(value)) } : {})}
       />
       {displaySize(value)}
+      {SIZE_CHECK}
     </label>
   );
 }
@@ -138,7 +160,7 @@ function OnlyColor({ color }: { color: string }) {
 /**
  * Color and size as two radio groups (UC-03): colors as swatches with the picked color's name, sizes as square
  * buttons (E7). A size without stock in the picked color is disabled. A color stays selectable to see its photos,
- * but shows as sold out when it has no stock in the picked size.
+ * but shows as sold out when it has no stock in the picked size. A single size is a label, not a group (T-E7-126).
  */
 export function VariantPicker({
   sizes,
@@ -153,6 +175,7 @@ export function VariantPicker({
   onPickColor,
 }: VariantPickerProps) {
   const [onlyColor] = colors.length === 1 ? colors : [];
+  const [onlySize] = sizes.length === 1 ? sizes : [];
   const sizeLabelId = useId();
   const sizeMissingId = useId();
   const colorMissingId = useId();
@@ -197,7 +220,13 @@ export function VariantPicker({
       ) : (
         <OnlyColor color={onlyColor} />
       )}
-      {/* Named by its label alone, so the size guide link beside it is not read as part of the group's name. */}
+      {onlySize !== undefined ? (
+        <div className="option-group only-size-row" data-group="size">
+          <OnlySize size={onlySize} picked={selection.size === onlySize} />
+          {sizeGuide}
+        </div>
+      ) : (
+      /* Named by its label alone, so the size guide link beside it is not read as part of the group's name. */
       <fieldset
         className={sizeMissing ? 'option-group is-missing' : 'option-group'}
         data-group="size"
@@ -230,6 +259,7 @@ export function VariantPicker({
         </div>
         <MissingPick id={sizeMissingId} shown={sizeMissing} text={es.product.pickSize} />
       </fieldset>
+      )}
     </div>
   );
 }

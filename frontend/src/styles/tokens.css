@@ -30,6 +30,8 @@
    */
   --accent-text: var(--accent-hover);
   --line-strong: #958178;
+  /* T-E7-124: the fine line under a text link, the store's rose at 3:1 on --bg and --surface; bordó on hover. */
+  --link-line: #cf7286;
   /*
    * The focus of an account page's field (T-E7-47): a soft ring of the accent around a 1 px --accent edge, which is
    * what carries the 4.29:1; the ring only softens it.
@@ -73,6 +75,8 @@
   --shadow-toast: 0 10px 24px rgb(74 58 58 / 0.18);
   /* The disabled button, the edge of a color swatch and the add button sparkles */
   --disabled-bg: #d9d2c4;
+  /* T-E7-126: WhatsApp's green, for its drawing only (3:1 on white); the words beside it are bordó. */
+  --whatsapp: #1da851;
   --swatch-edge: rgb(0 0 0 / 0.12);
   --spark-pink: #f2a7c3;
   --spark-blue: #a9c8f5;

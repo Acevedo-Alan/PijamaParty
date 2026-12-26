@@ -229,10 +229,12 @@
   font-weight: 700;
 }
 
+/* T-E7-126: a size without stock: faint, with a fine diagonal. The radio's name says "agotado". */
 .chip.sold-out {
+  border-color: var(--line-strong);
+  background: linear-gradient(to top right, transparent calc(50% - 0.6px), var(--ink-soft) 50%, transparent calc(50% + 0.6px));
   color: var(--ink-soft);
-  border-style: dashed;
-  text-decoration: line-through;
+  opacity: 0.55;
 }
 
 .chip:has(input:disabled) {
@@ -244,6 +246,17 @@
   margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--ink-soft);
+}
+
+/* T-E7-126: every stock says itself after a dot: green with plenty, rose with the last ones. */
+.stock-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stock-ok .stock-dot {
+  background: var(--success);
 }
 
 /* T-E7-77: the last unit, in the brand's wine after a small rose dot. */
@@ -271,6 +284,8 @@
 .add-cart {
   position: relative;
   display: grid;
+  /* T-E7-126: the wider "¡Listo! En tu bolsa" does not push the first face off the middle. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
   width: 100%;
@@ -346,6 +361,14 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* T-E7-126: on a phone not even "Agregar" and the subtotal fit side by side: the subtotal was cut at the edge. The
+   price is already over the sizes. */
+@container (max-width: 189px) {
+  .add-cart-face .add-cart-total {
+    display: none;
   }
 }
 
@@ -686,18 +709,17 @@
   color: var(--danger);
 }
 
-/* UC-03: "Consultar por WhatsApp", secondary to the add button: outlined, the same look as the order's chat link. */
+/* UC-03, T-E7-126: "Consultar por WhatsApp", secondary to the add button: cream, a rose edge and soft corners. */
 .pdp-whatsapp {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-height: 48px;
-  padding: var(--space-2) var(--space-5);
-  /* T-E7-77: a pill like the add button, its border softer so it does not compete with it. */
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
+  padding: var(--space-2);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-s);
+  background: var(--bg);
   color: var(--accent-text);
   font-weight: 600;
   text-align: center;
@@ -710,9 +732,60 @@
   flex-shrink: 0;
 }
 
+.pdp-whatsapp-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--rose);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--whatsapp);
+}
+
+.pdp-whatsapp-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pdp-whatsapp-text small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.pdp-whatsapp-arrow {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pdp-whatsapp:active {
+  border-color: var(--accent-text);
+  background: var(--rose-soft);
+}
+
 @media (hover: hover) {
   .pdp-whatsapp:hover {
-    border-color: var(--accent);
+    border-color: var(--accent-text);
+    background: var(--rose-soft);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pdp-whatsapp-arrow {
+    transition: transform var(--dur-base) var(--ease-standard);
+  }
+
+  .pdp-whatsapp:is(:hover, :focus-visible, :active) .pdp-whatsapp-arrow {
+    transform: translateX(4px);
   }
 }
 
@@ -1343,10 +1416,94 @@
   min-width: 48px;
   min-height: 48px;
   padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--link-line);
   border-radius: var(--radius-s);
+  background-color: var(--surface);
+  font-family: var(--ff-editorial);
   font-size: var(--text-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.chip.size-option:active:not(.sold-out) {
+  background-color: var(--rose-soft);
+}
+
+.chip.size-option:has(input:checked) {
+  border-color: var(--accent-text);
+  background-color: var(--accent-text);
+  color: var(--on-accent);
+}
+
+.size-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.size-check circle {
+  fill: var(--surface);
+  stroke: var(--accent-text);
+  stroke-width: 1.4;
+}
+
+.size-check path {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* On the corner of the picked size, so its number does not move and the button keeps its width. */
+.size-option .size-check {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  opacity: 0;
+}
+
+.size-option input:checked ~ .size-check {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .chip.size-option:hover:not(.sold-out, :has(input:checked)) {
+    border-color: var(--accent-text);
+    background-color: var(--rose-soft);
+  }
+}
+
+/* T-E7-126: the only size, a plaque to read and not a button: no pointer, no hover; "Ver tabla de talles" beside it. */
+.only-size-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.only-size-row .size-guide-link {
+  margin-block: 0;
+}
+
+.only-size {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.only-size.sold-out {
+  color: var(--ink-soft);
 }
 
 /* E7: the quantity next to the add button. */

@@ -43,9 +43,18 @@ export function initialSelection({ sizes, colors, variants }: ProductDetail): Se
   return { size, color };
 }
 
-/** A new color keeps the picked size while that combination has stock; otherwise the size has to be picked again. */
+/** T-E7-126: up to this many units left, the stock note says they are the last ones. */
+export const LOW_STOCK_UNITS = 3;
+
+/**
+ * A new color keeps the picked size while that combination has stock; otherwise the size has to be picked again. The
+ * only size of a product is not a pick (T-E7-126), so it comes back by itself with a color that has it.
+ */
 export function pickColor(variants: DetailVariant[], { size }: Selection, color: string): Selection {
-  return { color, size: size !== null && isSizeAvailable(variants, size, color) ? size : null };
+  const sizes = new Set(variants.map((variant) => variant.size));
+  const [onlySize] = sizes.size === 1 ? sizes : [];
+  const wanted = onlySize ?? size;
+  return { color, size: wanted !== null && isSizeAvailable(variants, wanted, color) ? wanted : null };
 }
 
 /**
