@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { fetchHomeBanner, isStorePath, type HomeBanner } from './homeBannerApi.ts';
@@ -61,9 +61,33 @@ export function CharacterBannerView({ banner, preview = false, firstPhoto = fals
   );
 }
 
-/** The published banner, shared by its section and by the page that waits for it before scrolling past it. */
+/** The published banner, shared by its section and by the page that waits for it before showing what goes under it. */
 export function useHomeBanner() {
   return useQuery({ queryKey: homeBannerKey, queryFn: ({ signal }) => fetchHomeBanner(signal) });
+}
+
+/** T-E6-32: the longest the page under the banner waits to know whether there is one. */
+export const BANNER_WAIT_MS = 2_500;
+
+/**
+ * Whether what goes under the banner knows its place (T-E6-32): the banner's answer arrived, or it took too long to keep
+ * the products waiting. The answer usually comes before the app does (earlyProduct.ts).
+ */
+export function useBannerPlace(): boolean {
+  const { isFetched } = useHomeBanner();
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (isFetched) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setWaited(true);
+    }, BANNER_WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isFetched]);
+  return isFetched || waited;
 }
 
 /** While no slide of the carousel has a photo (D-15), the banner's is the first photo on the screen (UC-30). */

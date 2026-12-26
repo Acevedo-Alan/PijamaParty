@@ -1,0 +1,65 @@
+/*
+ * T-E6-32: the device's own letters while Fraunces and Inter download, stretched to the same width and height, so the
+ * text keeps its lines and nothing moves when the real ones arrive. The ratios come from measuring the same Spanish
+ * sentence with each pair of fonts. Georgia and Arial are on Windows, macOS and iOS; Noto Serif and Roboto, on Android.
+ * A device without one of them skips it (local() loads nothing from the network).
+ */
+@font-face {
+  font-family: 'Fraunces Georgia';
+  src: local('Georgia Bold'), local('Georgia-Bold');
+  font-weight: 600;
+  size-adjust: 93.2%;
+  ascent-override: 104.9%;
+  descent-override: 27.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Fraunces Noto';
+  src: local('Noto Serif Bold'), local('NotoSerif-Bold');
+  font-weight: 600;
+  size-adjust: 94.7%;
+  ascent-override: 103.2%;
+  descent-override: 26.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Arial';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 500;
+  size-adjust: 106.9%;
+  ascent-override: 90.7%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Arial';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 600 700;
+  size-adjust: 100.8%;
+  ascent-override: 96.1%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Roboto';
+  src: local('Roboto Medium'), local('Roboto-Medium'), local('Roboto');
+  font-weight: 500;
+  size-adjust: 106.7%;
+  ascent-override: 90.8%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Roboto';
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  font-weight: 600 700;
+  size-adjust: 107.6%;
+  ascent-override: 90.0%;
+  descent-override: 22.4%;
+  line-gap-override: 0%;
+}

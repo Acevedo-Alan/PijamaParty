@@ -177,7 +177,11 @@ www.{$DOMAIN} {
 		root * /srv/www
 		# T-E6-28 (RNF-11): the home page is index.html plus the preload of its largest photo (frontend/vite.config.ts,
 		# preloadHeroPhoto); every other page gets the plain index.html below.
-		@home path /
+		# T-E6-32: opened with filters it starts at its products, so it does not preload the photo above them.
+		@home {
+			path /
+			not expression `{http.request.uri.query}.matches("(^|&)(talle|color|material|temporada|publico|precio-desde|precio-hasta|stock|orden)=")`
+		}
 		rewrite @home /home.html
 		try_files {path} /index.html
 		file_server {

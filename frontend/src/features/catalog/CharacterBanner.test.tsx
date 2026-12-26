@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es.ts';
 import { answer, listed, product, stubCatalogApi } from '../../test/catalogApi.ts';
+import { BANNER_WAIT_MS } from './CharacterBanner.tsx';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const BANNER = {
@@ -65,12 +66,40 @@ describe('character banner of the home page (UC-32)', () => {
     expect(screen.queryByRole('heading', { level: 2, name: BANNER.title })).not.toBeInTheDocument();
   });
 
+  it('given the banner still loading, when the home page shows, then what goes under the carousel keeps its room unseen until the banner has its place (T-E6-32)', async () => {
+    let arrive: (value: unknown) => void = () => undefined;
+    const banner = new Promise((resolve) => {
+      arrive = resolve;
+    });
+    stubCatalogApi({ listings: [listed([product('rosa')])], banner });
+
+    const { container } = renderRoute('/');
+
+    await waitFor(() => {
+      expect(container.querySelector('.product-grid .card')).not.toBeNull();
+    });
+    expect(screen.getByRole('region', { name: es.home.carousel.label })).toBeVisible();
+    expect(container.querySelector('.product-grid .card')).not.toBeVisible();
+    arrive(answer(204));
+    expect(await screen.findByRole('link', { name: /Pijama rosa/i })).toBeVisible();
+  });
+
+  it('given a banner that takes too long, when the wait ends, then the products show without it (T-E6-32)', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa')])], banner: new Promise(() => {}) });
+
+    renderRoute('/');
+
+    expect(await screen.findByRole('link', { name: /Pijama rosa/i }, { timeout: BANNER_WAIT_MS + 2_000 })).toBeVisible();
+  });
+
   it('given the banner still loading, when the home page shows, then its place holds the banner size without texts or link', async () => {
     stubCatalogApi({ listings: [listed([product('rosa')])], banner: new Promise(() => {}) });
 
     const { container } = renderRoute('/');
 
-    expect(await screen.findByRole('link', { name: /Pijama rosa/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(container.querySelector('.product-grid .card')).not.toBeNull();
+    });
     const place = container.querySelector('.character-banner');
     expect(place).toHaveAttribute('aria-hidden', 'true');
     expect(place?.querySelector('.ph.character-banner-art')).not.toBeNull();

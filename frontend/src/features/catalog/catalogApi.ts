@@ -1,4 +1,5 @@
 import { api } from '../../api/client.ts';
+import { isTimeout } from '../../api/timeLimit.ts';
 import type { components, paths } from '../../api/schema.d.ts';
 import { displayProductName, isSingleValue, isUnspecifiedMaterial } from './displayText.ts';
 import type { PlaceholderDataUrl } from '../../components/BlurredImage.tsx';
@@ -9,6 +10,9 @@ type ListItemResponse = components['schemas']['ProductListItemResponse'];
 /** The placeholder and files of a photo, as the listing and the detail send them. */
 type ImageResponse = Pick<components['schemas']['ListingImageResponse'], 'placeholder' | 'files'>;
 type ListingQuery = NonNullable<paths['/api/catalog/products']['get']['parameters']['query']>;
+type ListingResponse = NonNullable<
+  paths['/api/catalog/products']['get']['responses'][200]['content']
+>['application/json'];
 type FilterQuery = NonNullable<paths['/api/catalog/filters/counts']['get']['parameters']['query']>;
 
 export interface ListingImage {
@@ -113,13 +117,53 @@ function filterQuery(category: string | undefined, text: string | undefined, fil
 }
 
 /** The API query of a listing or search page; the default sort is left out. */
-function toQuery(category: string | undefined, criteria: ListingCriteria, page: number): ListingQuery {
+export function toQuery(category: string | undefined, criteria: ListingCriteria, page: number): ListingQuery {
   const { filters, sort, text } = criteria;
   return {
     ...filterQuery(category, text, filters),
     ...(sort === defaultSort(criteria) || sort === 'RELEVANCE' ? {} : { sort }),
     page,
   };
+}
+
+/** A query as `URLSearchParams` writes it, to compare it with the early one. */
+export function queryText(query: ListingQuery): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) {
+    for (const one of Array.isArray(value) ? value : [value]) {
+      params.append(name, String(one));
+    }
+  }
+  return params.toString();
+}
+
+/**
+ * The answer index.html asked for before the app loaded (earlyProduct.ts, T-E6-32), once and only for that query; undefined
+ * when it is another one or it failed, so the caller asks again. One that ran out of time fails, as takeEarlyAnswer.
+ */
+async function takeEarlyPage(query: ListingQuery): Promise<{ data: ListingResponse | undefined; status: number } | undefined> {
+  const early = window.earlyListing;
+  window.earlyListing = undefined;
+  if (early?.query !== queryText(query)) {
+    return undefined;
+  }
+  try {
+    const response = await early.response;
+    if (response.status === 404) {
+      return { data: undefined, status: 404 };
+    }
+    return response.ok ? { data: (await response.json()) as ListingResponse, status: response.status } : undefined;
+  } catch (error) {
+    if (isTimeout(error)) {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
+async function askForPage(query: ListingQuery, signal: AbortSignal | undefined) {
+  const { data, response } = await api.GET('/api/catalog/products', { params: { query }, signal: signal ?? null });
+  return { data, status: response.status };
 }
 
 /** The listed products of the whole shop, or of one category by slug, filtered and sorted, 24 per page from 0. */
@@ -130,12 +174,13 @@ export async function fetchProductPage(
   signal?: AbortSignal,
 ): Promise<ListingPage> {
   const query = toQuery(category, criteria, page);
-  const { data, response } = await api.GET('/api/catalog/products', { params: { query }, signal: signal ?? null });
-  if (response.status === 404) {
+  const early = await takeEarlyPage(query);
+  const { data, status } = early ?? (await askForPage(query, signal));
+  if (status === 404) {
     return { status: 'unknownCategory' };
   }
   if (data === undefined) {
-    throw new Error(`Catalog listing failed with status ${String(response.status)}`);
+    throw new Error(`Catalog listing failed with status ${String(status)}`);
   }
   const items = (data.items ?? []).map(toProduct);
   return { status: 'listed', items, hasMore: data.hasMore === true, total: data.total ?? items.length };
