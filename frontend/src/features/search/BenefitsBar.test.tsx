@@ -22,6 +22,7 @@ describe('benefits bar (UC-31, T-E7-21, T-E7-23)', () => {
     });
 
     renderRoute('/');
+    await screen.findByRole('region', { name: messages.label });
 
     expect(await within(bar()).findByText(es.faq.summary.payWith('MercadoPago o MODO'))).toBeInTheDocument();
     expect(titles()).toEqual([messages.shippingTitle, messages.paymentsTitle]);

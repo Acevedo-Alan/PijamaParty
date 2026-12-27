@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api/client.ts';
 import { es } from './i18n/es.ts';
 import { createAppRoutes, routes } from './routes.tsx';
+import { BANNER_WAIT_MS } from './features/catalog/CharacterBanner.tsx';
 import { renderRoute } from './test/renderRoute.tsx';
 
 describe('routes', () => {
@@ -13,13 +14,14 @@ describe('routes', () => {
     vi.restoreAllMocks();
   });
 
-  it('given the root path, when the app loads, then the home page welcomes with the whole catalog below', () => {
+  it('given the root path, when the app loads, then the home page welcomes with the whole catalog below', async () => {
     vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
 
     renderRoute('/');
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(es.home.title);
-    expect(screen.getByRole('heading', { level: 2, name: es.catalog.allTitle })).toBeInTheDocument();
+    // T-E6-32: the API never answers here, so the rest shows once the wait for the banner ends.
+    expect(await screen.findByRole('heading', { level: 2, name: es.catalog.allTitle }, { timeout: BANNER_WAIT_MS + 2_000 })).toBeInTheDocument();
   });
 
   it('given an unknown path, when the app loads, then the own 404 page links back to the store', () => {

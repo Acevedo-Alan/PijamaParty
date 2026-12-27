@@ -17,6 +17,7 @@ import catalogCss from './catalog.css?raw';
 const PRODUCTS = '/api/catalog/products';
 
 /** The home page's listing, apart from the other lists of the page (UC-30). */
+const theListing = () => screen.findByRole('region', { name: es.catalog.allTitle });
 const listing = () => within(screen.getByRole('region', { name: es.catalog.allTitle }));
 
 describe('catalog grid (UC-01)', () => {
@@ -28,6 +29,7 @@ describe('catalog grid (UC-01)', () => {
     const get = stubCatalogApi({ listings: [listed([product('rosa')])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     expect(card).toHaveAttribute('href', '/producto/rosa');
@@ -47,6 +49,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('varios', { priceVaries: true })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama varios/i });
     // "Desde" is its own span, lighter than the price.
@@ -57,6 +60,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('agotado', { soldOut: true }), product('con-stock')])] });
 
     renderRoute('/');
+    await theListing();
 
     const soldOut = await screen.findByRole('link', { name: /Pijama agotado/i });
     expect(within(soldOut).getByText(es.catalog.soldOut)).toBeInTheDocument();
@@ -68,6 +72,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('rosa', { colors: ['Rosa'] }), product('agotado', { soldOut: true })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     expect(within(card).getAllByTestId('swatch')).toHaveLength(1);
@@ -81,6 +86,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('muchos', { colors })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama muchos/i });
     expect(within(card).getAllByTestId('swatch').map((swatch) => swatch.getAttribute('title')))
@@ -94,6 +100,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('snoopy', { colors, sizes: [{ size: 'Unico', inStock: true }] })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama snoopy/i });
     expect(within(card).getAllByTestId('swatch')).toHaveLength(1);
@@ -114,6 +121,7 @@ describe('catalog grid (UC-01)', () => {
     });
 
     renderRoute('/');
+    await theListing();
 
     const kuromi = await screen.findByRole('link', { name: /Pijama kuromi/i });
     expect(within(kuromi).queryByTestId('swatch')).not.toBeInTheDocument();
@@ -130,6 +138,7 @@ describe('catalog grid (UC-01)', () => {
     });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Toallon Kuromi/ });
     expect(within(card).getByRole('heading', { name: 'Toallon Kuromi' })).toBeInTheDocument();
@@ -141,6 +150,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('nuevo', { isNew: true }), product('viejo')])] });
 
     renderRoute('/');
+    await theListing();
 
     const fresh = await screen.findByRole('link', { name: /Pijama nuevo/i });
     expect(within(fresh).getByText(es.catalog.isNew)).toBeInTheDocument();
@@ -152,6 +162,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed(products(24, 'p'), true, 30), listed(products(6, 'q'), false, 30)] });
 
     renderRoute('/');
+    await theListing();
 
     expect(await listing().findAllByRole('listitem')).toHaveLength(24);
     expect(listing().getByText('30 productos')).toHaveAttribute('role', 'status');
@@ -172,6 +183,7 @@ describe('catalog grid (UC-01)', () => {
     });
     stubCatalogApi({ listings: [listed(products(24, 'p'), true, 30), secondPage, listed([], false, 30)] });
     renderRoute('/');
+    await theListing();
     await listing().findAllByRole('listitem');
 
     await userEvent.click(screen.getByRole('button', { name: es.catalog.showMore }));
@@ -189,6 +201,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed(products(3, 'p'), false, 3)] });
 
     renderRoute('/');
+    await theListing();
 
     const count = await listing().findByText('3 productos');
     const bar = listing().getByRole('group', { name: es.filters.bar });
@@ -229,6 +242,7 @@ describe('catalog grid (UC-01)', () => {
   it('given more than 24 matches, when the catalog opens, then 24 are shown and a button to show more', async () => {
     const get = stubCatalogApi({ listings: [listed(products(24, 'first'), true), listed(products(3, 'second'))] });
     renderRoute('/');
+    await theListing();
 
     expect(await listing().findAllByRole('listitem')).toHaveLength(24);
     await userEvent.click(screen.getByRole('button', { name: es.catalog.showMore }));
@@ -243,6 +257,7 @@ describe('catalog grid (UC-01)', () => {
   it('given a failure loading more, when "Show more" is pressed, then the loaded products stay and it can retry', async () => {
     stubCatalogApi({ listings: [listed(products(24, 'first'), true), answer(503)] });
     renderRoute('/');
+    await theListing();
 
     await userEvent.click(await screen.findByRole('button', { name: es.catalog.showMore }));
 
@@ -285,6 +300,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('sin-foto', { image: null } as unknown as Partial<ListItem>)])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama sin-foto/i });
     expect(within(card).queryByRole('img')).not.toBeInTheDocument();
@@ -296,6 +312,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('rosa', { secondImage: second }), product('una-foto')])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     expect(within(card).queryByTestId('second-photo')).not.toBeInTheDocument();
@@ -368,6 +385,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('rosa', { sizes })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     const shown = card.querySelectorAll('.card-sizes span[aria-hidden]:not(.card-sizes-label)');
@@ -384,6 +402,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('rosa', { sizes })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     expect(card).toHaveAccessibleName(expect.stringContaining(es.catalog.sizes(['S', 'L'])) as string);
@@ -406,6 +425,7 @@ describe('catalog grid (UC-01)', () => {
     });
 
     renderRoute('/');
+    await theListing();
 
     const one = await screen.findByRole('link', { name: /Pijama uno/i });
     expect(one.querySelector('.card-sizes')?.textContent).toMatch(new RegExp(`${es.catalog.lastSizeLabel}\\s*8$`));
@@ -426,6 +446,7 @@ describe('catalog grid (UC-01)', () => {
       ],
     });
     renderRoute('/');
+    await theListing();
 
     const unique = (await screen.findByRole('link', { name: /Pijama unico/i })).querySelector('.card-sizes');
     expect(unique?.querySelectorAll('[aria-hidden]')).toHaveLength(1);
@@ -440,6 +461,7 @@ describe('catalog grid (UC-01)', () => {
       listings: [listed([product('pocas', { isNew: true, availableUnits: 3 }), product('cuatro', { isNew: true, availableUnits: 4 })])],
     });
     renderRoute('/');
+    await theListing();
 
     const few = await screen.findByRole('link', { name: /Pijama pocas/i });
     expect(within(few).getByText(es.catalog.lastUnits)).toHaveClass('badge', 'last');
@@ -458,6 +480,7 @@ describe('catalog grid (UC-01)', () => {
     });
 
     renderRoute('/');
+    await theListing();
 
     const short = (await screen.findByRole('link', { name: /Pijama corto/i })).querySelector('.card-sizes');
     const long = screen.getByRole('link', { name: /Pijama largo/i }).querySelector('.card-sizes');
@@ -487,6 +510,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('rosa', { sizes })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     const shown = card.querySelectorAll('.card-sizes span[aria-hidden]:not(.card-sizes-label)');
@@ -498,6 +522,7 @@ describe('catalog grid (UC-01)', () => {
     stubCatalogApi({ listings: [listed([product('rosa', { sizes })])] });
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     const shown = card.querySelectorAll('.card-sizes span[aria-hidden]:not(.card-sizes-label)');
@@ -532,6 +557,7 @@ describe('catalog grid (UC-01)', () => {
   it('given the listing fails, when the shop opens, then an error offers to retry', async () => {
     stubCatalogApi({ listings: [answer(500), listed([product('rosa')])] });
     renderRoute('/');
+    await theListing();
 
     await userEvent.click(await screen.findByRole('button', { name: es.catalog.retry }));
 
@@ -628,6 +654,7 @@ describe('grid or list view (T-E7-06, changes to UC-01)', () => {
     first.unmount();
 
     renderRoute('/');
+    await theListing();
 
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
     expect(card.closest('ul')).toHaveClass('list-view');

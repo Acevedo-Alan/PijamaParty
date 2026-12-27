@@ -127,6 +127,8 @@ function CardBody({
             alt=""
             loading={photo === 'lazy' ? 'lazy' : 'eager'}
             fetchPriority={photo === 'high' ? 'high' : 'auto'}
+            // T-E6-32: the page's largest paint does not wait for a fade.
+            instant={photo === 'high'}
             {...(image.placeholder === undefined ? {} : { placeholder: image.placeholder })}
           />
         )}

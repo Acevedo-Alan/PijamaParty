@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { ContactSection } from '../help/ContactSection.tsx';
@@ -6,7 +6,7 @@ import { BenefitsBar } from '../search/BenefitsBar.tsx';
 import { PageMeta } from '../seo/PageMeta.tsx';
 import { AudienceCards } from './AudienceCards.tsx';
 import { CatalogListing } from './CatalogListing.tsx';
-import { CharacterBanner, useHomeBanner } from './CharacterBanner.tsx';
+import { CharacterBanner, useBannerPlace } from './CharacterBanner.tsx';
 import { HeroCarousel } from './HeroCarousel.tsx';
 import { RecentlyViewed } from './RecentlyViewed.tsx';
 import { storeLinkLabel } from './storeLinks.ts';
@@ -31,8 +31,10 @@ export function HomePage() {
   const [urlCriteria] = useListingCriteria();
   const criteria = withoutText(urlCriteria);
   const listingHeading = useRef<HTMLHeadingElement>(null);
-  const opensAtListing = useRef(toSearchParams(criteria).toString() !== '');
-  const bannerSettled = useHomeBanner().isFetched;
+  // Decided once: the filters chosen later do not move the page nor change what loads first.
+  const [startsAtListing] = useState(() => toSearchParams(criteria).toString() !== '');
+  const opensAtListing = useRef(startsAtListing);
+  const placed = useBannerPlace();
   const location = useLocation();
 
   const showListing = useCallback(() => {
@@ -41,29 +43,30 @@ export function HomePage() {
     heading?.focus({ preventScroll: true });
   }, []);
 
-  // The banner arrives above the listing after the first paint: the page scrolls again once it has its place.
-  useEffect(() => {
+  // T-E6-32: what goes under the banner stays unseen until the banner has its place, and the page goes to its listing in
+  // that same frame, so nothing moves under the visitor's eyes.
+  useLayoutEffect(() => {
     if (!opensAtListing.current) {
       return;
     }
     listingHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    if (bannerSettled) {
+    if (placed) {
       opensAtListing.current = false;
     }
-  }, [bannerSettled]);
+  }, [placed]);
 
   // A navigation link keeps this page mounted when it is already open: each one goes to the listing again.
   useEffect(() => {
-    if (showsListing(location.state)) {
+    if (placed && showsListing(location.state)) {
       showListing();
     }
-  }, [location, showListing]);
+  }, [location, placed, showListing]);
 
   return (
-    <main className="home">
+    <main className={placed ? 'home' : 'home settling'}>
       <title>{`${es.catalog.allTitle} | ${es.store.name}`}</title>
       <PageMeta description={es.seo.homeDescription} />
-      <HeroCarousel onDiscover={showListing} />
+      <HeroCarousel onDiscover={showListing} offScreen={startsAtListing} />
       <CharacterBanner />
       <div className="wrap home-sections">
         <AudienceCards sort={criteria.sort} onChoose={showListing} />
@@ -71,7 +74,7 @@ export function HomePage() {
       <RecentlyViewed className="wrap" />
       <section className="wrap catalog" aria-labelledby="todos-los-productos">
         <CatalogListing
-          photosBelowFold
+          photosBelowFold={!startsAtListing}
           heading={
             <>
               <h2 className="section-title listing-heading" id="todos-los-productos" ref={listingHeading} tabIndex={-1}>

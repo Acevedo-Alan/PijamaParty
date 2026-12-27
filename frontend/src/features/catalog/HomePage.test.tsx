@@ -69,7 +69,7 @@ describe('home page (UC-30)', () => {
     const get = stubCatalogApi({ listings: [listed([product('rosa')])] });
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
     const { router } = renderRoute('/?orden=menor-precio');
-    const audience = screen.getByRole('region', { name: es.home.audienceTitle });
+    const audience = await screen.findByRole('region', { name: es.home.audienceTitle });
 
     await userEvent.click(within(audience).getByRole('link', { name: es.home.audiences.WOMEN }));
 
@@ -90,12 +90,12 @@ describe('home page (UC-30)', () => {
     expect(Number(step) * 4).toBeGreaterThanOrEqual(Number(margin));
   });
 
-  it('given the three audience cards, when listed, then they open Mujer, Hombre and Niños', () => {
+  it('given the three audience cards, when listed, then they open Mujer, Hombre and Niños', async () => {
     stubCatalogApi({ listings: [listed([])] });
 
     renderRoute('/');
 
-    const audience = within(screen.getByRole('region', { name: es.home.audienceTitle }));
+    const audience = within(await screen.findByRole('region', { name: es.home.audienceTitle }));
     expect(audience.getAllByRole('link')).toHaveLength(3);
     for (const [name, href] of [
       ['Mujer', '/?publico=mujer'],
@@ -170,6 +170,7 @@ describe('home page (UC-30)', () => {
       const intersect = stubIntersections();
       const api = stubCatalogApi({ listings: [listed([])], audienceTotals: { WOMEN: 48, MEN: 0, KIDS: 7 } });
       renderRoute('/');
+      await screen.findByRole('region', { name: es.home.audienceTitle });
 
       // Not asked for before the cards come near the screen: never in the first load (RNF-11).
       expect(card('Mujer').querySelector('.audience-more')).toHaveTextContent('');
@@ -261,6 +262,20 @@ describe('home page (UC-30)', () => {
     await screen.findAllByRole('link', { name: /Pijama p-/i });
     const photos = screen.getAllByTestId('blurred-image').map((image) => within(image).getByRole('presentation'));
     expect(photos.map((photo) => photo.getAttribute('loading'))).toEqual(['lazy', 'lazy', 'lazy', 'lazy']);
+  });
+
+  it('given filters in the URL, when the home page opens at its listing, then the first products load first and the carousel waits (T-E6-32)', async () => {
+    stubCatalogApi({ listings: [listed(products(4, 'p'))] });
+
+    const { container } = renderRoute('/?talle=M');
+
+    await screen.findAllByRole('link', { name: /Pijama p-/i });
+    const photos = [...container.querySelectorAll('.product-grid .card-media img')];
+    expect(photos.map((photo) => photo.getAttribute('fetchpriority'))).toEqual(['high', 'high', 'auto', 'auto']);
+    expect(photos.map((photo) => photo.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'eager']);
+    const slide = container.querySelector('.hero-slide img');
+    expect(slide).toHaveAttribute('loading', 'lazy');
+    expect(slide).toHaveAttribute('fetchpriority', 'low');
   });
 
   it('given a category, when it opens, then it shows only its listing, without the home sections', async () => {

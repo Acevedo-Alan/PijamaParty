@@ -286,6 +286,12 @@
   }
 }
 
+/* T-E6-32: until the banner has its place, what goes under the carousel keeps its room but does not show, so the visitor
+   never sees it move. */
+.home.settling > :not(.hero) {
+  visibility: hidden;
+}
+
 /* The sections between the carousel and the listing */
 .home-sections {
   padding-top: var(--space-8);

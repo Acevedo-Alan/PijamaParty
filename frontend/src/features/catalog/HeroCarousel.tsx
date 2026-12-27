@@ -79,6 +79,8 @@ interface HeroCarouselProps {
   /** "Descubrí la colección": the page takes the visitor to its listing. */
   onDiscover: () => void;
   slides?: readonly HeroSlide[];
+  /** The page opens further down, at its listing: the carousel's photos wait for the products' (T-E6-32). */
+  offScreen?: boolean;
 }
 
 /**
@@ -87,7 +89,7 @@ interface HeroCarouselProps {
  * seen, and the current pill fills over the slide's time. Under reduced motion they never advance by themselves. The
  * first photo is the page's largest paint: it is preloaded, loads first and is never animated (RNF-11).
  */
-export function HeroCarousel({ onDiscover, slides = HERO_SLIDES }: HeroCarouselProps) {
+export function HeroCarousel({ onDiscover, slides = HERO_SLIDES, offScreen = false }: HeroCarouselProps) {
   const [current, setCurrent] = useState(0);
   /**
    * The other slides' photos are added once the first has loaded: they sit on screen, only transparent, so a lazy
@@ -128,7 +130,7 @@ export function HeroCarousel({ onDiscover, slides = HERO_SLIDES }: HeroCarouselP
   const first = slides[0]?.photo;
   const entrance = [useEntrance(0), useEntrance(1), useEntrance(2)] as const;
 
-  if (first !== undefined) {
+  if (first !== undefined && !offScreen) {
     // With a wide photo, each screen preloads only the photo it shows.
     const wide = first.wide;
     preload(first.src, {
@@ -239,8 +241,8 @@ export function HeroCarousel({ onDiscover, slides = HERO_SLIDES }: HeroCarouselP
                   style={
                     photo.wideFocus === undefined ? undefined : ({ '--wide-focus': photo.wideFocus } as CSSProperties)
                   }
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={index === 0 ? 'high' : 'auto'}
+                  loading={index === 0 && !offScreen ? 'eager' : 'lazy'}
+                  fetchPriority={offScreen ? 'low' : index === 0 ? 'high' : 'auto'}
                   decoding="async"
                   {...(index === 0 ? { onLoad: showOthers, onError: showOthers } : {})}
                 />
