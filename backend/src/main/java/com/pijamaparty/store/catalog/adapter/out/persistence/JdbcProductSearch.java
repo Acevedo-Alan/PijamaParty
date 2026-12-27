@@ -74,13 +74,13 @@ class JdbcProductSearch implements ProductSearchQuery, SearchVectors {
     public List<ListedProduct> search(SearchText text, ProductFilter filter, Optional<ProductSort> sort,
                                       int offset, int limit) {
         String order = sort.map(ProductSort::name).orElse(ListedProductsSql.RELEVANCE);
-        return jdbc.query(ListedProductsSql.LIST, ListedProductsSql.parameters(text.value(), filter, order, offset,
+        return jdbc.query(ListedProductsSql.LIST, ListedProductsSql.parameters(Optional.of(text), filter, order, offset,
             limit), ListedProductsSql::toListed);
     }
 
     @Override
     public long count(SearchText text, ProductFilter filter) {
-        return jdbc.queryForObject(ListedProductsSql.COUNT, ListedProductsSql.parameters(text.value(), filter),
+        return jdbc.queryForObject(ListedProductsSql.COUNT, ListedProductsSql.parameters(Optional.of(text), filter),
             Long.class);
     }
 
@@ -107,7 +107,7 @@ class JdbcProductSearch implements ProductSearchQuery, SearchVectors {
     }
 
     /**
-     * {@code w1 & w2 & last:*} in {@code to_tsquery} syntax. The words hold only letters and digits, so the visitor
+     * {@code w1 & w2 & last:*} in {@code to_tsquery} syntax. The words hold only letters, digits and the slash of "3/4", so the visitor
      * cannot add operators; the query is still bound as a parameter.
      */
     static String prefixQuery(List<String> words) {

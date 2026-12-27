@@ -30,7 +30,7 @@ public class InMemoryProductSearch implements ProductSearchQuery, SearchVectors 
 
     private static final Set<String> STOP_WORDS =
         Set.of("de", "del", "la", "las", "el", "los", "y", "o", "a", "en", "con", "para", "por", "un", "una");
-    private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{M}\\p{N}]+");
+    private static final Pattern WORD = Pattern.compile("[0-9]+/[0-9]+|[\\p{L}\\p{M}\\p{N}]+");
     private static final double NAME = 1.0;
     private static final double CATEGORY_AND_MATERIAL = 0.4;
     private static final double DESCRIPTION_AND_COLORS = 0.2;

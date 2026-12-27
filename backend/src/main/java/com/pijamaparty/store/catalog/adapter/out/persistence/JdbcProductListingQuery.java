@@ -85,13 +85,13 @@ class JdbcProductListingQuery implements ProductListingQuery, FilterOptionsQuery
 
     @Override
     public List<ListedProduct> list(ProductFilter filter, ProductSort sort, int offset, int limit) {
-        return jdbc.query(ListedProductsSql.LIST, ListedProductsSql.parameters(null, filter, sort.name(), offset, limit),
+        return jdbc.query(ListedProductsSql.LIST, ListedProductsSql.parameters(Optional.empty(), filter, sort.name(), offset, limit),
             ListedProductsSql::toListed);
     }
 
     @Override
     public long count(ProductFilter filter) {
-        return jdbc.queryForObject(ListedProductsSql.COUNT, ListedProductsSql.parameters(null, filter), Long.class);
+        return jdbc.queryForObject(ListedProductsSql.COUNT, ListedProductsSql.parameters(Optional.empty(), filter), Long.class);
     }
 
     @Override

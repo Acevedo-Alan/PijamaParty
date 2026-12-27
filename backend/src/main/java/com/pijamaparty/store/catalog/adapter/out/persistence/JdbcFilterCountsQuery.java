@@ -23,10 +23,7 @@ class JdbcFilterCountsQuery implements FilterCountsQuery {
 
     // The listed products of ListedProductsSql, each with whether it passes every filter instead of leaving out the
     // ones that do not: a group's counts skip its own filter. "offer" holds the size and color pairs with stock.
-    private static final String COUNTS = """
-        WITH search AS (
-            SELECT websearch_to_tsquery('spanish', unaccent(CAST(:q AS text))) AS query
-        ),
+    private static final String COUNTS = ListedProductsSql.SEARCH + """
         listed AS (
             SELECT p.id, p.material, p.season, p.audience,
                    min(v.price_cents) AS from_price_cents,
@@ -104,7 +101,7 @@ class JdbcFilterCountsQuery implements FilterCountsQuery {
     @Override
     public FilterCounts counts(Optional<SearchText> text, ProductFilter filter) {
         Map<Facet, Map<String, Long>> facets = new EnumMap<>(Facet.class);
-        jdbc.query(COUNTS, ListedProductsSql.parameters(text.map(SearchText::value).orElse(null), filter), row -> {
+        jdbc.query(COUNTS, ListedProductsSql.parameters(text, filter), row -> {
             facets.computeIfAbsent(Facet.valueOf(row.getString("facet")), facet -> new HashMap<>())
                 .put(row.getString("value"), row.getLong("products"));
         });

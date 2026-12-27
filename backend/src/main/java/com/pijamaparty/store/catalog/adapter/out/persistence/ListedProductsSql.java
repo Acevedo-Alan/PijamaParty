@@ -8,6 +8,7 @@ import com.pijamaparty.store.catalog.domain.Color;
 import com.pijamaparty.store.catalog.domain.ImagePlaceholder;
 import com.pijamaparty.store.catalog.domain.Material;
 import com.pijamaparty.store.catalog.domain.ProductFilter;
+import com.pijamaparty.store.catalog.domain.SearchText;
 import com.pijamaparty.store.catalog.domain.Season;
 import com.pijamaparty.store.catalog.domain.Size;
 import com.pijamaparty.store.catalog.domain.StorageKey;
@@ -34,14 +35,23 @@ final class ListedProductsSql {
     /** The {@code :sort} of a search without an explicit sort: most relevant first. */
     static final String RELEVANCE = "RELEVANCE";
 
+    // T-E1-37: every word of the text, in any order. Nothing the visitor types is syntax: a dash, a quote or "or" in a
+    // pasted name excludes or joins nothing. The text matches as it was typed ("x-men", "10-12", split by PostgreSQL as
+    // the names were) or without its signs ("kitty-gris" finds "Kitty Gris"). When both readings are the same, only one
+    // stays, so the relevance of a plain search does not change.
+    static final String SEARCH = """
+        WITH search AS (
+            SELECT CASE WHEN r.typed = r.words THEN r.typed ELSE r.typed || r.words END AS query
+            FROM (SELECT plainto_tsquery('spanish', unaccent(CAST(:q AS text))) AS typed,
+                         plainto_tsquery('spanish', unaccent(CAST(:qWithoutSigns AS text))) AS words) r
+        ),
+        """;
+
     // A listed product: published, of an active category, with an active priced variant. Its "from" price is the
     // lowest price of those variants, its price varies when they have more than one, and it is sold out when none of them has available stock. With a text, it must
-    // match its search vector (web search syntax, spanish configuration, accents ignored). "matching" holds the
+    // match its search vector (SEARCH, spanish configuration, accents ignored). "matching" holds the
     // listed products that pass every filter; LIST and COUNT read it, so both apply the same conditions.
-    private static final String MATCHING = """
-        WITH search AS (
-            SELECT websearch_to_tsquery('spanish', unaccent(CAST(:q AS text))) AS query
-        ),
+    private static final String MATCHING = SEARCH + """
         listed AS (
             SELECT p.id, p.slug, p.name, p.created_at, p.search_vector,
                    min(v.price_cents) AS from_price_cents,
@@ -133,10 +143,12 @@ final class ListedProductsSql {
     private ListedProductsSql() {
     }
 
-    /** The parameters of {@link #LIST}; {@code text} null lists without a search. */
-    static MapSqlParameterSource parameters(String text, ProductFilter filter, String sort, int offset, int limit) {
+    /** The parameters of {@link #LIST}; no {@code text} lists without a search. */
+    static MapSqlParameterSource parameters(Optional<SearchText> text, ProductFilter filter, String sort, int offset,
+                                            int limit) {
         return new MapSqlParameterSource()
-            .addValue("q", text, Types.VARCHAR)
+            .addValue("q", text.map(SearchText::value).orElse(null), Types.VARCHAR)
+            .addValue("qWithoutSigns", text.map(SearchText::withoutSigns).orElse(null), Types.VARCHAR)
             .addValue("categoryId", filter.category().map(CategoryId::value).orElse(null), Types.OTHER)
             .addValue("sizes", texts(filter.sizes(), Size::value), Types.ARRAY)
             .addValue("colors", texts(filter.colors(), Color::value), Types.ARRAY)
@@ -152,7 +164,7 @@ final class ListedProductsSql {
     }
 
     /** The parameters of {@link #COUNT}. */
-    static MapSqlParameterSource parameters(String text, ProductFilter filter) {
+    static MapSqlParameterSource parameters(Optional<SearchText> text, ProductFilter filter) {
         return parameters(text, filter, RELEVANCE, 0, 0);
     }
 
