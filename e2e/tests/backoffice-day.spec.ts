@@ -68,6 +68,8 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   const customerSearch = admin.getByRole('search', { name: 'Buscar clientes' });
   await customerSearch.getByLabel('Buscar').fill(buyer.email);
   await customerSearch.getByRole('button', { name: 'Buscar' }).click();
+  // Another test's customer may have the same name: only the one of the email stays once the search answers.
+  await expect(admin.getByRole('link', { name: fullName })).toHaveCount(1);
   await admin.getByRole('link', { name: fullName }).click();
   await expect(admin.getByRole('heading', { level: 1, name: fullName })).toBeVisible();
   const figures = admin.getByRole('region', { name: 'Compras del cliente' });
