@@ -834,9 +834,17 @@
   gap: var(--space-2);
   width: 100%;
   min-height: 52px;
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-3);
   border-radius: var(--radius-pill);
   text-align: center;
+  text-decoration: none;
+}
+
+/* On the narrowest phones its words still take one line. */
+@media (max-width: 389px) {
+  .pdp-restock {
+    font-size: var(--text-sm);
+  }
 }
 
 .pdp-restock .whatsapp-glyph {
