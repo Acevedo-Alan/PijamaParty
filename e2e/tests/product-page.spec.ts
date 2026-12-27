@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
 import { AdminApi, adminContext, type ProductForSale } from '../support/admin.ts';
 import { expect, test } from '../support/fixtures.ts';
 import { photoPng } from '../support/photo.ts';
+import { withWhatsApp } from '../support/storefront.ts';
 
 /** UC-03 on a phone (T-E7-120, T-E7-121, T-E7-122) and the preview of UC-50, against the real store. */
 
@@ -23,14 +23,6 @@ test.beforeAll(async ({ browser }) => {
   const { images } = await admin.call<{ images: { id: string }[] }>('GET', `/api/admin/catalog/products/${product.id}`, undefined, 200);
   await admin.call('PUT', `/api/admin/catalog/products/${product.id}/images/${images[0]!.id}/size-table`, { sizeTable: true }, 200);
 });
-
-/** The store of these tests has no contact data of its own: here it answers with a WhatsApp number. */
-async function withWhatsApp(page: Page) {
-  await page.route('**/api/store/contact', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...((await response.json()) as object), whatsAppNumber: '5493424000000' } });
-  });
-}
 
 test('the fixed bar asks for the size first and then adds to the cart', async ({ page }) => {
   await page.goto(`/producto/${product.slug}`);

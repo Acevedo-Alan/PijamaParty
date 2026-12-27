@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { keepInSight } from '../../components/keepInSight.ts';
 import { es } from '../../i18n/es.ts';
-import { useKeepClearOfWhatsApp } from '../help/useKeepClearOfWhatsApp.ts';
 import type { DetailImage } from './productDetailApi.ts';
 import { ProductLightbox } from './ProductLightbox.tsx';
 import { useSwipe } from './useSwipe.ts';
@@ -33,9 +32,6 @@ export function ProductGallery({ name, images, photoName }: ProductGalleryProps)
   const [enlarged, setEnlarged] = useState(false);
   const thumbs = useRef<HTMLUListElement>(null);
   const swipe = useSwipe(active, images.length, setActive);
-  // T-E7-88: on a phone the photo spans the width, so the floating WhatsApp button steps aside while it is under it.
-  const [photo, setPhoto] = useState<HTMLDivElement | null>(null);
-  useKeepClearOfWhatsApp(photo, { phonesOnly: true });
 
   useEffect(() => {
     const list = thumbs.current;
@@ -49,7 +45,7 @@ export function ProductGallery({ name, images, photoName }: ProductGalleryProps)
   if (images.length === 0) {
     return (
       <div className="pdp-gallery">
-        <div ref={setPhoto} className="ph pdp-main" role="img" aria-label={es.product.noPhoto} />
+        <div className="ph pdp-main" role="img" aria-label={es.product.noPhoto} />
       </div>
     );
   }
@@ -71,7 +67,7 @@ export function ProductGallery({ name, images, photoName }: ProductGalleryProps)
   return (
     <section className="pdp-gallery" aria-label={es.product.gallery} onKeyDown={step}>
       <div
-        ref={setPhoto}
+       
         className="pdp-image-frame"
         style={photoName === undefined ? undefined : { viewTransitionName: photoName }}
         {...swipe.handlers}

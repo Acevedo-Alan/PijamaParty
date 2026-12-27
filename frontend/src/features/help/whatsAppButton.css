@@ -15,11 +15,10 @@
   box-shadow:
     0 2px 6px color-mix(in srgb, var(--ink) 14%, transparent),
     0 10px 24px color-mix(in srgb, var(--ink) 20%, transparent);
-  /* It pops in once with the page; `scale`, not `transform`, so it never fights the lift above the add-to-cart bar. */
+  /* It pops in once with the page. */
   animation: whatsapp-in var(--dur-slow) var(--ease-pop) 300ms backwards;
   transition:
-    scale var(--dur-base) var(--ease-pop),
-    transform var(--dur-base) var(--ease-standard);
+    scale var(--dur-base) var(--ease-pop);
 }
 
 @keyframes whatsapp-in {
@@ -43,22 +42,12 @@ body:has(.whatsapp-button) .site-footer {
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
-/* While the product page's add-to-cart bar shows (phones only), the button rises above it. */
-html:has(.pdp-sticky-cta) {
-  scroll-padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px));
-}
-
-body:has(.pdp-sticky-cta) .whatsapp-button {
-  transform: translateY(-68px);
-}
-
 /* T-E7-42: "Contactanos" has its own WhatsApp button, so while it is on screen this one fades out and, being
    `visibility: hidden`, also leaves the tab order and the screen readers' list. T-E7-88: the same while the carousel
-   or a product's photo runs under it (useKeepClearOfWhatsApp). */
+   runs under it (useKeepClearOfWhatsApp). */
 .whatsapp-button {
   transition:
     scale var(--dur-base) var(--ease-pop),
-    transform var(--dur-base) var(--ease-standard),
     opacity var(--dur-base) var(--ease-standard),
     visibility 0s;
 }
@@ -71,13 +60,17 @@ html[data-whatsapp-clear] .whatsapp-button {
   pointer-events: none;
   transition:
     scale var(--dur-base) var(--ease-standard),
-    transform var(--dur-base) var(--ease-standard),
     opacity var(--dur-base) var(--ease-standard),
     visibility 0s var(--dur-base);
 }
 
-/* T-E7-113: on a phone the button is a little smaller and leaves while the page goes down, so it never sits on the
-   prices, arrows and links being read; on the way up it is back. */
+/* T-E7-138: never over an open panel (the cart, the menu, the filters, an enlarged photo) nor under the cookie notice, which
+   takes the bottom of the screen: gone from view and from the tab order. */
+body:has(dialog[open], .consent) .whatsapp-button {
+  visibility: hidden;
+}
+
+/* T-E7-113: on a phone the button is a little smaller, past the 44 px a finger needs. */
 @media (max-width: 859px) {
   .whatsapp-button {
     width: 48px;
@@ -87,18 +80,6 @@ html[data-whatsapp-clear] .whatsapp-button {
   .whatsapp-button svg {
     width: 26px;
     height: 26px;
-  }
-
-  .whatsapp-button.going-down {
-    opacity: 0;
-    scale: 0.6;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      scale var(--dur-base) var(--ease-standard),
-      transform var(--dur-base) var(--ease-standard),
-      opacity var(--dur-base) var(--ease-standard),
-      visibility 0s var(--dur-base);
   }
 }
 
@@ -120,7 +101,6 @@ html[data-whatsapp-clear] .whatsapp-button {
 
   .whatsapp-button:hover,
   .whatsapp-button:active,
-  .whatsapp-button.going-down,
   html[data-contact-in-view] .whatsapp-button,
   html[data-whatsapp-clear] .whatsapp-button {
     scale: none;

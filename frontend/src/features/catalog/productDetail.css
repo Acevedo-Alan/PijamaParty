@@ -1812,6 +1812,11 @@
   html:has(.pdp-sticky-cta) {
     scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
+
+  /* T-E7-138: nor the end of the footer; always there, so nothing moves when the bar comes in. */
+  body:has(.pdp) .site-footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /*

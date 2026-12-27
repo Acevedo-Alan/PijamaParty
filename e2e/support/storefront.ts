@@ -45,6 +45,14 @@ async function pickOption(page: Page, group: 'Talle' | 'Color', name: string): P
   await expect(options.getByRole('radio', { name, exact: true })).toBeChecked();
 }
 
+/** The store of these tests has no contact data of its own: here it answers with a WhatsApp number (UC-36). */
+export async function withWhatsApp(page: Page): Promise<void> {
+  await page.route('**/api/store/contact', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...((await response.json()) as object), whatsAppNumber: '5493424000000' } });
+  });
+}
+
 /** UC-03, UC-08: picks the variant on the product page and adds it; the cart panel opens to confirm. */
 export async function addToCart(page: Page, product: ProductForSale, variant: Variant): Promise<void> {
   await page.goto(`/producto/${product.slug}`);
