@@ -108,7 +108,7 @@ class OrderPaidCustomerComposerContractTest extends EmailComposerContractTest<Or
         EmailMessage message = compose(orders.paid());
 
         for (String body : new String[] {message.text(), message.html()}) {
-            assertThat(body).contains("Correo Argentino · 1 a 3 días hábiles").doesNotContain("3 a 7 días");
+            assertThat(body).contains("Correo Argentino · 1 a 3 días hábiles, contados desde que se acredita el pago").doesNotContain("3 a 7 días");
         }
     }
 
@@ -118,7 +118,7 @@ class OrderPaidCustomerComposerContractTest extends EmailComposerContractTest<Or
             "MERCADOPAGO"));
 
         for (String body : new String[] {message.text(), message.html()}) {
-            assertThat(body).contains("Correo Argentino · 3 a 7 días hábiles").doesNotContain("1 a 3 días");
+            assertThat(body).contains("Correo Argentino · 3 a 7 días hábiles, contados desde que se acredita el pago").doesNotContain("1 a 3 días");
         }
     }
 

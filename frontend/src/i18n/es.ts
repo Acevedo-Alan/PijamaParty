@@ -6,7 +6,12 @@
 import { formatNumber } from './formatNumber.ts';
 
 /** T-E7-135: the delivery times (T-E5-12), written once: the FAQ, the product page and the order page read them here. */
-const DELIVERY_DAYS = { santaFe: '1 a 3 días hábiles', elsewhere: '3 a 7 días hábiles' } as const;
+export const DELIVERY_DAYS = { santaFe: '1 a 3 días hábiles', elsewhere: '3 a 7 días hábiles' } as const;
+export const DELIVERY_SINCE = 'contados desde que se acredita el pago';
+
+/** T-E7-136: the withdrawal term (UC-29) as the withdrawal page counts it: from the later of the two. */
+const WITHDRAWAL_TERM =
+  'Tenés 10 días corridos desde que recibís el producto o desde la compra, lo que ocurra último, para arrepentirte, sin costo para vos.';
 
 export const es = {
   store: {
@@ -275,7 +280,7 @@ export const es = {
     seeLess: 'Ver menos',
     deliveries: 'Envíos y entregas',
     returns: 'Cambios y devoluciones',
-    returnsText: 'Tenés 10 días corridos desde que recibiste tu compra para arrepentirte, sin costo para vos.',
+    returnsText: WITHDRAWAL_TERM,
     returnsLink: 'Cómo cambiar o devolver un producto',
     /** E7 (D-07): the shipping cost of one province, the same the checkout charges (UC-12). */
     shipping: 'Calculá el envío',
@@ -1460,7 +1465,7 @@ export const es = {
     delivery: {
       question: '¿Cuánto tarda en llegar mi pedido?',
       answer:
-        `A Santa Fe llega en ${DELIVERY_DAYS.santaFe} y al resto del país en ${DELIVERY_DAYS.elsewhere}, contados desde que se acredita el pago.`,
+        `A Santa Fe llega en ${DELIVERY_DAYS.santaFe} y al resto del país en ${DELIVERY_DAYS.elsewhere}, ${DELIVERY_SINCE}.`,
       tracking: 'Cuando despachamos tu pedido, el número de seguimiento aparece en el enlace de tu pedido.',
     },
     payment: {
@@ -1472,7 +1477,7 @@ export const es = {
     returns: {
       question: '¿Puedo cambiar o devolver un producto?',
       withdrawal:
-        'Tenés 10 días corridos desde que recibiste tu compra para arrepentirte, sin costo para vos. Pedilo desde el',
+        `${WITHDRAWAL_TERM} Pedilo desde el`,
       policy: 'Conocé todas las condiciones en la',
       policyLink: 'política de cambios y devoluciones',
     },
@@ -1486,7 +1491,7 @@ export const es = {
       /** The payment methods as one phrase, e.g. "Pagá con MercadoPago o MODO". */
       payWith: (methods: string) => `Pagá con ${methods}`,
       methods: { MERCADOPAGO: 'Mercado Pago', MODO: 'MODO' },
-      paySafety: 'Los datos de tu tarjeta van directo a Mercado Pago: la tienda nunca los ve.',
+      paySafety: 'Los datos de tu tarjeta los procesa Mercado Pago',
       withdrawal: '10 días para arrepentirte',
       withdrawalFree: 'Sin costo para vos',
       tracking: 'Seguí tu pedido',
