@@ -356,7 +356,7 @@ describe('product detail (UC-03)', () => {
     expect(screen.getByRole('combobox', { name: es.product.shipping })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: es.product.restockAskLabel })).not.toBeInTheDocument();
     const [style = ''] = /\.chip\.size-option\.sold-out \{[^}]*\}/.exec(productDetailCss) ?? [];
-    expect(style).toContain('linear-gradient(to top right');
+    expect(style).toMatch(/linear-gradient\(\s*to top right/);
     // The number stays readable: neither struck through nor faded with its box.
     expect(style).toContain('color: var(--ink-soft);');
     expect(style).not.toMatch(/line-through|opacity/);
