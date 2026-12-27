@@ -28,6 +28,12 @@ const PIN = (
 );
 const GIFT = <path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C10 3.5 6 4 7.5 7.5M12 7.5C14 3.5 18 4 16.5 7.5" />;
 
+/** The days stay on one line: a narrow screen breaks after the place, never inside "3 a 7 días hábiles". */
+function withDaysTogether(time: string): string {
+  const [place = '', days = ''] = time.split(' · ');
+  return `${place} · ${days.replaceAll(' ', '\u00a0')}`;
+}
+
 interface BenefitProps {
   icon: ReactNode;
   title: string;
@@ -75,7 +81,7 @@ export function PurchaseInfoSummary({ soldOut = false }: PurchaseInfoSummaryProp
           <Benefit icon={TRUCK} title={messages.carrier}>
             <ul className="trust-badge-times">
               {messages.deliveryTimes.map((time) => (
-                <li key={time}>{time}</li>
+                <li key={time}>{withDaysTogether(time)}</li>
               ))}
             </ul>
             <p>{messages.deliverySince}</p>
