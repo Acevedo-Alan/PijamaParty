@@ -92,7 +92,7 @@ Nobody deletes orders or payments (R-15). Correcting the email (UC-17) adds its 
   - national ID (DNI): digits only, 7 or 8 digits (dots and spaces are dropped);
   - street 1 to 100 characters; number 1 to 10; floor and apartment optional, up to 10; city 1 to 80; all trimmed;
   - province: one of the 24 jurisdictions (UC-12);
-  - postal code: 4 digits or an Argentine CPA (a letter, 4 digits and 3 letters, such as `S3000ABC`), in upper case.
+  - postal code: 4 digits or an Argentine CPA (a letter, 4 digits and 3 letters, such as `S3000ABC`), in upper case. Its field opens the phone's text keyboard in capitals (T-E7-134).
 
 **Acceptance criteria**
 - Given an empty required field, when trying to go on, then it does not go on and the missing field is shown.

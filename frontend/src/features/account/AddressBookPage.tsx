@@ -410,6 +410,7 @@ function AddressEditor({ editing, canChoosePrimary, onCancel, onDone, onSignedOu
           name={name}
           value={form[name]}
           autoComplete={autoComplete}
+          autoCapitalize={name === 'postalCode' ? 'characters' : undefined}
           maxLength={maxLength}
           required={!optional}
           aria-invalid={isInvalid}

@@ -849,6 +849,9 @@ describe('the embroidered checkout (T-E7-132)', { timeout: 30_000 }, () => {
     expect(dni).toHaveAccessibleDescription(es.checkout.errors.nationalId);
     expect(screen.getByText(es.checkout.errors.nationalId).querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(dni).toHaveAttribute('inputmode', 'numeric');
+    // T-E7-134: capitals by default, on the text keyboard, since a postal code may have letters.
+    expect(field(es.checkout.fields.postalCode)).toHaveAttribute('autocapitalize', 'characters');
+    expect(field(es.checkout.fields.postalCode)).toHaveAttribute('inputmode', 'text');
   });
 });
 
