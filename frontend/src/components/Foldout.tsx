@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import './Foldout.css';
 
 interface FoldoutProps {
   title: string;
   /** Open when it first shows. */
   defaultOpen?: boolean;
+  /** The section itself, to start it open by the screen's width (T-E7-137). */
+  ref?: Ref<HTMLDetailsElement>;
   children: ReactNode;
 }
 
@@ -13,9 +15,9 @@ interface FoldoutProps {
  * keyboard, the expanded state for screen readers and the folding itself work without a script, and searching in the
  * page opens the one with the text.
  */
-export function Foldout({ title, defaultOpen = false, children }: FoldoutProps) {
+export function Foldout({ title, defaultOpen = false, ref, children }: FoldoutProps) {
   return (
-    <details className="foldout" open={defaultOpen}>
+    <details ref={ref} className="foldout" open={defaultOpen}>
       <summary>{title}</summary>
       <div className="foldout-body">{children}</div>
     </details>

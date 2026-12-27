@@ -5,8 +5,12 @@ import { es } from '../../i18n/es.ts';
 import { RETURNS_POLICY_PATH } from '../help/FaqLink.tsx';
 import { isUnspecifiedMaterial } from './displayText.ts';
 import type { ProductDetail } from './productDetailApi.ts';
+import { useOpenOnComputer } from './useOpenOnComputer.ts';
 
-/** From here a description is cut to its first lines (productDetail.css), with "Ver más". */
+/**
+ * What a long description is: past these characters or lines its section starts closed on a computer too (T-E7-137) and,
+ * once open, it is cut to its first lines (productDetail.css), with "Ver más". Change them here.
+ */
 const LONG_TEXT = 400;
 const MANY_LINES = 9;
 
@@ -47,9 +51,10 @@ function Description({ text }: { text: string }) {
  * (T-E7-97). The size guide opens from the size label instead (T-E7-36).
  */
 export function ProductSections({ product }: { product: ProductDetail }) {
+  const description = useOpenOnComputer(!isLong(product.description));
   return (
     <div className="pdp-sections">
-      <Foldout title={es.product.description} defaultOpen>
+      <Foldout title={es.product.description} ref={description}>
         {product.description !== '' && <Description text={product.description} />}
         <dl className="pdp-facts">
           {product.material !== '' && !isUnspecifiedMaterial(product.material) && (

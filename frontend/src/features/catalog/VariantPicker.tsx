@@ -47,7 +47,7 @@ function SizeOption({ name, value, checked, disabled = false, soldOut, onPick }:
         checked={checked}
         disabled={disabled}
         onChange={onPick}
-        {...(soldOut ? { 'aria-label': es.product.soldOutOption(displaySize(value)) } : {})}
+        {...(soldOut ? { 'aria-label': es.product.soldOutSize(displaySize(value)) } : {})}
       />
       {displaySize(value)}
       {SIZE_CHECK}

@@ -121,11 +121,15 @@
 }
 
 @media (min-width: 860px) {
-  /* UC-03: the info column stays on screen, below the sticky header, while the photo scrolls. */
+  /* UC-03, T-E7-137: the purchase card, when it is the shorter column, stays on screen below the header while the photos
+     scroll; only if it fits whole (useFitsScreen.ts), as the photos' column does when it is the shorter one. */
   .pdp-info {
-    position: sticky;
     top: 96px;
-    align-self: flex-start;
+    align-self: start;
+  }
+
+  .pdp-info[data-fits] {
+    position: sticky;
   }
 }
 
@@ -271,12 +275,20 @@
   font-weight: 700;
 }
 
-/* T-E7-126: a size without stock: faint, with a fine diagonal. The radio's name says "agotado". */
-.chip.sold-out {
-  border-color: var(--line-strong);
-  background: linear-gradient(to top right, transparent calc(50% - 0.6px), var(--ink-soft) 50%, transparent calc(50% + 0.6px));
+/* T-E7-126, T-E7-137: a size without stock: one soft diagonal behind its number, which stays readable in the muted ink
+   and is never struck through. The radio's name says "agotado". */
+.chip.size-option.sold-out {
+  --sold-out-line: color-mix(in srgb, var(--ink-soft) 36%, transparent);
+  border-color: var(--line);
+  background-color: var(--bg);
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--sold-out-line) calc(50% - 0.5px),
+    var(--sold-out-line) calc(50% + 0.5px),
+    transparent calc(50% + 1px)
+  );
   color: var(--ink-soft);
-  opacity: 0.55;
 }
 
 .chip:has(input:disabled) {
@@ -299,6 +311,12 @@
 
 .stock-ok .stock-dot {
   background: var(--success);
+}
+
+/* T-E7-137: nothing left in any size: said in the ink of the text, as it is the first thing to know. */
+.stock-none {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* T-E7-77: the last unit, in the brand's wine after a small rose dot. */
@@ -806,6 +824,33 @@
     border-color: var(--accent-text);
     background: var(--rose-soft);
   }
+}
+
+/* T-E7-137: the only action of a product without stock, as wide as the card and round-ended as the add button. */
+.pdp-restock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 52px;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  text-align: center;
+}
+
+.pdp-restock .whatsapp-glyph {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.pdp-restock.waiting {
+  visibility: hidden;
+}
+
+.pdp-restock-row {
+  margin-block: var(--space-2) var(--space-3);
 }
 
 /* T-E7-94, T-E7-97: "Compartir" beside the product's name: a round 44 px icon button with a fine border, lighter than
