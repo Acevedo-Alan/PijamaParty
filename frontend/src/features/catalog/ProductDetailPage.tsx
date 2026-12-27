@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useParams, useViewTransitionState } from 'react-router';
-import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { Filigree, OrnateCard } from '../../components/OrnateCard.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
@@ -35,6 +34,7 @@ import { RelatedProducts } from './RelatedProducts.tsx';
 import { ShippingByProvince } from './ShippingByProvince.tsx';
 import { SizeGuideLink } from './SizeGuideSection.tsx';
 import { StickyAddToCart } from './StickyAddToCart.tsx';
+import { useFitsScreen } from './useFitsScreen.ts';
 import { AdminBar } from './AdminBar.tsx';
 import { productDetailKey, useProductDetail } from './useProductDetail.ts';
 import { type Nudge, type PickGroup, VariantPicker } from './VariantPicker.tsx';
@@ -141,8 +141,9 @@ function Price({ price }: { price: { cents: number; from: boolean } }) {
 }
 
 /**
- * Gallery, price, the size and color picker, the quantity, the add to cart and the folding sections of one product, then
- * the shipping by province and the trust icons (E7); "Completá tu look" below both columns.
+ * The photos with the trust strip under them, which stay on screen beside the purchase card while they fit (T-E7-135);
+ * in the card, the price, the size and color picker, the quantity, the add to cart, the shipping by province and the
+ * folding sections of one product (E7); "Completá tu look" below both columns.
  * The back office draws this same view with a product still being edited (UC-50), where it sends nothing.
  */
 export function ProductDetailView({ product }: { product: ProductDetail }) {
@@ -167,6 +168,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
   const units = Math.max(1, Math.min(quantity, variant?.available ?? 1));
   const sizeTables = product.images.filter((image) => image.sizeTable);
   const viewed = useRef<string | null>(null);
+  const media = useFitsScreen();
   const addButton = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLDivElement>(null);
   const add = useAddToCart();
@@ -284,17 +286,19 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
 
   return (
     <div className="pdp-layout">
-      <ProductGallery
-        key={selection.color ?? ''}
-        name={product.name}
-        images={galleryFor(product.images, selection.color)}
-        photoName={arriving ? PRODUCT_PHOTO_TRANSITION : undefined}
-      />
+      <div className="pdp-media" ref={media}>
+        <ProductGallery
+          key={selection.color ?? ''}
+          name={product.name}
+          images={galleryFor(product.images, selection.color)}
+          photoName={arriving ? PRODUCT_PHOTO_TRANSITION : undefined}
+        />
+        <PurchaseInfoSummary soldOut={!hasStockFor(product.variants, { size: null, color: null })} />
+      </div>
       {/* A live region, not a second status: the page's status is the stock note. */}
       <p className="visually-hidden" aria-live="polite">
         {photoNotice}
       </p>
-      <FloralDivider />
       <div className="pdp-info">
         {/* T-E7-119: what is needed to buy on one ornate sheet, as the questions of the FAQ. */}
         <OrnateCard className="pdp-card">
@@ -355,10 +359,9 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               priceCents={variant.priceCents}
             />
           )}
+          <ShippingByProvince />
           <ProductSections product={product} />
         </OrnateCard>
-        <ShippingByProvince />
-        <PurchaseInfoSummary />
       </div>
       <StickyAddToCart target={addButton}>
         <div className="pdp-sticky-summary">
@@ -380,12 +383,13 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
 
 function Skeleton() {
   return (
-    <div className="pdp-layout">
+    <div className="pdp-layout pdp-loading">
       <p className="visually-hidden" role="status">
         {es.product.loading}
       </p>
-      <div className="skeleton-ph" aria-hidden="true" />
-      <FloralDivider />
+      <div className="pdp-media" aria-hidden="true">
+        <div className="skeleton-ph" />
+      </div>
       <div className="pdp-info" aria-hidden="true">
         <div className="skeleton-text" />
         <div className="skeleton-text short" />

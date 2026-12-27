@@ -355,7 +355,7 @@ export function FilterSheet({
         )}
       </div>
       <footer className="filters-foot">
-        <FloralDivider across />
+        <FloralDivider />
         <button
           type="button"
           className="btn btn-secondary"
@@ -494,7 +494,7 @@ function FilterGroups({
       {FILTER_GROUPS.filter((group) => groups[group] !== false).map((group) => (
         <Fragment key={group}>
           {groups[group]}
-          <FloralDivider across />
+          <FloralDivider />
         </Fragment>
       ))}
       {children}

@@ -923,7 +923,7 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     });
   });
 
-  it('given provinces with and without shipping, when each is chosen, then the cost, free shipping or no shipping shows', async () => {
+  it('given provinces with and without shipping, when each is chosen, then the cost, free shipping or where to ask for it shows', async () => {
     stubPage(answer(200, {
       zones: [{ province: 'SANTA_FE', costCents: 0 }, { province: 'CORDOBA', costCents: 650_000 }],
       freeShippingThresholdCents: null,
@@ -938,16 +938,19 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     expect(screen.getByText(es.product.freeShippingTo('Santa Fe'))).toBeInTheDocument();
 
     await userEvent.selectOptions(province, 'JUJUY');
-    expect(screen.getByText(es.product.noShippingTo)).toBeInTheDocument();
+    expect(screen.getByText(`${es.product.noShippingCost}.`)).toBeInTheDocument();
   });
 
-  it('given the shipping costs fail to load, when a product opens, then there is no province select', async () => {
+  it('given the shipping costs fail to load, when a province is chosen, then a kind message sends to WhatsApp, not an error (T-E7-135)', async () => {
     stubPage(answer(500));
+    setStoreContact({ whatsAppNumber: '5493425550000' });
 
     renderRoute('/producto/luna');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Pijama Luna' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: es.product.shipping })).not.toBeInTheDocument();
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: es.product.shipping }), 'JUJUY');
+    const ask = await screen.findByRole('link', { name: es.product.askShippingCost });
+    expect(ask).toHaveAttribute('href', expect.stringContaining('5493425550000'));
+    expect(ask.closest('[aria-live]')).toHaveTextContent(`${es.product.noShippingCost}, ${es.product.askShippingCost}.`);
   });
 
   it('given a very long description, when the product opens, then it is cut until "Ver más", and a short one is not (T-E7-121)', async () => {
@@ -1042,7 +1045,7 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(info?.compareDocumentPosition(related)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('given a product page, when it opens, then the name, the price, the picks and the add button sit on the ornate sheet, the shipping card apart from it, with the floral divider before (T-E7-119)', async () => {
+  it('given a product page, when it opens, then the purchase card holds the picks, the buttons, the shipping by province and the sections, in that order (T-E7-119, T-E7-135)', async () => {
     stubPage(answer(200, { zones: [{ province: 'SANTA_FE', costCents: 0 }], freeShippingThresholdCents: null }));
 
     const { container } = renderRoute('/producto/luna');
@@ -1053,43 +1056,64 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(card?.querySelectorAll('.ornate-corner')).toHaveLength(4);
     expect(sheet.getByRole('heading', { level: 1, name: 'Pijama Luna' })).toBeInTheDocument();
     expect(sheet.getByText('Talle único: M')).toBeInTheDocument();
-    expect(sheet.getByRole('button', { name: es.product.addToCart })).toBeInTheDocument();
-    expect(card?.contains(province)).toBe(false);
-    const divider = container.querySelector('.floral-divider');
-    expect(divider).toHaveAttribute('aria-hidden', 'true');
-    expect(divider?.compareDocumentPosition(card ?? document.body)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('given a product page, when it opens, then the sections close the purchase card, the shipping card comes after them, "Compartir" sits beside the name and the trust icons come last (T-E7-97)', async () => {
-    stubPage(answer(200, { zones: [{ province: 'SANTA_FE', costCents: 0 }], freeShippingThresholdCents: null }));
-
-    renderRoute('/producto/luna');
-
-    const province = await screen.findByRole('combobox', { name: es.product.shipping });
-    const add = screen.getByRole('button', { name: es.product.addToCart });
-    const returns = screen.getByText(es.product.returns, { selector: 'summary' });
-    const summary = screen.getByRole('region', { name: es.faq.summary.label });
-    expect(add.compareDocumentPosition(returns)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(returns.compareDocumentPosition(province)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(province.compareDocumentPosition(summary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // The province in a card of its own, a pill as tall as the buying buttons.
-    expect(province.closest('.shipping-estimator')).not.toBeNull();
-    // T-E7-101: the stitched buttons' look: cream, a thin bordó edge, stitches inside it, the title in Fraunces with
-    // the filigree under it.
-    expect(/\.shipping-estimator \{[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: var\(--radius-m\);[^}]*background: var\(--bg\);/.test(productDetailCss)).toBe(true);
-    expect(/\.shipping-estimator::before \{[^}]*inset: 5px;[^}]*border: 1px dashed var\(--stitch-accent\);/.test(productDetailCss)).toBe(true);
-    expect(/\.shipping-estimator label \{[^}]*font-family: var\(--ff-editorial\);/.test(productDetailCss)).toBe(true);
-    expect(/\.shipping-estimator label::after \{[^}]*background: url\('[^']*filigree\.svg'\)/.test(productDetailCss)).toBe(true);
-    expect(/\.shipping-estimator select \{[^}]*min-height: 48px;[^}]*border-radius: var\(--radius-pill\);/.test(productDetailCss)).toBe(true);
+    const add = sheet.getByRole('button', { name: es.product.addToCart });
+    const description = sheet.getByText(es.product.description, { selector: 'summary' });
+    expect(card?.contains(province)).toBe(true);
+    expect(add.compareDocumentPosition(province)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(province.compareDocumentPosition(description)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // Always in sight: in no folding section. A plain cream box, without the stitches or the filigree.
+    expect(province.closest('details')).toBeNull();
+    expect(productDetailCss).toMatch(/\.shipping-estimator \{[^}]*border: 1px solid var\(--line\);[^}]*background: var\(--bg\);/);
+    expect(productDetailCss).not.toMatch(/\.shipping-estimator(::before| label::after)/);
+    expect(productDetailCss).toMatch(/\.shipping-estimator select \{[^}]*min-height: 48px;[^}]*border-radius: var\(--radius-pill\);/);
+    // No floral divider beside the photos.
+    expect(container.querySelector('.floral-divider')).toBeNull();
     // "Compartir" in the title row.
     const title = screen.getByRole('heading', { level: 1 });
     expect(title.closest('.pdp-title-row')?.querySelector('button')).toHaveAccessibleName(es.product.share);
   });
 
-  it('given the trust icons, when styled, then a phone lists them in a card, each icon beside its text, and a computer keeps three columns (T-E7-97)', () => {
-    expect(helpCss).toMatch(/\.trust-badges \{[^}]*border: 1px solid var\(--line\);[^}]*text-align: left;/);
-    expect(helpCss).toMatch(/\.trust-badge \{[^}]*display: flex;[^}]*align-items: center;/);
-    expect(helpCss).toMatch(/@media \(min-width: 860px\) \{\s*\.trust-badges \{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(96px, 1fr\)\);/);
+  it('given a product page, when it opens, then the trust strip goes with the photos, and on a phone the card shows between them (T-E7-135)', async () => {
+    stubPage(NO_SHIPPING_RATES);
+
+    const { container } = renderRoute('/producto/luna');
+
+    const strip = await screen.findByRole('region', { name: es.faq.summary.label });
+    expect(strip.previousElementSibling).toHaveClass('pdp-gallery');
+    expect(strip.parentElement).toBe(container.querySelector('.pdp-media'));
+    expect(productDetailCss).toMatch(/grid-template-areas:\s*'photos'\s*'info'\s*'trust';/);
+    expect(productDetailCss).toMatch(/grid-template-areas: 'media info';/);
+    // It stays on screen only while it fits.
+    expect(productDetailCss).toMatch(/\.pdp-media\[data-fits\] \{\s*position: sticky;/);
+  });
+
+  it('given a page still loading, when styled, then it fills the screen and the WhatsApp button keeps its place, so nothing moves (T-E7-135)', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+
+    const { container } = renderRoute('/producto/luna');
+
+    expect(container.querySelector('.pdp-layout')).toHaveClass('pdp-loading');
+    expect(productDetailCss).toMatch(/\.pdp-loading \{[^}]*min-height: 100vh;/);
+    expect(productDetailCss).toMatch(/\.pdp-whatsapp\.waiting \{\s*visibility: hidden;/);
+  });
+
+  it('given two units, when picked, then the add button shows the price of both (T-E7-135)', async () => {
+    stubPage(NO_SHIPPING_RATES);
+    renderRoute('/producto/luna');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Rosa' }));
+    const add = addToCart();
+    const cents = Number(add.textContent.replace(/\D/g, '')) * 100;
+    expect(cents).toBeGreaterThan(0);
+
+    await userEvent.click(screen.getByRole('button', { name: es.product.moreUnits }));
+
+    expect(add).toHaveTextContent(shown(cents * 2));
+  });
+
+  it('given the trust strip, when styled, then each icon goes beside its words, two by two where they fit, and what loads keeps its place (T-E7-135)', () => {
+    expect(helpCss).toMatch(/\.trust-badge\.waiting \{\s*visibility: hidden;/);
+    expect(helpCss).toMatch(/\.trust-badge \{[^}]*grid-template-columns: 36px minmax\(0, 1fr\);/);
+    expect(helpCss).toMatch(/@media \(min-width: 1040px\) \{\s*\.trust-badges \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
   it('given a category with no other products, when a product page opens, then "Completá tu look" is not shown', async () => {

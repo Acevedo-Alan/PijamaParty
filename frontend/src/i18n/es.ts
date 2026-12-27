@@ -4,6 +4,15 @@
  * text so a future translation tool can take this file as is.
  */
 import { formatNumber } from './formatNumber.ts';
+
+/** T-E7-135: the delivery times (T-E5-12), written once: the FAQ, the product page and the order page read them here. */
+export const DELIVERY_DAYS = { santaFe: '1 a 3 días hábiles', elsewhere: '3 a 7 días hábiles' } as const;
+export const DELIVERY_SINCE = 'contados desde que se acredita el pago';
+
+/** T-E7-136: the withdrawal term (UC-29) as the withdrawal page counts it: from the later of the two. */
+const WITHDRAWAL_TERM =
+  'Tenés 10 días corridos desde que recibís el producto o desde la compra, lo que ocurra último, para arrepentirte, sin costo para vos.';
+
 export const es = {
   store: {
     name: 'Pijama Party Santa Fe',
@@ -271,14 +280,17 @@ export const es = {
     seeLess: 'Ver menos',
     deliveries: 'Envíos y entregas',
     returns: 'Cambios y devoluciones',
-    returnsText: 'Tenés 10 días corridos desde que recibiste tu compra para arrepentirte, sin costo para vos.',
+    returnsText: WITHDRAWAL_TERM,
     returnsLink: 'Cómo cambiar o devolver un producto',
     /** E7 (D-07): the shipping cost of one province, the same the checkout charges (UC-12). */
     shipping: 'Calculá el envío',
     chooseProvince: 'Elegí tu provincia',
     shippingTo: (province: string, cost: string) => `Envío a ${province}: ${cost}`,
     freeShippingTo: (province: string) => `Envío gratis a ${province}`,
-    noShippingTo: 'No hacemos envíos a esa provincia',
+    shippingLoading: 'Buscando el costo…',
+    /** T-E7-135: a province without a cost loaded; then the link to WhatsApp. */
+    noShippingCost: 'Todavía no tenemos el costo para esa provincia',
+    askShippingCost: 'consultanos por WhatsApp',
     /** E7 (D-08): the newest products of the same category, below the product. */
     related: 'Completá tu look',
     /** T-E7-33: the last products this browser opened. */
@@ -831,8 +843,8 @@ export const es = {
       shipsHomeIn: 'a domicilio en',
       /** The delivery times of the FAQ (T-E5-12), the days in bold: "{arrivesIn} {days} {arrivesSince}". */
       arrivesIn: 'Llega en',
-      daysInSantaFe: '1 a 3 días hábiles',
-      daysElsewhere: '3 a 7 días hábiles',
+      daysInSantaFe: DELIVERY_DAYS.santaFe,
+      daysElsewhere: DELIVERY_DAYS.elsewhere,
       arrivesSince: 'desde que se acreditó el pago.',
       emailSent: 'Te enviamos la confirmación y el enlace de este pedido por email.',
     },
@@ -1453,7 +1465,7 @@ export const es = {
     delivery: {
       question: '¿Cuánto tarda en llegar mi pedido?',
       answer:
-        'A Santa Fe llega en 1 a 3 días hábiles y al resto del país en 3 a 7 días hábiles, contados desde que se acredita el pago.',
+        `A Santa Fe llega en ${DELIVERY_DAYS.santaFe} y al resto del país en ${DELIVERY_DAYS.elsewhere}, ${DELIVERY_SINCE}.`,
       tracking: 'Cuando despachamos tu pedido, el número de seguimiento aparece en el enlace de tu pedido.',
     },
     payment: {
@@ -1465,17 +1477,25 @@ export const es = {
     returns: {
       question: '¿Puedo cambiar o devolver un producto?',
       withdrawal:
-        'Tenés 10 días corridos desde que recibiste tu compra para arrepentirte, sin costo para vos. Pedilo desde el',
+        `${WITHDRAWAL_TERM} Pedilo desde el`,
       policy: 'Conocé todas las condiciones en la',
       policyLink: 'política de cambios y devoluciones',
     },
-    /** Below the add to cart of the product page. */
+    /** T-E7-135: the benefits under the product's photos. */
     summary: {
       label: 'Envíos y pagos',
       freeFrom: (amount: string) => `Envío gratis en compras desde ${amount}`,
-      delivery: 'Llega en 1 a 3 días hábiles a Santa Fe y en 3 a 7 al resto del país',
+      carrier: 'Envíos por Correo Argentino',
+      deliveryTimes: [`Santa Fe · ${DELIVERY_DAYS.santaFe}`, `Resto del país · ${DELIVERY_DAYS.elsewhere}`],
+      deliverySince: 'Contados desde que se acredita el pago',
       /** The payment methods as one phrase, e.g. "Pagá con MercadoPago o MODO". */
       payWith: (methods: string) => `Pagá con ${methods}`,
+      methods: { MERCADOPAGO: 'Mercado Pago', MODO: 'MODO' },
+      paySafety: 'Los datos de tu tarjeta los procesa Mercado Pago',
+      withdrawal: '10 días para arrepentirte',
+      withdrawalFree: 'Sin costo para vos',
+      tracking: 'Seguí tu pedido',
+      trackingText: 'El número de seguimiento aparece en el enlace de tu pedido',
       link: 'Envíos, pagos y cambios',
     },
   },

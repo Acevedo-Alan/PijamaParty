@@ -11,10 +11,18 @@ const NONE: StoreContact = {};
  * and the header strip. While it loads, or when it fails, it has no values, so nothing that depends on them shows.
  */
 export function useStoreContact(): StoreContact {
-  const { data } = useQuery({
+  return useContactQuery().data ?? NONE;
+}
+
+/** Whether the contact data is still on its way, for what holds its place meanwhile (T-E7-135). */
+export function useStoreContactPending(): boolean {
+  return useContactQuery().isPending;
+}
+
+function useContactQuery() {
+  return useQuery({
     queryKey: STORE_CONTACT_KEY,
     queryFn: ({ signal }) => fetchStoreContact(signal),
     staleTime: 5 * 60 * 1000,
   });
-  return data ?? NONE;
 }

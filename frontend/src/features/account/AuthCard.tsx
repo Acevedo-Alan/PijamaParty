@@ -98,7 +98,7 @@ export function AuthCard({ title, eyebrow, intro, outcome, pose, children }: Aut
         <OrnateCard className="auth-card">
           {eyebrow !== undefined && <p className="auth-eyebrow">{eyebrow}</p>}
           <h1>{title}</h1>
-          <FloralDivider across />
+          <FloralDivider />
           {intro !== undefined && <p className="account-intro">{intro}</p>}
           <PasswordShownContext value={setPasswordShown}>{children}</PasswordShownContext>
         </OrnateCard>

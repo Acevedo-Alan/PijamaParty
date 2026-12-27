@@ -123,7 +123,7 @@ describe('the chibi of the account pages (UC-19, T-E7-47)', () => {
     expect([...card.querySelectorAll('.ornate-corner')].map((corner) => corner.getAttribute('aria-hidden'))).toEqual([
       'true', 'true', 'true', 'true',
     ]);
-    expect(title.nextElementSibling).toHaveClass('floral-divider-across');
+    expect(title.nextElementSibling).toHaveClass('floral-divider');
     expect(title.nextElementSibling).toHaveAttribute('aria-hidden', 'true');
   });
 

@@ -16,13 +16,12 @@ function Spray({ transform }: { transform?: string }) {
 }
 
 /**
- * T-E7-119: the baroque divider between a product's photos and its card: a line with a flower between two scrolls,
- * across on a phone and upright on a computer. Drawn here in the text's color, after the store's filigree; decorative.
- * `across` keeps it lying down on a computer too, under a title (T-E7-125).
+ * T-E7-119, T-E7-125: the baroque divider under a title: a line with a flower between two scrolls. Drawn here in the
+ * text's color, after the store's filigree; decorative.
  */
-export function FloralDivider({ across = false }: { across?: boolean }) {
+export function FloralDivider() {
   return (
-    <div className={across ? 'floral-divider floral-divider-across' : 'floral-divider'} aria-hidden="true">
+    <div className="floral-divider" aria-hidden="true">
       <svg viewBox="0 0 132 30" focusable="false">
         <g fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
           <Spray />

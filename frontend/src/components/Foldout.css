@@ -3,13 +3,15 @@
   border-top: 1px solid var(--line);
 }
 
-/* T-E7-103: a question says it opens: a thin plus at its right end that turns into a cross while it is open; the open
-   one takes the brand's bordó and a small diamond before it. */
+/* T-E7-103, T-E7-135: a question says it opens: a thin plus at its right end, its only icon, that loses its upright line
+   and stays a minus while it is open; the open one's title is in the brand's bordó. */
 .foldout > summary {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: 52px;
+  padding-right: calc(14px + var(--space-3));
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -19,36 +21,34 @@
   display: none;
 }
 
+/* The plus: one bar lying down and the same one upright, which shrinks to nothing. */
+.foldout > summary::before,
 .foldout > summary::after {
   content: '';
-  flex: none;
+  position: absolute;
+  top: calc(50% - 0.75px);
+  right: 0;
   width: 14px;
-  height: 14px;
-  margin-left: auto;
-  background:
-    linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
-    linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+  height: 1.5px;
+  background: currentColor;
   color: var(--ink-soft);
+}
+
+.foldout > summary::after {
+  transform: rotate(90deg);
 }
 
 .foldout[open] > summary {
   color: var(--accent-text);
 }
 
-.foldout[open] > summary::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: calc(var(--space-1) * -1);
-  background: var(--accent);
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  transform: scale(1.4);
+.foldout[open] > summary::before,
+.foldout[open] > summary::after {
+  color: var(--accent-text);
 }
 
 .foldout[open] > summary::after {
-  color: var(--accent-text);
-  transform: rotate(45deg);
+  transform: rotate(90deg) scaleX(0);
 }
 
 .foldout > summary:focus-visible {
@@ -58,11 +58,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .foldout > summary,
   .foldout > summary::after {
-    transition:
-      color var(--dur-base) var(--ease-standard),
-      transform var(--dur-base) var(--ease-standard);
+    transition: transform var(--dur-base) var(--ease-standard);
   }
 
   /* The answer unfolds where the browser can animate its height (Chromium from 131); elsewhere it just opens. */
