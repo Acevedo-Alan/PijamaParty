@@ -11,6 +11,7 @@ import type { AddAnswer } from '../cart/cartApi.ts';
 import { useAddToCart } from '../cart/useCart.ts';
 import { NotFoundPage } from '../errors/NotFoundPage.tsx';
 import { PurchaseInfoSummary } from '../help/PurchaseInfoSummary.tsx';
+import { useStoreContact } from '../help/useStoreContact.ts';
 import { MyReviewSection } from '../reviews/MyReviewSection.tsx';
 import { ProductReviewsSection, RatingSummary } from '../reviews/ProductReviews.tsx';
 import { REVIEWS_SHOWN } from '../reviews/reviewsShown.ts';
@@ -26,7 +27,7 @@ import { ProductShare } from './ProductShare.tsx';
 import { PRODUCT_PHOTO_TRANSITION, productPath } from './productTransition.ts';
 import type { ProductDetail } from './productDetailApi.ts';
 import { ProductSections } from './ProductSections.tsx';
-import { ProductWhatsApp } from './ProductWhatsApp.tsx';
+import { ProductWhatsApp, RestockWhatsApp } from './ProductWhatsApp.tsx';
 import { QuantityInput } from './QuantityInput.tsx';
 import { RecentlyViewed } from './RecentlyViewed.tsx';
 import { rememberViewed } from './recentlyViewed.ts';
@@ -54,14 +55,20 @@ import './productDetail.css';
 
 function StockNote({
   available,
+  soldOut,
   soldOutColor,
   oneColor,
 }: {
   available: number | undefined;
+  /** T-E7-137: no size of any color has stock, whatever is picked. */
+  soldOut: boolean;
   soldOutColor: boolean;
   /** T-E1-31: the product has one color, so the note does not name it. */
   oneColor: boolean;
 }) {
+  if (soldOut) {
+    return <strong className="stock-none">{es.product.noStockAtAll}</strong>;
+  }
   // T-E7-36: why the add button is disabled before a size is picked.
   if (soldOutColor) {
     return <>{oneColor ? es.product.noStockAtAll : es.product.noStockInColor}</>;
@@ -168,7 +175,12 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
   const units = Math.max(1, Math.min(quantity, variant?.available ?? 1));
   const sizeTables = product.images.filter((image) => image.sizeTable);
   const viewed = useRef<string | null>(null);
+  // T-E7-137: nothing to buy in any size, so the page offers to ask for its return. A draft without variants is not that.
+  const soldOut = product.variants.length > 0 && !hasStockFor(product.variants, { size: null, color: null });
   const media = useFitsScreen();
+  const info = useFitsScreen();
+  const restock = useRef<HTMLDivElement>(null);
+  const { whatsAppNumber } = useStoreContact();
   const addButton = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLDivElement>(null);
   const add = useAddToCart();
@@ -299,7 +311,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
       <p className="visually-hidden" aria-live="polite">
         {photoNotice}
       </p>
-      <div className="pdp-info">
+      <div className="pdp-info" ref={info}>
         {/* T-E7-119: what is needed to buy on one ornate sheet, as the questions of the FAQ. */}
         <OrnateCard className="pdp-card">
           {/* T-E7-97: "Compartir" beside the name, so it leaves no empty band lower down. */}
@@ -337,16 +349,23 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
           <p className="stock-note" role="status">
             <StockNote
               available={variant?.available}
+              soldOut={soldOut}
               oneColor={product.colors.length === 1}
               soldOutColor={missingPick && selection.color !== null && !hasStockFor(product.variants, selection)}
             />
           </p>
-          <div className={lastUnit ? 'pdp-purchase-row single' : 'pdp-purchase-row'}>
-            {!lastUnit && <QuantityInput value={units} max={variant?.available ?? 0} onChange={setQuantity} />}
-            <button ref={addButton} {...addButtonProps}>
-              {addLabel}
-            </button>
-          </div>
+          {soldOut ? (
+            <div className="pdp-restock-row" ref={restock}>
+              <RestockWhatsApp name={product.name} slug={product.slug} />
+            </div>
+          ) : (
+            <div className={lastUnit ? 'pdp-purchase-row single' : 'pdp-purchase-row'}>
+              {!lastUnit && <QuantityInput value={units} max={variant?.available ?? 0} onChange={setQuantity} />}
+              <button ref={addButton} {...addButtonProps}>
+                {addLabel}
+              </button>
+            </div>
+          )}
           <p className="pdp-add-error" role="alert">
             <AddProblem answer={add.data} failed={add.isError} />
           </p>
@@ -359,24 +378,32 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               priceCents={variant.priceCents}
             />
           )}
-          <ShippingByProvince />
+          {!soldOut && <ShippingByProvince />}
           <ProductSections product={product} />
         </OrnateCard>
       </div>
-      <StickyAddToCart target={addButton}>
-        <div className="pdp-sticky-summary">
-          {price !== null && <Price price={price} />}
-          {picked !== null && (
-            <p id={pickedId} className="pdp-sticky-picked">
-              {picked}
-            </p>
-          )}
-        </div>
-        {/* T-E7-120: the main button's own action; the picker is off screen, so without a size it says so and goes there. */}
-        <button {...addButtonProps} aria-describedby={picked === null ? undefined : pickedId}>
-          {noStock ? es.product.soldOut : selection.size === null ? es.product.chooseSize : <AddButtonLabel state={addState} />}
-        </button>
-      </StickyAddToCart>
+      {soldOut ? (
+        whatsAppNumber !== undefined && (
+          <StickyAddToCart key="restock" target={restock}>
+            <RestockWhatsApp name={product.name} slug={product.slug} />
+          </StickyAddToCart>
+        )
+      ) : (
+        <StickyAddToCart key="add" target={addButton}>
+          <div className="pdp-sticky-summary">
+            {price !== null && <Price price={price} />}
+            {picked !== null && (
+              <p id={pickedId} className="pdp-sticky-picked">
+                {picked}
+              </p>
+            )}
+          </div>
+          {/* T-E7-120: the main button's own action; the picker is off screen, so without a size it says so and goes there. */}
+          <button {...addButtonProps} aria-describedby={picked === null ? undefined : pickedId}>
+            {noStock ? es.product.soldOut : selection.size === null ? es.product.chooseSize : <AddButtonLabel state={addState} />}
+          </button>
+        </StickyAddToCart>
+      )}
     </div>
   );
 }

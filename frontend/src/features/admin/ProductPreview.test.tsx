@@ -67,7 +67,7 @@ describe('the preview of a product being edited (UC-50)', () => {
     expect(panel.getByText(messages.hidden)).toBeInTheDocument();
     expect(panel.getByText(messages.hiddenNote)).toBeInTheDocument();
     expect(await page.findByRole('radio', { name: /^S/ })).toBeEnabled();
-    expect(page.getByRole('radio', { name: /^M/ })).toBeDisabled();
+    expect(page.getByRole('radio', { name: /^Talle M/ })).toBeDisabled();
   });
 
   it('given a name and a price being typed, when previewed, then they show at once and nothing is sent', async () => {

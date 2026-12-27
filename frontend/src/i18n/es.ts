@@ -191,6 +191,10 @@ export const es = {
     whatsAppAsk: 'Consultar por WhatsApp',
     /** WCAG 3.2.5: the link opens WhatsApp in a new tab, and says so. */
     whatsAppAskLabel: 'Consultar por WhatsApp (se abre en una pestaña nueva)',
+    /** T-E7-137: a product without stock in any size; it asks, and promises no restock. */
+    restockAsk: 'Consultar reposición por WhatsApp',
+    restockAskLabel: 'Consultar reposición por WhatsApp (se abre en una pestaña nueva)',
+    restockAskMessage: (name: string, link: string) => `Hola, ¿va a volver a haber stock de ${name}? ${link}`,
     /** T-E7-126: hidden until the owner confirms it (whatsAppReplyTime.ts). */
     whatsAppReplyTime: 'Te respondemos en el día',
     whatsAppAskMessage: (name: string, size: string, color: string | null, price: string, link: string) =>
@@ -215,8 +219,9 @@ export const es = {
     quantity: 'Cantidad',
     lessUnits: 'Restar una unidad',
     moreUnits: 'Sumar una unidad',
-    /** The name of a size or color without stock, e.g. "Celeste, agotado". */
+    /** The name of a color without stock, e.g. "Celeste, agotado", and of a size, "Talle 8, agotado" (T-E7-137). */
     soldOutOption: (value: string) => `${value}, agotado`,
+    soldOutSize: (size: string) => `Talle ${size}, agotado`,
     /** The exact available stock of the picked size and color (UC-03). */
     available: (count: number) => (count === 1 ? 'Última unidad disponible' : `Hay ${String(count)} disponibles`),
     /** T-E7-126: few units left, from two up. */

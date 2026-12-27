@@ -303,7 +303,63 @@ describe('product detail (UC-03)', () => {
 
     expect((await screen.findByText('Talle único')).querySelector('.size-check')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent(es.product.noStockAtAll);
-    expect(addToCart()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: es.product.addToCart })).not.toBeInTheDocument();
+  });
+
+  it('given every size sold out, when the product opens, then it says so and only offers to ask in WhatsApp whether it will be back (T-E7-137)', async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000' });
+    stubDetail(answer(200, productDetail({
+      sizes: ['S', 'M'],
+      colors: ['Rosa', 'Celeste'],
+      variants: ['S', 'M'].flatMap((size) => [detailVariant(size, 'Rosa', 0), detailVariant(size, 'Celeste', 0)]),
+    })));
+    renderRoute('/producto/luna');
+
+    const ask = await screen.findByRole('link', { name: es.product.restockAskLabel });
+    expect(ask).toHaveTextContent('Consultar reposición por WhatsApp');
+    const message = `Hola, ¿va a volver a haber stock de Pijama Luna? ${window.location.origin}/producto/luna`;
+    expect(ask).toHaveAttribute('href', `https://wa.me/5493424000000?text=${encodeURIComponent(message)}`);
+    expect(screen.getByRole('status')).toHaveTextContent('Sin stock por ahora');
+    expect(screen.queryByRole('button', { name: es.product.addToCart })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: es.product.moreUnits })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: es.product.shipping })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: es.product.whatsAppAskLabel })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Talle S, agotado' })).toBeDisabled();
+    // A color can still be picked to see its photos: the note stays the same.
+    await userEvent.click(screen.getByRole('radio', { name: es.product.soldOutOption('Rosa') }));
+    expect(screen.getByRole('status')).toHaveTextContent('Sin stock por ahora');
+  });
+
+  it('given every size sold out in a store without WhatsApp, when the product opens, then it says there is no stock and offers nothing (T-E7-137)', async () => {
+    stubDetail(answer(200, productDetail({ sizes: ['M'], colors: ['Rosa'], variants: [detailVariant('M', 'Rosa', 0)] })));
+    renderRoute('/producto/luna');
+
+    expect(await screen.findByText(es.product.noStockAtAll)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector('.pdp-restock')).toBeNull();
+    });
+  });
+
+  it('given only some sizes sold out, when the product opens, then it sells as always and the sold-out one is disabled with one soft diagonal (T-E7-137)', async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000' });
+    stubDetail(answer(200, productDetail({
+      sizes: ['4', '6', '8'],
+      colors: ['Rosa'],
+      variants: [detailVariant('4', 'Rosa', 3), detailVariant('6', 'Rosa', 0), detailVariant('8', 'Rosa', 5)],
+    })));
+    renderRoute('/producto/luna');
+
+    const soldOut = await screen.findByRole('radio', { name: 'Talle 6, agotado' });
+    expect(soldOut).toBeDisabled();
+    expect(addToCart()).toBeEnabled();
+    expect(screen.getByRole('button', { name: es.product.moreUnits })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: es.product.shipping })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: es.product.restockAskLabel })).not.toBeInTheDocument();
+    const [style = ''] = /\.chip\.size-option\.sold-out \{[^}]*\}/.exec(productDetailCss) ?? [];
+    expect(style).toMatch(/linear-gradient\(\s*to top right/);
+    // The number stays readable: neither struck through nor faded with its box.
+    expect(style).toContain('color: var(--ink-soft);');
+    expect(style).not.toMatch(/line-through|opacity/);
   });
 
   it('given one unit left of the only size, when the product page opens, then the stock line says it is the last one after a dot for the eyes only (T-E7-77)', async () => {
@@ -724,6 +780,15 @@ function stubIntersections() {
   };
 }
 
+/** A screen of 1024 px or more (jsdom has no matchMedia, which reads as a phone). */
+function stubComputer() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 1024px)',
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 const stickyBar = () => document.querySelector<HTMLElement>('.pdp-sticky-cta');
 
 describe('product page as in the prototype (E7, changes to UC-03)', () => {
@@ -877,15 +942,18 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('given a product without stock, when the fixed bar shows, then its button says so and is disabled (T-E7-120)', async () => {
+  it('given a product without stock, when the fixed bar shows, then it asks in WhatsApp for its return as the card does (T-E7-120, T-E7-137)', async () => {
     const intersect = stubIntersections();
+    setStoreContact({ whatsAppNumber: '5493424000000' });
     stubPage(NO_SHIPPING_RATES, productDetail({ sizes: ['M'], colors: ['Rosa'], variants: [detailVariant('M', 'Rosa', 0)] }));
     renderRoute('/producto/luna');
-    await screen.findByRole('heading', { level: 1, name: 'Pijama Luna' });
+    const ask = await screen.findByRole('link', { name: es.product.restockAskLabel });
 
     intersect({ isIntersecting: false, top: -120 });
 
-    expect(within(stickyBar() ?? document.body).getByRole('button', { name: es.product.soldOut })).toBeDisabled();
+    const bar = within(stickyBar() ?? document.body);
+    expect(bar.getByRole('link', { name: es.product.restockAskLabel })).toHaveAttribute('href', ask.getAttribute('href'));
+    expect(bar.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('given picks, when the fixed bar shows, then it names only the picked ones', () => {
@@ -974,7 +1042,25 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     expect(screen.queryByText(es.product.material)).not.toBeInTheDocument();
   });
 
-  it('given a product, when its sections show, then the description is open with the material and the season on two rows, and the deliveries and the returns open with texts the store already had (T-E7-97, T-E7-121)', async () => {
+  it('given a phone, a computer and a long description, when the product opens, then its description starts open only on the computer and if it is short (T-E7-137)', async () => {
+    const description = async () => (await screen.findByText(es.product.description, { selector: 'summary' })).closest('details');
+    stubPage();
+    const phone = renderRoute('/producto/luna');
+    expect(await description()).not.toHaveAttribute('open');
+    phone.unmount();
+
+    stubComputer();
+    const computer = renderRoute('/producto/luna');
+    expect(await description()).toHaveAttribute('open');
+    computer.unmount();
+
+    stubPage(undefined, productDetail({ description: 'Remera y short de algodón. '.repeat(20) }));
+    renderRoute('/producto/luna');
+    expect(await description()).not.toHaveAttribute('open');
+  });
+
+  it('given a computer and a product, when its sections show, then the description is open with the material and the season on two rows, and the deliveries and the returns open with texts the store already had (T-E7-97, T-E7-121)', async () => {
+    stubComputer();
     stubPage();
     renderRoute('/producto/luna');
 
@@ -1085,6 +1171,8 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(productDetailCss).toMatch(/grid-template-areas: 'media info';/);
     // It stays on screen only while it fits.
     expect(productDetailCss).toMatch(/\.pdp-media\[data-fits\] \{\s*position: sticky;/);
+    // So does the card beside it (T-E7-137): the shorter of the two is the one that moves.
+    expect(productDetailCss).toMatch(/\.pdp-info\[data-fits\] \{\s*position: sticky;/);
   });
 
   it('given a page still loading, when styled, then it fills the screen and the WhatsApp button keeps its place, so nothing moves (T-E7-135)', () => {

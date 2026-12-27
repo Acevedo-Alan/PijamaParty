@@ -31,7 +31,7 @@ const GIFT = <path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C10 3.5 6 4 7
 /** The days stay on one line: a narrow screen breaks after the place, never inside "3 a 7 días hábiles". */
 function withDaysTogether(time: string): string {
   const [place = '', days = ''] = time.split(' · ');
-  return `${place} · ${days.replaceAll(' ', '\u00a0')}`;
+  return `${place}\u00a0· ${days.replaceAll(' ', '\u00a0')}`;
 }
 
 interface BenefitProps {
