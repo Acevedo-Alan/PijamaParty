@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { Link } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { es } from '../../i18n/es.ts';
-import type { CategoryCardData } from './useCategoryCards.ts';
+import type { CategoryCardData } from './catalogApi.ts';
 import './categoryCards.css';
 
 /** Two columns on a phone, three from 700 px, inside the 1180 px content width; less the card's paper. */

@@ -23,6 +23,16 @@ export interface ListingImage {
   placeholder?: PlaceholderDataUrl;
 }
 
+/** A category as its card shows it (UC-30, T-E7-153). */
+export interface CategoryCardData {
+  slug: string;
+  name: string;
+  /** Its published products, as many as its listing shows. */
+  count: number;
+  /** The first photo of its newest product with stock; null when none has one. */
+  photo: ListingImage | null;
+}
+
 export interface ListedProduct {
   slug: string;
   name: string;
@@ -270,4 +280,17 @@ export async function fetchFilterCounts(
     audiences: toCounts(data.audiences),
     prices: (data.prices ?? []).map(({ priceCents, products }) => ({ cents: priceCents ?? 0, products: products ?? 0 })),
   };
+}
+
+/** Every category with published products, by position, in one request (T-E7-155). */
+export async function fetchCategoryCards(signal?: AbortSignal): Promise<CategoryCardData[]> {
+  const { data, response } = await api.GET('/api/catalog/categories/cards', { signal: signal ?? null });
+  if (data === undefined) {
+    throw new Error(`Category cards failed with status ${String(response.status)}`);
+  }
+  return (data.items ?? []).flatMap(({ slug, name, products, photo, photoSoldOut }) =>
+    slug === undefined || name === undefined
+      ? []
+      : [{ slug, name, count: products ?? 0, photo: photoSoldOut === true ? null : toImage(photo) }],
+  );
 }

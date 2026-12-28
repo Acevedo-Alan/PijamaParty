@@ -506,6 +506,29 @@ class CatalogApiTest {
             .andExpect(jsonPath("$.items[?(@.slug == 'invierno')].name", contains("invierno")));
     }
 
+    @Test
+    void givenCategories_whenAVisitorAsksForTheirCards_thenEachHasItsProductsAndItsPhoto() throws Exception {
+        UUID withStock = product(summer, "Pijama", "SUMMER", true);
+        variant(withStock, "M", "Rosa", 1000, 2);
+        String photo = image(withStock);
+        UUID soldOut = product(summer, "Nuevo", "SUMMER", true);
+        variant(soldOut, "M", "Rosa", 1000, 0);
+        image(soldOut);
+        UUID winter = category("invierno", true);
+        app.update("update category set position = 1 where id = ?", winter);
+        variant(product(winter, "Abrigado", "WINTER", true), "M", "Rosa", 1000, 5);
+        category("vacia", true);
+
+        mvc.perform(get("/api/catalog/categories/cards"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].slug", contains("verano", "invierno")))
+            .andExpect(jsonPath("$.items[0].products").value(2))
+            .andExpect(jsonPath("$.items[0].photo.placeholder").value(PLACEHOLDER))
+            .andExpect(jsonPath("$.items[0].photo.files[0].url").value("/uploads/" + photo + "-400.webp"))
+            .andExpect(jsonPath("$.items[0].photoSoldOut").value(false))
+            .andExpect(jsonPath("$.items[1].photo").value(nullValue()));
+    }
+
     private UUID category(String slug, boolean active) {
         UUID id = UUID.randomUUID();
         app.update("""

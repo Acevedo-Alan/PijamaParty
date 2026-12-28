@@ -1768,6 +1768,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/categories/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The card of every active category with listed products, by position
+         * @description The photo is the first one of the newest product with stock or, without one, of the newest sold-out product (photoSoldOut); null when no product has photos.
+         */
+        get: operations["listCategoryCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cart": {
         parameters: {
             query?: never;
@@ -3143,6 +3163,17 @@ export interface components {
         };
         ShopCategoriesResponse: {
             items?: components["schemas"]["ShopCategoryResponse"][];
+        };
+        CategoryCardResponse: {
+            slug?: string;
+            name?: string;
+            /** Format: int64 */
+            products?: number;
+            photo?: components["schemas"]["ListingImageResponse"];
+            photoSoldOut?: boolean;
+        };
+        CategoryCardsResponse: {
+            items?: components["schemas"]["CategoryCardResponse"][];
         };
         WithdrawalPageResponse: {
             items?: components["schemas"]["WithdrawalSummaryResponse"][];
@@ -8354,6 +8385,53 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+        };
+    };
+    listCategoryCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryCardsResponse"];
+                };
+            };
+            /** @description Invalid parameters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No active category has this slug */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Over the catalog limit (RNF-22); Retry-After says when to retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
         };

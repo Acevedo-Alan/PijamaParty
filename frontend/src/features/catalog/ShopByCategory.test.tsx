@@ -1,15 +1,15 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { es } from '../../i18n/es.ts';
-import { answer, listed, product, queriesTo, shopCategories, stubCatalogApi } from '../../test/catalogApi.ts';
+import { answer, categoryCard, categoryCards, listed, stubCatalogApi } from '../../test/catalogApi.ts';
 import { contrast, resolve } from '../../test/designTokens.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import css from './categoryCards.css?raw';
 
-const PRODUCTS = '/api/catalog/products';
-const named = (...slugs: string[]) => shopCategories(slugs.map((slug) => ({ slug, name: `Categoría ${slug}` })));
-const ofCategories = (slugs: string[]) => Object.fromEntries(slugs.map((slug) => [slug, listed([product(slug)], false, 8)]));
+const CARDS = '/api/catalog/categories/cards';
+const cardsOf = (...slugs: string[]) => categoryCards(slugs.map((slug) => categoryCard(slug)));
+const callsTo = (get: MockInstance, path: string) => get.mock.calls.filter((call) => call[0] === path).length;
 
 let comeNear: () => void;
 
@@ -51,16 +51,16 @@ const cards = (within_: HTMLElement) => within(within_).queryAllByRole('link').f
 
 describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
   it('given the section far from the screen, when the home page loads, then nothing is asked for and six places are kept', async () => {
-    const get = stubCatalogApi({ listings: [listed([])], categories: named('a') });
+    const get = stubCatalogApi({ listings: [listed([])], cards: cardsOf('a') });
     renderRoute('/');
 
     expect(within(await section()).getByTestId('category-placeholders').children).toHaveLength(6);
-    expect(queriesTo(get, PRODUCTS).some((query) => 'category' in (query as object))).toBe(false);
+    expect(callsTo(get, CARDS)).toBe(0);
   });
 
   it('given eight categories, when it comes near the screen, then the first six show, each one link named by its category, and "Ver todas" goes to the page', async () => {
     const slugs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-    const get = stubCatalogApi({ listings: [listed([])], categories: named(...slugs), categoryListings: ofCategories(slugs) });
+    const get = stubCatalogApi({ listings: [listed([])], cards: cardsOf(...slugs) });
     renderRoute('/');
     const home = await section();
     comeNear();
@@ -73,39 +73,39 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
     expect(photo).toHaveAttribute('alt', '');
     expect(photo).toHaveAttribute('loading', 'lazy');
     expect(photo?.getAttribute('srcset')).toContain('/media/a-800.webp 800w');
-    expect(queriesTo(get, PRODUCTS).filter((query) => 'category' in (query as object))).toHaveLength(6);
 
     await userEvent.click(within(home).getByRole('link', { name: 'Ver todas las categorías' }));
     expect(await screen.findByRole('heading', { level: 1, name: es.categories.title })).toBeInTheDocument();
     await waitFor(() => {
       expect(cards(screen.getByRole('main'))).toHaveLength(8);
     });
+    // T-E7-155: one request for every card, which both pages share.
+    expect(callsTo(get, CARDS)).toBe(1);
   });
 
-  it('given an empty category, one sold out and one whose newest is sold out, when the cards load, then the first two are left out and the last shows its newest one with stock', async () => {
+  it('given a category sold out and one without photos, when the cards load, then both are left out', async () => {
     stubCatalogApi({
       listings: [listed([])],
-      categories: named('vacia', 'agotada', 'mixta', 'b', 'c', 'd'),
-      categoryListings: {
-        vacia: listed([]),
-        agotada: listed([product('x', { soldOut: true })]),
-        mixta: listed([product('nuevo', { soldOut: true }), product('con-stock')]),
-        ...ofCategories(['b', 'c', 'd']),
-      },
+      cards: categoryCards([
+        categoryCard('agotada', { photoSoldOut: true }),
+        categoryCard('sin-foto', { photo: null }),
+        categoryCard('a', { products: 1 }),
+        ...['b', 'c', 'd'].map((slug) => categoryCard(slug)),
+      ]),
     });
     renderRoute('/');
     const home = await section();
     comeNear();
 
-    const card = await within(home).findByRole('link', { name: 'Categoría mixta' });
-    expect(cardNames(cards(home))).toEqual(['Categoría mixta', 'Categoría b', 'Categoría c', 'Categoría d']);
-    expect(within(home).getByRole('link', { name: 'Categoría mixta' })).toHaveAccessibleDescription('2 productos');
-    expect(card.querySelector('img')).toHaveAttribute('src', '/media/con-stock-400.webp');
+    const card = await within(home).findByRole('link', { name: 'Categoría a' });
+    expect(cardNames(cards(home))).toEqual(['Categoría a', 'Categoría b', 'Categoría c', 'Categoría d']);
+    expect(card).toHaveAccessibleDescription('1 producto');
+    expect(card.querySelector('img')).toHaveAttribute('src', '/media/a-400.webp');
   });
 
-  it('given fewer than four categories with products, or the categories unavailable, when it loads, then there is no section', async () => {
-    for (const categories of [named('a', 'b', 'c', 'vacia'), named(), answer(503)]) {
-      stubCatalogApi({ listings: [listed([])], categories, categoryListings: ofCategories(['a', 'b', 'c']) });
+  it('given fewer than four categories, or the cards unavailable or over the request limit, when it loads, then there is no section', async () => {
+    for (const answered of [cardsOf('a', 'b', 'c'), cardsOf(), answer(503), answer(429)]) {
+      stubCatalogApi({ listings: [listed([])], cards: answered });
       const { unmount } = renderRoute('/');
       await section();
       comeNear();
@@ -118,11 +118,10 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
 });
 
 describe('every category at /categorias (UC-30, T-E7-153)', () => {
-  it('given an empty category and a sold-out one, when the page opens, then only the empty one is left out, and the sold-out one has no photo', async () => {
+  it('given a sold-out category, when the page opens, then it shows too, without a photo', async () => {
     stubCatalogApi({
       listings: [listed([])],
-      categories: named('vacia', 'agotada', 'medias'),
-      categoryListings: { vacia: listed([]), agotada: listed([product('x', { soldOut: true })]), medias: listed([product('m')]) },
+      cards: categoryCards([categoryCard('agotada', { products: 1, photoSoldOut: true }), categoryCard('medias')]),
     });
     renderRoute('/categorias');
 
@@ -133,11 +132,13 @@ describe('every category at /categorias (UC-30, T-E7-153)', () => {
   });
 
   it('given the categories unavailable, when the page opens, then it says so and offers to try again', async () => {
-    stubCatalogApi({ listings: [listed([])], categories: answer(503) });
+    stubCatalogApi({ listings: [listed([])], cards: answer(503) });
     renderRoute('/categorias');
 
     expect(await screen.findByText(es.categories.loadError)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: es.catalog.retry })).toBeInTheDocument();
+    stubCatalogApi({ listings: [listed([])], cards: cardsOf('a') });
+    await userEvent.click(screen.getByRole('button', { name: es.catalog.retry }));
+    expect(await screen.findByRole('link', { name: 'Categoría a' })).toBeInTheDocument();
   });
 });
 
