@@ -3,6 +3,7 @@ import { es } from '../../i18n/es.ts';
 import { colorTone } from './colorTones.ts';
 import { displaySize, isSingleValue } from './displayText.ts';
 import { sortBySize } from './sizeGroups.ts';
+import { sizeText } from './sizeText.ts';
 import type { DetailVariant } from './productDetailApi.ts';
 import { isColorSoldOut, isSizeAvailable, type Selection } from './variantSelection.ts';
 
@@ -31,7 +32,7 @@ function OnlySize({ size, picked }: { size: string; picked: boolean }) {
   return (
     <p className={picked ? 'only-size' : 'only-size sold-out'}>
       {picked && SIZE_CHECK}
-      {es.product.onlySize(isSingleValue(size) ? null : displaySize(size))}
+      {sizeText(size)}
     </p>
   );
 }

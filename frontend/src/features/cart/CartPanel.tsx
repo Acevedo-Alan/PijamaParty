@@ -9,7 +9,8 @@ import { Toast } from '../../components/motion/Toast.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
-import { displayColor, displaySize } from '../catalog/displayText.ts';
+import { displayColor } from '../catalog/displayText.ts';
+import { sizeText } from '../catalog/sizeText.ts';
 import { NewestProducts } from '../catalog/NewestProducts.tsx';
 import { isCouponOutdone, unitCount, type Cart, type CartItem, type CouponRefusal } from './cartApi.ts';
 import { useCartPanel } from './CartPanelContext.tsx';
@@ -189,7 +190,7 @@ function Item({
             <Link to={`/producto/${product.slug}`} className="cart-item-name" onClick={onFollowLink}>
               {product.name}
             </Link>
-            <p className="cart-item-meta">{es.cart.variant(displayColor(product.color), displaySize(product.size))}</p>
+            <p className="cart-item-meta">{es.cart.variant(displayColor(product.color), sizeText(product.size))}</p>
           </>
         )}
         {item.status === 'AVAILABLE' && quantity.shown > 1 && item.previousUnitPriceCents === null && (

@@ -100,9 +100,9 @@ describe('the purchase summary of the product page (RNF-31.6, T-E5-12)', () => {
     renderRoute('/producto/luna');
 
     const box = await summary();
-    for (const line of messages.deliveryTimes) {
-      expect(box.getByText(line)).toBeInTheDocument();
-      expect(es.faq.delivery.answer).toContain(line.split(' · ')[1]);
+    for (const { place, days } of messages.deliveryTimes) {
+      expect(box.getByText(place, { selector: 'strong' }).parentElement).toHaveTextContent(`${place} ${days}`);
+      expect(es.faq.delivery.answer).toContain(days);
     }
     expect(box.getByText(messages.deliverySince)).toBeInTheDocument();
   });
@@ -115,6 +115,7 @@ describe('the purchase summary of the product page (RNF-31.6, T-E5-12)', () => {
     const box = await summary();
     expect(box.queryByText(messages.carrier)).not.toBeInTheDocument();
     expect(box.queryByText(messages.deliverySince)).not.toBeInTheDocument();
+    expect(box.queryByText('Santa Fe')).not.toBeInTheDocument();
     expect(box.getByText(messages.tracking)).toBeInTheDocument();
   });
 });

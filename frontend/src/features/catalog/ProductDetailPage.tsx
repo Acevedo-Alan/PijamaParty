@@ -19,7 +19,7 @@ import { PageMeta } from '../seo/PageMeta.tsx';
 import { productDescription } from '../seo/productMeta.ts';
 import { ProductStructuredData } from '../seo/ProductStructuredData.tsx';
 import { AddButtonLabel, addButtonState } from './AddButtonLabel.tsx';
-import { displayColor, isSingleValue } from './displayText.ts';
+import { displayColor } from './displayText.ts';
 import { ProductBreadcrumbs } from './ProductBreadcrumbs.tsx';
 import { useIsPreview } from './previewMode.ts';
 import { ProductGallery } from './ProductGallery.tsx';
@@ -34,6 +34,7 @@ import { rememberViewed } from './recentlyViewed.ts';
 import { RelatedProducts } from './RelatedProducts.tsx';
 import { ShippingByProvince } from './ShippingByProvince.tsx';
 import { SizeGuideLink } from './SizeGuideSection.tsx';
+import { sizeText } from './sizeText.ts';
 import { StickyAddToCart } from './StickyAddToCart.tsx';
 import { useFitsScreen } from './useFitsScreen.ts';
 import { AdminBar } from './AdminBar.tsx';
@@ -288,10 +289,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
   const lastUnit = variant?.available === 1;
   // E7: the fixed bar says what its button adds, as the picker is off screen by then.
   const namedColor = selection.color === null ? null : displayColor(selection.color);
-  const picked =
-    selection.size !== null && isSingleValue(selection.size)
-      ? [es.product.onlySize(null), namedColor].filter((part) => part !== null).join(' · ')
-      : es.product.pickedSummary(selection.size, namedColor);
+  const picked = es.product.pickedSummary(selection.size === null ? null : sizeText(selection.size), namedColor);
   const pickedId = useId();
   // T-E7-90: while the store comes here from a listing's card, the main photo takes the card's name, so it travels.
   const arriving = useViewTransitionState(productPath(product.slug)); // eslint-disable-line @typescript-eslint/no-deprecated -- react-router 8.5 deprecates it for React ViewTransition: migrate in a follow-up

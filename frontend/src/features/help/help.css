@@ -185,21 +185,34 @@
   font-weight: 600;
 }
 
-.trust-badge-times {
-  list-style: none;
+/* T-E7-139: the delivery times as one plain line; a narrow screen breaks between the places, never inside one. */
+.delivery-times {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-block: var(--space-1);
+  gap: var(--space-1) var(--space-5);
+  margin-top: var(--space-4);
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+  line-height: 1.4;
 }
 
-.trust-badge-times li {
-  padding: 2px var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: var(--surface);
+.delivery-times span {
+  white-space: nowrap;
+}
+
+.delivery-times .delivery-since {
+  flex-basis: 100%;
+  white-space: normal;
+}
+
+/* A benefit that is only its title sits level with its icon. */
+.trust-badge:not(:has(p ~ p)) {
+  align-items: center;
+}
+
+.delivery-times strong {
   color: var(--ink);
-  text-wrap: balance;
+  font-weight: 700;
 }
 
 .purchase-info > a {
@@ -207,12 +220,12 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
   margin-bottom: calc(var(--space-3) * -1);
   border-top: 1px solid var(--line);
   color: var(--accent-text);
-  font-size: var(--text-md);
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .purchase-info > a svg {
@@ -224,6 +237,46 @@
   .trust-badges {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4) var(--space-5);
+  }
+}
+
+/* T-E7-139: on a phone, a summary: icon and title, two by two; an odd one at the end takes the whole row. */
+@media (max-width: 859px) {
+  .trust-badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .trust-badge {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: center;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+  }
+
+  .trust-badge:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .trust-badge-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .trust-badge-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .trust-badge-title ~ p,
+  .delivery-times .delivery-since {
+    display: none;
+  }
+
+  .delivery-times {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
   }
 }
 

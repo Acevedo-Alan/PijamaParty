@@ -226,8 +226,11 @@ export const es = {
     available: (count: number) => (count === 1 ? 'Última unidad disponible' : `Hay ${String(count)} disponibles`),
     /** T-E7-126: few units left, from two up. */
     lastUnits: (count: number) => `¡Últimas ${String(count)}!`,
-    /** T-E7-126: a product with a single size says it instead of asking for it; the size's name when it has one. */
+    /** T-E7-130: a card's product of a single size, for screen readers; the size's name when it has one. */
     onlySize: (size: string | null) => (size === null ? 'Talle único' : `Talle único: ${size}`),
+    /** T-E7-139: a size on the product's page, the cart and the checkout; which one says sizeText.ts. */
+    oneSize: (name: string | null) => (name === null ? 'Talle único' : `Talle único · ${name}`),
+    sizeNamed: (size: string) => `Talle ${size}`,
     noStock: 'Sin stock en este talle y color',
     /** T-E7-36: a picked color sold out in every size. */
     noStockInColor: 'Sin stock en este color',
@@ -241,8 +244,8 @@ export const es = {
     chooseSize: 'Elegí tu talle',
     soldOut: 'Sin stock',
     /** E7: what the fixed bar on phones says is picked, e.g. "Talle M · Rosa"; null without picks. */
-    pickedSummary: (size: string | null, color: string | null) => {
-      const parts = [size === null ? null : `Talle ${size}`, color].filter((part) => part !== null);
+    pickedSummary: (sizeText: string | null, color: string | null) => {
+      const parts = [sizeText, color].filter((part) => part !== null);
       return parts.length === 0 ? null : parts.join(' · ');
     },
     addToCart: 'Agregar al carrito',
@@ -361,7 +364,7 @@ export const es = {
     /** Alternative text of an item's photo (RNF-31.4), e.g. "Pijama Luna, Rosa". */
     photoAlt: (name: string, color: string | null) => (color === null ? name : `${name}, ${color}`),
     /** An item's color, when it has one, and size, e.g. "Rosa · Talle M". */
-    variant: (color: string | null, size: string) => (color === null ? `Talle ${size}` : `${color} · Talle ${size}`),
+    variant: (color: string | null, sizeText: string) => (color === null ? sizeText : `${color} · ${sizeText}`),
     /** The quantity control of an item (UC-09), named after its product, e.g. "Cantidad de Pijama Luna". */
     quantityOf: (name: string) => `Cantidad de ${name}`,
     decrease: (name: string) => `Restar una unidad de ${name}`,
@@ -577,7 +580,7 @@ export const es = {
     /** T-E7-38: opens the cart panel, where quantities and the coupon change. */
     backToCart: 'Volver al carrito',
     /** An item's color and size, e.g. "Rosa · Talle M"; the quantity goes on its own line (T-E7-38). */
-    itemDetail: (color: string | null, size: string) => (color === null ? `Talle ${size}` : `${color} · Talle ${size}`),
+    itemDetail: (color: string | null, sizeText: string) => (color === null ? sizeText : `${color} · ${sizeText}`),
     itemQuantity: (quantity: number) => `Cantidad: ${String(quantity)}`,
     subtotal: 'Subtotal',
     discount: 'Descuento',
@@ -1491,7 +1494,10 @@ export const es = {
       label: 'Envíos y pagos',
       freeFrom: (amount: string) => `Envío gratis en compras desde ${amount}`,
       carrier: 'Envíos por Correo Argentino',
-      deliveryTimes: [`Santa Fe · ${DELIVERY_DAYS.santaFe}`, `Resto del país · ${DELIVERY_DAYS.elsewhere}`],
+      deliveryTimes: [
+        { place: 'Santa Fe', days: DELIVERY_DAYS.santaFe },
+        { place: 'Resto del país', days: DELIVERY_DAYS.elsewhere },
+      ],
       deliverySince: 'Contados desde que se acredita el pago',
       /** The payment methods as one phrase, e.g. "Pagá con MercadoPago o MODO". */
       payWith: (methods: string) => `Pagá con ${methods}`,
