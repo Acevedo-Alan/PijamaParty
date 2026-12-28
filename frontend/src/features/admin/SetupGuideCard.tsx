@@ -16,8 +16,37 @@ import {
   type SetupEntry,
   type SetupItem,
 } from './setupGuideApi.ts';
+import { useOpeningChecklist, type OpeningEntry, type OpeningItem } from './useOpeningChecklist.ts';
 
 const messages = esAdmin.dashboard.setupGuide;
+
+/** T-E8-43: "Datos de la tienda completos" already covers these two. */
+const IN_STORE_DATA: ReadonlySet<SetupItem> = new Set<SetupItem>(['WHATSAPP', 'EMAIL']);
+
+/** Where each opening item is completed; Mercado Pago's credentials live on the server, out of the back office. */
+const COMPLETE_AT: Record<OpeningItem, string | null> = {
+  STORE_DATA: '/admin/datos-de-la-tienda',
+  SHIPPING: '/admin/envios',
+  MERCADO_PAGO: null,
+  PRODUCTS: '/admin/productos',
+};
+
+/** What an opening item says under its title: what is missing, or how much there is. */
+function openingDetail(entry: OpeningEntry): string | null {
+  if (entry.state === 'UNKNOWN') {
+    return messages.unknown;
+  }
+  switch (entry.item) {
+    case 'STORE_DATA':
+      return entry.missing.length === 0 ? null : messages.missing(entry.missing.map((name) => messages.missingNames[name]));
+    case 'SHIPPING':
+      return messages.provinces(entry.count);
+    case 'MERCADO_PAGO':
+      return entry.state === 'DONE' ? null : messages.mercadoPagoPending;
+    case 'PRODUCTS':
+      return messages.published(entry.count);
+  }
+}
 
 /** Where each item is fixed (UC-46). */
 const FIX_AT: Record<SetupItem, string> = {
@@ -48,24 +77,52 @@ function rememberOpen(open: boolean): void {
   }
 }
 
-export function useSetupGuide() {
+function useSetupGuide() {
   return useQuery({ queryKey: SETUP_GUIDE_KEY, queryFn: ({ signal }) => fetchSetupGuide(signal), retry: false });
 }
 
 /** A row's state mark: decorative, the row's hidden text says the state. */
-function StateMark({ state }: { state: SetupEntry['state'] }) {
+function StateMark({ state }: { state: SetupEntry['state'] | OpeningEntry['state'] }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
         'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2',
         state === 'DONE' && 'border-[var(--success)] bg-[var(--success)] text-white',
-        state === 'PENDING' && 'border-[var(--line-strong)]',
+        (state === 'PENDING' || state === 'UNKNOWN') && 'border-[var(--line-strong)]',
         state === 'OMITTED' && 'border-dashed border-[var(--line-strong)]',
       )}
     >
       {state === 'DONE' && <Check className="size-3" strokeWidth={3} />}
     </span>
+  );
+}
+
+/** T-E8-43: one thing the store cannot open without, with its link also when it is done. */
+function OpeningRow({ entry }: { entry: OpeningEntry }) {
+  const title = messages.opening[entry.item];
+  const detail = openingDetail(entry);
+  const to = COMPLETE_AT[entry.item];
+  const action = entry.state === 'PENDING' ? messages.configure : messages.check;
+  return (
+    <li className="flex items-start gap-3 border-b border-border py-3 last:border-b-0">
+      <StateMark state={entry.state} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className={cn('m-0 text-sm font-semibold', entry.state === 'DONE' && 'text-muted-foreground')}>
+          <span className="visually-hidden">{`${messages.states[entry.state]}: `}</span>
+          {title}
+        </p>
+        {detail !== null && <p className="m-0 text-[13px] text-muted-foreground">{detail}</p>}
+      </div>
+      {to !== null && (
+        <Button asChild variant={entry.state === 'PENDING' ? 'secondary' : 'ghost'} size="sm">
+          <Link to={to} aria-label={messages.actionLabel(action, title)}>
+            {action}
+            <ChevronRight aria-hidden="true" />
+          </Link>
+        </Button>
+      )}
+    </li>
   );
 }
 
@@ -137,16 +194,18 @@ function StepRow({ entry, busy, onChange }: RowProps) {
 }
 
 /**
- * UC-46, T-E8-32: at the top of the summary, collapsed to one line with the chibi, "Terminá de configurar tu tienda",
- * its progress and "Ver pasos", so the day's figures stay in sight; expanded, the six steps in rows of one pattern.
- * Instagram and the banner can be omitted, kept on the server. With nothing pending, one line and the chibi
- * celebrating. Its own read: only this card says when it fails.
+ * UC-46, T-E8-32, T-E8-43: "Lista para abrir", collapsed to one line with the chibi, its progress and "Ver pasos", so
+ * the day's figures stay in sight. Expanded, first what the store cannot open without (its data, the shipping costs,
+ * Mercado Pago, published products), then the setup guide's steps, in rows of one pattern. Instagram and the banner can
+ * be omitted, kept on the server. With nothing pending the card is gone. Its own reads: only this card says when they
+ * fail. `publishedProducts` is the summary's count: undefined while it loads, null when it failed.
  */
-export function SetupGuideCard() {
+export function SetupGuideCard({ publishedProducts }: { publishedProducts: number | null | undefined }) {
   const titleId = useId();
   const stepsId = useId();
   const [open, setOpen] = useState(wasOpen);
   const guide = useSetupGuide();
+  const opening = useOpeningChecklist(publishedProducts);
   const queryClient = useQueryClient();
   const change = useMutation({
     mutationFn: ({ item, omit }: { item: SetupItem; omit: boolean }) =>
@@ -154,7 +213,7 @@ export function SetupGuideCard() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: SETUP_GUIDE_KEY }),
   });
 
-  if (guide.isPending) {
+  if (guide.isPending || opening === null) {
     return null;
   }
   if (guide.isError) {
@@ -175,10 +234,12 @@ export function SetupGuideCard() {
     );
   }
 
-  const entries = guide.data;
-  const pending = entries.filter((entry) => entry.state === 'PENDING');
-  const omitted = entries.filter((entry) => entry.state === 'OMITTED');
-  const ready = entries.length - pending.length;
+  const entries = guide.data.filter((entry) => !IN_STORE_DATA.has(entry.item));
+  const total = opening.length + entries.length;
+  const ready = opening.filter((entry) => entry.state === 'DONE').length + entries.filter((entry) => entry.state !== 'PENDING').length;
+  if (ready === total) {
+    return null;
+  }
   const failed = change.isError && (
     <p className="m-0 text-sm text-destructive-strong" role="alert">
       {messages.saveError}
@@ -186,6 +247,9 @@ export function SetupGuideCard() {
   );
   const rows = (
     <ul id={stepsId} hidden={!open} className="m-0 list-none p-0">
+      {opening.map((entry) => (
+        <OpeningRow key={entry.item} entry={entry} />
+      ))}
       {entries.map((entry) => (
         <StepRow
           key={entry.item}
@@ -198,27 +262,6 @@ export function SetupGuideCard() {
       ))}
     </ul>
   );
-
-  if (pending.length === 0) {
-    return (
-      <Card aria-labelledby={titleId}>
-        <CardContent className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <LazyChibi mood="success" pose="guide" className="size-10 shrink-0" />
-            <CardTitle id={titleId} className="flex-1 text-[15px]">
-              {messages.allDone}
-            </CardTitle>
-            {/* With something omitted, its steps stay reachable to show it again. */}
-            {omitted.length > 0 && (
-              <StepsToggle open={open} stepsId={stepsId} onToggle={setOpen} />
-            )}
-          </div>
-          {omitted.length > 0 && rows}
-          {failed}
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card aria-labelledby={titleId}>
@@ -233,11 +276,11 @@ export function SetupGuideCard() {
               <progress
                 className="setup-progress"
                 value={ready}
-                max={entries.length}
-                aria-label={messages.ready(ready, entries.length)}
+                max={total}
+                aria-label={messages.ready(ready, total)}
               />
               <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums" aria-hidden="true">
-                {messages.ready(ready, entries.length)}
+                {messages.ready(ready, total)}
               </span>
             </div>
           </div>

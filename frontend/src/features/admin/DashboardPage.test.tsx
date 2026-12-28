@@ -15,6 +15,8 @@ const messages = esAdmin.dashboard;
 const DASHBOARD = 'GET /api/admin/dashboard';
 const COUNTS = 'GET /api/admin/dashboard/counts';
 const ACTIVITY = 'GET /api/admin/activity';
+/** T-E8-43: the orders awaiting payment, counted from the order list. */
+const ORDERS = 'GET /api/admin/orders';
 const NO_ACTIVITY = answer(200, { items: [], hasMore: false });
 /** UC-46: the setup guide's card reads on its own; here the store is complete, so it is one quiet line. */
 const GUIDE_DONE = answer(200, {
@@ -25,7 +27,7 @@ const GUIDE_DONE = answer(200, {
 
 /** Every test reads the recent activity too (its own read); empty unless the test says otherwise. */
 function stub(routes: Parameters<typeof stubApi>[0]) {
-  return stubApi({ [ACTIVITY]: NO_ACTIVITY, 'GET /api/admin/setup-guide': GUIDE_DONE, ...routes });
+  return stubApi({ [ACTIVITY]: NO_ACTIVITY, 'GET /api/admin/setup-guide': GUIDE_DONE, [ORDERS]: answer(200, { items: [], hasMore: false }), ...routes });
 }
 
 type Query = { params?: { query?: Record<string, unknown> } };
@@ -92,7 +94,7 @@ describe('the back-office summary (UC-33, T-E8-13)', () => {
     expect(await screen.findByRole('region', { name: messages.todo.title })).toBeInTheDocument();
   });
 
-  it('given work waiting, when the summary shows, then each count links to its list already filtered and a 0 does not link', async () => {
+  it('given work waiting, when the summary shows, then each count links to its list already filtered and a 0 is left out', async () => {
     stub({ 'GET /api/admin/auth/me': signedIn, [COUNTS]: answer(200, { paidOrders: 2 }),
       [DASHBOARD]: answer(200, dashboard()) });
     renderRoute('/admin');
@@ -105,8 +107,7 @@ describe('the back-office summary (UC-33, T-E8-13)', () => {
       .toHaveAttribute('href', '/admin/arrepentimientos?estado=RECEIVED');
     expect(todo.getByRole('link', { name: new RegExp(messages.todo.pendingReviews) }))
       .toHaveAttribute('href', '/admin/resenas');
-    expect(todo.queryByRole('link', { name: new RegExp(messages.todo.preparingOrders) })).not.toBeInTheDocument();
-    expect(todo.getByText(messages.todo.preparingOrders).closest('li')).toHaveTextContent('0');
+    expect(todo.queryByText(messages.todo.preparingOrders)).not.toBeInTheDocument();
   });
 
   it('given a bounced email and 2 PAID orders, when the summary shows, then the alert is under "Urgente" and the paid orders under "Operativo"', async () => {
@@ -151,19 +152,37 @@ describe('the back-office summary (UC-33, T-E8-13)', () => {
     expect(screen.getByRole('switch', { name: messages.autoRefresh }).closest('details')).not.toBeNull();
   });
 
-  it('given counts of 0 and above 0, when "Para hacer hoy" shows, then the 0s are dimmed without a link and the rest end with a chevron', async () => {
-    stub({ 'GET /api/admin/auth/me': signedIn, [COUNTS]: answer(200, { paidOrders: 2 }),
-      [DASHBOARD]: answer(200, dashboard()) });
+  it('given a first page of orders awaiting payment and more, when "Para hacer hoy" shows, then it counts them as "at least" and links to them (T-E8-43)', async () => {
+    const order = { id: 'o-9', number: 9, createdAt: '2026-10-15T15:00:00Z', status: 'AWAITING_PAYMENT', buyerName: 'Ana',
+      city: 'Santa Fe', province: 'SANTA_FE', totalCents: 1_000_00 };
+    const api = stub({ 'GET /api/admin/auth/me': signedIn, [COUNTS]: answer(200, { paidOrders: 2 }),
+      [DASHBOARD]: answer(200, dashboard()), [ORDERS]: answer(200, { items: [order, order], hasMore: true }) });
     renderRoute('/admin');
-    await screen.findByRole('region', { name: messages.todo.title });
 
-    const todo = section(messages.todo.title);
-    const zero = todo.getByText(messages.todo.preparingOrders).closest('li');
-    expect(zero?.firstElementChild).toHaveClass('opacity-50');
-    expect(zero?.querySelector('a')).toBeNull();
-    const waiting = todo.getByRole('link', { name: new RegExp(messages.todo.paidOrders) });
-    expect(waiting.querySelector('svg')).not.toBeNull();
-    expect(waiting).not.toHaveClass('opacity-50');
+    const link = await screen.findByRole('link', { name: `${messages.todo.atLeast(2)} ${messages.todo.awaitingPayment}` });
+    expect(link).toHaveAttribute('href', '/admin/pedidos?estado=AWAITING_PAYMENT');
+    expect(api.callsTo(ORDERS)[0]?.options.params?.query).toEqual({ page: 0, status: 'AWAITING_PAYMENT' });
+  });
+
+  it('given nothing waiting, when the summary shows, then "Para hacer hoy" says so, without levels (T-E8-43)', async () => {
+    const none = { paidOrders: 0, preparingOrders: 0, receivedWithdrawals: 0, pendingReviews: 0, emailAlerts: 0, soldOutVariants: 0 };
+    stub({ 'GET /api/admin/auth/me': signedIn, [COUNTS]: answer(200, { paidOrders: 0 }),
+      [DASHBOARD]: answer(200, dashboard({ todo: none, lowStock: { threshold: 3, count: 0, items: [] } })) });
+    renderRoute('/admin');
+
+    expect(await screen.findByText(messages.todo.nothing)).toBeInTheDocument();
+    expect(section(messages.todo.title).queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('given nothing sold last month and no orders, when the sales show, then they say it in words, never with a dash (T-E8-43)', async () => {
+    stub({ 'GET /api/admin/auth/me': signedIn, [COUNTS]: answer(200, { paidOrders: 2 }),
+      [DASHBOARD]: answer(200, dashboard({ sales: { period: 'MONTH', from: '2026-10-01', to: '2026-10-15',
+        amountCents: 0, orders: 0, variation: null, averageTicketCents: null } })) });
+    renderRoute('/admin');
+    const sales = await screen.findByRole('region', { name: messages.sales.title });
+
+    expect(within(sales).getByText('Sin datos del mes pasado')).toBeInTheDocument();
+    expect(sales).not.toHaveTextContent('—');
   });
 
   it('given the sales block, when it shows, then "Fechas" carries a calendar and the average ticket is not tinted', async () => {
@@ -180,7 +199,7 @@ describe('the back-office summary (UC-33, T-E8-13)', () => {
     expect(ticket).not.toHaveClass('bg-accent');
   });
 
-  it('given this month by default, when "Hoy" is chosen, then it asks for today and shows its figures, "—" without sales before', async () => {
+  it('given this month by default, when "Hoy" is chosen, then it asks for today and shows its figures, and says there are none from before', async () => {
     const api = stub({
       'GET /api/admin/auth/me': signedIn,
       [COUNTS]: answer(200, { paidOrders: 2 }),
@@ -200,10 +219,8 @@ describe('the back-office summary (UC-33, T-E8-13)', () => {
 
     await userEvent.click(sales.getByRole('radio', { name: messages.sales.periods.TODAY }));
 
-    expect(await sales.findByText(messages.sales.versus.TODAY, { exact: false })).toBeInTheDocument();
+    expect(await sales.findByText(messages.sales.noVariation.TODAY)).toBeInTheDocument();
     expect(sales.getAllByText(money(15_000_000))).toHaveLength(2);
-    // The dash is for the eyes; screen readers hear why there is none.
-    expect(sales.getByText(messages.sales.noVariation)).toHaveClass('visually-hidden');
     expect(api.callsTo(DASHBOARD).map((call) => call.options.params?.query?.period)).toEqual(['MONTH', 'TODAY']);
   });
 

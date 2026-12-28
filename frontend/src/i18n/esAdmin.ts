@@ -61,6 +61,11 @@ export const esAdmin = {
       pendingReviews: 'Reseñas por moderar',
       emailAlerts: 'Pedidos con email rebotado',
       soldOutVariants: 'Variantes agotadas',
+      /** T-E8-43: orders whose 30-minute reservation is running; the server cancels them when it ends. */
+      awaitingPayment: 'Pagos pendientes, vencen a los 30 minutos',
+      /** More than the first page of the list holds, e.g. "50+". */
+      atLeast: (count: number) => `${formatNumber(count)}+`,
+      nothing: '¡Todo al día! No hay nada pendiente.',
       /** E.g. "Con stock bajo (3 o menos)". */
       lowStock: (units: number) => `Con stock bajo (${formatNumber(units)} o menos)`,
     },
@@ -81,20 +86,24 @@ export const esAdmin = {
       },
       /** E.g. "3 pedidos". */
       orders: (count: number) => (count === 1 ? '1 pedido' : `${formatNumber(count)} pedidos`),
-      /** The variation against the period before, e.g. "+50 %" or "−12 %"; "—" without sales before. */
-      variation: (percent: number | null) =>
-        percent === null
-          ? '—'
-          : `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${formatNumber(Math.abs(percent))}\u00a0%`,
-      /** A figure there is none of, as an average ticket without orders. */
-      none: '—',
+      /** The variation against the period before, e.g. "+50 %" or "−12 %". */
+      variation: (percent: number) =>
+        `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${formatNumber(Math.abs(percent))}\u00a0%`,
+      /** The average ticket without orders: words, never a dash alone (T-E8-43). */
+      none: 'Sin pedidos',
       versus: {
         TODAY: 'vs. ayer',
         LAST_7_DAYS: 'vs. 7 días anteriores',
         MONTH: 'vs. mismos días del mes pasado',
         CUSTOM: (days: number) => (days === 1 ? 'vs. el día anterior' : `vs. ${formatNumber(days)} días anteriores`),
       },
-      noVariation: 'Sin ventas en el período anterior',
+      /** In place of the variation when nothing sold in the period before (T-E8-43). */
+      noVariation: {
+        TODAY: 'Sin datos de ayer',
+        LAST_7_DAYS: 'Sin datos de los 7 días anteriores',
+        MONTH: 'Sin datos del mes pasado',
+        CUSTOM: 'Sin datos del período anterior',
+      },
     },
     chart: {
       title: 'Ventas de la tienda',
@@ -108,12 +117,10 @@ export const esAdmin = {
       period: 'Período',
       amount: 'Monto',
       orders: 'Pedidos',
-      /** The tallest bar, shown above the chart as its scale, e.g. "Máximo: $ 120.000". */
-      highest: (amount: string) => `Máximo: ${amount}`,
-      /** What a bar says when it is hovered or tapped, e.g. "15 oct: $ 12.000 · 3 pedidos". */
+      /** Under the last bar of the days. */
+      today: 'Hoy',
+      /** What a bar says to screen readers when the arrow keys reach it, e.g. "15 oct: $ 12.000 · 3 pedidos". */
       reading: (period: string, amount: string, orders: string) => `${period}: ${amount} · ${orders}`,
-      /** Under the chart, until a bar is chosen. */
-      readingHint: 'Tocá o pasá el mouse por una barra para ver su monto.',
     },
     lowStock: {
       title: 'Stock bajo',
@@ -127,7 +134,7 @@ export const esAdmin = {
       seeAll: 'Ver en Stock',
     },
     bestSellers: {
-      title: 'Más vendidos',
+      title: 'Productos más vendidos',
       subtitle: 'Últimos 30 días',
       none: 'Todavía no hay ventas en los últimos 30 días.',
       units: (count: number) => (count === 1 ? '1 unidad' : `${formatNumber(count)} unidades`),
@@ -152,18 +159,39 @@ export const esAdmin = {
     },
     /** UC-46: "Tu tienda, lista", the store setup guide with the chibi. */
     setupGuide: {
-      /** T-E8-32: while something is pending; with nothing pending the card says allDone. */
-      title: 'Terminá de configurar tu tienda',
+      /** T-E8-43: while something is pending; with nothing pending there is no card. */
+      title: 'Lista para abrir',
       /** How many of the items are done or omitted, e.g. "4 de 6 listos". */
       ready: (ready: number, total: number) => `${formatNumber(ready)} de ${formatNumber(total)} listos`,
       showSteps: 'Ver pasos',
       hideSteps: 'Ocultar pasos',
       /** What a row's mark means, for screen readers (T-E8-32). */
-      states: { DONE: 'Listo', PENDING: 'Pendiente', OMITTED: 'Omitido' },
+      states: { DONE: 'Listo', PENDING: 'Pendiente', OMITTED: 'Omitido', UNKNOWN: 'Sin comprobar' },
       configure: 'Configurar',
       /** A row's button name for screen readers: its visible words, then the item. */
       actionLabel: (action: string, item: string) => `${action}: ${item}`,
-      allDone: '¡Tu tienda está lista!',
+      check: 'Revisar',
+      /** T-E8-43: what the store cannot open without, worked out from its own data. */
+      opening: {
+        STORE_DATA: 'Datos de la tienda completos',
+        SHIPPING: 'Costos de envío cargados',
+        MERCADO_PAGO: 'Mercado Pago configurado',
+        PRODUCTS: 'Productos publicados',
+      },
+      /** What "Datos de la tienda" still lacks, e.g. "Falta: WhatsApp, CUIT". */
+      missing: (names: string[]) => `Falta: ${names.join(', ')}`,
+      missingNames: {
+        whatsAppNumber: 'WhatsApp',
+        email: 'email de contacto',
+        legalName: 'razón social',
+        taxId: 'CUIT',
+        vatCondition: 'condición frente al IVA',
+        legalAddress: 'domicilio legal',
+      },
+      provinces: (count: number) => `${formatNumber(count)} de 24 provincias con costo`,
+      published: (count: number) => (count === 1 ? '1 publicado' : `${formatNumber(count)} publicados`),
+      mercadoPagoPending: 'Se configura en el servidor, no desde acá.',
+      unknown: 'No pudimos comprobarlo.',
       loadError: 'No pudimos cargar la guía de tu tienda.',
       saveError: 'No pudimos guardar el cambio.',
       omit: 'Omitir',

@@ -44,7 +44,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 3. Each count and row links to its screen, already filtered.
 
 **Alternative flows**
-- No sales in a period: its figures show `$0` and `0 pedidos`, and the variation reads "—".
+- No sales in a period: its figures show `$0` and `0 pedidos`. With nothing in the period before, words stand in place of the variation ("Sin datos del mes pasado"), never a dash (T-E8-43).
 - The summary cannot be loaded: the page shows an error with "Reintentar". It is one read in one transaction (design notes), so the blocks load or fail together. "Actividad reciente" is its own read of UC-37: if only it fails, only its block says so.
 - A custom period that is not valid (design notes): the summary is not asked for, and the dates say what is wrong; the API answers `400`.
 - No variant at or under the threshold: the low-stock block reads "Sin productos con stock bajo".
@@ -57,14 +57,16 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   - `PENDING` reviews (UC-25);
   - open orders with an email alert: orders in `PAID`, `PREPARING` or `SHIPPED` whose buyer email is `BOUNCED` or `FAILED` (UC-17, UC-18);
   - sold-out variants: active variants of published products with no available stock (UC-07), linking to the Stock screen filtered by sold out.
-  Each count links to its list with that filter, and its row ends with a chevron so it reads as a link. A count of 0 still shows, dimmed, with a check mark and without a link, so the eye goes to what is waiting (2026-11-06).
+  Each count links to its list with that filter, and its row ends with a chevron so it reads as a link. A count of 0 is left out, and so is a level without any; with nothing waiting the card says so (T-E8-43; until then a 0 showed dimmed).
+  - orders `AWAITING_PAYMENT` (T-E8-43), linking to the order list with that status. The summary does not count them: the page reads the first page of that list, so past 50 it shows "50+". Each expires 30 minutes after it was placed (UC-15).
+  Shipped orders without a tracking number are not an entry: shipping an order requires one (UC-18).
   The counts show in three levels (D-E8-12), each with its own tone and title: Urgente (email alerts, withdrawal requests), Operativo (`PAID`, `PREPARING`, reviews) and Inventario (sold-out variants, and the variants with low stock: the count of the low-stock block, "Con stock bajo (N o menos)", linking where that block's link goes).
-- **Sales of one period**, chosen with a selector (D-E8-12): "Hoy", "7 días" (today and the 6 days before), "Este mes" (from the 1st to today; the default) or "Fechas", a custom period ("Desde" and "Hasta", store dates, both included). It shows the amount and the number of orders, and the variation of the amount in percent against the period before: yesterday; the 7 days before those; the same days of the previous month (the 1st up to today's day number, or that month's last day if it is shorter); and for a custom period, the same number of days just before "Desde". With nothing in the earlier period, the variation is "—". Variations are rounded to whole percents.
+- **Sales of one period**, chosen with a selector (D-E8-12): "Hoy", "7 días" (today and the 6 days before), "Este mes" (from the 1st to today; the default) or "Fechas", a custom period ("Desde" and "Hasta", store dates, both included). It shows the amount and the number of orders, and the variation of the amount in percent against the period before: yesterday; the 7 days before those; the same days of the previous month (the 1st up to today's day number, or that month's last day if it is shorter); and for a custom period, the same number of days just before "Desde". With nothing in the earlier period, it reads "Sin datos de ayer", "Sin datos de los 7 días anteriores", "Sin datos del mes pasado" or "Sin datos del período anterior". Variations are rounded to whole percents.
 - **Custom period:** "Desde" on or before "Hasta", "Hasta" not after today, at most 366 days. Only the sales block follows it: the chart, best sellers and the rest keep their own periods.
-- **Average ticket of the period:** the chosen period's amount divided by its number of orders, rounded down to the cent; "—" without orders.
-- **Chart:** sales per day for the last 30 days (today included), or per month for the last 12 months (this month included). Days or months without sales show as 0, not as gaps. The view switches between days and months.
+- **Average ticket of the period:** the chosen period's amount divided by its number of orders, rounded down to the cent; "Sin pedidos" without orders.
+- **Chart:** sales per day for the last 30 days (today included), or per month for the last 12 months (this month included). Days or months without sales show as 0, not as gaps. The view switches between days and months. Three guide lines carry round amounts, and today (or this month) stands on a tinted band. Hovering, tapping or reaching a bar with the arrow keys shows its day, amount and orders in a tooltip; Escape closes it (T-E8-43).
 - **Low stock:** active variants of published products whose available stock (UC-07: on hand minus reserved) is at or under the threshold of UC-36, sold-out ones first, then by available stock and product name. At most 10, with the number of all of them and a link to the Stock screen filtered by low stock. Each row shows the product, size, color and available units.
-- **Best sellers:** the 5 products with the most units sold in the last 30 days, among orders that count as sales, grouped by product (every size and color together). Each row shows the units and the amount. Ties are broken by amount, then by name.
+- **Best sellers:** the 5 products with the most units sold in the last 30 days, among orders that count as sales, grouped by product (every size and color together). Each row shows the units and the amount. Ties are broken by amount, then by name. The block sits beside the chart (T-E8-43) and says "Últimos 30 días", also when the chart shows months.
 - **Recent orders:** the 5 newest orders of any status, with number, date, buyer name, status and total.
 - **Totals:** published products; registered customers, with how many registered this month.
 - **Recent activity:** the 5 newest entries of the activity log (UC-37), each with its action, what it was about and its time, and a link to "Actividad".
@@ -85,7 +87,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 - Given 3 orders of $30,000, $20,000 and $10,000 in the chosen period, when it shows, then the average ticket is $20,000.
 - Given "Actualizar cada 5 minutos" on, when 5 minutes pass with the page visible, then the figures are read again; when the page opens again in that browser, the switch is still on.
 - Given 7 activity entries, when the summary shows, then "Actividad reciente" lists the 5 newest.
-- Given nothing sold yesterday, when the summary opens, then today's variation reads "—".
+- Given nothing sold yesterday, when the summary opens, then today's variation reads "Sin datos de ayer".
 - Given a day without sales within the last 30, when the chart shows days, then that day is a 0 bar.
 - Given a threshold of 3, and published variants with 2, 3 and 4 available units, when the summary opens, then the first two show in "Stock bajo" and the third does not, and "Inventario" reads 2 with low stock.
 - Given a variant with 5 on hand and 3 reserved, and a threshold of 3, when the summary opens, then it shows with 2 available.
@@ -98,7 +100,10 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 - Given a `SHIPPED` order with a bounced email, when the summary opens, then it counts in the email alerts; once `DELIVERED`, it does not.
 - Given a published product with one variant at 0 available units and one with 2, and a hidden product with a variant at 0, when the summary opens, then "Para hacer hoy" shows 1 sold-out variant.
 - Given a customer session, when it calls `GET /api/admin/dashboard`, then it gets `403`.
-- Given a count of 0 in "Para hacer hoy", when the summary shows, then its row is dimmed, has a check mark and no link; a count above 0 ends with a chevron and links to its list (2026-11-06).- Given the sales selector, when it shows, then "Fechas" carries a calendar icon; the average ticket block has the same neutral surface as the sales block, also without orders (2026-11-06).
+- Given a count of 0 in "Para hacer hoy", when the summary shows, then it is left out; a count above 0 ends with a chevron and links to its list; with every count at 0 the card says nothing is waiting (T-E8-43).
+- Given 50 orders awaiting payment and more, when the summary shows, then their entry reads "50+".
+- Given the chart, when the arrow keys move over it, then each day's amount and orders are read.
+- Given the sales selector, when it shows, then "Fechas" carries a calendar icon; the average ticket block has the same neutral surface as the sales block, also without orders (2026-11-06).
 
 **Design notes**
 - **Inbound port:** `backoffice.application.GetDashboard` (`Query(actor, chart: DAYS | MONTHS, period: TODAY | LAST_7_DAYS | MONTH | CUSTOM, from?, to?)`; result `Shown(Dashboard)`, `InvalidPeriod` or `Forbidden`). `SalesPeriods` checks a custom period and gives the range before it. It is one read-only transaction as `ADMIN`. `Dashboard` is a record of the blocks above. The periods are computed by `backoffice.domain.SalesPeriods` from the `Clock`'s date in Argentina (pure, unit tested: month ends, a 31st against a 30-day month, a leap year). The variation and the average ticket are computed by `backoffice.domain.Variation` and `Money`.
@@ -553,6 +558,22 @@ The card took the summary's whole first screen, so the day's figures were out of
 - Given 2 of 6 items ready, when the summary opens, then the card is one line with "Terminá de configurar tu tienda", "2 de 6" and a progress bar at 2 of 6, and its items are hidden behind "Ver pasos".
 - Given the card expanded and 286 published products without a photo, when it is read, then that row says "(286)", names no product, and its "Cargar fotos" leads to `/admin/productos`; a done item shows its tick and no action.
 - Given the banner omitted, when the card is expanded, then its row shows it omitted with "Volver a mostrar".
+
+### UC-46 changes of T-E8-43 (2026-12-28, owner's review of the summary)
+
+The card is now "Lista para abrir", under "Para hacer hoy". It starts with what the store cannot open without, worked out by the page from reads that already exist, so the API does not change:
+- **Datos de la tienda completos:** WhatsApp, contact email, legal name, CUIT, VAT condition and legal address (UC-36). It names what is missing. Link: `/admin/datos-de-la-tienda`. It covers the guide's `WHATSAPP` and `EMAIL`, which are no longer rows of their own.
+- **Costos de envío cargados:** at least one province has a cost; it says how many of the 24 do. Link: `/admin/envios`.
+- **Mercado Pago configurado:** the checkout offers it and its card form has a public key (`GET /api/checkout/payment-providers`). The key is never shown. It has no link: the credentials live on the server.
+- **Productos publicados:** at least one; it says how many. Link: `/admin/productos`.
+
+The other four items of the guide follow, as before. "N de 8" counts them all. With nothing pending the card is gone (it was one line with the chibi celebrating), so an omitted item can be shown again only while something is pending. An item that cannot be read says so and counts as not ready.
+
+**Acceptance criteria (T-E8-43)**
+- Given a store without WhatsApp and CUIT, when the card is expanded, then "Datos de la tienda completos" names both and links to the store's data.
+- Given Mercado Pago configured, when the card is expanded, then its row is done and the key is nowhere on the page.
+- Given the shipping costs cannot be read, when the card is expanded, then that row says so.
+- Given everything done or omitted, when the summary opens, then there is no card.
 
 ## UC-47 Screen help with the chibi (2026-11-25, owner's request: tips with the chibi as a guide, second part)
 

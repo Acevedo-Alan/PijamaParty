@@ -1,5 +1,5 @@
 import type { VariantProps } from 'class-variance-authority';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   Check,
@@ -40,10 +40,12 @@ import {
   type PeriodChoice,
   type SalesPeriod,
 } from './dashboardApi.ts';
-import type { OrderStatus } from './ordersApi.ts';
+import { fetchOrders, type OrderStatus } from './ordersApi.ts';
 import { rise } from './rise.ts';
 import { SalesChart } from './SalesChart.tsx';
-import { SetupGuideCard, useSetupGuide } from './SetupGuideCard.tsx';
+import { SetupGuideCard } from './SetupGuideCard.tsx';
+import { SETUP_GUIDE_KEY } from './setupGuideApi.ts';
+import { OPENING_KEY } from './useOpeningChecklist.ts';
 import { useStoreDay } from './useStoreDay.ts';
 import { formatNumber } from '../../i18n/formatNumber.ts';
 
@@ -55,8 +57,14 @@ interface TodoEntry {
   id: string;
   /** Where the count leads, already filtered. */
   to: string;
-  count: (dashboard: Dashboard) => number;
+  count: (dashboard: Dashboard, awaiting: Awaiting) => number;
   label: (dashboard: Dashboard) => string;
+}
+
+/** T-E8-43: the orders waiting for their payment, from the first page of the order list; more when it is not the last. */
+interface Awaiting {
+  count: number;
+  more: boolean;
 }
 
 /** An entry counted by "Para hacer hoy" itself. */
@@ -71,6 +79,7 @@ function todo(key: keyof Dashboard['todo'], to: string): TodoEntry {
  */
 const SOLD_OUT_VARIANTS = '/admin/stock?filtro=OUT';
 const LOW_STOCK_VARIANTS = '/admin/stock?filtro=LOW';
+const AWAITING_PAYMENT = 'awaitingPayment';
 
 /**
  * "Para hacer hoy" in its three levels (D-E8-12), most urgent first. The email alerts lead to the order list (it has
@@ -92,6 +101,12 @@ const LEVELS: readonly { level: Level; icon: LucideIcon; entries: readonly TodoE
     entries: [
       todo('paidOrders', '/admin/pedidos?estado=PAID'),
       todo('preparingOrders', '/admin/pedidos?estado=PREPARING'),
+      {
+        id: AWAITING_PAYMENT,
+        to: '/admin/pedidos?estado=AWAITING_PAYMENT',
+        count: (_dashboard, awaiting) => awaiting.count,
+        label: () => messages.todo.awaitingPayment,
+      },
       todo('pendingReviews', '/admin/resenas'),
     ],
   },
@@ -119,28 +134,41 @@ const LEVEL_TONE: Record<Level, { title: string; row: string }> = {
 
 const ROW = 'flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-sm no-underline';
 
-function Todo({ dashboard, order }: { dashboard: Dashboard; order: number }) {
+/** T-E8-43: first on the page, with only what waits: a count of 0 is left out, and so is a level without any. */
+function Todo({ dashboard, awaiting }: { dashboard: Dashboard; awaiting: Awaiting }) {
   const titleId = useId();
-  const { className, style } = rise(order);
+  const { className, style } = rise(0);
+  const waiting = LEVELS.map((group) => ({
+    ...group,
+    entries: group.entries.filter((entry) => entry.count(dashboard, awaiting) > 0),
+  })).filter((group) => group.entries.length > 0);
   return (
-    <Card aria-labelledby={titleId} className={cn('min-[860px]:col-span-3', className)} style={style}>
+    <Card aria-labelledby={titleId} className={className} style={style}>
       <CardHeader>
         <CardTitle id={titleId}>{messages.todo.title}</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-4 min-[860px]:grid-cols-3">
-        {LEVELS.map(({ level, icon: Icon, entries }) => (
-          <TodoLevel key={level} level={level} icon={Icon} entries={entries} dashboard={dashboard} />
-        ))}
-      </CardContent>
+      {waiting.length === 0 ? (
+        <p className="m-0 flex items-center gap-2 text-sm font-semibold text-success">
+          <Check aria-hidden="true" className="size-4" />
+          {messages.todo.nothing}
+        </p>
+      ) : (
+        <CardContent className="grid gap-4 min-[860px]:auto-cols-fr min-[860px]:grid-flow-col">
+          {waiting.map(({ level, icon, entries }) => (
+            <TodoLevel key={level} level={level} icon={icon} entries={entries} dashboard={dashboard} awaiting={awaiting} />
+          ))}
+        </CardContent>
+      )}
     </Card>
   );
 }
 
-function TodoLevel({ level, icon: Icon, entries, dashboard }: {
+function TodoLevel({ level, icon: Icon, entries, dashboard, awaiting }: {
   level: Level;
   icon: LucideIcon;
   entries: readonly TodoEntry[];
   dashboard: Dashboard;
+  awaiting: Awaiting;
 }) {
   const titleId = useId();
   const tone = LEVEL_TONE[level];
@@ -152,31 +180,18 @@ function TodoLevel({ level, icon: Icon, entries, dashboard }: {
       </h3>
       <ul aria-labelledby={titleId} className="m-0 flex list-none flex-col gap-1 p-0">
         {entries.map(({ id, to, count: countOf, label }) => {
-          const count = countOf(dashboard);
-          const content = (
-            <>
-              <span className="min-w-7 text-xl font-bold tabular-nums">{formatNumber(count)}</span>{' '}
-              <span className="font-medium">{label(dashboard)}</span>
-            </>
-          );
-          // A count of 0 still shows, without a link (UC-33): dimmed, with a check mark, so the eye goes to what waits.
-          // A count above 0 ends with a chevron, so it reads as a link.
+          const count = countOf(dashboard, awaiting);
+          const shown = id === AWAITING_PAYMENT && awaiting.more ? messages.todo.atLeast(count) : formatNumber(count);
           return (
             <li key={id}>
-              {count === 0 ? (
-                <span className={cn(ROW, 'text-muted-foreground opacity-50')}>
-                  {content}
-                  <Check aria-hidden="true" className="ml-auto size-4 shrink-0" />
-                </span>
-              ) : (
-                <Link
-                  to={to}
-                  className={cn(ROW, tone.row, 'hover:brightness-[0.97] motion-safe:transition-transform motion-safe:active:scale-[0.99]')}
-                >
-                  {content}
-                  <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0" />
-                </Link>
-              )}
+              <Link
+                to={to}
+                className={cn(ROW, tone.row, 'hover:brightness-[0.97] motion-safe:transition-transform motion-safe:active:scale-[0.99]')}
+              >
+                <span className="min-w-7 text-xl font-bold tabular-nums">{shown}</span>{' '}
+                <span className="font-medium">{label(dashboard)}</span>
+                <ChevronRight aria-hidden="true" className="ml-auto size-4 shrink-0" />
+              </Link>
             </li>
           );
         })}
@@ -185,14 +200,9 @@ function TodoLevel({ level, icon: Icon, entries, dashboard }: {
   );
 }
 
-function Variation({ variation, versus }: { variation: number | null; versus: string }) {
+function Variation({ variation, versus, none }: { variation: number | null; versus: string; none: string }) {
   if (variation === null) {
-    return (
-      <span className="text-muted-foreground">
-        <span aria-hidden="true">{messages.sales.variation(null)}</span>
-        <span className="visually-hidden">{messages.sales.noVariation}</span> {versus}
-      </span>
-    );
+    return <span className="text-muted-foreground">{none}</span>;
   }
   const Icon = variation > 0 ? TrendingUp : variation < 0 ? TrendingDown : null;
   const tone = variation > 0 ? 'text-success' : variation < 0 ? 'text-destructive-strong' : 'text-muted-foreground';
@@ -354,7 +364,7 @@ function Sales({ sales, period, onPeriod, draft, onDraft, problem, today, loadin
           <Figure value={formatMoney(sales.amountCents)} />
           <p className="m-0 flex flex-wrap gap-x-1.5 text-[13px]">
             <span className="text-muted-foreground">{messages.sales.orders(sales.orders)} ·</span>
-            <Variation variation={sales.variation} versus={versusOf(sales)} />
+            <Variation variation={sales.variation} versus={versusOf(sales)} none={messages.sales.noVariation[sales.period]} />
           </p>
         </div>
         {/* The period's average ticket, on the same neutral surface as the sales: a tint is for status (2026-11-06) */}
@@ -575,6 +585,23 @@ function useRecentActivity(autoRefresh: boolean) {
   });
 }
 
+/**
+ * T-E8-43: the orders waiting for their payment. The summary does not count them, so it is the first page of the order
+ * list with that status; only how many there are is kept. If it fails the entry just does not show.
+ */
+function useAwaitingPayment(autoRefresh: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'orders', 'awaiting-count'],
+    queryFn: async ({ signal }): Promise<Awaiting> => {
+      const page = await fetchOrders({ status: 'AWAITING_PAYMENT', q: null, from: null, to: null }, 0, signal);
+      return { count: page.items.length, more: page.hasMore };
+    },
+    retry: false,
+    staleTime: 0,
+    refetchInterval: autoRefresh ? AUTO_REFRESH_MS : false,
+  });
+}
+
 /** Today's entries by their time; older ones by day and time. */
 function whenOf(occurredAt: Date, today: string): string {
   return storeDay(occurredAt) === today ? formatTime(occurredAt) : formatDateTime(occurredAt);
@@ -738,7 +765,8 @@ export function DashboardPage() {
   const dashboard = useDashboard(chart, choice, autoRefresh);
   const activity = useRecentActivity(autoRefresh);
   // UC-46: the card reads it on its own; "Actualizar" reads it again with the rest.
-  const setupGuide = useSetupGuide();
+  const queryClient = useQueryClient();
+  const awaiting = useAwaitingPayment(autoRefresh);
   const problem = period === 'CUSTOM' ? datesProblem(draft, today) : null;
 
   const choosePeriod = (next: SalesPeriod) => {
@@ -783,7 +811,9 @@ export function DashboardPage() {
                   if (!fetching) {
                     void dashboard.refetch();
                     void activity.refetch();
-                    void setupGuide.refetch();
+                    void awaiting.refetch();
+                    void queryClient.invalidateQueries({ queryKey: SETUP_GUIDE_KEY });
+                    void queryClient.invalidateQueries({ queryKey: OPENING_KEY });
                   }
                 }}
               >
@@ -796,8 +826,6 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
-      {/* UC-46: "Tu tienda, lista" first; its own read, so it shows and fails apart from the summary. */}
-      <SetupGuideCard />
       {/* Always mounted, so screen readers hear each change: loading, refreshing, and back to quiet. */}
       <p className="visually-hidden" role="status">
         {dashboard.isPending ? messages.loading : dashboard.isFetching ? messages.refreshing : ''}
@@ -815,10 +843,16 @@ export function DashboardPage() {
           </Button>
         </div>
       )}
+      {dashboard.data !== undefined && (
+        <Todo dashboard={dashboard.data} awaiting={awaiting.data ?? { count: 0, more: false }} />
+      )}
+      {/* UC-46: its own reads, so it shows and fails apart from the summary. */}
+      <SetupGuideCard
+        publishedProducts={dashboard.data?.totals.publishedProducts ?? (dashboard.isError ? null : undefined)}
+      />
       {/* Words wrap whole here: the back office's overflow-wrap: anywhere would split figures and labels in narrow cards */}
       {dashboard.data !== undefined && (
         <div className="grid gap-4 wrap-break-word min-[860px]:grid-cols-3">
-          <Todo dashboard={dashboard.data} order={0} />
           <Sales
             sales={dashboard.data.sales}
             period={period}
@@ -837,11 +871,12 @@ export function DashboardPage() {
             onKind={setChart}
             order={2}
           />
+          {/* T-E8-43: beside the chart, over the same 30 days */}
+          <BestSellers bestSellers={dashboard.data.bestSellers} order={3} />
           <RecentOrders orders={dashboard.data.recentOrders} order={4} />
           <RecentActivity activity={activity} today={today} order={5} />
           <LowStock lowStock={dashboard.data.lowStock} order={6} />
-          <BestSellers bestSellers={dashboard.data.bestSellers} order={7} />
-          <Totals totals={dashboard.data.totals} order={8} />
+          <Totals totals={dashboard.data.totals} order={7} />
         </div>
       )}
     </>
