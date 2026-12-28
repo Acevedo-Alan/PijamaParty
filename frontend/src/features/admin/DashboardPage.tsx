@@ -1,4 +1,3 @@
-import type { VariantProps } from 'class-variance-authority';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
@@ -17,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, type badgeVariants } from '../../components/ui/Badge.tsx';
+import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card.tsx';
 import { cn } from '../../components/ui/cn.ts';
@@ -40,7 +39,8 @@ import {
   type PeriodChoice,
   type SalesPeriod,
 } from './dashboardApi.ts';
-import { fetchOrders, type OrderStatus } from './ordersApi.ts';
+import { fetchOrders } from './ordersApi.ts';
+import { ORDER_STATUS_TONE } from './orderStatusTone.ts';
 import { rise } from './rise.ts';
 import { SalesChart } from './SalesChart.tsx';
 import { SetupGuideCard } from './SetupGuideCard.tsx';
@@ -429,17 +429,6 @@ function QuickActions() {
 
 const ROWS = 'm-0 flex list-none flex-col p-0 [&>li]:flex [&>li]:min-h-11 [&>li]:items-center [&>li]:justify-between [&>li]:gap-3 [&>li]:border-b [&>li]:border-border [&>li]:py-2 [&>li:last-child]:border-b-0';
 
-/** A status's tone: what waits on the store stands out, what is done or closed is quiet. */
-const STATUS_TONE: Record<OrderStatus, VariantProps<typeof badgeVariants>['tone']> = {
-  AWAITING_PAYMENT: 'neutral',
-  PAID: 'accent',
-  PREPARING: 'warning',
-  SHIPPED: 'info',
-  DELIVERED: 'success',
-  CANCELLED: 'danger',
-  EXPIRED: 'neutral',
-};
-
 function RecentOrders({ orders, order }: { orders: Dashboard['recentOrders']; order: number }) {
   const titleId = useId();
   const { className, style } = rise(order);
@@ -473,7 +462,7 @@ function RecentOrders({ orders, order }: { orders: Dashboard['recentOrders']; or
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-sm font-semibold tabular-nums">{formatMoney(recent.totalCents)}</span>
-                  <Badge tone={STATUS_TONE[recent.status]}>{es.tracking.statuses[recent.status]}</Badge>
+                  <Badge tone={ORDER_STATUS_TONE[recent.status]}>{es.tracking.statuses[recent.status]}</Badge>
                 </span>
               </li>
             ))}

@@ -177,8 +177,25 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   - `accounts.api.CustomerProfiles` (new): `find(userId)` → name, email, verified, phone, created at, providers, addresses.
 - **`backoffice`:** `ListCustomers` (T-E8-10; wraps the `accounts` list, exposed as `accounts.api.CustomerDirectory`, and adds the order counts from a new `ordering.api.CustomerOrderCounts`, one grouped query for the page's ids) and `GetCustomerProfile` (`Query(actor, userId, ordersPage)`; result `Shown(profile, orders)`, `NotFound` or `Forbidden`). They compose `accounts.api.CustomerProfiles` with a new `ordering.api.CustomerOrders`: page, count, purchases, spent, last purchase, for a user id. `GetCustomerProfile` records `CUSTOMER_VIEWED` through `activity.api.ActivityLog` in the same transaction.
 - **Endpoints:** `GET /api/admin/customers?q=&from=&to=&page=` → `200` `{items, hasMore}`; `400`. `GET /api/admin/customers/{id}?ordersPage=` → `200`; `404`. Both are `backoffice.adapter.in.web`. The search is never logged: the application logs no query strings (a test checks the output), and Caddy drops them from its access log.
-- **Pages:** `/admin/clientes` (list with the search box and the date filter, both kept in the URL) and `/admin/clientes/:customerId` (profile). The orders link to `/admin/pedidos/:orderId`. Cards at 360 px, columns from 860 px.
+- **Pages:** `/admin/clientes` (list with the search box and the date filter, both kept in the URL) and `/admin/clientes/:customerId` (profile; since T-E8-44 it leads to the list with that customer open). The orders link to `/admin/pedidos/:orderId`.
 - **Profile layout (T-E8-11, decided on 2026-11-04, Jakob's law):** the layout store owners already know from other e-commerce back offices. From 860 px it has two columns: the main one holds the purchase figures (purchases, total spent, last purchase) and the orders, as the rows of "Pedidos" with "Ver más"; the side one holds the contact details, the sign-in providers and the addresses. On a phone they stack in that order. Motion as D-E8-12: the cards rise in one after another once, and nothing moves under reduced motion.
+
+### UC-34 changes of T-E8-44 (2026-12-28, owner's request: a list and its card on one page)
+
+- **Two columns** from 1024 px: the list on the left and the open customer's card on the right, without changing page. Below, one at a time on the whole screen, with "Volver". The open customer is in the address (`?cliente=<id>`), so "Atrás" and a copied link work.
+- **Search** while typing, 300 ms after the last key; one character asks for nothing and says why.
+- **Groups with their counts:** "Con pedidos", "Sin pedidos", "Frecuentes" (3 orders or more) and "Nuevos este mes". **Registration dates:** "Esta semana" (from Monday), "Este mes", "Últimos 3 meses", or "Fechas" for any other period. **Order:** "Más recientes" or "Más pedidos". All of it is in the address.
+- The groups and the order are worked out by the page over the rows it reads: up to 500 customers (10 pages) by itself; past that it says so and offers "Ver más".
+- **Rows:** initials, name, email, number of orders and registration date. The total spent and the last purchase are only on the card: the list endpoint does not answer them (a "más gastaron" order waits for that read).
+- **Card:** as the profile of T-E8-11, plus the average ticket (total spent over purchases, rounded down) and three actions: "Escribir por WhatsApp" (only with a phone that gives a link; the chat opens with a greeting that says nothing about the customer), "Copiar email" and "Ver todos sus pedidos" (the order list searched by that email, so orders placed as a guest show too).
+- **Keyboard:** the arrows move between rows without opening them (each opening is recorded, `CUSTOMER_VIEWED`), Enter opens, Escape closes and returns to the row. The window getting the focus back does not read the card again, so it adds no entry.
+- **Shared component:** `components/ui/ListDetail`, for the other screens with a list and a card.
+
+**Acceptance criteria (T-E8-44)**
+- Given a search typed, when the typing rests, then the list is asked for once, trimmed, and the address keeps it.
+- Given customers with 0, 1 and 4 orders, when "Con pedidos" and "Más pedidos" are chosen, then two show, the one with 4 first.
+- Given a row focused, when the down arrow is pressed, then the next row has the focus and no card opens; Enter opens it, and Escape closes it with the focus back on the row.
+- Given the address customers had before, when it opens, then the list shows with that customer open.
 
 ---
 

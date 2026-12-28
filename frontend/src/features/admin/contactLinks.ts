@@ -2,9 +2,9 @@
  * UC-34 (decided on 2026-11-04): the WhatsApp chat of a customer's phone, as saved (digits only, UC-19). An Argentine
  * mobile is 549 followed by the 10 digits of the area code and the number; a leading 0 (trunk prefix) or a 54 country
  * code already typed is dropped. Anything that does not reduce to those 10 digits gets no link: guessing a wrong
- * number would open a chat with a stranger.
+ * number would open a chat with a stranger. `text` is the message the chat opens with, still for the owner to send.
  */
-export function whatsAppLink(phone: string): string | null {
+export function whatsAppLink(phone: string, text?: string): string | null {
   if (!/^\d+$/.test(phone)) {
     return null;
   }
@@ -16,7 +16,10 @@ export function whatsAppLink(phone: string): string | null {
   } else if (digits.length === 11 && digits.startsWith('0')) {
     digits = digits.slice(1);
   }
-  return digits.length === 10 && !digits.startsWith('0') ? `https://wa.me/549${digits}` : null;
+  if (digits.length !== 10 || digits.startsWith('0')) {
+    return null;
+  }
+  return `https://wa.me/549${digits}${text === undefined ? '' : `?text=${encodeURIComponent(text)}`}`;
 }
 
 /**

@@ -622,25 +622,40 @@ export const esAdmin = {
     buyer: (name: string, city: string, province: string) => `${name} · ${city}, ${province}`,
   },
   /** T-E8-10, UC-34: "Clientes", the registered customers. */
+  /** T-E8-44: the date chips over a list. */
+  dateShortcuts: { WEEK: 'Esta semana', MONTH: 'Este mes', QUARTER: 'Últimos 3 meses', CUSTOM: 'Fechas' },
   customerList: {
     title: 'Clientes',
     filters: 'Buscar clientes',
     search: 'Buscar',
-    searchHint: 'Nombre o email del cliente.',
+    searchHint: 'Nombre o email del cliente',
     searchInvalid: 'Escribí al menos 2 caracteres.',
     from: 'Registrados desde',
     to: 'Hasta',
     invalidPeriod: 'La fecha “Registrados desde” no puede ser posterior a “Hasta”.',
-    apply: 'Buscar',
+    /** T-E8-44: the chips, and the group they make for screen readers. */
+    segments: 'Grupos de clientes',
+    segmentNames: { WITH_ORDERS: 'Con pedidos', WITHOUT_ORDERS: 'Sin pedidos', FREQUENT: 'Frecuentes', NEW: 'Nuevos este mes' },
+    registeredIn: 'Fecha de registro',
+    order: 'Ordenar',
+    orderNewest: 'Más recientes',
+    orderMostOrders: 'Más pedidos',
+    counter: (count: number) => (count === 1 ? '1 cliente' : `${formatNumber(count)} clientes`),
+    /** Past what the page reads by itself. */
+    onlyNewest: (count: number) => `Los grupos y el orden cuentan los ${formatNumber(count)} clientes más recientes.`,
+    /** The open customer's side, for screen readers, and what it shows while none is open. */
+    card: 'Ficha del cliente',
+    chooseOne: 'Elegí un cliente',
+    chooseOneHint: 'Acá vas a ver sus datos, sus direcciones y sus pedidos.',
+    back: 'Volver',
     empty: 'Todavía no hay clientes registrados.',
     emptyFiltered: 'No encontramos clientes con esa búsqueda.',
     /** The registration date, as formatDate writes it. */
-    registered: (date: string) => `Registrado el ${date}`,
+    since: (date: string) => `Desde el ${date}`,
     orders: (count: number) => (count === 1 ? '1 pedido' : `${formatNumber(count)} pedidos`),
   },
   /** T-E8-11, UC-34: a customer's profile. */
   customerProfile: {
-    backToList: 'Volver a clientes',
     notFound: 'Esta cuenta no existe.',
     /** The registration date, as formatDate writes it. */
     since: (date: string) => `Cliente desde el ${date}`,
@@ -662,11 +677,15 @@ export const esAdmin = {
     phone: 'Teléfono',
     noPhone: 'No guardó un teléfono.',
     writeEmail: 'Escribir un email',
-    openWhatsApp: 'Abrir WhatsApp',
+    writeWhatsApp: 'Escribir por WhatsApp',
+    /** What the chat opens with: nothing about the customer. */
+    whatsAppText: '¡Hola! Te escribimos de Pijama Party Santa Fe.',
+    allOrders: 'Ver todos sus pedidos',
+    averageTicket: 'Ticket promedio',
     copy: 'Copiar',
     copied: 'Copiado',
     /** What the copy buttons say to a screen reader. */
-    copyEmail: 'Copiar el email',
+    copyEmail: 'Copiar email',
     copyPhone: 'Copiar el teléfono',
     signIn: 'Ingresa con',
     providers: { GOOGLE: 'Google', FACEBOOK: 'Facebook' },

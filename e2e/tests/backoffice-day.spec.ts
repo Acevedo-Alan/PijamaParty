@@ -66,17 +66,16 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   // UC-34: found by email; the profile counts the purchase and its order returns to it (T-E8-10, T-E8-11).
   await admin.goto('/admin/clientes');
   const customerSearch = admin.getByRole('search', { name: 'Buscar clientes' });
-  await customerSearch.getByLabel('Buscar').fill(buyer.email);
-  await customerSearch.getByRole('button', { name: 'Buscar' }).click();
+  await customerSearch.getByRole('searchbox', { name: 'Buscar' }).fill(buyer.email);
   // Another test's customer may have the same name: only the one of the email stays once the search answers.
   await expect(admin.getByRole('link', { name: fullName })).toHaveCount(1);
   await admin.getByRole('link', { name: fullName }).click();
-  await expect(admin.getByRole('heading', { level: 1, name: fullName })).toBeVisible();
+  await expect(admin.getByRole('heading', { level: 2, name: fullName })).toBeVisible();
   const figures = admin.getByRole('region', { name: 'Compras del cliente' });
   await expect(figures.getByText('de 1 pedido')).toBeVisible();
   await admin.getByRole('region', { name: 'Pedidos' }).getByRole('link', { name: orderLink, exact: true }).click();
   await admin.getByRole('link', { name: 'Volver al cliente' }).click();
-  await expect(admin.getByRole('heading', { level: 1, name: fullName })).toBeVisible();
+  await expect(admin.getByRole('heading', { level: 2, name: fullName })).toBeVisible();
 
   // UC-07: two units back from the Stock screen, with a note that names the buyer (T-E8-09).
   await admin.goto('/admin/stock');

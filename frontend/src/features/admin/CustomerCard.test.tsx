@@ -64,21 +64,27 @@ function profile(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('customer profile (UC-34, T-E8-11)', () => {
+/** The list beside the card; each test may bring its own. */
+function stub(routes: Parameters<typeof stubApi>[0]) {
+  return stubApi({ 'GET /api/admin/auth/me': signedIn, [CUSTOMERS]: answer(200, { items: [], hasMore: false }), ...routes });
+}
+
+describe('a customer\'s card (UC-34, T-E8-11, T-E8-44)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
   it('given a customer with three orders, when the profile opens, then it shows 3 orders, 1 purchase and $30.000 spent', async () => {
-    const api = stubApi({ 'GET /api/admin/auth/me': signedIn, [PROFILE]: answer(200, profile()) });
-    renderRoute('/admin/clientes/u-1');
+    const api = stub({ [PROFILE]: answer(200, profile()) });
+    renderRoute('/admin/clientes?cliente=u-1');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Ana Gómez' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ana Gómez' })).toBeInTheDocument();
     expect(screen.getByText(messages.since(formatDate(new Date('2026-10-05T15:00:00Z'))))).toBeInTheDocument();
     const figures = within(screen.getByRole('region', { name: messages.figures }));
     expect(figures.getByText(messages.purchases).nextElementSibling).toHaveTextContent('1');
     expect(figures.getByText(messages.ofOrders(3))).toBeInTheDocument();
     expect(figures.getByText(messages.spent).nextElementSibling?.textContent).toBe(formatMoney(3_000_000));
+    expect(figures.getByText(messages.averageTicket).nextElementSibling?.textContent).toBe(formatMoney(3_000_000));
     expect(figures.getByText(messages.lastPurchase).nextElementSibling).toHaveTextContent(
       formatDate(new Date('2026-10-10T15:00:00Z')),
     );
@@ -96,14 +102,17 @@ describe('customer profile (UC-34, T-E8-11)', () => {
   });
 
   it('given a customer, when the profile opens, then the contact links to mail and WhatsApp and the addresses list the main one first', async () => {
-    stubApi({ 'GET /api/admin/auth/me': signedIn, [PROFILE]: answer(200, profile()) });
-    renderRoute('/admin/clientes/u-1');
+    stub({ [PROFILE]: answer(200, profile()) });
+    renderRoute('/admin/clientes?cliente=u-1');
 
     const contact = within(await screen.findByRole('region', { name: messages.contact }));
     expect(contact.getByText(messages.verified)).toBeInTheDocument();
     expect(contact.getByRole('link', { name: messages.writeEmail })).toHaveAttribute('href', 'mailto:ana@example.com');
-    const whatsApp = contact.getByRole('link', { name: messages.openWhatsApp });
-    expect(whatsApp).toHaveAttribute('href', 'https://wa.me/5493425551234');
+    const whatsApp = screen.getByRole('link', { name: messages.writeWhatsApp });
+    // The chat opens with a greeting that says nothing about the customer.
+    expect(whatsApp).toHaveAttribute('href', `https://wa.me/5493425551234?text=${encodeURIComponent(messages.whatsAppText)}`);
+    expect(messages.whatsAppText).not.toContain('Ana');
+    expect(screen.getByRole('link', { name: messages.allOrders })).toHaveAttribute('href', '/admin/pedidos?buscar=ana%40example.com');
     expect(whatsApp).toHaveAttribute('rel', 'noopener noreferrer');
     expect(contact.getByText(messages.providers.GOOGLE)).toBeInTheDocument();
 
@@ -117,11 +126,11 @@ describe('customer profile (UC-34, T-E8-11)', () => {
 
   it('given the copy button of the email, when pressed, then the email is on the clipboard and the button says so', async () => {
     const user = userEvent.setup();
-    stubApi({ 'GET /api/admin/auth/me': signedIn, [PROFILE]: answer(200, profile()) });
-    renderRoute('/admin/clientes/u-1');
+    stub({ [PROFILE]: answer(200, profile()) });
+    renderRoute('/admin/clientes?cliente=u-1');
 
     const contact = within(await screen.findByRole('region', { name: messages.contact }));
-    const copyEmail = contact.getByRole('button', { name: messages.copyEmail });
+    const copyEmail = screen.getByRole('button', { name: messages.copyEmail });
     await user.click(copyEmail);
 
     expect(await navigator.clipboard.readText()).toBe('ana@example.com');
@@ -133,12 +142,11 @@ describe('customer profile (UC-34, T-E8-11)', () => {
     await vi.waitFor(() => {
       expect(copyEmail.nextElementSibling).toBeEmptyDOMElement();
     }, 3000);
-    expect(copyEmail).toHaveTextContent(messages.copy);
+    expect(copyEmail).toHaveTextContent(messages.copyEmail);
   });
 
   it('given a customer with nothing saved, when the profile opens, then each block says so and no WhatsApp shows', async () => {
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
+    stub({
       [PROFILE]: answer(
         200,
         profile({
@@ -154,27 +162,27 @@ describe('customer profile (UC-34, T-E8-11)', () => {
         }),
       ),
     });
-    renderRoute('/admin/clientes/u-1');
+    renderRoute('/admin/clientes?cliente=u-1');
 
     const contact = within(await screen.findByRole('region', { name: messages.contact }));
     expect(contact.getByText(messages.unverified)).toBeInTheDocument();
     expect(contact.getByText(messages.noPhone)).toBeInTheDocument();
-    expect(contact.queryByRole('link', { name: messages.openWhatsApp })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: messages.writeWhatsApp })).not.toBeInTheDocument();
     expect(contact.getByText(messages.noProviders)).toBeInTheDocument();
     expect(screen.getByText(messages.noAddresses)).toBeInTheDocument();
     expect(screen.getByText(messages.noOrders)).toBeInTheDocument();
-    expect(screen.getByText(messages.noPurchases)).toBeInTheDocument();
+    expect(screen.getAllByText(messages.noPurchases)).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: messages.allOrders })).not.toBeInTheDocument();
   });
 
   it('given more than 20 orders, when "Ver más" is pressed, then the next page of orders is added', async () => {
-    const api = stubApi({
-      'GET /api/admin/auth/me': signedIn,
+    const api = stub({
       [PROFILE]: [
         answer(200, profile({ hasMoreOrders: true })),
         answer(200, profile({ orders: [order('o-0', 1000, 'PAID', 100, '2026-10-01T15:00:00Z')] })),
       ],
     });
-    renderRoute('/admin/clientes/u-1');
+    renderRoute('/admin/clientes?cliente=u-1');
 
     await userEvent.click(await screen.findByRole('button', { name: esAdmin.showMore }));
 
@@ -188,54 +196,33 @@ describe('customer profile (UC-34, T-E8-11)', () => {
   });
 
   it('given a deleted customer, when the profile opens, then it says the account no longer exists', async () => {
-    stubApi({ 'GET /api/admin/auth/me': signedIn, [PROFILE]: answer(404, { problem: 'CUSTOMER_NOT_FOUND' }) });
-    renderRoute('/admin/clientes/u-1');
+    stub({ [PROFILE]: answer(404, { problem: 'CUSTOMER_NOT_FOUND' }) });
+    renderRoute('/admin/clientes?cliente=u-1');
 
     expect(await screen.findByText(messages.notFound)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: messages.backToList })).toHaveAttribute('href', '/admin/clientes');
   });
 
-  it('given a filtered customer list, when a customer is opened and the back link pressed, then the list keeps its filters', async () => {
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      [CUSTOMERS]: answer(200, {
-        items: [
-          { id: 'u-1', name: 'Ana Gómez', email: 'ana@example.com', registeredAt: '2026-10-05T15:00:00Z', orders: 3 },
-        ],
-        hasMore: false,
-      }),
-      [PROFILE]: answer(200, profile()),
-    });
-    const { router } = renderRoute('/admin/clientes?buscar=gomez');
+  it('given the address customers had before, when it opens, then it leads to the list with that customer open', async () => {
+    stub({ [PROFILE]: answer(200, profile()) });
+    const { router } = renderRoute('/admin/clientes/u-1');
 
-    await userEvent.click(await screen.findByRole('link', { name: 'Ana Gómez' }));
-    await userEvent.click(await screen.findByRole('link', { name: messages.backToList }));
-
-    expect(router.state.location.pathname).toBe('/admin/clientes');
-    expect(router.state.location.search).toBe('?buscar=gomez');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ana Gómez' })).toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe('/admin/clientes?cliente=u-1');
   });
 
-  it('given an order opened from the profile, when its back link is pressed, then it returns to the profile, which still returns to the filtered list', async () => {
+  it('given an order opened from the card, when its back link is pressed, then it returns to the customer beside the filtered list', async () => {
     const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
-    stubApi({
-      'GET /api/admin/auth/me': signedIn,
-      [CUSTOMERS]: answer(200, {
-        items: [{ id, name: 'Ana Gómez', email: 'ana@example.com', registeredAt: '2026-10-05T15:00:00Z', orders: 3 }],
-        hasMore: false,
-      }),
+    stub({
       [PROFILE]: answer(200, profile({ id })),
       'GET /api/admin/orders/{id}': answer(404, { problem: 'ORDER_NOT_FOUND' }),
     });
-    const { router } = renderRoute('/admin/clientes?buscar=gomez');
+    const { router } = renderRoute(`/admin/clientes?buscar=gomez&cliente=${id}`);
 
-    await userEvent.click(await screen.findByRole('link', { name: 'Ana Gómez' }));
     await userEvent.click(await screen.findByRole('link', { name: '#1001' }));
     expect(router.state.location.pathname).toBe('/admin/pedidos/o-1');
     await userEvent.click(await screen.findByRole('link', { name: esAdmin.orderDetail.backToCustomer }));
 
-    expect(router.state.location.pathname).toBe(`/admin/clientes/${id}`);
-    await userEvent.click(await screen.findByRole('link', { name: messages.backToList }));
-    expect(router.state.location.pathname).toBe('/admin/clientes');
-    expect(router.state.location.search).toBe('?buscar=gomez');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ana Gómez' })).toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe(`/admin/clientes?buscar=gomez&cliente=${id}`);
   });
 });

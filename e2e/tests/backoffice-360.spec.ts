@@ -107,12 +107,13 @@ test('every new back-office screen works at 360 px', async ({ browser, page }, i
   const customerId = customers.items[0]!.id;
 
   const admin = await context.newPage();
-  const screens: { name: string; path: string; heading: string | RegExp }[] = [
+  const screens: { name: string; path: string; heading: string | RegExp; level?: number }[] = [
     { name: 'resumen', path: '/admin', heading: 'Resumen' },
     { name: 'pedidos', path: `/admin/pedidos?buscar=${String(orderNumber)}`, heading: 'Pedidos' },
     { name: 'pedido', path: `/admin/pedidos/${orderId}`, heading: `Pedido #${String(orderNumber)}` },
     { name: 'clientes', path: '/admin/clientes', heading: 'Clientes' },
-    { name: 'ficha-cliente', path: `/admin/clientes/${customerId}`, heading: `${buyer.firstName} ${buyer.lastName}` },
+    // T-E8-44: the customer's card takes the list's place on a phone; its name is the card's heading.
+    { name: 'ficha-cliente', path: `/admin/clientes/${customerId}`, heading: `${buyer.firstName} ${buyer.lastName}`, level: 2 },
     { name: 'productos', path: '/admin/productos', heading: 'Productos' },
     { name: 'stock', path: '/admin/stock', heading: 'Stock' },
     { name: 'stock-carga-rapida', path: '/admin/stock?modo=rapida', heading: 'Stock' },
@@ -122,7 +123,7 @@ test('every new back-office screen works at 360 px', async ({ browser, page }, i
   ];
   for (const screen of screens) {
     await admin.goto(screen.path);
-    await expect(admin.getByRole('heading', { level: 1, name: screen.heading })).toBeVisible();
+    await expect(admin.getByRole('heading', { level: screen.level ?? 1, name: screen.heading })).toBeVisible();
     await walk(admin, info, screen.name);
   }
 
