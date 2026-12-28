@@ -15,6 +15,7 @@ import {
   ORDERS_PATH,
   PROFILE_PATH,
 } from './features/account/paths.ts';
+import { CATEGORIES_PATH } from './features/catalog/categoriesPath.ts';
 import { CatalogPage } from './features/catalog/CatalogPage.tsx';
 import { HomePage } from './features/catalog/HomePage.tsx';
 import { ProductDetailPage } from './features/catalog/ProductDetailPage.tsx';
@@ -51,6 +52,10 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/categoria/:categorySlug', element: <CatalogPage /> },
+      {
+        path: CATEGORIES_PATH,
+        lazy: async () => ({ Component: (await import('./features/catalog/CategoriesPage.tsx')).CategoriesPage }),
+      },
       { path: '/producto/:productSlug', element: <ProductDetailPage /> },
       { path: '/buscar', element: <SearchPage /> },
       { path: '/checkout', lazy: async () => ({ Component: (await checkout()).CheckoutPage }) },

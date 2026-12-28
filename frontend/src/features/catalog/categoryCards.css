@@ -1,0 +1,168 @@
+/*
+ * T-E7-153: a category is an embroidered label, a sister of the product cards (cardFrame.css): the same paper, rose
+ * edge and stitches, the photo in the product page's cream mat, and under it a cream ribbon with the name, never on the
+ * photo. Only transform and opacity move.
+ */
+.shop-by-category {
+  margin-top: var(--space-10);
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+  list-style: none;
+}
+
+.category-grid > li:not(.category-card) {
+  display: flex;
+}
+
+.category-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-m);
+  background: var(--card-paper);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+.category-card::before,
+a.category-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  outline: 1px dashed var(--stitch-rose);
+  outline-offset: -5px;
+  pointer-events: none;
+}
+
+/* The bordó stitches and the warm shadow of a card under the mouse or the focus, drawn once and faded in. */
+a.category-card::after {
+  outline-color: var(--accent-text);
+  box-shadow: var(--shadow-accent);
+  opacity: 0;
+}
+
+a.category-card:focus-visible::after {
+  opacity: 1;
+}
+
+.category-photo {
+  padding: 3px;
+  border: 1px solid var(--photo-edge);
+  border-radius: var(--radius-s);
+  background: var(--photo-mat);
+}
+
+/* 4:5, kept before the photo arrives. A taller photo loses more from its foot, as in the grid. */
+.category-photo .ph {
+  aspect-ratio: 4 / 5;
+  border-radius: calc(var(--radius-s) - 3px);
+}
+
+.category-photo .ph img {
+  object-position: center 40%;
+}
+
+/* No product with stock has a photo: the store's filigree on the mat's gradient. */
+.category-no-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../../assets/ornaments/filigree.svg') center / 70% auto no-repeat;
+}
+
+/* The ribbon: it hangs a little past the photo, with a swallowtail at each end. The room of two lines, so one of one
+   line and one of two are as tall, and nothing moves when the names arrive. */
+.category-ribbon {
+  --ribbon-line: 19px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: calc(var(--ribbon-line) * 2 + 36px);
+  margin-inline: calc(var(--space-1) * -1.5);
+  padding: var(--space-2) var(--space-3);
+  background: var(--photo-mat);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%, 6px 50%);
+}
+
+.category-name {
+  font-family: var(--ff-editorial);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: var(--ribbon-line);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.category-count {
+  color: var(--sand-ink);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.category-all {
+  margin-top: var(--space-6);
+  text-align: center;
+}
+
+@media (min-width: 700px) {
+  .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+
+  .category-card {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .category-ribbon {
+    --ribbon-line: 24px;
+    min-height: calc(var(--ribbon-line) + 44px);
+  }
+
+  .category-name {
+    font-size: var(--text-xl);
+  }
+
+  .category-count {
+    font-size: var(--text-sm);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a.category-card {
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  a.category-card::after {
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+}
+
+@media (hover: hover) {
+  a.category-card:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.category-card:hover {
+    transform: translateY(-3px);
+  }
+}

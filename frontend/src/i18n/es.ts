@@ -23,6 +23,7 @@ export const es = {
   seo: {
     homeDescription: 'Pijamas y ropa de dormir para mujer, hombre y niños. Tienda online de Pijama Party Santa Fe.',
     categoryDescription: (category: string) => `${category}: pijamas y ropa de dormir de Pijama Party Santa Fe.`,
+    categoriesDescription: 'Todas las categorías de Pijama Party Santa Fe, con fotos y la cantidad de productos de cada una.',
     faqDescription: 'Costos y plazos de envío, medios de pago y cambios de Pijama Party Santa Fe.',
     howToBuyDescription: 'Cómo comprar en Pijama Party Santa Fe: elegí tus pijamas, pagá y seguí tu pedido en pocos pasos.',
     returnsDescription: 'Cambios por talle o color dentro de los 30 días y arrepentimiento de compra en Pijama Party Santa Fe.',
@@ -115,9 +116,18 @@ export const es = {
     discover: 'Descubrí la colección',
     audienceTitle: 'Elegí para quién',
     audienceText: 'Ropa cómoda para cada integrante de la familia.',
+    /** T-E7-153: the section of the categories, and its link, which screen readers hear whole. */
+    categoriesTitle: 'Comprá por categoría',
+    allCategories: 'Ver todas',
+    allCategoriesOf: 'las categorías',
     /** T-E7-11: below "Todos los productos" on the home page, as in the prototype. */
     listingText: 'Filtrá por talle, color, temporada y más.',
     audiences: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Unisex', KIDS: 'Niños' },
+  },
+  /** T-E7-153: the page with every category. */
+  categories: {
+    title: 'Todas las categorías',
+    loadError: 'No pudimos cargar las categorías.',
   },
   filters: {
     /** The bar of buttons that open the panel at one group (T-E7-06). */

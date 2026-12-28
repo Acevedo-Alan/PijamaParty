@@ -9,6 +9,7 @@ import { CatalogListing } from './CatalogListing.tsx';
 import { CharacterBanner, useBannerPlace } from './CharacterBanner.tsx';
 import { HeroCarousel } from './HeroCarousel.tsx';
 import { RecentlyViewed } from './RecentlyViewed.tsx';
+import { ShopByCategory } from './ShopByCategory.tsx';
 import { storeLinkLabel } from './storeLinks.ts';
 import { useOpenedByReturning } from './useKeptPlace.ts';
 import { toSearchParams, withoutText } from './listingCriteria.ts';
@@ -24,8 +25,8 @@ function showsListing(state: unknown): boolean {
 }
 
 /**
- * The home page at / (UC-30): the welcome carousel, the character banner (UC-32), "Elegí para quién", the whole
- * shop's listing (UC-01, UC-02) and "Contactanos" (D-09); the withdrawal link is in the footer (T-E7-20). Opened with filters or a sort in the URL, or from
+ * The home page at / (UC-30): the welcome carousel, the character banner (UC-32), "Elegí para quién", "Comprá por
+ * categoría" (T-E7-153), the whole shop's listing (UC-01, UC-02) and "Contactanos" (D-09); the withdrawal link is in the footer (T-E7-20). Opened with filters or a sort in the URL, or from
  * a navigation link of the header (UC-31), it starts at the listing.
  */
 export function HomePage() {
@@ -74,6 +75,7 @@ export function HomePage() {
       <CharacterBanner />
       <div className="wrap home-sections">
         <AudienceCards sort={criteria.sort} onChoose={showListing} />
+        <ShopByCategory />
       </div>
       <RecentlyViewed className="wrap" />
       <section className="wrap catalog" aria-labelledby="todos-los-productos">

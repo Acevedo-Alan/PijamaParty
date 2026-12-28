@@ -128,6 +128,8 @@ interface CatalogAnswers {
    * listing is then answered with that total instead of taking its turn in `listings`.
    */
   audienceTotals?: Partial<Record<string, number>>;
+  /** The answers of the listings of one category (T-E7-153), by slug, instead of taking their turn in `listings`. */
+  categoryListings?: Partial<Record<string, unknown>>;
 }
 
 /** Serves the catalog GET calls by path, so the listing and the filter options can load in any order. */
@@ -143,9 +145,14 @@ export function stubCatalogApi({
   paymentProviders = MERCADOPAGO_ONLY,
   sizeGuides = answer(200, { items: [] }),
   audienceTotals,
+  categoryListings = {},
 }: CatalogAnswers): MockInstance {
   const queue = [...listings];
-  return vi.spyOn(api, 'GET').mockImplementation(withHeader((path: string, init?: { params?: { query?: { q?: string; audience?: string[] } } }) => {
+  return vi.spyOn(api, 'GET').mockImplementation(withHeader((path: string, init?: { params?: { query?: { q?: string; audience?: string[]; category?: string } } }) => {
+    const ofCategory = categoryListings[init?.params?.query?.category ?? ''];
+    if (path === '/api/catalog/products' && ofCategory !== undefined) {
+      return Promise.resolve(ofCategory);
+    }
     const audiences = init?.params?.query?.audience;
     const total = audiences?.length === 1 ? audienceTotals?.[audiences[0] ?? ''] : undefined;
     if (path === '/api/catalog/products' && total !== undefined) {

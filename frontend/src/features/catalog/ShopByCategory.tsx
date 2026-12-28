@@ -1,0 +1,44 @@
+import { useId, useRef } from 'react';
+import { Link } from 'react-router';
+import { es } from '../../i18n/es.ts';
+import { CategoryCards } from './CategoryCards.tsx';
+import { CATEGORIES_PATH } from './categoriesPath.ts';
+import { useCategoryCards } from './useCategoryCards.ts';
+import { useNearScreen } from './useNearScreen.ts';
+
+/** How many categories the home page features: the first ones of the back office's order. */
+export const FEATURED = 6;
+
+/**
+ * "Comprá por categoría" on the home page (UC-30, T-E7-153). Its categories are asked for only once it comes near the
+ * screen, never in the first load (RNF-11), and until then its cards' place is kept. Without any, there is no section.
+ */
+export function ShopByCategory() {
+  const titleId = useId();
+  const section = useRef<HTMLElement>(null);
+  const near = useNearScreen(section);
+  const { data: cards, isError } = useCategoryCards({ limit: FEATURED, enabled: near });
+
+  if (isError || cards?.length === 0) {
+    return null;
+  }
+  return (
+    <section className="shop-by-category" aria-labelledby={titleId} ref={section}>
+      <h2 className="section-title" id={titleId}>
+        {es.home.categoriesTitle}
+      </h2>
+      <CategoryCards cards={cards} placeholders={FEATURED} />
+      <p className="category-all">
+        <Link className="btn-stitched" to={CATEGORIES_PATH}>
+          <span>
+            {es.home.allCategories}{' '}
+            <span className="visually-hidden">{es.home.allCategoriesOf}</span>
+          </span>
+          <span className="btn-stitched-arrow" aria-hidden="true">
+            →
+          </span>
+        </Link>
+      </p>
+    </section>
+  );
+}
