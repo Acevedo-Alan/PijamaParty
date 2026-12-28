@@ -6,7 +6,7 @@ import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { staggered, useEntranceMotion } from '../../components/motion/useActionMotion.ts';
 import { es } from '../../i18n/es.ts';
 import { MenuAccountLinks, PersonIcon, SIGN_IN_PATH } from '../account/AccountLink.tsx';
-import { useCustomer } from '../account/useCustomer.ts';
+import { firstName, initials, useCustomer } from '../account/useCustomer.ts';
 import { EMPTY_CART, unitCount } from '../cart/cartApi.ts';
 import { BagIcon } from '../cart/CartButton.tsx';
 import { useCartPanel } from '../cart/CartPanelContext.tsx';
@@ -58,7 +58,7 @@ interface OpenLevel {
 /**
  * The account first, then "Mi carrito" with its units and "Guía de talles", smaller than the navigation, each after its
  * icon (T-E7-37, T-E7-39). Signed out the account is "Ingresar", the sign-in page (which offers "Crear cuenta"); with a
- * session it is "Mi cuenta", which opens its level.
+ * session it is the customer's initials with "Hola, {name}" over "Mi cuenta", which opens its level (T-E7-145).
  */
 function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpenCart: () => void } & OpenLevel) {
   const count = unitCount(useCart().data ?? EMPTY_CART);
@@ -80,8 +80,13 @@ function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpe
                   open('account', event.currentTarget);
                 }}
               >
-                <PersonIcon />
-                {es.account.myAccountLink}
+                {/* T-E7-145: who is in, at a glance; the chevron stays, as the row opens the account's level. */}
+                <span className="menu-shortcut-initials" aria-hidden="true">
+                  {initials(customer.name)}
+                </span>
+                <span className="menu-shortcut-account">
+                  <span>{es.account.greeting(firstName(customer.name))}</span> <small>{es.account.myAccountLink}</small>
+                </span>
                 <Chevron direction="right" />
               </button>
             )}

@@ -1,17 +1,20 @@
 import { type RouteObject } from 'react-router';
 import {
-  ACCOUNT_PATH,
-  ADDRESSES_PATH,
   COMPLETE_EMAIL_PATH,
-  DATA_PATH,
   LINK_PATH,
-  ORDERS_PATH,
   RECOVER_PATH,
   REGISTER_PATH,
   RESET_PATH,
   SIGN_IN_PATH,
   VERIFY_PATH,
 } from './features/account/AccountLink.tsx';
+import {
+  ACCOUNT_PATH,
+  OLD_ADDRESSES_PATH,
+  OLD_DATA_PATH,
+  ORDERS_PATH,
+  PROFILE_PATH,
+} from './features/account/paths.ts';
 import { CatalogPage } from './features/catalog/CatalogPage.tsx';
 import { HomePage } from './features/catalog/HomePage.tsx';
 import { ProductDetailPage } from './features/catalog/ProductDetailPage.tsx';
@@ -83,8 +86,10 @@ export const routes: RouteObject[] = [
         lazy: async () => ({ Component: (await account()).AccountArea }),
         children: [
           { path: ACCOUNT_PATH, lazy: async () => ({ Component: (await account()).AccountSummaryPage }) },
-          { path: DATA_PATH, lazy: async () => ({ Component: (await account()).MyAccountPage }) },
-          { path: ADDRESSES_PATH, lazy: async () => ({ Component: (await account()).AddressBookPage }) },
+          { path: PROFILE_PATH, lazy: async () => ({ Component: (await account()).ProfilePage }) },
+          // T-E7-142: once pages of their own, now blocks of "Perfil".
+          { path: OLD_DATA_PATH, lazy: async () => ({ Component: (await account()).OldDataPage }) },
+          { path: OLD_ADDRESSES_PATH, lazy: async () => ({ Component: (await account()).OldAddressesPage }) },
           { path: ORDERS_PATH, lazy: async () => ({ Component: (await account()).MyOrdersPage }) },
           { path: `${ORDERS_PATH}/:orderId`, lazy: async () => ({ Component: (await account()).MyOrderPage }) },
         ],

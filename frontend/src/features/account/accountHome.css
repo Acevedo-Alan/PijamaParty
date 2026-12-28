@@ -85,6 +85,32 @@
   margin: var(--space-1) 0 0;
 }
 
+/* T-E7-142: on a phone the welcome is one low row, so the last order is in sight as the page opens. */
+@media (max-width: 639px) {
+  .account-area .account-welcome {
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    text-align: left;
+  }
+
+  .account-welcome-chibi {
+    width: 72px;
+    height: 72px;
+  }
+
+  .account-welcome-moon {
+    top: 20px;
+    right: 24px;
+  }
+
+  .account-welcome-star {
+    display: none;
+  }
+}
+
 @media (min-width: 640px) {
   .account-area .account-welcome {
     grid-template-columns: 128px minmax(0, 1fr);
@@ -108,11 +134,6 @@
 }
 
 /* "Completá tu perfil" */
-.profile-waiting {
-  height: 236px;
-  margin-top: var(--space-6);
-}
-
 .profile-progress p {
   margin-bottom: var(--space-2);
   font-weight: 600;
@@ -184,16 +205,6 @@
   padding: 0 var(--space-4);
   font-size: var(--text-md);
   text-decoration: none;
-}
-
-.profile-complete {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  color: var(--success);
-  font-weight: 600;
 }
 
 /* Every empty place of the account */
@@ -386,31 +397,174 @@
   }
 }
 
-/* On a phone the row of sections fades where it goes on, and stops with a pill in place. */
-@media (max-width: 859px) {
-  .account-nav-links {
-    --fade-before: 0px;
-    --fade-after: 0px;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 28px;
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      #000 var(--fade-before),
-      #000 calc(100% - var(--fade-after)),
-      transparent
-    );
-  }
+/* T-E7-142: the summary's profile row: the name over the email, or over the line that says it is complete. */
+.summary-profile {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+}
 
-  .account-nav-links[data-more-before] {
-    --fade-before: 28px;
-  }
+.summary-profile-name {
+  font-weight: 600;
+}
 
-  .account-nav-links[data-more-after] {
-    --fade-after: 28px;
-  }
+.summary-profile-note {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
 
-  .account-nav-links > li {
-    scroll-snap-align: start;
+/* T-E7-142: a block that a link lands on stays clear of the sticky header. */
+.account-area .group[id] {
+  scroll-margin-top: 80px;
+}
+
+/* T-E7-142: "Salir" at the end of the profile, only where the navigation does not have it. */
+.profile-exit {
+  margin-top: var(--space-8);
+}
+
+.profile-sign-out {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.profile-sign-out svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (min-width: 860px) {
+  .profile-exit {
+    display: none;
   }
+}
+
+/*
+ * T-E7-142: the panel that edits the phone or an address. As tall as its form, up to the page's visible part, and over
+ * the keyboard, which shrinks only that part (useVisibleViewport).
+ */
+.account-sheet {
+  inset: auto 0 calc(100% - var(--visible-top, 0px) - var(--visible-height, 100%));
+  width: min(560px, 100%);
+  max-width: none;
+  max-height: calc(var(--visible-height, 100dvh) * 0.92);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: none;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.account-sheet::backdrop {
+  background: var(--scrim-panel);
+}
+
+.account-sheet h2 {
+  margin-bottom: var(--space-4);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+/* T-E7-143: "Volver a comprar" and what could not go to the cart. */
+.reorder {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.reorder-notice:empty {
+  display: none;
+}
+
+.reorder-notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  font-size: var(--text-md);
+}
+
+.reorder-notice p {
+  font-weight: 600;
+}
+
+.reorder-notice ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.my-order-items .tracking-item-name a {
+  /* A 44 px tall target that leaves the row as it was. */
+  display: inline-block;
+  margin: calc(var(--space-3) * -1) 0;
+  padding: var(--space-3) 0;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+/* The glyph draws its own ring and fill. */
+.order-help-whatsapp .group-icon svg {
+  stroke: none;
+}
+
+/* T-E7-144: which orders show. */
+.order-filter {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.order-filter button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.order-filter button[aria-pressed='true'] {
+  border-color: var(--accent-text);
+  background: var(--rose-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-text);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.order-filter-empty {
+  color: var(--ink-soft);
+}
+
+.order-filter-empty:not(:empty) {
+  margin-bottom: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .order-filter button {
+    flex: none;
+    padding: 0 var(--space-5);
+  }
+}
+
+/* "Copiar seguimiento" lines up with the number when it goes under it. */
+.my-order-tracking-number .group-inline-button {
+  margin-left: calc(var(--space-2) * -1);
 }

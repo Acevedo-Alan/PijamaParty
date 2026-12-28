@@ -19,7 +19,7 @@ export function TrackingNumber({ number }: { number: string }) {
   return (
     <span className="my-order-tracking-number">
       <span>{number}</span>
-      <button type="button" className="group-inline-button" onClick={() => void copy()}>
+      <button type="button" className="group-inline-button" aria-live="polite" onClick={() => void copy()}>
         {copied ? messages.copied : messages.copy}
       </button>
     </span>

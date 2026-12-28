@@ -4,7 +4,11 @@ import { Navigate, useSearchParams } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import type { AccountDeletedState } from './AccountDeletedNotice.tsx';
 import { AccountDataSection } from './AccountDataSection.tsx';
-import { SIGN_IN_PATH } from './AccountLink.tsx';
+import { SIGN_IN_PATH, SignOutButton } from './AccountLink.tsx';
+import { AddressBook } from './AddressBook.tsx';
+import { ADDRESSES_KEY, fetchAddresses } from './addressBookApi.ts';
+import { PROFILE_BLOCKS } from './paths.ts';
+import { useProfileBlock } from './useProfileBlock.ts';
 import { Collapsible } from '../../components/Collapsible.tsx';
 import { requestPasswordReset, signInWithProviderUrl, type SignInProvider } from './accountApi.ts';
 import {
@@ -58,14 +62,15 @@ function socialNotice(social: string | null): { text: string; problem: boolean }
 }
 
 /**
- * "Datos y acceso" at /cuenta/datos (T-E7-62; "Mi cuenta" at /cuenta before it). Its personal data, read only. UC-27
+ * "Perfil" at /cuenta/perfil (T-E7-142): what "Datos y acceso" (T-E7-62) and "Mis direcciones" were, one block after
+ * the other: the personal data (UC-40), the address book (UC-20) and the ways to sign in. UC-27
  * (T-E4-15): how the customer signs in: its password, with "Cambiar contraseña" (the UC-19 recovery email to its own
  * email), or "Crear contraseña" while it has none, and each provider, linked ("Desvincular", after a confirmation) or
  * not ("Vincular", only for the enabled providers). The last way in cannot be unlinked: the page says so and offers to
  * create a password. UC-28 (T-E4-16): "Privacidad", folded at the end, downloads the customer's data and deletes its
  * account. A visitor who is not signed in goes to sign in.
  */
-export function MyAccountPage() {
+export function ProfilePage() {
   const customer = useCustomer();
   const queryClient = useQueryClient();
   const { providers: enabled, known: providersKnown } = useSignInProvidersState();
@@ -75,6 +80,13 @@ export function MyAccountPage() {
     queryFn: ({ signal }) => fetchSignInMethods(signal),
     enabled: customer !== undefined && customer !== null,
   });
+  // The address book's own query: what is under it keeps its place once it answers.
+  const addresses = useQuery({
+    queryKey: ADDRESSES_KEY,
+    queryFn: ({ signal }) => fetchAddresses(signal),
+    enabled: customer !== undefined && customer !== null,
+  });
+  useProfileBlock(customer !== undefined && !addresses.isPending);
   const [confirming, setConfirming] = useState<SignInProvider | null>(null);
   const [creatingPassword, setCreatingPassword] = useState(false);
   const [notice, setNotice] = useState<{
@@ -194,7 +206,8 @@ export function MyAccountPage() {
         </div>
       )}
       {customer !== undefined && <PersonalDataCard customer={customer} onSignedOut={signedOut} />}
-      <Group.Section title={messages.methodsTitle}>
+      {customer !== undefined && <AddressBook onSignedOut={signedOut} />}
+      <Group.Section title={messages.methodsTitle} id={PROFILE_BLOCKS.access}>
         {methods.isError && (
           <div className="address-load-error" role="alert">
             <p>{messages.loadError}</p>
@@ -361,6 +374,10 @@ export function MyAccountPage() {
           />
         </Collapsible>
       )}
+      {/* On a phone the navigation has only the sections (T-E7-142); on a computer the sidebar has its own "Salir". */}
+      <div className="profile-exit">
+        <SignOutButton className="btn btn-secondary profile-sign-out" />
+      </div>
     </div>
   );
 }

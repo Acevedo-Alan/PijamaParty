@@ -18,15 +18,17 @@ function Chevron() {
 
 interface SectionProps {
   title: string;
+  /** Where a link with this hash lands (T-E7-142). */
+  id?: string;
   children: ReactNode;
 }
 
 /** The caption, then the card. The caption names the section for assistive technology. */
-function Section({ title, children }: SectionProps) {
-  const id = useId();
+function Section({ title, id, children }: SectionProps) {
+  const titleId = useId();
   return (
-    <section className="group" aria-labelledby={id}>
-      <h2 id={id} className="group-caption">
+    <section id={id} className="group" aria-labelledby={titleId}>
+      <h2 id={titleId} className="group-caption">
         {title}
       </h2>
       {children}

@@ -1,10 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { PageEntrance } from '../../components/motion/PageEntrance.tsx';
 import { es } from '../../i18n/es.ts';
-import { keepInSight } from '../../components/keepInSight.ts';
 import type { Customer } from './accountApi.ts';
-import { ACCOUNT_PATH, ADDRESSES_PATH, DATA_PATH, ORDERS_PATH } from './paths.ts';
+import { ACCOUNT_PATH, ORDERS_PATH, PROFILE_PATH } from './paths.ts';
 import { isLeaving, isSigningOut, useSignOutFlow } from './signOutFlow.tsx';
 import { accountNavIcons } from './accountNavIcons.tsx';
 import { initials, useCustomer } from './useCustomer.ts';
@@ -16,9 +15,6 @@ export { initials } from './useCustomer.ts';
 const messages = es.account.area;
 
 const icons = accountNavIcons;
-
-/** How much of the row's edges fades on a phone, in px (accountHome.css): the current pill stays clear of it. */
-const FADED_EDGE = 28;
 
 function AreaLink({ to, end = false, icon, children }: { to: string; end?: boolean; icon: ReactNode; children: string }) {
   // T-E7-66: while signing out the sections fade and stop answering; "Salir" keeps the focus.
@@ -35,39 +31,12 @@ function AreaLink({ to, end = false, icon, children }: { to: string; end?: boole
 
 /**
  * T-E7-60: the account area's navigation. On a computer a sidebar with the customer's initials, name and email, the
- * four sections (the current one marked: NavLink sets aria-current="page"; an order's detail marks "Mis pedidos") and
- * "Salir"; on a phone the same links as a row of pills that scrolls sideways (account.css).
+ * three sections (the current one marked: NavLink sets aria-current="page"; an order's detail marks "Pedidos") and
+ * "Salir"; on a phone the three sections share one row, all in sight (T-E7-142), and "Salir" is at the end of "Perfil".
  */
 function AccountNav({ customer }: { customer: Customer | undefined }) {
   const { phase, start } = useSignOutFlow();
   const busy = isSigningOut(phase);
-  const links = useRef<HTMLUListElement>(null);
-  const { pathname } = useLocation();
-
-  // On a phone the row may start with the current pill out of sight (Datos y acceso is the last one): bring it in,
-  // scrolling the row only, never the page.
-  useEffect(() => {
-    const list = links.current;
-    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (list === null) {
-      return undefined;
-    }
-    if (current !== null && current !== undefined) {
-      keepInSight(list, current, FADED_EDGE);
-    }
-    // T-E7-127: an edge fades only while there are more pills past it.
-    const markEdges = () => {
-      list.toggleAttribute('data-more-before', list.scrollLeft > 1);
-      list.toggleAttribute('data-more-after', list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
-    };
-    markEdges();
-    list.addEventListener('scroll', markEdges, { passive: true });
-    window.addEventListener('resize', markEdges);
-    return () => {
-      list.removeEventListener('scroll', markEdges);
-      window.removeEventListener('resize', markEdges);
-    };
-  }, [pathname]);
 
   return (
     <nav className="account-nav" aria-label={messages.navigation} data-signing-out={busy ? '' : undefined}>
@@ -83,18 +52,15 @@ function AccountNav({ customer }: { customer: Customer | undefined }) {
           </>
         )}
       </div>
-      <ul className="account-nav-links" ref={links}>
+      <ul className="account-nav-links">
         <AreaLink to={ACCOUNT_PATH} end icon={icons.summary}>
           {messages.summary}
         </AreaLink>
         <AreaLink to={ORDERS_PATH} icon={icons.orders}>
           {messages.orders}
         </AreaLink>
-        <AreaLink to={ADDRESSES_PATH} icon={icons.addresses}>
-          {messages.addresses}
-        </AreaLink>
-        <AreaLink to={DATA_PATH} icon={icons.data}>
-          {messages.data}
+        <AreaLink to={PROFILE_PATH} icon={icons.person}>
+          {messages.profile}
         </AreaLink>
         <li className="account-nav-exit">
           <button
@@ -113,8 +79,8 @@ function AccountNav({ customer }: { customer: Customer | undefined }) {
 }
 
 /**
- * T-E7-60: the layout of the account pages (the summary, "Mis pedidos" and an order's detail, "Mis direcciones" and
- * "Datos y acceso"): the navigation, then the page. Each page still sends a visitor who is not signed in to sign in,
+ * T-E7-60: the layout of the account pages (the summary, "Mis pedidos" and an order's detail, and
+ * "Perfil"): the navigation, then the page. Each page still sends a visitor who is not signed in to sign in,
  * and the deleted account home: the area only waits for the customer to show who it is.
  */
 export function AccountArea() {

@@ -138,7 +138,7 @@ Registering is optional: buying as a guest stays the main flow. An account saves
   - `PUT /api/account/addresses/{id}` (the same body): `200` with the address. It replaces every field; `primary: true` marks it primary, and false or absent leaves it as it was. An unknown address, or another customer's, gets `404` `ADDRESS_NOT_FOUND`; invalid fields get `422` `INVALID_ADDRESS`.
   - `DELETE /api/account/addresses/{id}`: `204`, or `404` `ADDRESS_NOT_FOUND`. Orders are not touched: they keep their own copy of the address (R-04) and have no foreign key to `address`.
   - The address book is the aggregate: a change locks the customer's `app_user` row (`SELECT ... FOR UPDATE`) before reading the addresses, so two concurrent changes of one book run one after the other and can neither pass 10 addresses nor leave two primaries (the partial unique index of V29 backs the second).
-  - Storefront: `/cuenta/direcciones` lists the addresses, adds, edits, deletes (after a confirmation) and marks one as primary. The header shows a "Mis direcciones" link to it while signed in. A visitor who is not signed in is sent to `/cuenta/ingresar`.
+  - Storefront: the addresses' block of `/cuenta/perfil` (T-E7-142; `/cuenta/direcciones` before it) lists the addresses, adds, edits, deletes (after a confirmation) and marks one as primary. The header shows a "Mis direcciones" link to it while signed in. A visitor who is not signed in is sent to `/cuenta/ingresar`.
 
 ---
 
@@ -345,7 +345,7 @@ Registering is optional: buying as a guest stays the main flow. An account saves
 
 **Actor:** Customer · **Module:** `accounts` · **Stage:** E4 (asked on 2026-11-11, with the account area of E7: T-E7-62)
 
-**Main flow:** in "Datos y acceso" (`/cuenta/datos`), the customer adds its phone, or changes the one its last purchase left (UC-21), and saves it. The next checkout prefills it.
+**Main flow:** in "Perfil" (`/cuenta/perfil`; "Datos y acceso" before T-E7-142), the customer adds its phone, or changes the one its last purchase left (UC-21), and saves it. The next checkout prefills it.
 
 **Business rules**
 - The phone follows the order's rule (UC-13): spaces, `+`, `-` and parentheses are dropped, and what is left must be 8 to 15 digits. It is stored as digits only.
@@ -354,7 +354,7 @@ Registering is optional: buying as a guest stays the main flow. An account saves
 - The phone is personal data: it is never logged (CLAUDE.md, RNF-24).
 
 **Acceptance criteria**
-- Given a customer without a phone, when it saves "342 400-0000", then its account has "3424000000" and "Datos y acceso" and the summary show it.
+- Given a customer without a phone, when it saves "342 400-0000", then its account has "3424000000" and "Perfil" shows it.
 - Given a customer, when it saves "123", then it is told the phone needs 8 to 15 digits and nothing changes.
 - Given a customer with a saved phone, when it opens the checkout, then the phone is prefilled (UC-21).
 - Given a visitor who is not signed in, when it sends a phone, then it is refused.

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import type { ListingImage } from '../catalog/catalogApi.ts';
 import { es } from '../../i18n/es.ts';
@@ -12,6 +13,8 @@ export interface OrderItemLine {
   lineTotalCents: number;
   /** The thumbnail (E7): the photo, or null for the placeholder; left out, no thumbnail. */
   image?: ListingImage | null;
+  /** The product's page, when it is known; the name links to it. */
+  href?: string;
 }
 
 function Thumbnail({ item }: { item: OrderItemLine }) {
@@ -50,7 +53,9 @@ export function OrderItemsAndAmounts({ items, subtotalCents, discountCents, coup
         {items.map((item, index) => (
           <li key={index} className={item.image === undefined ? undefined : 'with-photo'}>
             <Thumbnail item={item} />
-            <span className="tracking-item-name">{item.productName}</span>
+            <span className="tracking-item-name">
+              {item.href === undefined ? item.productName : <Link to={item.href}>{item.productName}</Link>}
+            </span>
             <span className="tracking-item-detail">{es.tracking.itemDetail(item.color, item.size, item.quantity)}</span>
             <span className="tracking-item-amount">{formatMoney(item.lineTotalCents)}</span>
           </li>

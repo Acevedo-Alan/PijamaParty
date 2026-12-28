@@ -457,8 +457,9 @@ export const es = {
     otherAddress: 'Otra dirección',
     saveAddress: 'Guardar en mis direcciones',
     /** D-13 (T-E7-10): a guest on step 1 may sign in and come back to the checkout with the cart. */
-    haveAccount: '¿Ya tenés cuenta?',
-    signIn: 'Iniciá sesión',
+    signIn: 'Ingresá',
+    /** T-E7-146: after "Ingresá". */
+    signInWhy: 'para usar tus datos guardados.',
     fields: {
       firstName: 'Nombre',
       lastName: 'Apellido',
@@ -990,21 +991,18 @@ export const es = {
       passwordTooLong: 'La contraseña es demasiado larga.',
       error: 'No pudimos guardar la contraseña. Probá de nuevo.',
     },
-    addressesLink: 'Mis direcciones',
-    ordersLink: 'Mis pedidos',
     myAccountLink: 'Mi cuenta',
     /** T-E7-60: the account area's navigation, a sidebar on a computer and a row of pills on a phone. */
     area: {
       navigation: 'Secciones de tu cuenta',
       summary: 'Resumen',
-      orders: 'Mis pedidos',
-      addresses: 'Mis direcciones',
-      data: 'Datos y acceso',
+      orders: 'Pedidos',
+      profile: 'Perfil',
     },
     /** T-E7-61: the summary at /cuenta. */
     summary: {
       /** T-E7-63: the line under the greeting. */
-      intro: 'Tus pedidos, tu dirección y tus datos.',
+      intro: 'Tu último pedido y lo que más usás, a mano.',
       /** T-E7-127: how complete the account is. */
       profile: {
         title: 'Completá tu perfil',
@@ -1016,20 +1014,18 @@ export const es = {
         add: { email: '', phone: 'Agregar teléfono', address: 'Agregar dirección principal' },
         complete: 'Tu perfil está completo. ¡Gracias!',
       },
-      recentOrders: 'Pedidos recientes',
+      /** T-E7-142: the newest order, then the ways in and one row of the profile. */
+      lastOrder: 'Tu último pedido',
+      shortcuts: 'Accesos directos',
       allOrders: 'Ver todos mis pedidos',
-      primaryAddress: 'Dirección principal',
-      manageAddresses: 'Administrar direcciones',
-      noAddresses: 'Todavía no guardaste ninguna dirección. Con una, tu próxima compra es más rápida.',
-      addAddress: 'Agregar una dirección',
-      yourData: 'Tus datos',
-      dataAndAccess: 'Datos y acceso',
+      addresses: 'Mis direcciones',
+      access: 'Contraseña y formas de ingresar',
+      yourProfile: 'Tu perfil',
       name: 'Nombre',
       phone: 'Teléfono',
       noPhone: 'Todavía no cargaste tu teléfono.',
       loading: 'Cargando…',
       ordersError: 'No pudimos cargar tus pedidos.',
-      addressesError: 'No pudimos cargar tus direcciones.',
       retry: 'Reintentar',
     },
     /** UC-31 (T-E7-02): the header's entries; with a session, "Mi cuenta" opens the list of the account links. */
@@ -1037,8 +1033,8 @@ export const es = {
     menu: 'Mi cuenta',
     /** UC-27 (T-E4-15): how the customer signs in, linking and unlinking providers and creating a password. */
     myAccount: {
-      /** T-E7-62: the page moved to /cuenta/datos; "Mi cuenta" is the summary now. */
-      title: 'Datos y acceso',
+      /** T-E7-142: /cuenta/perfil, with the addresses among its blocks. */
+      title: 'Perfil',
       personalTitle: 'Datos personales',
       /** T-E7-62: the UC-19 recovery email, sent to the account's own email. */
       changePassword: 'Cambiar contraseña por email',
@@ -1174,9 +1170,41 @@ export const es = {
       address: 'Dirección de envío',
       shipment: 'Envío',
       noShipmentYet: 'Cuando despachemos tu pedido vas a ver acá el número de seguimiento.',
-      copy: 'Copiar',
+      copy: 'Copiar seguimiento',
       copied: 'Copiado',
-      trackAtCorreo: 'Seguir en Correo Argentino',
+      trackAtCorreo: 'Seguir envío en Correo Argentino',
+      /** T-E7-144: the orders shown. */
+      filter: {
+        label: 'Mostrar pedidos',
+        all: 'Todos',
+        ongoing: 'En curso',
+        delivered: 'Entregados',
+        none: {
+          ongoing: 'No tenés pedidos en curso.',
+          delivered: 'Todavía no tenés pedidos entregados.',
+          soFar: 'No hay ninguno entre los pedidos cargados. Tocá "Ver más" para buscar en los anteriores.',
+        },
+      },
+      /** T-E7-143: the order's items to the cart again. */
+      reorder: {
+        action: 'Volver a comprar',
+        adding: 'Agregando…',
+        someAdded: 'Agregamos al carrito lo que hay. Esto no:',
+        noneAdded: 'No pudimos agregar nada al carrito:',
+        noStock: (product: string) => `${product}: sin stock por ahora.`,
+        partly: (product: string, added: number, wanted: number) =>
+          `${product}: agregamos ${String(added)} de ${String(wanted)}, no hay más stock.`,
+        failed: (product: string) => `${product}: no pudimos agregarlo. Probá de nuevo.`,
+        seeCart: 'Ver mi carrito',
+      },
+      /** T-E7-143: the end of an order's detail. */
+      help: {
+        title: '¿Necesitás ayuda?',
+        whatsApp: 'Ayuda con este pedido por WhatsApp',
+        message: (order: number) => `¡Hola! Necesito ayuda con mi pedido #${String(order)}.`,
+        returns: 'Cambios y devoluciones',
+        withdrawal: 'Botón de arrepentimiento',
+      },
       trackingHint: 'Copiá el número y pegalo en la página de Correo Argentino.',
     },
     /** UC-20 (T-E4-05): the address book. The fields use the checkout's labels and rules. */

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/client.ts';
@@ -6,7 +6,7 @@ import { es } from '../../i18n/es.ts';
 import { answer, NO_CART, withHeader } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import { initials } from './AccountArea.tsx';
-import { DATA_PATH, isAccountAreaPath } from './AccountLink.tsx';
+import { isAccountAreaPath, PROFILE_PATH } from './AccountLink.tsx';
 import accountCss from './account.css?raw';
 
 const area = es.account.area;
@@ -77,22 +77,22 @@ describe('the account area (T-E7-60)', () => {
 
   it('given a signed-in customer, when an account page opens, then the navigation shows who it is and marks the page', async () => {
     stubAccount();
-    renderRoute('/cuenta/direcciones');
+    renderRoute(PROFILE_PATH);
 
     const nav = await navigation();
     expect(await within(nav).findByText('Ana Pérez')).toBeInTheDocument();
     expect(within(nav).getByText('ana@example.com')).toBeInTheDocument();
     expect(within(nav).getByText('AP')).toHaveAttribute('aria-hidden', 'true');
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual([area.summary, area.orders, area.addresses, area.data]);
-    expect(within(nav).getByRole('link', { name: area.addresses })).toHaveAttribute('aria-current', 'page');
+    expect(links.map((link) => link.textContent)).toEqual([area.summary, area.orders, area.profile]);
+    expect(within(nav).getByRole('link', { name: area.profile })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: area.summary })).not.toHaveAttribute('aria-current');
     // The navigation is beside the page, not in its main content.
     expect(screen.getByRole('main')).not.toContainElement(nav);
   });
 
-  it('given paths under /cuenta, when checked, then only the summary, data, addresses and orders are the area', () => {
-    for (const path of ['/cuenta', '/cuenta/', DATA_PATH, '/cuenta/direcciones', '/cuenta/pedidos', '/cuenta/pedidos/x']) {
+  it('given paths under /cuenta, when checked, then only the summary, the profile, its old addresses and the orders are the area', () => {
+    for (const path of ['/cuenta', '/cuenta/', PROFILE_PATH, '/cuenta/datos', '/cuenta/direcciones', '/cuenta/pedidos', '/cuenta/pedidos/x']) {
       expect(isAccountAreaPath(path)).toBe(true);
     }
     for (const path of ['/cuenta/ingresar', '/cuenta/registro', '/cuenta/vincular', '/', '/cuentas']) {
@@ -102,7 +102,7 @@ describe('the account area (T-E7-60)', () => {
 
   it('given the navigation, when another section is chosen, then the navigation stays and only the page changes', async () => {
     stubAccount();
-    const { router } = renderRoute('/cuenta/direcciones');
+    const { router } = renderRoute(PROFILE_PATH);
     const nav = await navigation();
 
     await userEvent.click(within(nav).getByRole('link', { name: area.orders }));
@@ -123,12 +123,12 @@ describe('the account area (T-E7-60)', () => {
     expect(within(await navigation()).getByRole('link', { name: area.orders })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('given the navigation, when "Salir" is pressed, then the page fades out, the customer signs out, goes home and gets the goodbye (T-E7-66)', async () => {
+  it('given "Perfil", when its "Salir" is pressed, then the page fades out, the customer signs out, goes home and gets the goodbye (T-E7-66)', async () => {
     stubAccount();
     const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(204));
-    const { router } = renderRoute('/cuenta/direcciones');
+    const { router } = renderRoute(PROFILE_PATH);
 
-    await userEvent.click(within(await navigation()).getByRole('button', { name: es.account.signOut }));
+    await userEvent.click(await within(screen.getByRole('main')).findByRole('button', { name: es.account.signOut }));
 
     expect(post).toHaveBeenCalledWith('/api/account/logout');
     await waitFor(() => {
@@ -145,53 +145,80 @@ describe('the account summary (T-E7-61)', () => {
     vi.restoreAllMocks();
   });
 
-  it('given 5 orders and a primary address, when /cuenta opens, then it shows the 3 newest, the address and the data, each with its link', async () => {
+  it('given several orders and a primary address, when /cuenta opens, then only the newest shows, with its timeline and tracking, then the ways in and the profile in one row (T-E7-142)', async () => {
     stubAccount({
-      orders: [order(1005, 'SHIPPED'), order(1004, 'PAID'), order(1003, 'DELIVERED'), order(1002, 'PAID'), order(1001, 'PAID')],
+      orders: [order(1005, 'SHIPPED'), order(1004, 'PAID')],
       addresses: [PRIMARY],
+      account: { ...ANA, phone: '3424000000' },
     });
     renderRoute('/cuenta');
 
     expect(await screen.findByRole('heading', { level: 1, name: es.account.greeting('Ana') })).toBeInTheDocument();
-    const orders = within(screen.getByRole('region', { name: summary.recentOrders }));
-    const cards = await orders.findAllByRole('link', { name: /Pedido #/ });
-    expect(cards.map((card) => card.querySelector('.summary-order-number')?.textContent)).toEqual([
-      es.tracking.title(1005),
-      es.tracking.title(1004),
-      es.tracking.title(1003),
+    const last = within(screen.getByRole('region', { name: summary.lastOrder }));
+    expect(await last.findByText(es.tracking.title(1005))).toBeInTheDocument();
+    expect(last.getAllByRole('article')).toHaveLength(1);
+    expect(last.getByRole('list', { name: es.tracking.paid.progress })).toBeInTheDocument();
+    expect(last.getByRole('link', { name: new RegExp(es.account.orders.trackAtCorreo) })).toBeInTheDocument();
+
+    const ways = within(screen.getByRole('region', { name: summary.shortcuts }));
+    expect(ways.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/cuenta/pedidos',
+      '/cuenta/perfil#direcciones',
+      '/cuenta/perfil#acceso',
     ]);
-    expect(cards[0]).toHaveTextContent(es.tracking.statuses.SHIPPED);
-    expect(orders.getByRole('link', { name: summary.allOrders })).toHaveAttribute('href', '/cuenta/pedidos');
 
-    const address = within(screen.getByRole('region', { name: summary.primaryAddress }));
-    expect(await address.findByText('San Martín 1234')).toBeInTheDocument();
-    expect(address.getByRole('link', { name: summary.manageAddresses })).toHaveAttribute('href', '/cuenta/direcciones');
-
-    const data = within(screen.getByRole('region', { name: summary.yourData }));
-    expect(data.getByText('ana@example.com')).toBeInTheDocument();
-    expect(data.getByText(summary.noPhone)).toBeInTheDocument();
-    expect(data.getByRole('link', { name: summary.dataAndAccess })).toHaveAttribute('href', DATA_PATH);
+    const profile = within(screen.getByRole('region', { name: summary.yourProfile }));
+    expect(await profile.findByText(summary.profile.complete)).toBeInTheDocument();
+    expect(profile.getByRole('link')).toHaveAttribute('href', PROFILE_PATH);
+    // The data themselves are in "Perfil".
+    expect(screen.queryByText('3424000000')).not.toBeInTheDocument();
+    expect(screen.queryByText('San Martín 1234')).not.toBeInTheDocument();
   });
 
-  it('given a customer without orders or addresses, when /cuenta opens, then each block says so and offers its link', async () => {
-    stubAccount({ account: { ...ANA, phone: '3424000000' } });
+  it('given a customer without orders, when /cuenta opens, then its place says so and offers the store', async () => {
+    stubAccount();
     renderRoute('/cuenta');
 
-    const orders = within(await screen.findByRole('region', { name: summary.recentOrders }));
-    expect(await orders.findByText(es.account.orders.empty)).toBeInTheDocument();
-    expect(orders.getByRole('link', { name: es.account.orders.goShopping })).toHaveAttribute('href', '/');
-    const address = within(screen.getByRole('region', { name: summary.primaryAddress }));
-    expect(await address.findByText(summary.noAddresses)).toBeInTheDocument();
-    expect(address.getByRole('link', { name: summary.addAddress })).toHaveAttribute('href', '/cuenta/direcciones');
-    expect(screen.getByText('3424000000')).toBeInTheDocument();
+    const last = within(await screen.findByRole('region', { name: summary.lastOrder }));
+    expect(await last.findByText(es.account.orders.empty)).toBeInTheDocument();
+    expect(last.getByRole('link', { name: es.account.orders.goShopping })).toHaveAttribute('href', '/');
   });
 
-  it('given a provider sent the customer back to /cuenta?social=linked, when it opens, then it goes on to "Datos y acceso" with the notice', async () => {
+  it.each([
+    ['/cuenta/direcciones', '#direcciones'],
+    ['/cuenta/datos', '#datos'],
+  ])('given an old link to %s, when it opens, then the browser is on that block of "Perfil" (T-E7-142)', async (path, hash) => {
+    stubAccount({ addresses: [PRIMARY] });
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const { router } = renderRoute(path);
+
+    await waitFor(() => {
+      expect(router.state.location).toMatchObject({ pathname: PROFILE_PATH, hash });
+    });
+    await waitFor(() => {
+      expect(scrolled.mock.contexts).toContain(document.getElementById(hash.slice(1)));
+    });
+  });
+
+  it('given "Perfil", when it opens, then its blocks are the data, the addresses, the ways to sign in and the privacy (T-E7-142)', async () => {
+    stubAccount({ addresses: [PRIMARY] });
+    renderRoute(PROFILE_PATH);
+
+    await screen.findByText(myAccount.privacyTitle);
+    expect(within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).map((each) => each.textContent)).toEqual([
+      myAccount.personalTitle,
+      es.account.addresses.title,
+      myAccount.methodsTitle,
+      myAccount.privacyTitle,
+    ]);
+  });
+
+  it('given a provider sent the customer back to /cuenta?social=linked, when it opens, then it goes on to "Perfil" with the notice', async () => {
     stubAccount();
     const { router } = renderRoute('/cuenta?social=linked');
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe(DATA_PATH);
+      expect(router.state.location.pathname).toBe(PROFILE_PATH);
     });
     expect(router.state.location.search).toBe('?social=linked');
     const notice = await screen.findByText(myAccount.social.linked);
@@ -202,7 +229,7 @@ describe('the account summary (T-E7-61)', () => {
   });
 });
 
-describe('"Datos y acceso" (T-E7-62)', () => {
+describe('"Perfil": the data and the ways to sign in (T-E7-62, T-E7-142)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -210,7 +237,7 @@ describe('"Datos y acceso" (T-E7-62)', () => {
   it('given a customer with a password, when "Cambiar contraseña" is pressed, then the recovery email goes to its own email and the page says so', async () => {
     stubAccount();
     const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(204));
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     await userEvent.click(await screen.findByRole('button', { name: myAccount.changePassword }));
 
@@ -228,7 +255,7 @@ describe('"Datos y acceso" (T-E7-62)', () => {
       stubAccount();
       const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(204));
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
-      renderRoute(DATA_PATH);
+      renderRoute(PROFILE_PATH);
 
       await user.click(await screen.findByRole('button', { name: myAccount.changePassword }));
 
@@ -251,7 +278,7 @@ describe('"Datos y acceso" (T-E7-62)', () => {
   it('given too many requests, when "Cambiar contraseña" is pressed, then the page says to wait and the row stays pressable', async () => {
     stubAccount();
     vi.spyOn(api, 'POST').mockResolvedValue(answer(429));
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     await userEvent.click(await screen.findByRole('button', { name: myAccount.changePassword }));
 
@@ -262,7 +289,7 @@ describe('"Datos y acceso" (T-E7-62)', () => {
   it('given a customer without a phone, when it adds "342 400-0000", then it is sent as typed and the stored digits show (UC-40)', async () => {
     stubAccount();
     const put = vi.spyOn(api, 'PUT').mockResolvedValue(answer(200, { phone: '3424000000' }));
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     await userEvent.click(await screen.findByRole('button', { name: myAccount.addPhoneLabel }));
     const field = screen.getByLabelText(myAccount.phoneField);
@@ -274,13 +301,16 @@ describe('"Datos y acceso" (T-E7-62)', () => {
     expect(put).toHaveBeenCalledWith('/api/account/phone', { body: { phone: '342 400-0000' } });
     const personal = within(screen.getByRole('region', { name: myAccount.personalTitle }));
     expect(await personal.findByText('3424000000')).toBeInTheDocument();
-    expect(personal.getByText(myAccount.phoneSaved)).toHaveFocus();
+    await waitFor(() => {
+      expect(personal.getByText(myAccount.phoneSaved)).toHaveFocus();
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(personal.getByRole('button', { name: myAccount.editPhoneLabel })).toBeInTheDocument();
   });
 
-  it('given a customer without a phone, when "Datos y acceso" opens, then "Agregar teléfono" is a row with its icon and chevron that opens the field (T-E7-63)', async () => {
+  it('given a customer without a phone, when "Perfil" opens, then "Agregar teléfono" is a row with its icon and chevron that opens the field in a panel (T-E7-63, T-E7-142)', async () => {
     stubAccount();
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     const add = await screen.findByRole('button', { name: myAccount.addPhoneLabel });
     expect(add).toHaveClass('group-row', 'group-action');
@@ -289,13 +319,14 @@ describe('"Datos y acceso" (T-E7-62)', () => {
 
     await userEvent.click(add);
 
-    expect(screen.getByLabelText(myAccount.phoneField)).toHaveFocus();
+    const panel = screen.getByRole('dialog', { name: myAccount.addPhoneLabel });
+    expect(within(panel).getByLabelText(myAccount.phoneField)).toHaveFocus();
   });
 
   it('given a phone of 3 digits, when the customer saves it, then it is told why and stays on the field (UC-40)', async () => {
     stubAccount({ account: { ...ANA, phone: '3425551234' } });
     vi.spyOn(api, 'PUT').mockResolvedValue(answer(422, { problem: 'INVALID_PHONE' }));
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     await userEvent.click(await screen.findByRole('button', { name: myAccount.editPhoneLabel }));
     const field = screen.getByLabelText(myAccount.phoneField);
@@ -310,26 +341,32 @@ describe('"Datos y acceso" (T-E7-62)', () => {
     await userEvent.click(screen.getByRole('button', { name: myAccount.cancel }));
     expect(screen.getByText('3425551234')).toBeInTheDocument();
     // The focus goes back to where the edit started, never to <body>.
-    expect(screen.getByRole('button', { name: myAccount.editPhoneLabel })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: myAccount.editPhoneLabel })).toHaveFocus();
+    });
   });
 
   it('given the phone field open, when Escape is pressed, then the edit is cancelled and the focus is back on "Editar teléfono" (UC-40)', async () => {
     stubAccount({ account: { ...ANA, phone: '3425551234' } });
     const put = vi.spyOn(api, 'PUT');
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     await userEvent.click(await screen.findByRole('button', { name: myAccount.editPhoneLabel }));
-    await userEvent.type(screen.getByLabelText(myAccount.phoneField), '9{Escape}');
+    await userEvent.type(screen.getByLabelText(myAccount.phoneField), '9');
+    // The browser sends `cancel` to a modal dialog for Escape; jsdom does not.
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
 
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(put).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText(myAccount.phoneField)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: myAccount.editPhoneLabel })).toHaveFocus();
   });
 
   it('given the request fails, when the customer saves its phone, then it is told and stays on the field (UC-40)', async () => {
     stubAccount();
     vi.spyOn(api, 'PUT').mockResolvedValue(answer(500));
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     await userEvent.click(await screen.findByRole('button', { name: myAccount.addPhoneLabel }));
     const field = screen.getByLabelText(myAccount.phoneField);
@@ -341,10 +378,10 @@ describe('"Datos y acceso" (T-E7-62)', () => {
     expect(field).not.toHaveAttribute('aria-invalid');
   });
 
-  it('given a save on its way, when it waits, then "Cancelar" cannot be pressed (UC-40)', async () => {
+  it('given a save on its way, when it waits, then neither "Cancelar" nor Escape closes the panel (UC-40)', async () => {
     stubAccount();
     vi.spyOn(api, 'PUT').mockReturnValue(new Promise<never>(() => undefined));
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     await userEvent.click(await screen.findByRole('button', { name: myAccount.addPhoneLabel }));
     await userEvent.type(screen.getByLabelText(myAccount.phoneField), '3424000000');
@@ -352,11 +389,13 @@ describe('"Datos y acceso" (T-E7-62)', () => {
 
     expect(await screen.findByRole('button', { name: myAccount.savingPhone })).toBeDisabled();
     expect(screen.getByRole('button', { name: myAccount.cancel })).toBeDisabled();
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+    expect(screen.getByRole('button', { name: myAccount.savingPhone })).toBeInTheDocument();
   });
 
   it('given no provider enabled nor linked, when the page opens, then "Formas de ingresar" has no footnote (T-E7-63)', async () => {
     stubAccount();
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     const methods = await screen.findByRole('region', { name: myAccount.methodsTitle });
     expect(await within(methods).findByText(myAccount.passwordSet)).toBeInTheDocument();
@@ -365,7 +404,7 @@ describe('"Datos y acceso" (T-E7-62)', () => {
 
   it('given the page, when it opens, then its personal data come first and "Privacidad" is folded, its delete a red row without a chevron', async () => {
     stubAccount();
-    renderRoute(DATA_PATH);
+    renderRoute(PROFILE_PATH);
 
     const personal = within(await screen.findByRole('region', { name: myAccount.personalTitle }));
     expect(personal.getByText('Ana Pérez')).toBeInTheDocument();

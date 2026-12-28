@@ -368,7 +368,7 @@ describe('customer registration, email verification and sign-in (UC-19, T-E4-02)
     const exit = await screen.findByRole('button', { name: es.account.signingOut });
     expect(exit).toHaveAttribute('aria-disabled', 'true');
     expect(exit).toHaveFocus();
-    expect(screen.getByRole('link', { name: es.account.ordersLink }).closest('li')).toHaveAttribute('inert');
+    expect(screen.getByRole('link', { name: es.account.area.orders }).closest('li')).toHaveAttribute('inert');
     expect(exit.closest('li')).not.toHaveAttribute('inert');
     expect(exit.closest('ul')).toHaveAttribute('data-signing-out');
 

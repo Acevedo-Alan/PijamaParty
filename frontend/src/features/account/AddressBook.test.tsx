@@ -62,7 +62,7 @@ describe('address book (UC-20, T-E4-05)', () => {
 
   it('given a visitor who is not signed in, when it opens the address book, then it is sent to sign in', async () => {
     vi.spyOn(api, 'GET').mockImplementation(withHeader(() => Promise.resolve(NO_CART)));
-    const { router } = renderRoute('/cuenta/direcciones');
+    const { router } = renderRoute('/cuenta/perfil');
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/cuenta/ingresar');
@@ -74,9 +74,9 @@ describe('address book (UC-20, T-E4-05)', () => {
     const { router } = renderRoute('/');
 
     await userEvent.click(await screen.findByRole('button', { name: es.account.menu }));
-    await userEvent.click(await screen.findByRole('link', { name: es.account.addressesLink }));
+    await userEvent.click(await screen.findByRole('link', { name: es.account.area.profile }));
 
-    expect(router.state.location.pathname).toBe('/cuenta/direcciones');
+    expect(router.state.location.pathname).toBe('/cuenta/perfil');
     const items = await within(screen.getByRole('main')).findAllByRole('listitem');
     expect(items[0]).toHaveTextContent('Belgrano 1234');
     expect(within(nth(items, 0)).getByText(messages.primary)).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('address book (UC-20, T-E4-05)', () => {
       book.addresses = [saved('a1', 'San Martín', true)];
       return Promise.resolve(answer(201, book.addresses[0]));
     }) as never);
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
     expect(await screen.findByText(messages.empty)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: messages.add }));
@@ -118,7 +118,7 @@ describe('address book (UC-20, T-E4-05)', () => {
   it('given fields that break a rule, when the address is saved, then each one says what it needs and nothing is sent', async () => {
     stubBook([]);
     const post = vi.spyOn(api, 'POST');
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
     await userEvent.click(await screen.findByRole('button', { name: messages.add }));
 
     await userEvent.type(screen.getByLabelText(fields.postalCode), '300');
@@ -137,7 +137,7 @@ describe('address book (UC-20, T-E4-05)', () => {
     vi.spyOn(api, 'POST').mockResolvedValue(
       answer(422, { problem: 'INVALID_ADDRESS', fields: ['city', 'unknown'] }),
     );
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
     await userEvent.click(await screen.findByRole('button', { name: messages.add }));
 
     await fillAddress();
@@ -152,7 +152,7 @@ describe('address book (UC-20, T-E4-05)', () => {
 
   it('given a customer with 10 addresses, when it looks for adding another, then it is told the book is full', async () => {
     stubBook(Array.from({ length: 10 }, (_, i) => saved(`a${String(i)}`, `Calle ${String(i)}`, i === 0)));
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     expect(await screen.findByText(messages.full)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.add })).not.toBeInTheDocument();
@@ -160,7 +160,7 @@ describe('address book (UC-20, T-E4-05)', () => {
 
   it('given an empty book, when it opens, then one card holds the chibi, the sentence and the only "Agregar dirección" (T-E7-68, T-E7-127)', async () => {
     stubBook([]);
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     const card = (await screen.findByText(messages.empty)).closest('.account-empty');
     expect(card).not.toBeNull();
@@ -172,26 +172,26 @@ describe('address book (UC-20, T-E4-05)', () => {
 
   it('given a customer with 7 addresses, when the book opens, then the count is not shown; with 8, it is (T-E7-68)', async () => {
     const { book } = stubBook(Array.from({ length: 7 }, (_, i) => saved(`a${String(i)}`, `Calle ${String(i)}`, i === 0)));
-    const { unmount } = renderRoute('/cuenta/direcciones');
+    const { unmount } = renderRoute('/cuenta/perfil');
     await screen.findByText('Calle 6 1234');
     expect(screen.queryByText(messages.count(7))).not.toBeInTheDocument();
     unmount();
 
     book.addresses = [...book.addresses, saved('a7', 'Calle 7', false)];
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
     expect(await screen.findByText(messages.count(8))).toBeInTheDocument();
   });
 
   it('given a book that filled up elsewhere, when the address is saved, then the refusal says it is full', async () => {
     stubBook([saved('a1', 'Belgrano', true)]);
     vi.spyOn(api, 'POST').mockResolvedValue(answer(422, { problem: 'ADDRESS_BOOK_FULL' }));
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
     await userEvent.click(await screen.findByRole('button', { name: messages.add }));
 
     await fillAddress();
     await userEvent.click(screen.getByRole('button', { name: messages.save }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(messages.full);
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(messages.full);
   });
 
   it('given an address marked as primary, when another one is marked, then the previous one stops being primary', async () => {
@@ -200,7 +200,7 @@ describe('address book (UC-20, T-E4-05)', () => {
       book.addresses = [saved('a2', 'San Martín', true), saved('a1', 'Belgrano', false)];
       return Promise.resolve(answer(200, book.addresses[0]));
     });
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     await userEvent.click(await screen.findByRole('button', { name: messages.makePrimary('San Martín 1234') }));
 
@@ -229,7 +229,7 @@ describe('address book (UC-20, T-E4-05)', () => {
       book.addresses = [saved('a1', 'Belgrano', true), saved('a2', 'Rivadavia', false)];
       return Promise.resolve(answer(200, book.addresses[1]));
     });
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     await userEvent.click(await screen.findByRole('button', { name: messages.edit('San Martín 1234') }));
     expect(screen.getByRole('heading', { name: messages.editTitle })).toHaveFocus();
@@ -255,7 +255,7 @@ describe('address book (UC-20, T-E4-05)', () => {
 
   it('given the primary, when it is edited, then there is no checkbox to make it primary', async () => {
     stubBook([saved('a1', 'Belgrano', true)]);
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     await userEvent.click(await screen.findByRole('button', { name: messages.edit('Belgrano 1234') }));
 
@@ -268,7 +268,7 @@ describe('address book (UC-20, T-E4-05)', () => {
       book.addresses = [saved('a1', 'Belgrano', true)];
       return Promise.resolve(answer(204));
     }) as never);
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     await userEvent.click(await screen.findByRole('button', { name: messages.remove('San Martín 1234') }));
     expect(remove).not.toHaveBeenCalled();
@@ -285,7 +285,7 @@ describe('address book (UC-20, T-E4-05)', () => {
   it('given the confirmation to delete, when it is cancelled, then nothing is deleted', async () => {
     stubBook([saved('a1', 'Belgrano', true)]);
     const remove = vi.spyOn(api, 'DELETE');
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     await userEvent.click(await screen.findByRole('button', { name: messages.remove('Belgrano 1234') }));
     await userEvent.click(screen.getByRole('button', { name: messages.cancel }));
@@ -301,7 +301,7 @@ describe('address book (UC-20, T-E4-05)', () => {
       book.addresses = [saved('a1', 'Belgrano', true)];
       return Promise.resolve(answer(404, { problem: 'ADDRESS_NOT_FOUND' }));
     });
-    renderRoute('/cuenta/direcciones');
+    renderRoute('/cuenta/perfil');
 
     await userEvent.click(await screen.findByRole('button', { name: messages.makePrimary('San Martín 1234') }));
 

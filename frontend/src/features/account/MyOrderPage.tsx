@@ -7,6 +7,9 @@ import type { OrderStatus } from '../orders/orderTrackingApi.ts';
 import { OrderItemsAndAmounts } from '../orders/OrderItemsAndAmounts.tsx';
 import { ORDERS_PATH, SIGN_IN_PATH } from './AccountLink.tsx';
 import { Group } from './Group.tsx';
+import { OrderHelp } from './OrderHelp.tsx';
+import { useOrderProductSlugs } from './orderProducts.ts';
+import { Reorder } from './Reorder.tsx';
 import { CORREO_TRACKING_URL, fetchMyOrder, myOrderKey, type MyOrder, type MyOrderAddress } from './myOrdersApi.ts';
 import { OrderCard, stepOf } from './OrderCard.tsx';
 import { TrackingNumber } from './TrackingNumber.tsx';
@@ -32,7 +35,7 @@ function streetLine(address: MyOrderAddress): string {
 }
 
 /**
- * "Envío" (T-E7-64): the status, the bar of a paid order and, once shipped, the tracking number with "Copiar" and
+ * "Envío" (T-E7-64): the status, which for a paid order its timeline already says (T-E7-143), and, once shipped, the tracking number with "Copiar" and
  * Correo Argentino's page, which does not take the number in its link.
  */
 function Shipment({ order }: { order: MyOrder }) {
@@ -43,14 +46,12 @@ function Shipment({ order }: { order: MyOrder }) {
     <Group.Section title={messages.shipment}>
       <Group.Card>
         <div className="group-row order-card-body">
-          <p className="order-card-status">
-            <OrderCard.StatusBadge status={status} />
-          </p>
-          {isPaid(status) && (
-            <OrderCard.Progress
-              status={status}
-              caption={status === 'DELIVERED' ? undefined : messages.stepWithCarrier(stepOf(status))}
-            />
+          {isPaid(status) ? (
+            <OrderCard.Progress status={status} caption={messages.stepWithCarrier(stepOf(status))} />
+          ) : (
+            <p className="order-card-status">
+              <OrderCard.StatusBadge status={status} />
+            </p>
           )}
           {number === null && BEFORE_SHIPPING.has(status) && (
             <p className="order-card-note">{messages.noShipmentYet}</p>
@@ -74,16 +75,23 @@ function Shipment({ order }: { order: MyOrder }) {
 
 function MyOrderView({ order }: { order: MyOrder }) {
   const { address } = order;
+  const slugs = useOrderProductSlugs(order.items);
+  const items = order.items.map((item) => {
+    const slug = slugs.get(item.sku);
+    return slug === undefined ? item : { ...item, href: `/producto/${slug}` };
+  });
   return (
     <>
       <title>{`${es.tracking.title(order.number)} | ${es.store.name}`}</title>
       <h1>{es.tracking.title(order.number)}</h1>
       <p className="my-order-date">{messages.placedOn(formatDate(order.createdAt))}</p>
       <Shipment order={order} />
+      {/* An order still to pay already holds these products. */}
+      {order.status !== 'AWAITING_PAYMENT' && <Reorder items={order.items} />}
       <Group.Section title={messages.items}>
         <Group.Card>
           <div className="group-row my-order-items">
-            <OrderItemsAndAmounts {...order} />
+            <OrderItemsAndAmounts {...order} items={items} />
           </div>
           {/* T-E4-19: once paid; an order still awaiting payment has not been collected by anyone. */}
           {isPaid(order.status) && (
@@ -99,6 +107,7 @@ function MyOrderView({ order }: { order: MyOrder }) {
           </div>
         </Group.Card>
       </Group.Section>
+      <OrderHelp number={order.number} paid={isPaid(order.status)} />
     </>
   );
 }

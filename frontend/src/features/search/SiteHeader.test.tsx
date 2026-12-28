@@ -298,27 +298,26 @@ describe('phone menu (UC-31)', () => {
     expect(screen.queryByRole('dialog', { name: es.header.menuTitle })).not.toBeInTheDocument();
   });
 
-  it('given a signed-in customer, when "Mi cuenta" is chosen in the menu, then its level shows the profile card, the four sections and "Salir" apart (T-E7-39, T-E7-67)', async () => {
+  it('given a signed-in customer, when "Mi cuenta" is chosen in the menu, then its level shows the profile card, the three sections and "Salir" apart (T-E7-39, T-E7-67)', async () => {
     renderSignedIn();
     await userEvent.click(await menuButton());
 
-    await userEvent.click(await menu().findByRole('button', { name: es.account.myAccountLink }));
+    await userEvent.click(await menu().findByRole('button', { name: `${es.account.greeting('Ana')} ${es.account.myAccountLink}` }));
 
     expect(menu().getByRole('button', { name: es.header.backLabel })).toHaveFocus();
-    const level = menu().getByText(es.account.greeting('Ana')).closest('.menu-level') as HTMLElement;
+    const level = menu().getByText(ANA.email).closest('.menu-level') as HTMLElement;
     expect(level).not.toHaveAttribute('inert');
     // The card: the initials (decorative), the greeting and the email.
     const card = level.querySelector('.menu-account-profile') as HTMLElement;
     expect(within(card).getByText('AP')).toHaveAttribute('aria-hidden', 'true');
     expect(within(card).getByText(es.account.greeting('Ana'))).toBeInTheDocument();
     expect(within(card).getByText(ANA.email)).toBeInTheDocument();
-    // The account area's four sections by their names, each row with its icon and a chevron.
+    // The account area's three sections by their names, each row with its icon and a chevron.
     const links = within(level).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       [es.account.area.summary, '/cuenta'],
       [es.account.area.orders, '/cuenta/pedidos'],
-      [es.account.area.addresses, '/cuenta/direcciones'],
-      [es.account.area.data, '/cuenta/datos'],
+      [es.account.area.profile, '/cuenta/perfil'],
     ]);
     for (const link of links) {
       expect(link.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
@@ -558,27 +557,26 @@ describe('header account entry (UC-31)', () => {
     renderSignedIn();
     const button = await screen.findByRole('button', { name: es.account.menu });
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('link', { name: es.account.ordersLink })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: es.account.area.orders })).not.toBeInTheDocument();
 
     await userEvent.click(button);
 
     expect(button).toHaveAttribute('aria-expanded', 'true');
     const listElement = screen.getByText(es.account.greeting('Ana')).closest('.account-menu-list') as HTMLElement;
     const list = within(listElement);
-    // T-E7-67: the account area's four sections, by the names of its navigation.
+    // T-E7-67: the account area's three sections, by the names of its navigation.
     expect(list.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       [es.account.area.summary, '/cuenta'],
       [es.account.area.orders, '/cuenta/pedidos'],
-      [es.account.area.addresses, '/cuenta/direcciones'],
-      [es.account.area.data, '/cuenta/datos'],
+      [es.account.area.profile, '/cuenta/perfil'],
     ]);
     expect(list.getByRole('button', { name: es.account.signOut })).toBeInTheDocument();
     // T-E7-65: the email under the greeting, an outline icon before every entry, "Salir" apart under a line.
     expect(list.getByText(ANA.email)).toBeInTheDocument();
-    expect(listElement.querySelectorAll('.account-links li > * > svg[aria-hidden="true"]')).toHaveLength(5);
+    expect(listElement.querySelectorAll('.account-links li > * > svg[aria-hidden="true"]')).toHaveLength(4);
     expect(list.getByRole('button', { name: es.account.signOut }).closest('li')).toHaveClass('account-links-exit');
 
-    await userEvent.click(list.getByRole('link', { name: es.account.ordersLink }));
+    await userEvent.click(list.getByRole('link', { name: es.account.area.orders }));
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
