@@ -942,7 +942,8 @@ export const esAdmin = {
     stepPending: ' (todavía no)',
     expiredUnpaid: (day: string) => `Venció el ${day} sin pago.`,
     expiredOn: (day: string) => `Venció el ${day}.`,
-    cancelledOn: (day: string) => `Se canceló el ${day}.`,
+    /** Without a day when "Actividad" does not say it. */
+    cancelled: (day: string | null) => (day === null ? 'Se canceló.' : `Se canceló el ${day}.`),
     more: 'Más acciones del pedido',
     whatsApp: 'WhatsApp',
     /** What the chat opens with: the order's number and nothing else about it. */

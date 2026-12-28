@@ -401,7 +401,7 @@ Presentation only: the statuses, their transitions, the stock, the emails and ev
 - The search runs as it is typed (300 ms) and keeps the tab. The dates have the shortcuts of UC-34 and "Fechas" for any other period.
 - **The open order** (`?pedido=`) shows beside the list from 1024 px, and alone with "Volver" below. `/admin/pedidos/:orderId` shows the same card on its own page.
 - **The card:** number, status, date and total; the one action that moves the order on; cancelling and "Imprimir remito" under "⋯". What does not apply is not there. Then the products with their photo and the amounts, and the buyer (WhatsApp with the order's number, copy) and the address (copy), with the tracking number.
-- **Its history** replaces the empty "Estado" card: created, paid, preparing, shipped, delivered, with their dates. The order gives when it was created and delivered; "Actividad" (UC-37) gives when it was prepared, shipped or cancelled. **When it was paid is not in the API**, so that step has no date. An expired or cancelled order has one line instead ("Venció el 13 oct sin pago.").
+- **Its history** replaces the empty "Estado" card: created, paid, preparing, shipped, delivered, with their dates. The order gives when it was created and delivered; "Actividad" (UC-37) gives when it was prepared, shipped or cancelled. **When it was paid is not in the API**, so that step has no date. An expired or cancelled order has one line instead ("Venció el 13 oct sin pago.": 30 minutes after it was placed, UC-16).
 - Not shown because the API does not have them: the number of items in the list, the payment's id at Mercado Pago and an internal note.
 
 **Acceptance criteria (T-E8-46)**
