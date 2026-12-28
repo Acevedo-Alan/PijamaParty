@@ -29,6 +29,11 @@ describe('design tokens', () => {
     expect(contrast(resolve('ink-soft'), resolve('bg'))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(resolve('field-edge'), resolve('surface'))).toBeGreaterThanOrEqual(3);
     expect(contrast(resolve('sand-ink'), resolve('sand'))).toBeGreaterThanOrEqual(4.5);
+    // The orders (T-E7-147): the confirmed badge, its check on the solid sage, and the text of a closed card.
+    expect(contrast(resolve('sage-ink'), resolve('sage-bg'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', resolve('sage-ink'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(resolve('ink-soft'), resolve('card-closed'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(resolve('accent-text'), resolve('card-closed'))).toBeGreaterThanOrEqual(4.5);
     // The grid card's paper (T-E7-129): the name, "Desde" (and a sold-out one's price) and the bordó price.
     for (const text of ['ink', 'ink-soft', 'accent-text']) {
       expect(contrast(resolve(text), resolve('card-paper'))).toBeGreaterThanOrEqual(4.5);

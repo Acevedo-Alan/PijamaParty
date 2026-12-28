@@ -39,8 +39,10 @@ describe('the account redesign (T-E7-63)', () => {
     }
   });
 
-  it('given the account, when its navigation shows, then the pills have a thin solid edge and no stitching (T-E7-68)', () => {
-    expect(rule('.account-nav-link')).toContain('border: 1px solid var(--line)');
+  it('given the account, when its navigation shows, then it is tabs over one faint line, the current one underlined, and no pills (T-E7-147)', () => {
+    expect(rule('.account-nav-links')).toContain('border-bottom: 1px solid var(--line)');
+    expect(rule('.account-nav-link')).toContain('border: 0');
+    expect(rule(".account-nav-link[aria-current='page']::after")).toContain('background: var(--accent-text)');
     expect(css).not.toContain('.account-nav-link::after');
   });
 

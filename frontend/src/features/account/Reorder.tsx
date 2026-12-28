@@ -4,7 +4,7 @@ import { useCartPanel } from '../cart/CartPanelContext.tsx';
 import { displayColor, displayProductName } from '../catalog/displayText.ts';
 import { sizeText } from '../catalog/sizeText.ts';
 import type { MyOrderItem } from './myOrdersApi.ts';
-import { useReorder, type MissingItem } from './useReorder.ts';
+import { useReorder, type MissingItem, type ReorderAnswer } from './useReorder.ts';
 
 const messages = es.account.orders.reorder;
 
@@ -17,15 +17,33 @@ function missingText({ item, added, reason }: MissingItem): string {
   return added > 0 ? messages.partly(product, added, item.quantity) : messages.noStock(product);
 }
 
-/**
- * "Volver a comprar" (T-E7-143): with everything in the cart its panel opens, as after any add; otherwise the page
- * stays, names what did not go and offers the cart.
- */
-export function Reorder({ items }: { items: readonly MyOrderItem[] }) {
-  const reorder = useReorder();
+/** The items to the cart (T-E7-143): with everything in it its panel opens, as after any add. */
+export function useReorderAction(items: readonly MyOrderItem[]) {
+  const { mutate, isPending, data } = useReorder();
+  const panel = useCartPanel();
+  return {
+    pending: isPending,
+    answer: data,
+    // The button stays focusable while it works (aria-disabled), so the cart's panel gives the focus back to it.
+    reorder: () => {
+      if (isPending) {
+        return;
+      }
+      mutate(items, {
+        onSuccess: ({ missing }) => {
+          if (missing.length === 0) {
+            panel.showAdded();
+          }
+        },
+      });
+    },
+  };
+}
+
+/** What did not go to the cart, which takes the focus, and the way to the cart if something did. */
+export function ReorderNotice({ answer }: { answer: ReorderAnswer | undefined }) {
   const panel = useCartPanel();
   const notice = useRef<HTMLDivElement>(null);
-  const answer = reorder.data;
   const incomplete = answer !== undefined && answer.missing.length > 0;
 
   useEffect(() => {
@@ -35,27 +53,7 @@ export function Reorder({ items }: { items: readonly MyOrderItem[] }) {
   }, [incomplete, answer]);
 
   return (
-    <div className="reorder">
-      <button
-        type="button"
-        className="btn"
-        // Still focusable while it works, so the cart's panel gives the focus back to it.
-        aria-disabled={reorder.isPending || undefined}
-        onClick={() => {
-          if (reorder.isPending) {
-            return;
-          }
-          reorder.mutate(items, {
-            onSuccess: ({ missing }) => {
-              if (missing.length === 0) {
-                panel.showAdded();
-              }
-            },
-          });
-        }}
-      >
-        {reorder.isPending ? messages.adding : messages.action}
-      </button>
+    <>
       <div ref={notice} className="reorder-notice" role="status" tabIndex={-1}>
         {incomplete && (
           <>
@@ -73,6 +71,19 @@ export function Reorder({ items }: { items: readonly MyOrderItem[] }) {
           {messages.seeCart}
         </button>
       )}
+    </>
+  );
+}
+
+/** "Volver a comprar" of an order's detail (T-E7-143). */
+export function Reorder({ items }: { items: readonly MyOrderItem[] }) {
+  const { answer, pending, reorder } = useReorderAction(items);
+  return (
+    <div className="reorder">
+      <button type="button" className="btn" aria-disabled={pending || undefined} onClick={reorder}>
+        {pending ? messages.adding : messages.action}
+      </button>
+      <ReorderNotice answer={answer} />
     </div>
   );
 }

@@ -353,7 +353,7 @@ describe('customer registration, email verification and sign-in (UC-19, T-E4-02)
     expect(screen.queryByText(es.account.greeting('Ana'))).not.toBeInTheDocument();
   });
 
-  it('given a signed-in customer, when "Salir" is pressed, then while the request goes it says "Cerrando sesión…" and the other links stop answering (T-E7-66)', async () => {
+  it('given a signed-in customer, when "Salir" is pressed, then while the request goes it says "Saliendo…" and the other links stop answering (T-E7-66)', async () => {
     stubStore(answer(200, ANA));
     let answerLogout: (value: unknown) => void = () => undefined;
     vi.spyOn(api, 'POST').mockImplementation((() =>

@@ -11,7 +11,7 @@ import { OrderHelp } from './OrderHelp.tsx';
 import { useOrderProductSlugs } from './orderProducts.ts';
 import { Reorder } from './Reorder.tsx';
 import { CORREO_TRACKING_URL, fetchMyOrder, myOrderKey, type MyOrder, type MyOrderAddress } from './myOrdersApi.ts';
-import { OrderCard, stepOf } from './OrderCard.tsx';
+import { OrderCard } from './OrderCard.tsx';
 import { TrackingNumber } from './TrackingNumber.tsx';
 import { useCustomer } from './useCustomer.ts';
 import './account.css';
@@ -47,7 +47,7 @@ function Shipment({ order }: { order: MyOrder }) {
       <Group.Card>
         <div className="group-row order-card-body">
           {isPaid(status) ? (
-            <OrderCard.Progress status={status} caption={messages.stepWithCarrier(stepOf(status))} />
+            <OrderCard.Progress status={status} />
           ) : (
             <p className="order-card-status">
               <OrderCard.StatusBadge status={status} />

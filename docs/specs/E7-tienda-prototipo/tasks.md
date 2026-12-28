@@ -136,6 +136,8 @@
 - [x] **T-E7-143** (CU-22) Detalle del pedido: "Volver a comprar" con aviso de lo que no hay, productos enlazados a su ficha, ayuda por WhatsApp con el número de pedido, enlaces a cambios y arrepentimiento, y "Entregado" una sola vez (pedido el 2026-12-27).
 - [x] **T-E7-144** (CU-22) Filtro "Todos", "En curso" y "Entregados" en Mis pedidos (pedido el 2026-12-27).
 - [x] **T-E7-145** (CU-31) En el menú del celular, "Hola, {nombre}" con las iniciales en la fila de "Mi cuenta" (pedido el 2026-12-27).
+- [x] **T-E7-148** (CU-19) Salir: "Saliendo…" mientras cierra, "Saliste de tu cuenta. ¡Hasta pronto!" durante 4,5 segundos, pregunta antes solo si hay una compra sin terminar, avisa si no se pudo cerrar la sesión en lugar de despedir, y al volver atrás o recargar una página de la cuenta pide ingresar sin mostrar datos (pedido el 2026-12-27).
+- [x] **T-E7-147** (CU-22) Mis pedidos más claro: secciones como pestañas y filtros en píldoras bajas, pedidos vencidos o cancelados atenuados y con "Volver a pedir", seguimiento más liviano con lo que pasa ahora en lugar de "Paso n de 4", verde salvia para pagado y entregado, filigrana bajo el título y cantidad de prendas (pedido el 2026-12-27).
 - [x] **T-E7-146** (CU-13) El checkout invita a quien no ingresó con "Ingresá para usar tus datos guardados." (pedido el 2026-12-27).
 - [x] **T-E7-117** Una categoría que no existe, o que está desactivada, muestra "No encontramos esta página" en vez de una lista vacía (CU-01; pedido del dueño el 2026-12-24).
 - [x] **T-E7-116** Los botones de filtro, el orden y el cambio de vista miden 44 px de alto, no 38, para tocarlos cómodo (CU-02; pedido del dueño el 2026-12-24).

@@ -1,0 +1,36 @@
+/*
+ * T-E7-142: the panel that edits the phone or an address. As tall as its form, up to the page's visible part, and over
+ * the keyboard, which shrinks only that part (useVisibleViewport).
+ */
+.account-sheet {
+  inset: auto 0 calc(100% - var(--visible-top, 0px) - var(--visible-height, 100%));
+  width: min(560px, 100%);
+  max-width: none;
+  max-height: calc(var(--visible-height, 100dvh) * 0.92);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: none;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.account-sheet::backdrop {
+  background: var(--scrim-panel);
+}
+
+.account-sheet h2 {
+  margin-bottom: var(--space-4);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+/* T-E7-148: the question before "Salir" with a purchase halfway. */
+.sign-out-question {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}

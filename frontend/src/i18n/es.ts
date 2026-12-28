@@ -907,8 +907,17 @@ export const es = {
     greeting: (firstName: string) => `Hola, ${firstName}`,
     signOut: 'Salir',
     /** T-E7-66: "Salir" while the sign-out is on its way, and the goodbye under the header once it is done. */
-    signingOut: 'Cerrando sesión…',
-    signedOutNotice: 'Cerraste tu sesión. ¡Hasta pronto!',
+    signingOut: 'Saliendo…',
+    signedOutNotice: 'Saliste de tu cuenta. ¡Hasta pronto!',
+    /** T-E7-148: the server did not end the session, so the customer is still in. */
+    signOutFailed: 'No pudimos cerrar tu sesión. Probá de nuevo.',
+    /** T-E7-148: only with a purchase halfway, whose typed data leaves the browser with the account. */
+    signOutQuestion: {
+      title: '¿Salir de tu cuenta?',
+      text: 'Tenés una compra sin terminar. Si salís, los datos que cargaste se borran de este navegador. Tu carrito queda guardado en tu cuenta.',
+      leave: 'Salir igual',
+      stay: 'Seguir con mi compra',
+    },
     /** T-E7-72: under the header once the customer signs in; an account may have no name. */
     welcomeNotice: (firstName: string) => (firstName === '' ? '¡Hola! Ya ingresaste.' : `¡Hola, ${firstName}! Ya ingresaste.`),
     closeNotice: 'Cerrar aviso',
@@ -1155,7 +1164,8 @@ export const es = {
       /** T-E7-64: the visible text of the back link; its name stays "Volver a mis pedidos". */
       backShort: 'Mis pedidos',
       /** T-E7-64: an order's card and its detail. */
-      placedOnShort: (date: string) => `hecho el ${date}`,
+      /** T-E7-147: beside the date, e.g. "23/12/2026 · 3 prendas". */
+      garments: (count: number) => (count === 1 ? '1 prenda' : `${String(count)} prendas`),
       /** T-E7-127: the steps of the timeline, short enough for four in a row on a phone. */
       steps: { PAID: 'Pago aprobado', PREPARING: 'Preparando', SHIPPED: 'Enviado', DELIVERED: 'Entregado' },
       stepDone: 'completado',
@@ -1163,8 +1173,12 @@ export const es = {
       morePhotos: (count: number) => `y ${String(count)} más`,
       cancelledNote: 'Este pedido se canceló.',
       expiredNote: 'Se venció el plazo para pagarlo.',
-      step: (step: number) => `Paso ${String(step)} de 4`,
-      stepWithCarrier: (step: number) => `Paso ${String(step)} de 4 · Correo Argentino`,
+      /** T-E7-147: under the timeline, what happens now; nothing once delivered. */
+      now: {
+        PAID: 'Pago confirmado · Pronto empezamos a prepararlo',
+        PREPARING: 'Estamos preparando tu pedido',
+        SHIPPED: 'En camino con Correo Argentino',
+      },
       viewDetail: 'Ver detalle',
       /** UC-22: the account has no link to pay (its token is kept only as a hash): the email has it. */
       payFromEmail: 'Lo pagás desde el enlace del email que te enviamos al hacer el pedido.',
@@ -1197,6 +1211,8 @@ export const es = {
       /** T-E7-143: the order's items to the cart again. */
       reorder: {
         action: 'Volver a comprar',
+        /** T-E7-147: on the card of a closed order. */
+        short: 'Volver a pedir',
         adding: 'Agregando…',
         someAdded: 'Agregamos al carrito lo que hay. Esto no:',
         noneAdded: 'No pudimos agregar nada al carrito:',
@@ -1555,7 +1571,7 @@ export const es = {
     noResults: '(・・?)',
     notFound: '(´・ω・`)',
     paid: '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧',
-    bye: '(・ω・)ﾉ',
+    bye: '(◕‿◕)♡',
     welcome: '(◕‿◕)♡',
   },
   notFound: {

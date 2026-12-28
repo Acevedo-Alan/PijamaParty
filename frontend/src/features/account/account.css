@@ -299,7 +299,7 @@
 }
 
 /* The goodbye (T-E7-66) and the welcome (T-E7-72): the store's notice pill, centered 8 px under the header, with a
-   thin bar that runs out in the 3 seconds it stays (NOTICE_MS of signOutFlow.tsx). */
+   thin bar that runs out in the 4.5 seconds it stays (NOTICE_MS of signOutFlow.tsx). */
 .session-notice {
   position: absolute;
   top: calc(100% + 8px);
@@ -333,7 +333,7 @@
     background: currentColor;
     opacity: 0.35;
     transform-origin: left;
-    animation: session-notice-time 3s linear forwards;
+    animation: session-notice-time 4.5s linear forwards;
   }
 }
 
@@ -1382,9 +1382,9 @@ body:has(.auth-page) {
 .account-nav-links {
   list-style: none;
   display: flex;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .account-nav-links > li {
@@ -1405,12 +1405,10 @@ body:has(.auth-page) {
   width: 100%;
   min-height: 44px;
   padding: 0 var(--space-2);
-  /* Decorative: the text names the link, so the edge needs no 3:1 (WCAG 1.4.11). T-E7-68: a plain solid line, no
-     stitching, so a dashed edge only ever means a place to fill ("Agregar dirección"). */
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink);
+  /* T-E7-147: on a phone tabs over one line, so the pills are only the filters of a page. */
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
   font-size: var(--text-md);
   text-decoration: none;
   white-space: nowrap;
@@ -1430,10 +1428,17 @@ body:has(.auth-page) {
 }
 
 .account-nav-link[aria-current='page'] {
-  border-color: transparent;
-  background: var(--rose-soft);
   color: var(--accent-text);
   font-weight: 600;
+}
+
+/* Over the row's line. */
+.account-nav-link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent-text);
 }
 
 .account-nav-exit .account-nav-link {
@@ -1501,6 +1506,7 @@ body:has(.auth-page) {
   .account-nav-links {
     flex-direction: column;
     gap: 2px;
+    border-bottom: 0;
   }
 
   .account-nav-links > li {
@@ -1510,9 +1516,16 @@ body:has(.auth-page) {
   .account-nav-link {
     justify-content: flex-start;
     padding: 0 var(--space-4);
-    border: 0;
     border-radius: var(--radius-s);
-    background: none;
+    color: var(--ink);
+  }
+
+  .account-nav-link[aria-current='page'] {
+    background: var(--rose-soft);
+  }
+
+  .account-nav-link[aria-current='page']::after {
+    content: none;
   }
 
   .account-nav-link svg {
@@ -1836,8 +1849,9 @@ body:has(.auth-page) {
   background: var(--accent);
 }
 
+.order-dot-paid,
 .order-dot-delivered {
-  background: var(--success);
+  background: var(--sage-ink);
 }
 
 .order-dot-awaiting_payment {
@@ -1846,7 +1860,7 @@ body:has(.auth-page) {
 
 .order-dot-cancelled,
 .order-dot-expired {
-  background: var(--line-strong);
+  background: var(--sand-ink);
 }
 
 .order-card-body {

@@ -13,6 +13,15 @@ export function keepTrackingToken(token: string): void {
   }
 }
 
+/** The account was left (T-E7-148): its last order is not found from this tab any more. */
+export function forgetTrackingToken(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Storage blocked: there is no token either.
+  }
+}
+
 export function keptTrackingToken(): string | null {
   try {
     return sessionStorage.getItem(KEY);

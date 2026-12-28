@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { useVisibleViewport } from '../../components/useVisibleViewport.ts';
+import './AccountSheet.css';
 
 interface AccountSheetProps {
   open: boolean;

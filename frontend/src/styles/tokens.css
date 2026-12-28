@@ -103,6 +103,10 @@
   --sand: #efe5da;
   --sand-edge: #cdbcab;
   --sand-ink: #66574f;
+  /* T-E7-147: a confirmed order (paid, delivered), a muted sage; and the card of a closed one, a shade under the page. */
+  --sage-bg: #edf2e6;
+  --sage-ink: #52633f;
+  --card-closed: #faf2e8;
   --card-dot-fill: rgb(255 255 255 / 0.7);
   --card-dot-edge: rgb(58 50 45 / 0.18);
   --wash: rgb(255 255 255 / 0.35);

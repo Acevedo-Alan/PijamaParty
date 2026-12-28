@@ -8,6 +8,7 @@ import { accountIcons } from './accountIcons.tsx';
 import { ORDERS_PATH } from './AccountLink.tsx';
 import { Group } from './Group.tsx';
 import { CORREO_TRACKING_URL, type MyOrderItem, type MyOrderSummary } from './myOrdersApi.ts';
+import { ReorderNotice, useReorderAction } from './Reorder.tsx';
 import { TrackingNumber } from './TrackingNumber.tsx';
 import { useOrderDetail } from './useOrderDetail.ts';
 
@@ -69,31 +70,38 @@ function Photos({ items }: { items: MyOrderItem[] | undefined }) {
   );
 }
 
-/** "Pedido #1003" and its total, then the status and the date: "Enviado", "hecho el 10/11/2026". */
-function Header({ order }: { order: MyOrderSummary }) {
+/**
+ * "Pedido #1003" and its total, then the status, the date and, once the detail is read, how many garments it has:
+ * "Enviado", "10/11/2026 · 3 prendas" (T-E7-147).
+ */
+function Header({ order, items }: { order: MyOrderSummary; items: MyOrderItem[] | undefined }) {
+  const garments = items?.reduce((count, { quantity }) => count + quantity, 0);
   return (
     <div className="order-card-header">
       <h2 className="order-card-number">{es.tracking.title(order.number)}</h2>
       <p className="order-card-total">{formatMoney(order.totalCents)}</p>
       <p className="order-card-status">
         <StatusBadge status={order.status} />
-        <span>{messages.placedOnShort(formatDate(order.createdAt))}</span>
+        <span>
+          {formatDate(order.createdAt)}
+          {garments !== undefined && ` · ${messages.garments(garments)}`}
+        </span>
       </p>
     </div>
   );
 }
 
 /** Which of the four steps a paid order is at, from 1. */
-export function stepOf(status: PaidStatus): number {
+function stepOf(status: PaidStatus): number {
   return PAID_STEPS.indexOf(status) + 1;
 }
 
 /**
  * The timeline of a paid order (T-E7-64, T-E7-127): its four steps, the reached ones filled, in rose on the way and
- * green once delivered, then "Paso n de 4"; at the end nothing more, as the last step says "Entregado" (T-E7-143).
- * `caption` replaces that line (the detail adds the carrier).
+ * green once delivered, then what happens now (T-E7-147); at the end nothing more, as the last step says "Entregado"
+ * (T-E7-143). A step has its check once it is done: all the reached ones but "Preparando" while it lasts.
  */
-function Progress({ status, caption }: { status: PaidStatus; caption?: string | undefined }) {
+function Progress({ status }: { status: PaidStatus }) {
   const step = stepOf(status);
   const delivered = status === 'DELIVERED';
   return (
@@ -106,14 +114,14 @@ function Progress({ status, caption }: { status: PaidStatus; caption?: string | 
             aria-current={index === step - 1 ? 'step' : undefined}
           >
             <span className="order-timeline-mark" aria-hidden="true">
-              {index < step - 1 || (delivered && index < step) ? accountIcons.check : null}
+              {index < step - 1 || (index === step - 1 && status !== 'PREPARING') ? accountIcons.check : null}
             </span>
             {messages.steps[each]}
             {index < step - 1 && <span className="visually-hidden"> ({messages.stepDone})</span>}
           </li>
         ))}
       </ol>
-      {!delivered && <p className="order-progress-caption">{caption ?? messages.step(step)}</p>}
+      {status !== 'DELIVERED' && <p className="order-progress-caption">{messages.now[status]}</p>}
     </div>
   );
 }
@@ -122,14 +130,52 @@ function detailPath(order: MyOrderSummary): string {
   return `${ORDERS_PATH}/${order.id}`;
 }
 
-function Card({ order, children }: { order: MyOrderSummary; children?: ReactNode }) {
+/**
+ * T-E7-147: the last row of a closed order's card: "Ver detalle" and, quieter, "Volver a pedir" (T-E7-143), which
+ * needs the items of the detail; without them only the link shows.
+ */
+function ClosedActions({ order, items }: { order: MyOrderSummary; items: MyOrderItem[] }) {
+  const { answer, pending, reorder } = useReorderAction(items);
+  const name = es.tracking.title(order.number);
+  return (
+    <>
+      <div className="order-card-actions">
+        <DetailLink order={order} />
+        <button
+          type="button"
+          className="group-row group-action order-card-reorder"
+          aria-label={`${pending ? messages.reorder.adding : messages.reorder.short} · ${name}`}
+          aria-disabled={pending || undefined}
+          onClick={reorder}
+        >
+          {pending ? messages.reorder.adding : messages.reorder.short}
+        </button>
+      </div>
+      <ReorderNotice answer={answer} />
+    </>
+  );
+}
+
+function DetailLink({ order }: { order: MyOrderSummary }) {
+  return (
+    <Group.ActionLink
+      to={detailPath(order)}
+      icon="parcel"
+      aria-label={`${messages.viewDetail} · ${es.tracking.title(order.number)}`}
+    >
+      {messages.viewDetail}
+    </Group.ActionLink>
+  );
+}
+
+function Card({ order, closed = false, children }: { order: MyOrderSummary; closed?: boolean; children?: ReactNode }) {
   const { card, order: detail, failed } = useOrderDetail(order.id);
   const number = detail?.shipmentTrackingNumber ?? null;
   return (
-    <article className="order-card" ref={card}>
+    <article className={closed ? 'order-card is-closed' : 'order-card'} ref={card}>
       <Group.Card>
         <div className="group-row order-card-body">
-          <Header order={order} />
+          <Header order={order} items={detail?.items} />
           {!failed && <Photos items={detail?.items} />}
           {children}
         </div>
@@ -153,13 +199,7 @@ function Card({ order, children }: { order: MyOrderSummary; children?: ReactNode
             </Group.ActionLink>
           </>
         )}
-        <Group.ActionLink
-          to={detailPath(order)}
-          icon="parcel"
-          aria-label={`${messages.viewDetail} · ${es.tracking.title(order.number)}`}
-        >
-          {messages.viewDetail}
-        </Group.ActionLink>
+        {closed && detail !== undefined ? <ClosedActions order={order} items={detail.items} /> : <DetailLink order={order} />}
       </Group.Card>
     </article>
   );
@@ -183,10 +223,10 @@ export function PendingOrderCard({ order }: { order: MyOrderSummary }) {
   );
 }
 
-/** Cancelled or expired: no timeline, only what happened. */
+/** Cancelled or expired: no timeline, only what happened, in a quieter card (T-E7-147). */
 export function ClosedOrderCard({ order }: { order: MyOrderSummary }) {
   return (
-    <Card order={order}>
+    <Card order={order} closed>
       <p className="order-card-note">{order.status === 'EXPIRED' ? messages.expiredNote : messages.cancelledNote}</p>
     </Card>
   );

@@ -255,9 +255,10 @@
   white-space: nowrap;
 }
 
+.order-badge[data-status='PAID'],
 .order-badge[data-status='DELIVERED'] {
-  background: var(--success-bg);
-  color: var(--success);
+  background: var(--sage-bg);
+  color: var(--sage-ink);
 }
 
 .order-badge[data-status='AWAITING_PAYMENT'] {
@@ -267,8 +268,56 @@
 
 .order-badge[data-status='CANCELLED'],
 .order-badge[data-status='EXPIRED'] {
-  background: var(--peach-soft);
+  background: var(--sand);
+  color: var(--sand-ink);
+}
+
+/* T-E7-147: a cancelled or expired order steps back, so the ones on their way stand out. */
+.order-card.is-closed .group-card {
+  border-color: var(--line);
+  background: var(--card-closed);
+  box-shadow: none;
+}
+
+.order-card.is-closed .order-card-total {
   color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.order-card.is-closed .order-photo {
+  opacity: 0.8;
+}
+
+/* "Ver detalle" and "Volver a pedir", half the row each. */
+.order-card-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.order-card-actions > .group-row {
+  justify-content: center;
+  text-align: center;
+}
+
+.order-card-actions > .group-row + .group-row {
+  border-left: 1px solid var(--line);
+}
+
+.order-card-actions .group-label {
+  flex: none;
+}
+
+.order-card-actions .group-chevron {
+  display: none;
+}
+
+.order-card-reorder {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.order-card-reorder[aria-disabled='true'] {
+  cursor: progress;
 }
 
 .order-card-status {
@@ -277,6 +326,7 @@
 
 .order-photos {
   display: flex;
+  flex-wrap: nowrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
   list-style: none;
@@ -331,9 +381,9 @@
 .order-timeline li + li::before {
   content: '';
   position: absolute;
-  top: 11px;
-  right: calc(50% + 14px);
-  left: calc(-50% + 14px);
+  top: 9px;
+  right: calc(50% + 13px);
+  left: calc(-50% + 13px);
   height: 2px;
   background: var(--line);
 }
@@ -345,12 +395,18 @@
 .order-timeline-mark {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--line-strong);
+  width: 20px;
+  height: 20px;
+  /* Decorative: each step's name and its hidden "completado" say it (WCAG 1.4.11). */
+  border: 1px solid var(--sand-edge);
   border-radius: 50%;
   background: var(--surface);
   color: var(--on-accent);
+}
+
+.order-timeline-mark svg {
+  width: 12px;
+  height: 12px;
 }
 
 .order-timeline li.is-reached {
@@ -368,20 +424,20 @@
 }
 
 .order-timeline li[aria-current] .order-timeline-mark {
-  outline: 3px solid var(--rose);
+  outline: 2px solid var(--rose);
 }
 
 .is-delivered .order-timeline li.is-reached .order-timeline-mark {
-  border-color: var(--success);
-  background: var(--success);
+  border-color: var(--sage-ink);
+  background: var(--sage-ink);
 }
 
 .is-delivered .order-timeline li[aria-current] .order-timeline-mark {
-  outline-color: var(--success-bg);
+  outline-color: var(--sage-bg);
 }
 
 .is-delivered .order-timeline li.is-reached + li.is-reached::before {
-  background: var(--success);
+  background: var(--sage-ink);
 }
 
 .order-progress-caption {
@@ -448,36 +504,6 @@
   }
 }
 
-/*
- * T-E7-142: the panel that edits the phone or an address. As tall as its form, up to the page's visible part, and over
- * the keyboard, which shrinks only that part (useVisibleViewport).
- */
-.account-sheet {
-  inset: auto 0 calc(100% - var(--visible-top, 0px) - var(--visible-height, 100%));
-  width: min(560px, 100%);
-  max-width: none;
-  max-height: calc(var(--visible-height, 100dvh) * 0.92);
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: none;
-  border-radius: var(--radius-m) var(--radius-m) 0 0;
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.account-sheet::backdrop {
-  background: var(--scrim-panel);
-}
-
-.account-sheet h2 {
-  margin-bottom: var(--space-4);
-  font-family: var(--ff-editorial);
-  font-size: var(--text-xl);
-  font-weight: 600;
-}
-
 /* T-E7-143: "Volver a comprar" and what could not go to the cart. */
 .reorder {
   display: grid;
@@ -522,7 +548,14 @@
   stroke: none;
 }
 
-/* T-E7-144: which orders show. */
+/* T-E7-147: the filigree under "Mis pedidos", short, on the title's edge. */
+.my-orders > .filigree {
+  width: 120px;
+  height: 12px;
+  background-position: left center;
+}
+
+/* T-E7-144, T-E7-147: which orders show. Low pills, whose touch area is 44 px. */
 .order-filter {
   display: flex;
   gap: var(--space-2);
@@ -530,21 +563,26 @@
 }
 
 .order-filter button {
-  flex: 1 1 0;
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
+  position: relative;
+  min-height: 34px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--sand);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
+.order-filter button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
 .order-filter button[aria-pressed='true'] {
-  border-color: var(--accent-text);
+  border-color: var(--rose);
   background: var(--rose-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-text);
   color: var(--accent-text);
   font-weight: 600;
 }
@@ -555,13 +593,6 @@
 
 .order-filter-empty:not(:empty) {
   margin-bottom: var(--space-4);
-}
-
-@media (min-width: 640px) {
-  .order-filter button {
-    flex: none;
-    padding: 0 var(--space-5);
-  }
 }
 
 /* "Copiar seguimiento" lines up with the number when it goes under it. */

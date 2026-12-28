@@ -106,7 +106,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     expect(items[0]).toHaveTextContent('Pedido #1002');
     expect(items[0]).toHaveTextContent(es.tracking.statuses.SHIPPED);
     expect(items[0]).toHaveTextContent('$ 40.500');
-    expect(items[0]).toHaveTextContent(messages.placedOnShort('14/10/2026'));
+    expect(items[0]).toHaveTextContent('14/10/2026');
     expect(items[1]).toHaveTextContent('Pedido #1001');
     expect(items[1]).toHaveTextContent(es.tracking.statuses.AWAITING_PAYMENT);
     expect(screen.queryByRole('button', { name: messages.more })).not.toBeInTheDocument();
@@ -242,7 +242,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     );
     expect(shippedSteps.filter((step) => step.classList.contains('is-reached'))).toHaveLength(3);
     expect(shippedSteps[2]).toHaveAttribute('aria-current', 'step');
-    expect(shipped).toHaveTextContent(messages.step(3));
+    expect(shipped).toHaveTextContent(messages.now.SHIPPED);
     expect(within(shipped).getByRole('link', { name: `${messages.trackAtCorreo} · Pedido #1002` })).toHaveAttribute(
       'href',
       CORREO_TRACKING_URL,
@@ -275,6 +275,8 @@ describe('my orders (UC-22, T-E4-07)', () => {
     expect(pictures[0]).toHaveAttribute('loading', 'lazy');
     expect(pictures[0]).toHaveAttribute('width', '56');
     expect(photos).toHaveTextContent(messages.morePhotos(2));
+    // Five products of 2 units each (T-E7-147).
+    expect(screen.getByRole('article')).toHaveTextContent(`14/10/2026 · ${messages.garments(10)}`);
     expect(screen.getByText('CA123456789AR')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: messages.copy })).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(
@@ -513,6 +515,41 @@ describe('an order, solved from its detail (T-E7-143)', () => {
 
     const shipment = await screen.findByRole('region', { name: messages.shipment });
     expect(within(shipment).getAllByText('Entregado')).toHaveLength(1);
+  });
+});
+
+describe('a closed order steps back (T-E7-147)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each(['EXPIRED', 'CANCELLED'])('given an order %s, when its card shows, then it is quieter and offers to order it again, naming what has no stock', async (status) => {
+    stubOrders(
+      () => answer(200, { orders: [summary(SECOND, 1002, '2026-10-14T15:00:00Z', status, 100)], hasMore: false }),
+      () => answer(200, detail({ status })),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    const again = await screen.findByRole('button', { name: `${messages.reorder.short} · Pedido #1002` });
+    expect(again.closest('article')).toHaveClass('is-closed');
+    expect(screen.getByRole('link', { name: `${messages.viewDetail} · Pedido #1002` })).toBeInTheDocument();
+
+    await userEvent.click(again);
+
+    expect((await screen.findByText(messages.reorder.noneAdded)).closest('[role="status"]')).toHaveFocus();
+  });
+
+  it('given an order on its way, when its card shows, then it is not quieter nor offers to order it again', async () => {
+    stubOrders(
+      () => answer(200, { orders: [summary(SECOND, 1002, '2026-10-14T15:00:00Z', 'PAID', 100)], hasMore: false }),
+      () => answer(200, detail({ status: 'PAID', shipmentTrackingNumber: null })),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    expect(await screen.findByText(new RegExp(messages.garments(2)))).toBeInTheDocument();
+    expect(screen.getByRole('article')).not.toHaveClass('is-closed');
+    expect(screen.getByText(messages.now.PAID)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: new RegExp(messages.reorder.short) })).not.toBeInTheDocument();
   });
 });
 

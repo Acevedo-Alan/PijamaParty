@@ -39,7 +39,7 @@ const SECTIONS = [
 ] as const;
 
 /**
- * "Salir" (UC-19) through the store's sign-out flow (T-E7-66): while the request goes it says "Cerrando sesión…",
+ * "Salir" (UC-19) through the store's sign-out flow (T-E7-66): while the request goes it says "Saliendo…",
  * keeps the focus and a second press does nothing.
  */
 export function SignOutButton({ className }: { className: string }) {
@@ -130,6 +130,10 @@ function AccountMenu({ customer }: { customer: Customer }) {
       return undefined;
     }
     function closeOutside(event: PointerEvent) {
+      // The question of "Salir" (T-E7-148) is over the list, not outside it.
+      if (event.target instanceof Element && event.target.closest('dialog') !== null) {
+        return;
+      }
       if (event.target instanceof Node && root.current?.contains(event.target) !== true) {
         setOpen(false);
       }
@@ -190,18 +194,19 @@ function AccountMenu({ customer }: { customer: Customer }) {
 /**
  * The account level of the phone menu (UC-31, T-E7-39, T-E7-67): a stitched profile card (the initials of the account
  * area in a circle, the greeting and the email), the three sections as full-width rows with a chevron, and "Salir" apart
- * at the bottom of the level, in a soft red. Once the sign-out answers, the menu closes, so the goodbye under the header
- * shows (T-E7-66).
+ * at the bottom of the level, in a soft red. Once the sign-out answers, the menu closes, so what the header says under
+ * it shows: the goodbye (T-E7-66) or that it did not work (T-E7-148).
  */
 export function MenuAccountLinks({ customer, onChoose }: Required<ChooseProps> & { customer: Customer }) {
   const { phase } = useSignOutFlow();
   const busy = isSigningOut(phase);
-  const leaving = isLeaving(phase);
+  const wasPending = useRef(false);
   useEffect(() => {
-    if (leaving) {
+    if (wasPending.current && phase !== 'pending') {
       onChoose();
     }
-  }, [leaving, onChoose]);
+    wasPending.current = phase === 'pending';
+  }, [phase, onChoose]);
   return (
     <div className="menu-account">
       <div className="menu-account-profile">

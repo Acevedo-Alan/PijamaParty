@@ -9,6 +9,7 @@ import type { OrderStatus } from '../orders/orderTrackingApi.ts';
 import { fetchMyOrders, MY_ORDERS_KEY } from './myOrdersApi.ts';
 import { MyOrderCard } from './OrderCard.tsx';
 import { useCustomer } from './useCustomer.ts';
+import '../../components/OrnateCard.css';
 import './account.css';
 import './accountHome.css';
 
@@ -58,6 +59,7 @@ export function MyOrdersPage() {
     <div className="account-page my-orders">
       <title>{`${messages.title} | ${es.store.name}`}</title>
       <h1>{messages.title}</h1>
+      <span className="filigree" aria-hidden="true" />
       {orders.isPending && <NightLoader>{messages.loading}</NightLoader>}
       {orders.isError && list === undefined && (
         <div className="address-load-error" role="alert">
