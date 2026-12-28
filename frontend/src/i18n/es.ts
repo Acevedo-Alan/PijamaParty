@@ -1057,9 +1057,30 @@ export const es = {
       /** T-E7-142: the newest order, then the ways in and one row of the profile. */
       lastOrder: 'Tu último pedido',
       shortcuts: 'Accesos directos',
+      /** T-E7-150: the visible text of the link to the orders, beside "Tu último pedido"; its name is the next one. */
+      seeAll: 'Ver todos',
       allOrders: 'Ver todos mis pedidos',
-      addresses: 'Mis direcciones',
-      access: 'Contraseña y formas de ingresar',
+      keepShopping: 'Seguir comprando',
+      sizeGuides: 'Guía de talles',
+      whatsApp: 'Consultar por WhatsApp',
+      /** T-E7-150: the welcome, by the customer's hour and its last order. */
+      welcome: {
+        greeting: {
+          morning: (firstName: string) => `Buen día, ${firstName}`,
+          afternoon: (firstName: string) => `Buenas tardes, ${firstName}`,
+          night: (firstName: string) => `Buenas noches, ${firstName}`,
+        },
+        noOrders: 'Todo tranquilo por acá: todavía no tenés pedidos.',
+        order: {
+          AWAITING_PAYMENT: (order: number) => `Tu pedido #${String(order)} espera el pago.`,
+          PAID: (order: number) => `Recibimos el pago de tu pedido #${String(order)}.`,
+          PREPARING: (order: number) => `Estamos preparando tu pedido #${String(order)}.`,
+          SHIPPED: (order: number) => `Tu pedido #${String(order)} va en camino.`,
+          DELIVERED: (order: number) => `Tu pedido #${String(order)} fue entregado. ¡Que lo disfrutes!`,
+          CANCELLED: (order: number) => `Tu pedido #${String(order)} se canceló.`,
+          EXPIRED: (order: number) => `La reserva de tu pedido #${String(order)} venció.`,
+        },
+      },
       yourProfile: 'Tu perfil',
       name: 'Nombre',
       phone: 'Teléfono',
@@ -1194,12 +1215,18 @@ export const es = {
       photos: 'Productos del pedido',
       morePhotos: (count: number) => `y ${String(count)} más`,
       cancelledNote: 'Este pedido se canceló.',
-      expiredNote: 'Se venció el plazo para pagarlo.',
-      /** T-E7-147: under the timeline, what happens now; nothing once delivered. */
+      expiredNote: 'La reserva venció.',
+      /** T-E7-150: an order awaiting payment, and one whose reservation is over. */
+      pay: 'Completar pago',
+      rebuild: 'Volver a armar el pedido',
+      /** T-E7-150: under the first product of the last order. */
+      moreProducts: (count: number) => (count === 1 ? 'y 1 producto más' : `y ${String(count)} productos más`),
+      /** T-E7-147, T-E7-150: under the timeline, what happens now, in the store's voice. */
       now: {
-        PAID: 'Pago confirmado · Pronto empezamos a prepararlo',
-        PREPARING: 'Estamos preparando tu pedido',
-        SHIPPED: 'En camino con Correo Argentino',
+        PAID: '¡Recibimos tu pago! Pronto empezamos a preparar tu pedido.',
+        PREPARING: 'Estamos preparando tu pedido con mucho mimo.',
+        SHIPPED: 'Tu pedido ya salió: va en camino con Correo Argentino.',
+        DELIVERED: 'Ya está en casa. ¡Dulces sueños!',
       },
       viewDetail: 'Ver detalle',
       /** UC-22: the account has no link to pay (its token is kept only as a hash): the email has it. */

@@ -53,7 +53,7 @@ describe('the profile of the summary (T-E7-127)', () => {
     expect(profileProgress({ ...ANA, phone: '3425551234' }, [HOME])).toMatchObject({ done: 3, total: 3 });
   });
 
-  it('given a new customer, when the summary opens, then the bar says 1 of 3, and the place of the orders has the chibi and a button', async () => {
+  it('given a new customer, when the summary opens, then the bar says 1 of 3, the chibi sleeps in the welcome and the place of the orders has a button (T-E7-150)', async () => {
     stubAccount(null, []);
     renderRoute('/cuenta');
 
@@ -65,7 +65,8 @@ describe('the profile of the summary (T-E7-127)', () => {
     if (empty === null) {
       throw new Error('An empty state expected');
     }
-    expect(empty.querySelector('.chibi')).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('.account-welcome .chibi')).toHaveAttribute('data-mood', 'asleep');
+    expect(empty.querySelector('.chibi')).toBeNull();
     expect(within(empty).getByRole('link', { name: es.account.orders.goShopping })).toBeInTheDocument();
   });
 

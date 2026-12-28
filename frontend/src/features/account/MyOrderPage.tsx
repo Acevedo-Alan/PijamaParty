@@ -12,8 +12,10 @@ import { useOrderProductSlugs } from './orderProducts.ts';
 import { Reorder } from './Reorder.tsx';
 import { CORREO_TRACKING_URL, fetchMyOrder, myOrderKey, type MyOrder, type MyOrderAddress } from './myOrdersApi.ts';
 import { OrderCard } from './OrderCard.tsx';
+import { PendingOrder } from './PendingOrder.tsx';
 import { TrackingNumber } from './TrackingNumber.tsx';
 import { useCustomer } from './useCustomer.ts';
+import { usePendingPayment } from './usePendingPayment.ts';
 import './account.css';
 import './accountHome.css';
 
@@ -41,6 +43,7 @@ function streetLine(address: MyOrderAddress): string {
 function Shipment({ order }: { order: MyOrder }) {
   const number = order.shipmentTrackingNumber;
   const { status } = order;
+  const payment = usePendingPayment(order);
 
   return (
     <Group.Section title={messages.shipment}>
@@ -53,6 +56,7 @@ function Shipment({ order }: { order: MyOrder }) {
               <OrderCard.StatusBadge status={status} />
             </p>
           )}
+          {status === 'AWAITING_PAYMENT' && <PendingOrder number={order.number} items={order.items} payment={payment} />}
           {number === null && BEFORE_SHIPPING.has(status) && (
             <p className="order-card-note">{messages.noShipmentYet}</p>
           )}

@@ -255,7 +255,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     ]);
     const deliveredSteps = within(delivered).getAllByRole('listitem');
     expect(deliveredSteps.filter((step) => step.classList.contains('is-reached'))).toHaveLength(4);
-    expect(delivered.querySelector('.order-progress-caption')).toBeNull();
+    expect(delivered.querySelector('.order-progress-caption')).toHaveTextContent(messages.now.DELIVERED);
     expect(within(delivered).queryByRole('link', { name: new RegExp(messages.trackAtCorreo) })).not.toBeInTheDocument();
   });
 
@@ -523,14 +523,17 @@ describe('a closed order steps back (T-E7-147)', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(['EXPIRED', 'CANCELLED'])('given an order %s, when its card shows, then it is quieter and offers to order it again, naming what has no stock', async (status) => {
+  it.each([
+    ['EXPIRED', messages.rebuild],
+    ['CANCELLED', messages.reorder.short],
+  ])('given an order %s, when its card shows, then it is quieter and offers to order it again, naming what has no stock (T-E7-150)', async (status, action) => {
     stubOrders(
       () => answer(200, { orders: [summary(SECOND, 1002, '2026-10-14T15:00:00Z', status, 100)], hasMore: false }),
       () => answer(200, detail({ status })),
     );
     renderRoute('/cuenta/pedidos');
 
-    const again = await screen.findByRole('button', { name: `${messages.reorder.short} · Pedido #1002` });
+    const again = await screen.findByRole('button', { name: `${action} · Pedido #1002` });
     expect(again.closest('article')).toHaveClass('is-closed');
     expect(screen.getByRole('link', { name: `${messages.viewDetail} · Pedido #1002` })).toBeInTheDocument();
 

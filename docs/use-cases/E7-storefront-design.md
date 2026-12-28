@@ -752,7 +752,7 @@ Where this section and the two around it differ, this one holds. It changes no A
 **Business rules**
 - **Three sections (T-E7-142):** "Resumen" (`/cuenta`), "Pedidos" (`/cuenta/pedidos`) and "Perfil" (`/cuenta/perfil`), in the area's navigation, the header's list and the phone menu. On a phone the three share one row, all in sight, without scrolling, and "Salir" is at the end of "Perfil".
 - **"Perfil"** holds, one block after the other: the personal data (`#datos`), the addresses (`#direcciones`), the ways to sign in (`#acceso`) and "Privacidad", each with its rules as before. `/cuenta/datos` and `/cuenta/direcciones` go on to their block, replacing the history entry; `/cuenta?social=…` goes on to `/cuenta/perfil?social=…`.
-- **"Resumen":** a welcome, one low row on a phone; the last order as its card of "Mis pedidos" (status, timeline and, while shipped, "Copiar seguimiento" and "Seguir envío en Correo Argentino"); the ways to the orders, the addresses and the sign-in methods; "Completá tu perfil" while something is missing (T-E7-127); and the profile in one row that opens it. The address and the data themselves are only in "Perfil".
+- **"Resumen":** a welcome, one low row on a phone; the last order as its card of "Mis pedidos" (status, timeline and, while shipped, "Copiar seguimiento" and "Seguir envío en Correo Argentino"); shortcuts (T-E7-150); "Completá tu perfil" while something is missing (T-E7-127); and the profile in one row that opens it. The address and the data themselves are only in "Perfil".
 - **Editing in place (T-E7-142):** the phone (UC-40) and an address (UC-20) are edited in a panel that rises from the bottom, a modal dialog over the page. Escape, "Cancelar" or a tap outside closes it, except while the phone is being saved. The focus goes back to what opened it or, after a save, to the message. The validations do not change.
 - **An order's detail (T-E7-143):**
   - "Volver a comprar" (not on an order awaiting payment) adds each item again, at today's price and up to today's stock. With everything added the cart opens; otherwise the page names what did not go, or went in part, and offers the cart.
@@ -764,13 +764,21 @@ Where this section and the two around it differ, this one holds. It changes no A
 - **"Mis pedidos", quieter (T-E7-147, asked on 2026-12-27):**
   - On a phone the three sections are tabs over one faint line, the current one in `--accent-text` with a 2 px underline; the sidebar of a computer stays. The filters are low pills (34 px, with a 44 px touch area), a sand edge at rest and rose when chosen. A short filigree goes under the title.
   - The badge of a paid or delivered order is a muted sage, and of an expired or cancelled one sand. A closed order's card is a shade under the page, with a softer edge and its total in `--ink-soft`, and offers "Volver a pedir" (as "Volver a comprar") beside "Ver detalle".
-  - The timeline's marks are 20 px, the pending ones with a sand edge; every step done has its check. Under it, instead of "Paso n de 4", what happens now: "Pago confirmado · Pronto empezamos a prepararlo", "Estamos preparando tu pedido" or "En camino con Correo Argentino".
+  - The timeline's marks are 20 px, the pending ones with a sand edge; every step done has its check. Under it, instead of "Paso n de 4", what happens now, in the words of T-E7-150.
   - The date goes with the number of units ("23/12/2026 · 3 prendas"), from the order's detail, as the photos.
 - **"Salir", safer (T-E7-148, changes to UC-19; asked on 2026-12-27):**
   - With a purchase halfway (the checkout's draft of T-E3-38) "Salir" asks first, in the bottom panel: "Seguir con mi compra" or "Salir igual". Otherwise it leaves at once.
   - If the server does not end the session (no connection, an error), the customer stays signed in and the notice says "No pudimos cerrar tu sesión. Probá de nuevo."
   - Signing out also forgets the way to the last order placed in the tab and any answer about the customer still on its way. "Atrás" or a reload on an account page goes to sign in without showing its data. The recent searches stay; the account's cart stays in the account, and comes back on the next sign-in (UC-19).
-- Left out until the API has the data: the date of each step of the timeline and a dot on the avatar for a recent change of status.
+- **"Resumen" and the orders, closer to what is next (T-E7-150, asked on 2026-12-28; frontend only):**
+  - An order awaiting payment shows "Reservamos tus productos por mm:ss" and the main pill "Completar pago" only in the tab that placed it: it keeps the way to that order (T-E3-06), whose own answer (UC-14) says until when it is reserved and whether it can still be paid. The link is `/checkout/result`, so the tracking token is never in the account's pages. Anywhere else nothing more is asked, and it says it is paid from the email.
+  - Once the server says the reservation is over, or the order expired: "La reserva venció." and "Volver a armar el pedido" (as "Volver a comprar"). A cancelled one keeps "Volver a pedir". "Ver detalle" stays under them.
+  - "Tu último pedido" names its first product with its size and quantity, up to three photos and "+N", and how many more products; "Ver todos" is beside its title.
+  - "Accesos directos" are tiles to what the navigation does not have: the store, the size guides and WhatsApp (only with the store's number).
+  - The welcome greets by the browser's hour ("Buen día" from 6, "Buenas tardes" from 13, "Buenas noches" from 20), with a sun and clouds or a moon and stars, and says what the last order is doing, with no request of its own. Without orders the chibi sleeps. The sky does not move.
+  - The timeline is a sewn thread; its steps are still a list with text, the current one marked. Its line speaks in the store's voice, also once delivered.
+  - On a computer the current section is a full pill, and the line over "Salir" is sand.
+- Left out until the API has the data: the date of each step of the timeline, the reservation and the payment of an order placed in another tab or device, and a dot on the avatar for a recent change of status.
 
 **Acceptance criteria**
 - Given an old link to `/cuenta/direcciones` or `/cuenta/datos`, when it opens, then the browser is on that block of `/cuenta/perfil` (T-E7-142).
@@ -783,6 +791,9 @@ Where this section and the two around it differ, this one holds. It changes no A
 - Given a customer that signed out from "Mis pedidos", when it goes back or reloads the page, then it is sent to sign in and no order shows (T-E7-148).
 - Given a purchase halfway, when "Salir" is pressed, then it asks first; given a server that does not answer, then the customer stays in and is told so (T-E7-148).
 - Given an expired or cancelled order, when its card shows, then it is quieter and offers "Volver a pedir"; one on its way is not and does not (T-E7-147).
+- Given the order placed in this tab with its reservation on, when "Resumen" opens, then "Completar pago" leads to it and its token is nowhere in the page; given one placed elsewhere, then it is paid from the email (T-E7-150).
+- Given the server says the reservation is over, when the order shows, then it says so and offers to build it again (T-E7-150).
+- Given an hour of the day, when "Resumen" opens, then the greeting and the sky are of that hour; without orders the chibi sleeps (T-E7-150).
 - Given a guest on step 1 of the checkout, when it shows, then "Ingresá para usar tus datos guardados." links to the sign-in page and back (T-E7-146).
 
 ---

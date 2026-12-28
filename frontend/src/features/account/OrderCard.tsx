@@ -2,15 +2,19 @@ import type { ReactNode } from 'react';
 import { es } from '../../i18n/es.ts';
 import { formatDate } from '../../i18n/formatDate.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
+import { displayProductName } from '../catalog/displayText.ts';
+import { sizeText } from '../catalog/sizeText.ts';
 import { isPaid, PAID_STEPS, type PaidStatus } from '../orders/OrderConfirmation.tsx';
 import type { OrderStatus } from '../orders/orderTrackingApi.ts';
 import { accountIcons } from './accountIcons.tsx';
 import { ORDERS_PATH } from './AccountLink.tsx';
 import { Group } from './Group.tsx';
 import { CORREO_TRACKING_URL, type MyOrderItem, type MyOrderSummary } from './myOrdersApi.ts';
+import { PendingOrder, ReservationOver } from './PendingOrder.tsx';
 import { ReorderNotice, useReorderAction } from './Reorder.tsx';
 import { TrackingNumber } from './TrackingNumber.tsx';
 import { useOrderDetail } from './useOrderDetail.ts';
+import { usePendingPayment } from './usePendingPayment.ts';
 
 const messages = es.account.orders;
 
@@ -33,12 +37,19 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 const PHOTOS_SHOWN = 4;
 const PHOTO_SIZE = 56;
 
+/** Of the last order: this many photos, then how many more, beside its first product (T-E7-150). */
+const LAST_ORDER_PHOTOS = 3;
+
+function firstPhotos(items: MyOrderItem[]): MyOrderItem[] {
+  return items.length > PHOTOS_SHOWN ? items.slice(0, PHOTOS_SHOWN - 1) : items;
+}
+
 /** The photos of the order's products, or empty places of the same size until they arrive (T-E7-127). */
-function Photos({ items }: { items: MyOrderItem[] | undefined }) {
+function Photos({ items, pick = firstPhotos }: { items: MyOrderItem[] | undefined; pick?: typeof firstPhotos }) {
   if (items === undefined) {
     return <div className="order-photos" aria-hidden="true"><span className="order-photo" /></div>;
   }
-  const shown = items.length > PHOTOS_SHOWN ? items.slice(0, PHOTOS_SHOWN - 1) : items;
+  const shown = pick(items);
   const more = items.length - shown.length;
   return (
     <ul className="order-photos" aria-label={messages.photos}>
@@ -70,6 +81,25 @@ function Photos({ items }: { items: MyOrderItem[] | undefined }) {
   );
 }
 
+/** T-E7-150: the last order's photos beside its first product, its size and how many; then how many more products. */
+function Products({ items }: { items: MyOrderItem[] | undefined }) {
+  const first = items?.[0];
+  return (
+    <div className="order-products">
+      <Photos items={items} pick={(all) => all.slice(0, LAST_ORDER_PHOTOS)} />
+      <div className="order-products-text">
+        {items !== undefined && first !== undefined && (
+          <>
+            <p className="order-products-name">{displayProductName(first.productName)}</p>
+            <p>{`${sizeText(first.size)} · ${es.checkout.itemQuantity(first.quantity)}`}</p>
+            {items.length > 1 && <p>{messages.moreProducts(items.length - 1)}</p>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * "Pedido #1003" and its total, then the status, the date and, once the detail is read, how many garments it has:
  * "Enviado", "10/11/2026 · 3 prendas" (T-E7-147).
@@ -98,8 +128,8 @@ function stepOf(status: PaidStatus): number {
 
 /**
  * The timeline of a paid order (T-E7-64, T-E7-127): its four steps, the reached ones filled, in rose on the way and
- * green once delivered, then what happens now (T-E7-147); at the end nothing more, as the last step says "Entregado"
- * (T-E7-143). A step has its check once it is done: all the reached ones but "Preparando" while it lasts.
+ * green once delivered, then what happens now (T-E7-147), in the
+ * store's voice; the steps, as text, say the real status (T-E7-150). A step has its check once it is done: all the reached ones but "Preparando" while it lasts.
  */
 function Progress({ status }: { status: PaidStatus }) {
   const step = stepOf(status);
@@ -121,7 +151,7 @@ function Progress({ status }: { status: PaidStatus }) {
           </li>
         ))}
       </ol>
-      {status !== 'DELIVERED' && <p className="order-progress-caption">{messages.now[status]}</p>}
+      <p className="order-progress-caption">{messages.now[status]}</p>
     </div>
   );
 }
@@ -168,7 +198,18 @@ function DetailLink({ order }: { order: MyOrderSummary }) {
   );
 }
 
-function Card({ order, closed = false, children }: { order: MyOrderSummary; closed?: boolean; children?: ReactNode }) {
+interface CardProps {
+  order: MyOrderSummary;
+  closed?: boolean;
+  /** "Volver a pedir" beside "Ver detalle". */
+  reorder?: boolean;
+  /** The products' name, size and quantity beside their photos (T-E7-150). */
+  named?: boolean;
+  /** What its family of status shows, given the items once they are read. */
+  children?: (items: MyOrderItem[] | undefined) => ReactNode;
+}
+
+function Card({ order, closed = false, reorder = false, named = false, children }: CardProps) {
   const { card, order: detail, failed } = useOrderDetail(order.id);
   const number = detail?.shipmentTrackingNumber ?? null;
   return (
@@ -176,8 +217,8 @@ function Card({ order, closed = false, children }: { order: MyOrderSummary; clos
       <Group.Card>
         <div className="group-row order-card-body">
           <Header order={order} items={detail?.items} />
-          {!failed && <Photos items={detail?.items} />}
-          {children}
+          {!failed && (named ? <Products items={detail?.items} /> : <Photos items={detail?.items} />)}
+          {children?.(detail?.items)}
         </div>
         {/* While it travels: the number to copy into Correo's page, whose address does not take it. Its row is there
             before the number, so nothing moves when it arrives. */}
@@ -199,46 +240,64 @@ function Card({ order, closed = false, children }: { order: MyOrderSummary; clos
             </Group.ActionLink>
           </>
         )}
-        {closed && detail !== undefined ? <ClosedActions order={order} items={detail.items} /> : <DetailLink order={order} />}
+        {reorder && detail !== undefined ? <ClosedActions order={order} items={detail.items} /> : <DetailLink order={order} />}
       </Group.Card>
     </article>
   );
 }
 
+type FamilyProps = Pick<CardProps, 'order' | 'named'>;
+
 /** Paid, in preparation, shipped or delivered: with its bar. */
-export function PaidOrderCard({ order, status }: { order: MyOrderSummary; status: PaidStatus }) {
+function PaidOrderCard({ status, ...card }: FamilyProps & { status: PaidStatus }) {
+  return <Card {...card}>{() => <Progress status={status} />}</Card>;
+}
+
+/** Awaiting payment: no bar; "Completar pago" where there is a way to it, or the email's link (UC-22, T-E7-150). */
+function PendingOrderCard(card: FamilyProps) {
+  const payment = usePendingPayment(card.order);
   return (
-    <Card order={order}>
-      <Progress status={status} />
+    <Card {...card}>{(items) => <PendingOrder number={card.order.number} items={items} payment={payment} />}</Card>
+  );
+}
+
+/** Not paid in time: quieter (T-E7-147), and its items can be ordered again (T-E7-150). */
+function ExpiredOrderCard(card: FamilyProps) {
+  return (
+    <Card {...card} closed>
+      {(items) => <ReservationOver number={card.order.number} items={items} />}
     </Card>
   );
 }
 
-/** Awaiting payment: no bar; it is paid from the email's link (UC-22). */
-export function PendingOrderCard({ order }: { order: MyOrderSummary }) {
+/** Cancelled: no timeline, only what happened, in a quieter card (T-E7-147). */
+function CancelledOrderCard(card: FamilyProps) {
   return (
-    <Card order={order}>
-      <p className="order-card-note">{messages.payFromEmail}</p>
-    </Card>
-  );
-}
-
-/** Cancelled or expired: no timeline, only what happened, in a quieter card (T-E7-147). */
-export function ClosedOrderCard({ order }: { order: MyOrderSummary }) {
-  return (
-    <Card order={order} closed>
-      <p className="order-card-note">{order.status === 'EXPIRED' ? messages.expiredNote : messages.cancelledNote}</p>
+    <Card {...card} closed reorder>
+      {() => <p className="order-card-note">{messages.cancelledNote}</p>}
     </Card>
   );
 }
 
 /** The card of the order's family of status. */
-export function MyOrderCard({ order }: { order: MyOrderSummary }) {
-  const { status } = order;
+export function MyOrderCard(card: FamilyProps) {
+  const { status } = card.order;
   if (isPaid(status)) {
-    return <PaidOrderCard order={order} status={status} />;
+    return <PaidOrderCard {...card} status={status} />;
   }
-  return status === 'AWAITING_PAYMENT' ? <PendingOrderCard order={order} /> : <ClosedOrderCard order={order} />;
+  switch (status) {
+    case 'AWAITING_PAYMENT':
+      return <PendingOrderCard {...card} />;
+    case 'EXPIRED':
+      return <ExpiredOrderCard {...card} />;
+    default:
+      return <CancelledOrderCard {...card} />;
+  }
+}
+
+/** "Tu último pedido" of the summary: the same card, its products named (T-E7-150). */
+export function LastOrderCard({ order }: { order: MyOrderSummary }) {
+  return <MyOrderCard order={order} named />;
 }
 
 export const OrderCard = { Header, Progress, StatusBadge, StatusDot };

@@ -1,17 +1,21 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { es } from '../../i18n/es.ts';
-import { AccountEmpty } from './AccountEmpty.tsx';
+import { SIZE_GUIDES_PATH } from '../help/FaqLink.tsx';
+import { whatsAppUrl } from '../help/storeContact.ts';
+import { useStoreContact } from '../help/useStoreContact.ts';
+import { WhatsAppGlyph } from '../help/WhatsAppGlyph.tsx';
+import { accountIcons } from './accountIcons.tsx';
 import type { Customer } from './accountApi.ts';
 import { SIGN_IN_PATH } from './AccountLink.tsx';
 import { ADDRESSES_KEY, fetchAddresses } from './addressBookApi.ts';
 import { Group } from './Group.tsx';
-import { fetchMyOrders, MY_ORDERS_KEY } from './myOrdersApi.ts';
-import { MyOrderCard } from './OrderCard.tsx';
-import { ORDERS_PATH, PROFILE_BLOCKS, PROFILE_PATH, profilePath } from './paths.ts';
+import { LastOrderCard } from './OrderCard.tsx';
+import { ORDERS_PATH, PROFILE_PATH } from './paths.ts';
 import { ProfileProgressCard } from './ProfileProgressCard.tsx';
 import { profileProgress } from './profileSteps.ts';
 import { firstName, useCustomer } from './useCustomer.ts';
+import { useMyOrders } from './useMyOrders.ts';
 import { WelcomeCard } from './WelcomeCard.tsx';
 import './account.css';
 import './accountHome.css';
@@ -20,21 +24,23 @@ const messages = es.account.summary;
 
 /** "Tu último pedido" (T-E7-142): the card of "Mis pedidos" for the newest one, with the same query as that page. */
 function LastOrder() {
-  const orders = useInfiniteQuery({
-    queryKey: MY_ORDERS_KEY,
-    queryFn: ({ pageParam, signal }) => fetchMyOrders(pageParam, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last, all) => (last?.hasMore === true ? all.length : undefined),
-  });
+  const orders = useMyOrders();
   const first = orders.data?.pages[0];
   if (first === null) {
     return <Navigate to={SIGN_IN_PATH} replace />;
   }
   const newest = first?.orders[0];
   return (
-    <Group.Section title={messages.lastOrder}>
+    <Group.Section
+      title={messages.lastOrder}
+      action={
+        <Link to={ORDERS_PATH} className="group-caption-link" aria-label={messages.allOrders}>
+          {messages.seeAll} <span aria-hidden="true">→</span>
+        </Link>
+      }
+    >
       {newest !== undefined ? (
-        <MyOrderCard order={newest} />
+        <LastOrderCard order={newest} />
       ) : (
         <Group.Card>
           {orders.isPending && (
@@ -51,11 +57,13 @@ function LastOrder() {
             </div>
           )}
           {first !== undefined && (
-            <AccountEmpty pose="orders" text={es.account.orders.empty}>
+            // The chibi sleeps in the welcome, just above.
+            <div className="account-empty">
+              <p>{es.account.orders.empty}</p>
               <Link className="btn" to="/">
                 {es.account.orders.goShopping}
               </Link>
-            </AccountEmpty>
+            </div>
           )}
         </Group.Card>
       )}
@@ -63,20 +71,33 @@ function LastOrder() {
   );
 }
 
+/** T-E7-150: what the area's navigation does not have; WhatsApp only with the store's number (UC-36). */
 function Shortcuts() {
+  const whatsApp = useStoreContact().whatsAppNumber;
   return (
     <Group.Section title={messages.shortcuts}>
-      <Group.Card>
-        <Group.ActionLink to={ORDERS_PATH} icon="parcel">
-          {messages.allOrders}
-        </Group.ActionLink>
-        <Group.ActionLink to={profilePath(PROFILE_BLOCKS.addresses)} icon="pin">
-          {messages.addresses}
-        </Group.ActionLink>
-        <Group.ActionLink to={profilePath(PROFILE_BLOCKS.access)} icon="key">
-          {messages.access}
-        </Group.ActionLink>
-      </Group.Card>
+      <ul className="account-shortcuts">
+        <li>
+          <Link to="/">
+            {accountIcons.bag}
+            {messages.keepShopping}
+          </Link>
+        </li>
+        <li>
+          <Link to={SIZE_GUIDES_PATH}>
+            {accountIcons.ruler}
+            {messages.sizeGuides}
+          </Link>
+        </li>
+        {whatsApp !== undefined && (
+          <li>
+            <a href={whatsAppUrl(whatsApp)} target="_blank" rel="noopener noreferrer">
+              <WhatsAppGlyph />
+              {messages.whatsApp}
+            </a>
+          </li>
+        )}
+      </ul>
     </Group.Section>
   );
 }
@@ -117,6 +138,7 @@ function Profile({ customer }: { customer: Customer }) {
  */
 export function AccountSummaryPage() {
   const customer = useCustomer();
+  const first = useMyOrders().data?.pages[0];
   const [searchParams] = useSearchParams();
   const social = searchParams.get('social');
   if (social !== null) {
@@ -131,10 +153,9 @@ export function AccountSummaryPage() {
     <div className="account-page account-summary">
       <title>{`${es.account.myAccountLink} | ${es.store.name}`}</title>
       <WelcomeCard
-        title={customer === undefined ? es.account.myAccountLink : es.account.greeting(firstName(customer.name))}
-      >
-        {messages.intro}
-      </WelcomeCard>
+        name={customer === undefined ? undefined : firstName(customer.name)}
+        newest={first === undefined || first === null ? undefined : (first.orders[0] ?? null)}
+      />
       <LastOrder />
       <Shortcuts />
       {customer !== undefined && <Profile customer={customer} />}

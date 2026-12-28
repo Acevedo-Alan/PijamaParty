@@ -11,15 +11,19 @@
   border-radius: var(--radius-m);
 }
 
+/* T-E7-142, T-E7-150: one low row, the chibi and the text beside it, under the sky of the customer's hour. */
 .account-area .account-welcome {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--space-3);
-  padding: var(--space-10) var(--space-6) var(--space-8);
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
   overflow: hidden;
-  background: linear-gradient(to bottom, var(--rose-soft), var(--surface) 70%);
-  text-align: center;
+  background: linear-gradient(to bottom, var(--peach-soft), var(--rose-soft));
+}
+
+.account-area .account-welcome.is-night {
+  background: var(--night-sky);
 }
 
 .account-welcome-sky {
@@ -29,107 +33,160 @@
   pointer-events: none;
 }
 
-.account-welcome-moon {
+.account-welcome-moon,
+.account-welcome-sun {
   position: absolute;
-  top: 28px;
-  right: 40px;
-  width: 36px;
-  height: 36px;
+  top: 20px;
+  right: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
+}
+
+.account-welcome-moon {
   box-shadow: inset -9px -4px 0 0 var(--moon);
   transform: rotate(-20deg);
   filter: drop-shadow(0 0 1px var(--stitch-gold));
 }
 
+.account-welcome-sun {
+  background: var(--moon);
+  box-shadow:
+    0 0 0 1px var(--stitch-gold),
+    0 0 0 7px color-mix(in srgb, var(--moon) 60%, transparent);
+}
+
+.account-welcome-cloud {
+  position: absolute;
+  top: 40px;
+  right: 40px;
+  width: 44px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.account-welcome-cloud::before {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.account-welcome-cloud + .account-welcome-cloud {
+  display: none;
+}
+
 .account-welcome-star {
   position: absolute;
-  top: 44px;
-  left: 44px;
-  width: 10px;
-  height: 10px;
-  background: var(--stitch-gold);
+  top: 24px;
+  right: 76px;
+  width: 8px;
+  height: 8px;
+  background: var(--surface);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 
 .account-welcome-star:nth-child(3) {
-  top: 96px;
-  left: 72px;
-  width: 6px;
-  height: 6px;
+  top: 64px;
+  right: 32px;
 }
 
 .account-welcome-star:nth-child(4) {
-  top: 104px;
-  right: 88px;
-  left: auto;
-  width: 8px;
-  height: 8px;
+  display: none;
 }
 
 .account-welcome-chibi {
-  width: 104px;
-  height: 104px;
-}
-
-.account-welcome-text {
-  width: 100%;
-  max-width: 360px;
+  width: 72px;
+  height: 72px;
 }
 
 .account-area .account-welcome h1 {
   margin-bottom: var(--space-1);
+  /* Clear of the moon or the sun. */
+  padding-right: var(--space-10);
   overflow-wrap: anywhere;
+}
+
+/* The divider from the text's own edge. */
+.account-welcome .floral-divider {
+  max-width: 280px;
+}
+
+.account-welcome .floral-divider::before {
+  content: none;
 }
 
 .account-area .account-welcome .account-intro {
   margin: var(--space-1) 0 0;
+  color: var(--ink);
 }
 
-/* T-E7-142: on a phone the welcome is one low row, so the last order is in sight as the page opens. */
+/* On a phone the greeting is one size down, so it takes two lines at most and the last order stays in sight. */
 @media (max-width: 639px) {
-  .account-area .account-welcome {
-    grid-template-columns: 72px minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
-    gap: var(--space-4);
-    padding: var(--space-5);
-    text-align: left;
+  .account-area .account-welcome h1 {
+    font-size: var(--text-xl);
+    line-height: 1.25;
   }
 
-  .account-welcome-chibi {
-    width: 72px;
-    height: 72px;
-  }
-
-  .account-welcome-moon {
-    top: 20px;
-    right: 24px;
-  }
-
-  .account-welcome-star {
-    display: none;
+  /* A third shortcut alone in its row takes all of it. */
+  .account-shortcuts li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
 @media (min-width: 640px) {
   .account-area .account-welcome {
-    grid-template-columns: 128px minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
+    grid-template-columns: 104px minmax(0, 1fr);
     gap: var(--space-6);
-    padding-block: var(--space-8);
-    background: linear-gradient(to right, var(--rose-soft), var(--surface) 70%);
+    padding: var(--space-5) var(--space-8);
   }
 
   .account-welcome-chibi {
-    width: 128px;
-    height: 128px;
+    width: 104px;
+    height: 104px;
+  }
+
+  .account-welcome-moon,
+  .account-welcome-sun {
+    top: 28px;
+    right: 48px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .account-welcome-cloud {
+    top: 60px;
+    right: 72px;
+  }
+
+  .account-welcome-cloud + .account-welcome-cloud {
+    top: 88px;
+    right: 152px;
+    display: block;
+    opacity: 0.7;
+  }
+
+  .account-welcome-star {
+    top: 32px;
+    right: 132px;
+    width: 10px;
+    height: 10px;
   }
 
   .account-welcome-star:nth-child(3) {
-    top: auto;
-    bottom: 36px;
-    left: 184px;
+    top: 92px;
+    right: 56px;
+  }
+
+  .account-welcome-star:nth-child(4) {
+    top: 80px;
+    right: 176px;
+    display: block;
   }
 }
 
@@ -355,6 +412,156 @@
   font-weight: 700;
 }
 
+/* T-E7-150: the last order's first product, beside its photos or under them where they do not leave it room. */
+.order-products {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.order-products .order-photos {
+  margin-top: 0;
+}
+
+.order-products-text {
+  flex: 1 1 150px;
+  min-width: 0;
+  /* Its place is kept while the products are read. */
+  min-height: 40px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.order-products-name {
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* T-E7-150: the time left of the reservation, and the pill of what to do next. */
+.order-card-reservation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.order-card-reservation svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.order-card-reservation strong {
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.account-area .order-card-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+}
+
+.order-card-pill[aria-disabled='true'] {
+  cursor: progress;
+}
+
+@media (min-width: 640px) {
+  .account-area .order-card-pill {
+    display: inline-flex;
+    width: auto;
+  }
+}
+
+/* T-E7-150: "Ver todos" at the end of the caption's row. */
+.group-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.group-caption-row .group-caption {
+  margin-bottom: 0;
+}
+
+.group-caption-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  color: var(--accent-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* T-E7-150: the ways to what the navigation does not have. */
+.account-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.account-shortcuts a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 88px;
+  padding: var(--space-3);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-group);
+  color: var(--accent-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.account-shortcuts svg {
+  width: 24px;
+  height: 24px;
+}
+
+.account-shortcuts svg:not(.whatsapp-glyph) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .account-shortcuts a:hover {
+    background: var(--rose-soft);
+  }
+
+  .group-caption-link:hover {
+    text-decoration: underline;
+  }
+}
+
 .order-progress {
   margin-top: var(--space-4);
 }
@@ -384,12 +591,13 @@
   top: 9px;
   right: calc(50% + 13px);
   left: calc(-50% + 13px);
-  height: 2px;
-  background: var(--line);
+  /* T-E7-150: the thread that sews the steps: long stitches, taut in color as far as the order is. */
+  height: 0;
+  border-top: 2px dashed var(--sand-edge);
 }
 
 .order-timeline li.is-reached + li.is-reached::before {
-  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .order-timeline-mark {
@@ -398,7 +606,7 @@
   width: 20px;
   height: 20px;
   /* Decorative: each step's name and its hidden "completado" say it (WCAG 1.4.11). */
-  border: 1px solid var(--sand-edge);
+  border: 1px dashed var(--sand-edge);
   border-radius: 50%;
   background: var(--surface);
   color: var(--on-accent);
@@ -414,6 +622,7 @@
 }
 
 .order-timeline li.is-reached .order-timeline-mark {
+  border-style: solid;
   border-color: var(--accent);
   background: var(--accent);
 }
@@ -437,7 +646,7 @@
 }
 
 .is-delivered .order-timeline li.is-reached + li.is-reached::before {
-  background: var(--sage-ink);
+  border-color: var(--sage-ink);
 }
 
 .order-progress-caption {

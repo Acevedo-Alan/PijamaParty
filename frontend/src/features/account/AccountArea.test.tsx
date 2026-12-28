@@ -153,7 +153,7 @@ describe('the account summary (T-E7-61)', () => {
     });
     renderRoute('/cuenta');
 
-    expect(await screen.findByRole('heading', { level: 1, name: es.account.greeting('Ana') })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /, Ana$/ })).toBeInTheDocument();
     const last = within(screen.getByRole('region', { name: summary.lastOrder }));
     expect(await last.findByText(es.tracking.title(1005))).toBeInTheDocument();
     expect(last.getAllByRole('article')).toHaveLength(1);
@@ -161,11 +161,8 @@ describe('the account summary (T-E7-61)', () => {
     expect(last.getByRole('link', { name: new RegExp(es.account.orders.trackAtCorreo) })).toBeInTheDocument();
 
     const ways = within(screen.getByRole('region', { name: summary.shortcuts }));
-    expect(ways.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/cuenta/pedidos',
-      '/cuenta/perfil#direcciones',
-      '/cuenta/perfil#acceso',
-    ]);
+    expect(ways.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/guia-de-talles']);
+    expect(last.getByRole('link', { name: summary.allOrders })).toHaveAttribute('href', '/cuenta/pedidos');
 
     const profile = within(screen.getByRole('region', { name: summary.yourProfile }));
     expect(await profile.findByText(summary.profile.complete)).toBeInTheDocument();

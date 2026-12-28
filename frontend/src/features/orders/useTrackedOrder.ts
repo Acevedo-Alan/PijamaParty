@@ -11,10 +11,11 @@ export const CONFIRMING_EVERY_MS = 5_000;
  * The order of the tracking link (UC-14). With `pollWhileAwaiting` it is read again every 5 seconds while it is
  * still awaiting payment, until the webhook confirms the payment the buyer just made.
  */
-export function useTrackedOrder(token: string, pollWhileAwaiting = false) {
+export function useTrackedOrder(token: string, pollWhileAwaiting = false, enabled = true) {
   return useQuery({
     queryKey: trackedOrderKey(token),
     queryFn: ({ signal }) => fetchTrackedOrder(token, signal),
+    enabled,
     refetchInterval: (query) => {
       const answer = query.state.data;
       return pollWhileAwaiting && answer?.status === 'found' && answer.order.status === 'AWAITING_PAYMENT'

@@ -1516,7 +1516,7 @@ body:has(.auth-page) {
   .account-nav-link {
     justify-content: flex-start;
     padding: 0 var(--space-4);
-    border-radius: var(--radius-s);
+    border-radius: var(--radius-pill);
     color: var(--ink);
   }
 
@@ -1532,12 +1532,12 @@ body:has(.auth-page) {
     display: block;
   }
 
-  /* Apart from the sections: more space and a line that shows (--line-strong). */
+  /* Apart from the sections: more space and a sand line (T-E7-150); decorative, the link's text is what counts. */
   .account-nav-exit {
     display: block;
     margin-top: var(--space-5);
     padding-top: var(--space-3);
-    border-top: 1px solid var(--line-strong);
+    border-top: 1px solid var(--sand-edge);
   }
 }
 

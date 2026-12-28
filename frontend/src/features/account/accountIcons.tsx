@@ -13,6 +13,16 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 export const accountIcons = {
+  bag: (
+    <Icon>
+      <path d="M5.5 8.5h13l1 11h-15l1-11ZM9 8.5V7a3 3 0 0 1 6 0v1.5" />
+    </Icon>
+  ),
+  ruler: (
+    <Icon>
+      <path d="m3.5 15.5 12-12 5 5-12 12-5-5ZM7 12l2 2M10 9l2 2M13 6l2 2" />
+    </Icon>
+  ),
   phone: (
     <Icon>
       <path d="M7 3.5h3l1.5 4-2 1.5a10 10 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15.5 15.5 0 0 1 5 5.5a2 2 0 0 1 2-2Z" />

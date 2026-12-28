@@ -20,17 +20,29 @@ interface SectionProps {
   title: string;
   /** Where a link with this hash lands (T-E7-142). */
   id?: string;
+  /** At the end of the caption's row, e.g. "Ver todos" (T-E7-150). */
+  action?: ReactNode;
   children: ReactNode;
 }
 
 /** The caption, then the card. The caption names the section for assistive technology. */
-function Section({ title, id, children }: SectionProps) {
+function Section({ title, id, action, children }: SectionProps) {
   const titleId = useId();
+  const caption = (
+    <h2 id={titleId} className="group-caption">
+      {title}
+    </h2>
+  );
   return (
     <section id={id} className="group" aria-labelledby={titleId}>
-      <h2 id={titleId} className="group-caption">
-        {title}
-      </h2>
+      {action === undefined ? (
+        caption
+      ) : (
+        <div className="group-caption-row">
+          {caption}
+          {action}
+        </div>
+      )}
       {children}
     </section>
   );

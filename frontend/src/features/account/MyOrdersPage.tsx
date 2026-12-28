@@ -1,4 +1,3 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { NightLoader } from '../../components/NightLoader.tsx';
@@ -6,9 +5,9 @@ import { es } from '../../i18n/es.ts';
 import { AccountEmpty } from './AccountEmpty.tsx';
 import { SIGN_IN_PATH } from './AccountLink.tsx';
 import type { OrderStatus } from '../orders/orderTrackingApi.ts';
-import { fetchMyOrders, MY_ORDERS_KEY } from './myOrdersApi.ts';
 import { MyOrderCard } from './OrderCard.tsx';
 import { useCustomer } from './useCustomer.ts';
+import { useMyOrders } from './useMyOrders.ts';
 import '../../components/OrnateCard.css';
 import './account.css';
 import './accountHome.css';
@@ -39,13 +38,7 @@ function matches(filter: Filter, status: OrderStatus): boolean {
 export function MyOrdersPage() {
   const customer = useCustomer();
   const [filter, setFilter] = useState<Filter>('all');
-  const orders = useInfiniteQuery({
-    queryKey: MY_ORDERS_KEY,
-    queryFn: ({ pageParam, signal }) => fetchMyOrders(pageParam, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last, all) => (last?.hasMore === true ? all.length : undefined),
-    enabled: customer !== undefined && customer !== null,
-  });
+  const orders = useMyOrders(customer !== undefined && customer !== null);
 
   if (customer === null || orders.data?.pages.some((page) => page === null) === true) {
     return <Navigate to={SIGN_IN_PATH} replace />;
