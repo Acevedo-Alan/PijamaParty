@@ -11,7 +11,7 @@ interface ShowMoreProps {
 
 /**
  * "Ver más" (D-10) as a tinted capsule (Apple HIG: a secondary action is tinted, not filled): how far the visitor got,
- * "Viste 24 de 134" over a thin bar, then the button with a chevron down that turns into a spinner while the next
+ * "Mostrando 24 de 134" over a thin bar, then the button with a chevron down that turns into a spinner while the next
  * page loads (E7, changes to UC-01).
  */
 export function ShowMore({ seen, total, loading, failed, onMore }: ShowMoreProps) {

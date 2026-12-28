@@ -1,5 +1,5 @@
 import { m } from 'motion/react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { staggered, useEntranceMotion } from '../../components/motion/useActionMotion.ts';
@@ -9,6 +9,7 @@ import { countFilters, type ListingCriteria } from './listingCriteria.ts';
 import { ShowMore } from './ShowMore.tsx';
 import { storeLinkLabel } from './storeLinks.ts';
 import { ProductCard, type CardPhotoPriority } from './ProductCard.tsx';
+import { useKeptPlace } from './useKeptPlace.ts';
 import type { ListingView } from './useListingView.ts';
 import { useProductListing } from './useProductListing.ts';
 
@@ -93,6 +94,15 @@ export function ProductListing({
   const entrance = useEntranceMotion();
   const sentPages = useRef(new Set<string>());
   const pages = listing.data?.pages;
+  const grid = useRef<HTMLUListElement>(null);
+  const { fetchNextPage } = listing;
+  const loadMore = useCallback(() => void fetchNextPage(), [fetchNextPage]);
+  useKeptPlace(grid, {
+    loaded: pages?.length ?? 0,
+    canLoadMore: listing.hasNextPage && !listing.isFetchNextPageError,
+    loadingMore: listing.isFetchingNextPage,
+    loadMore,
+  });
 
   // RNF-25: each page of products shown is one view_item_list, once.
   useEffect(() => {
@@ -164,7 +174,7 @@ export function ProductListing({
 
   return (
     <>
-      <ul className={gridClass(view)}>
+      <ul ref={grid} className={gridClass(view)}>
         {products.map((product, index) => (
           <m.li key={product.slug} {...staggered(entrance, steps[index] ?? 0)}>
             <ProductCard
@@ -182,7 +192,7 @@ export function ProductListing({
           total={listing.data.pages.findLast((page) => page.status === 'listed')?.total ?? products.length}
           loading={listing.isFetchingNextPage}
           failed={listing.isFetchNextPageError}
-          onMore={() => void listing.fetchNextPage()}
+          onMore={loadMore}
         />
       )}
     </>

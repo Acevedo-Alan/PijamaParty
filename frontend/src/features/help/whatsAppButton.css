@@ -83,6 +83,19 @@ body:has(dialog[open], .consent) .whatsapp-button {
   }
 }
 
+/* T-E7-141: beside the products of a listing or a search, no more than a finger needs. */
+@media (max-width: 859px) {
+  body:has(.listing-toolbar) .whatsapp-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  body:has(.listing-toolbar) .whatsapp-button svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 @media (hover: hover) {
   .whatsapp-button:hover {
     background-color: var(--accent-hover);

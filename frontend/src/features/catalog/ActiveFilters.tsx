@@ -47,9 +47,9 @@ function chips(filters: ProductFilters): Chip[] {
   ];
 }
 
-/** The first button of the filter bar, which stays on the page when no filter is left. */
+/** The first button of the filter bar (on a phone, its only one), which stays on the page when no filter is left. */
 function findFilterButton(): HTMLElement | null {
-  return document.querySelector<HTMLElement>('.filters-bar .filter-btn');
+  return document.querySelector<HTMLElement>(':is(.filters-bar, .listing-bar) .filter-btn');
 }
 
 interface ActiveFiltersProps {

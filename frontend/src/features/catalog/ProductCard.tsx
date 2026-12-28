@@ -26,8 +26,8 @@ export type CardPhotoPriority = 'lazy' | 'eager' | 'high';
  * grid view (T-E7-14) or by a swipe on
  * touch devices (T-E7-32), the "Nuevo" (D-05) and "Sold out" labels, the colors with stock (D-04) at the left of
  * the sizes (T-E7-35), the name and the price, "from" only when its variants have more than one. T-E7-70: in the list
- * view the labels leave the small photo for small words beside the colors, the price sits at the photo's bottom
- * edge, and a light chevron ends the row.
+ * view the labels leave the small photo for small words beside the colors. T-E7-141: there the name comes first, then
+ * its label, colors and sizes as small chips, and the price at the bottom.
  */
 interface ProductCardProps {
   product: ListedProduct;
@@ -85,6 +85,26 @@ function CardBody({
           ...(photoName !== undefined && { viewTransitionName: photoName }),
         }
       : undefined;
+
+  const meta =
+    view === 'list' ? (
+      (colors.length > 0 || sizes.length > 0 || label !== null) && (
+        <div className="card-meta">
+          {/* T-E7-70: on a 96 px thumbnail the label would hide the print, so it is a word beside the colors. */}
+          {(colors.length > 0 || label !== null) && (
+            <div className="card-meta-start">
+              {label !== null && <span className={`card-tag ${label}`}>{labelText}</span>}
+              <ColorSwatches colors={colors} />
+            </div>
+          )}
+          <CardSizes sizes={sizes} />
+        </div>
+      )
+    ) : (
+      <div className="card-meta">
+        {soldOut ? <p className="card-sizes sold-out">{labelText}</p> : <CardSizes sizes={sizes} />}
+      </div>
+    );
 
   return (
     <Link to={productPath(slug)} className={`card${framed && view === 'grid' ? ' framed' : ''}${soldOut ? ' sold-out' : ''}`}
@@ -161,38 +181,16 @@ function CardBody({
         {/* T-E7-98: in the grid the colors are a pill on the photo's corner, leaving the sizes their own row. */}
         {view === 'grid' && <ColorSwatches colors={colors} />}
       </div>
-      {view === 'list' ? (
-        (colors.length > 0 || sizes.length > 0 || label !== null) && (
-          <div className="card-meta">
-            {/* T-E7-70: on a 96 px thumbnail the label would hide the print, so it is a word beside the colors. */}
-            <div className="card-meta-start">
-              <ColorSwatches colors={colors} />
-              {label !== null && <span className={`card-tag ${label}`}>{labelText}</span>}
-            </div>
-            <CardSizes sizes={sizes} />
-          </div>
-        )
-      ) : (
-        <div className="card-meta">
-          {soldOut ? <p className="card-sizes sold-out">{labelText}</p> : <CardSizes sizes={sizes} />}
-        </div>
-      )}
+      {view === 'grid' && meta}
       <Heading className="card-title">
         <span className="card-name">{name}</span>
       </Heading>
+      {view === 'list' && meta}
       {/* UC-01: "Desde" only when its variants have more than one price. */}
       <p className="price">
         {priceVaries && <span className="price-from">{es.catalog.fromPrice}&nbsp;</span>}
         {formatMoney(fromPriceCents)}
       </p>
-      {view === 'list' && (
-        // T-E7-70: anchors the row's bottom edge; the whole card is the link, so it is decorative.
-        <span className="card-more" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M9.5 6.5 15 12l-5.5 5.5" />
-          </svg>
-        </span>
-      )}
     </Link>
   );
 }

@@ -10,6 +10,7 @@ import { CharacterBanner, useBannerPlace } from './CharacterBanner.tsx';
 import { HeroCarousel } from './HeroCarousel.tsx';
 import { RecentlyViewed } from './RecentlyViewed.tsx';
 import { storeLinkLabel } from './storeLinks.ts';
+import { useOpenedByReturning } from './useKeptPlace.ts';
 import { toSearchParams, withoutText } from './listingCriteria.ts';
 import { useListingCriteria } from './useListingCriteria.ts';
 import './catalog.css';
@@ -33,9 +34,12 @@ export function HomePage() {
   const listingHeading = useRef<HTMLHeadingElement>(null);
   // Decided once: the filters chosen later do not move the page nor change what loads first.
   const [startsAtListing] = useState(() => toSearchParams(criteria).toString() !== '');
-  const opensAtListing = useRef(startsAtListing);
   const placed = useBannerPlace();
   const location = useLocation();
+  // T-E7-141: back from a product, the listing returns to the visitor's place, not to its heading.
+  const returning = useOpenedByReturning();
+  const [openedAs] = useState(location.key);
+  const opensAtListing = useRef(startsAtListing && !returning);
 
   const showListing = useCallback(() => {
     const heading = listingHeading.current;
@@ -57,10 +61,10 @@ export function HomePage() {
 
   // A navigation link keeps this page mounted when it is already open: each one goes to the listing again.
   useEffect(() => {
-    if (placed && showsListing(location.state)) {
+    if (placed && showsListing(location.state) && !(returning && location.key === openedAs)) {
       showListing();
     }
-  }, [location, placed, showListing]);
+  }, [location, placed, showListing, returning, openedAs]);
 
   return (
     <main className={placed ? 'home' : 'home settling'}>
