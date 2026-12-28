@@ -392,6 +392,26 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 - `GET /api/admin/orders?status=&q=&from=&to=&page=` → `200`; `400` for an invalid `q`, a bad date or `from` after `to`.
 - The packing slip needs no endpoint: `/admin/pedidos/:orderId/remito` reads the existing `GET /api/admin/orders/{id}`, whose lines gain their `sku` for it (T-E8-07; `order_item` already stores it), and uses print CSS (`@media print`: no admin menu, black on white, A4 and a 10 cm label width). It is not recorded as activity, because it changes nothing.
 
+### UC-18 changes of T-E8-46 (2026-12-28, owner's request: orders in tabs, with the open one beside the list)
+
+Presentation only: the statuses, their transitions, the stock, the emails and every endpoint stay as they are.
+
+- **Tabs**, each with its counter and kept in the URL (`vista`): "Para hacer" (`PAID` and `PREPARING`; the one it opens on), "Enviados" (`SHIPPED`), "Pago pendiente" (`AWAITING_PAYMENT`), "Vencidos y cancelados" (`EXPIRED` and `CANCELLED`, in a softer tone) and "Todos" (the only one with the `DELIVERED` ones; no counter). The API filters by one status, so each is read apart, 50 at a time, and joined newest first: an order waits for "Ver más" while one not read yet could go before it. A counter past the first page reads "50+".
+- An address with `estado` (the summary's links) opens that status's tab showing only it, with a chip to take the filter out. An address with a search and no tab opens on "Todos".
+- The search runs as it is typed (300 ms) and keeps the tab. The dates have the shortcuts of UC-34 and "Fechas" for any other period.
+- **The open order** (`?pedido=`) shows beside the list from 1024 px, and alone with "Volver" below. `/admin/pedidos/:orderId` shows the same card on its own page.
+- **The card:** number, status, date and total; the one action that moves the order on; cancelling and "Imprimir remito" under "⋯". What does not apply is not there. Then the products with their photo and the amounts, and the buyer (WhatsApp with the order's number, copy) and the address (copy), with the tracking number.
+- **Its history** replaces the empty "Estado" card: created, paid, preparing, shipped, delivered, with their dates. The order gives when it was created and delivered; "Actividad" (UC-37) gives when it was prepared, shipped or cancelled. **When it was paid is not in the API**, so that step has no date. An expired or cancelled order has one line instead ("Venció el 13 oct sin pago.").
+- Not shown because the API does not have them: the number of items in the list, the payment's id at Mercado Pago and an internal note.
+
+**Acceptance criteria (T-E8-46)**
+- Given orders of every status, when "Pedidos" opens, then only the paid and preparing ones show, newest first, and each tab counts its own.
+- Given 51 paid orders, when the tab opens, then its counter reads "50+", 50 orders show, and "Ver más" shows the rest in order.
+- Given `?estado=PAID`, when it opens, then only paid orders show until the chip is pressed.
+- Given an order pressed, when it opens, then the list stays, the address has it, and "Atrás" closes it.
+- Given a shipped order with its changes in "Actividad", when it opens, then the history shows those dates, and none for the payment.
+- Given an expired order, when it opens, then it says when it expired and offers no action.
+
 ---
 
 ## Changes to UC-06 (products: search and filters)

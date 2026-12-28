@@ -160,11 +160,12 @@ export function MenuItem({ onSelect, disabledReason, disabled = false, danger = 
   );
 }
 
-export function MenuLink({ to, children }: { to: string; children: ReactNode }) {
+export function MenuLink({ to, state, children }: { to: string; state?: unknown; children: ReactNode }) {
   const close = use(CloseContext);
   return (
     <Link
       to={to}
+      state={state}
       role="menuitem"
       tabIndex={-1}
       className={cn(ENTRY, 'text-foreground hover:bg-muted')}

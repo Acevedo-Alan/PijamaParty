@@ -1,28 +1,44 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ReceiptText, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
-import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
-import { FilterBar, FilterBarActions } from '../../components/ui/FilterBar.tsx';
-import { es } from '../../i18n/es.ts';
+import { cn } from '../../components/ui/cn.ts';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
+import { FilterChip } from '../../components/ui/FilterChip.tsx';
+import { ListDetail, ListDetailRow, ListDetailRows } from '../../components/ui/ListDetail.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
-import { ScreenTitle } from './ScreenTitle.tsx';
-import { formatDateTime } from '../../i18n/formatDate.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
+import { DateFilter } from './DateFilter.tsx';
 import { WORKLOAD_COUNTS_KEY } from './dashboardApi.ts';
 import { listReturn } from './listReturn.ts';
-import { fetchOrders, ORDER_STATUSES, type OrderListFilter } from './ordersApi.ts';
+import { OpenOrder } from './OrderCard.tsx';
+import { fetchOrders, ORDER_STATUSES, type OrderListFilter, type OrderStatus, type OrderSummary } from './ordersApi.ts';
+import { OrderStatusMark } from './OrderStatusMark.tsx';
+import { defaultView, mergeStatusPages, ORDER_VIEW_NAMES, ORDER_VIEWS, type StatusPage } from './orderViews.ts';
+import { ScreenTitle } from './ScreenTitle.tsx';
+import { changedParams } from './searchParams.ts';
+import { useTypedSearch } from './useTypedSearch.ts';
+import { whenPlaced } from './whenPlaced.ts';
 
 const messages = esAdmin.orderList;
+const VIEW_PARAM = 'vista';
 const STATUS_PARAM = 'estado';
 const SEARCH_PARAM = 'buscar';
 const FROM_PARAM = 'desde';
 const TO_PARAM = 'hasta';
+const OPEN_PARAM = 'pedido';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** The order number of UC-29, as the server reads it: 1001 or #1001. */
 const ORDER_NUMBER = /^#?\d{1,18}$/;
 const MAX_SEARCH = 100;
+/** Statuses with a counter: every tab's but "Todos", which has none. */
+const COUNTED = ORDER_VIEW_NAMES.flatMap((view): readonly OrderStatus[] => ORDER_VIEWS[view] ?? []);
+/** A page just read for a tab's counter serves its list too. */
+const SHARED_MS = 5_000;
 
 /** The filters in the address, so they survive opening an order and coming back. */
 function filterOf(params: URLSearchParams): OrderListFilter {
@@ -34,7 +50,7 @@ function filterOf(params: URLSearchParams): OrderListFilter {
   const q = params.get(SEARCH_PARAM)?.trim() ?? '';
   return {
     status: ORDER_STATUSES.find((value) => value === status) ?? null,
-    q: q === '' ? null : q,
+    q: q === '' || !validSearch(q) ? null : q,
     from: date(FROM_PARAM),
     to: date(TO_PARAM),
   };
@@ -48,29 +64,61 @@ function validSearch(typed: string): boolean {
   return text === '' || ORDER_NUMBER.test(text) || (length >= 2 && length <= MAX_SEARCH);
 }
 
+/** The first page of one status, kept under one key for the tab's counter and for its list. */
+function firstPageQuery(filter: OrderListFilter, status: OrderStatus | null) {
+  return {
+    queryKey: ['admin', 'orders', 'first-page', status, filter.q, filter.from, filter.to] as const,
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<StatusPage> => ({
+      status,
+      ...(await fetchOrders({ ...filter, status }, 0, signal)),
+    }),
+    staleTime: SHARED_MS,
+  };
+}
+
 /**
- * UC-18 at /admin/pedidos: the orders, newest first, 50 at a time, filtered by status, by a search (an order number or
- * the buyer's name or email) and by store dates (T-E8-06), all kept in the address.
+ * UC-18 at /admin/pedidos (T-E8-46): the orders in tabs by what there is to do with them, each with its counter, and
+ * the open one beside the list. The tab, the filters and the open order (`?pedido=`) are in the address. The server
+ * filters by one status, so a tab of two reads each apart and joins them, 50 of each at a time.
  */
 export function OrdersPage() {
   const [params, setParams] = useSearchParams();
-  // The pages this list opens return to it with the same filters.
-  const opened = listReturn(useLocation().search);
+  const queryClient = useQueryClient();
   const filter = filterOf(params);
-  const [search, setSearch] = useState(filter.q ?? '');
-  const [searchInvalid, setSearchInvalid] = useState(false);
-  const searchField = useRef<HTMLInputElement>(null);
+  const open = params.get(OPEN_PARAM);
+  const view = ORDER_VIEW_NAMES.find((name) => name === params.get(VIEW_PARAM)) ?? defaultView(filter);
+  // A link of the summary may ask for one status of the tab ("Pedidos pagados por preparar").
+  const statuses: readonly (OrderStatus | null)[] = filter.status === null ? (ORDER_VIEWS[view] ?? [null]) : [filter.status];
   const invalidPeriod = filter.from !== null && filter.to !== null && filter.from > filter.to;
   const filtered = filter.q !== null || filter.from !== null || filter.to !== null;
-  const queryClient = useQueryClient();
+  const change = (changes: Record<string, string | null>) => {
+    // Typing or dating keeps the tab, also when it was the default one.
+    setParams(changedParams(params, { [VIEW_PARAM]: view, ...changes }), { replace: true, preventScrollReset: true });
+  };
+  const search = useTypedSearch(filter.q ?? '', (q) => { change({ [SEARCH_PARAM]: q }); }, validSearch);
+
+  const counts = useQueries({
+    queries: COUNTED.map((status) => ({ ...firstPageQuery(filter, status), enabled: !invalidPeriod })),
+    combine: (answers) => new Map(answers.flatMap(({ data }) => (data === undefined ? [] : [[data.status, data] as const]))),
+  });
   const orders = useInfiniteQuery({
-    queryKey: ['admin', 'orders', 'list', filter.status, filter.q, filter.from, filter.to],
-    queryFn: ({ pageParam, signal }) => fetchOrders(filter, pageParam, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last, _pages, page) => (last.hasMore ? page + 1 : undefined),
+    queryKey: ['admin', 'orders', 'list', statuses, filter.q, filter.from, filter.to],
+    queryFn: ({ pageParam: { page, of }, signal }) =>
+      Promise.all(
+        of.map(async (status): Promise<StatusPage> =>
+          page === 0
+            ? queryClient.query(firstPageQuery(filter, status))
+            : { status, ...(await fetchOrders({ ...filter, status }, page, signal)) },
+        ),
+      ),
+    initialPageParam: { page: 0, of: statuses },
+    getNextPageParam: (last, _pages, { page }) => {
+      const of = last.filter((read) => read.hasMore).map((read) => read.status);
+      return of.length === 0 ? undefined : { page: page + 1, of };
+    },
     enabled: !invalidPeriod,
   });
-  const items = orders.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = mergeStatusPages(orders.data?.pages.flat() ?? []);
 
   // T-E8-05: the menu's count of paid orders is read again whenever the list loads from its start, alongside it
   // (T-E8-23: here and not inside the query function, which also runs on every retry). A count already on its way is
@@ -83,143 +131,174 @@ export function OrdersPage() {
     }
   }, [queryClient, loadedFromStart, loadedAt]);
 
-  function change(name: string, value: string) {
-    const next = new URLSearchParams(params);
-    if (value === '') {
-      next.delete(name);
-    } else {
-      next.set(name, value);
+  /** A tab's counter: the orders of its statuses, "50+" past the first page of any; null until all are read. */
+  function countOf(name: (typeof ORDER_VIEW_NAMES)[number]): string | null {
+    const read = ORDER_VIEWS[name]?.map((status) => counts.get(status));
+    if (read === undefined || read.some((page) => page === undefined)) {
+      return null;
     }
-    setParams(next, { replace: true });
+    const total = read.reduce((sum, page) => sum + (page?.items.length ?? 0), 0);
+    return read.some((page) => page?.hasMore) ? messages.atLeast(total) : String(total);
   }
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!validSearch(search)) {
-      setSearchInvalid(true);
-      // The error is read where the focus lands, as in "Clientes" and "Stock".
-      searchField.current?.focus();
-      return;
-    }
-    setSearchInvalid(false);
-    change(SEARCH_PARAM, search.trim());
-  }
-
-  const empty = filtered ? messages.emptyFiltered : filter.status === null ? messages.empty : messages.emptyInStatus;
+  const close = () => {
+    setParams(changedParams(params, { [OPEN_PARAM]: null }), { preventScrollReset: true });
+  };
+  const empty = filtered ? messages.emptyFiltered : view === 'hacer' && filter.status === null ? messages.emptyToDo : view === 'todos' ? messages.empty : messages.emptyInStatus;
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
-      <div className="admin-title-row">
-        <ScreenTitle screen="orders">{messages.title}</ScreenTitle>
-      </div>
-      <FilterBar aria-label={messages.filters} onSubmit={submit}>
-        <Field
-          className="min-[640px]:min-w-64 min-[640px]:flex-1"
-          hint={messages.searchHint}
-          error={searchInvalid ? messages.searchInvalid : undefined}
-        >
-          <FieldLabel>{messages.search}</FieldLabel>
-          <FieldInput
-            ref={searchField}
-            name={SEARCH_PARAM}
-            type="search"
-            value={search}
-            maxLength={MAX_SEARCH}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => {
-              setSearch(event.target.value);
-            }}
-          />
-        </Field>
-        <Field>
-          <FieldLabel>{messages.filter}</FieldLabel>
-          <FieldSelect
-            name={STATUS_PARAM}
-            value={filter.status ?? ''}
-            onChange={(event) => {
-              change(STATUS_PARAM, event.target.value);
-            }}
-          >
-            <option value="">{messages.all}</option>
-            {ORDER_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {es.tracking.statuses[value]}
-              </option>
-            ))}
-          </FieldSelect>
-        </Field>
-        <Field error={invalidPeriod ? messages.invalidPeriod : undefined}>
-          <FieldLabel>{messages.from}</FieldLabel>
-          <FieldInput
-            name={FROM_PARAM}
-            type="date"
-            autoComplete="off"
-            value={filter.from ?? ''}
-            onChange={(event) => {
-              change(FROM_PARAM, event.target.value);
-            }}
-          />
-        </Field>
-        <Field>
-          <FieldLabel>{messages.to}</FieldLabel>
-          <FieldInput
-            name={TO_PARAM}
-            type="date"
-            autoComplete="off"
-            value={filter.to ?? ''}
-            onChange={(event) => {
-              change(TO_PARAM, event.target.value);
-            }}
-          />
-        </Field>
-        <FilterBarActions>
-          <Button type="submit" variant="primary">
-            {messages.apply}
-          </Button>
-        </FilterBarActions>
-      </FilterBar>
-      {orders.isPending && !invalidPeriod && <ListSkeleton />}
-      {orders.isError && items.length === 0 && (
-        <div role="alert">
-          <p>{esAdmin.loadError}</p>
-          <button type="button" className="btn" onClick={() => void orders.refetch()}>
-            {esAdmin.retry}
-          </button>
+      {open === null && <title>{`${messages.title} | ${esAdmin.title}`}</title>}
+      {/* On a phone the open order has the whole screen. */}
+      <div className={cn('flex flex-col gap-4', open !== null && 'max-[1023px]:hidden')}>
+        <div className="admin-title-row">
+          <ScreenTitle screen="orders">{messages.title}</ScreenTitle>
         </div>
-      )}
-      {orders.isSuccess && items.length === 0 && <p>{empty}</p>}
-      {items.length > 0 && (
-        <ul className="admin-list">
-          {items.map((order) => (
-            <li key={order.id} className="admin-card">
-              <div className="admin-card-head">
-                <Link to={`/admin/pedidos/${order.id}`} state={opened} className="admin-card-title">
-                  {messages.number(order.number)}
-                </Link>
-                <span className="admin-badge">{es.tracking.statuses[order.status]}</span>
-                <span className="order-total">{formatMoney(order.totalCents)}</span>
+        <nav aria-label={messages.views} className="flex flex-wrap gap-x-1 border-b border-border">
+          {ORDER_VIEW_NAMES.map((name) => {
+            const count = countOf(name);
+            return (
+              <Link
+                key={name}
+                to={{ search: changedParams(params, { [VIEW_PARAM]: name, [STATUS_PARAM]: null, [OPEN_PARAM]: null }).toString() }}
+                replace
+                preventScrollReset
+                {...(name === view ? { 'aria-current': 'page' } : {})}
+                aria-label={count === null ? messages.viewNames[name] : messages.viewCount(messages.viewNames[name], count)}
+                className={cn(
+                  '-mb-px gap-1.5 border-b-2 border-transparent px-3 text-sm no-underline! transition-colors duration-[var(--dur-fast)] max-[639px]:px-2',
+                  'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
+                  name === view ? 'border-primary! font-bold text-primary-text' : 'font-medium text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {messages.viewNames[name]}
+                {count !== null && (
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums', name === view ? 'bg-accent text-accent-foreground' : 'bg-muted')}>
+                    {count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+        <div role="search" aria-label={messages.filters} className="flex flex-wrap items-start gap-3">
+          <Field className="min-w-60 flex-1 min-[860px]:max-w-md" error={search.valid ? undefined : messages.searchInvalid}>
+            <FieldLabel className="visually-hidden">{messages.search}</FieldLabel>
+            <FieldInput
+              name={SEARCH_PARAM}
+              type="search"
+              value={search.typed}
+              maxLength={MAX_SEARCH}
+              placeholder={messages.searchHint}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => {
+                search.setTyped(event.target.value);
+              }}
+            />
+          </Field>
+          <DateFilter
+            className="min-[640px]:pt-1"
+            label={messages.placedIn}
+            fromLabel={messages.from}
+            toLabel={messages.to}
+            from={filter.from}
+            to={filter.to}
+            problem={invalidPeriod ? messages.invalidPeriod : undefined}
+            onChange={(from, to) => {
+              change({ [FROM_PARAM]: from, [TO_PARAM]: to });
+            }}
+          />
+          {filter.status !== null && (
+            <FilterChip
+              pressed
+              className="min-[640px]:mt-1"
+              onClick={() => {
+                change({ [STATUS_PARAM]: null });
+              }}
+            >
+              {messages.onlyStatus(es.tracking.statuses[filter.status])}
+              <X aria-hidden="true" className="size-4" />
+              <span className="visually-hidden">{messages.clearStatus}</span>
+            </FilterChip>
+          )}
+        </div>
+      </div>
+      <ListDetail
+        selected={open}
+        onClose={close}
+        detailLabel={messages.card}
+        list={
+          <>
+            {orders.isPending && !invalidPeriod && <ListSkeleton />}
+            {orders.isError && items.length === 0 && (
+              <div role="alert">
+                <p>{esAdmin.loadError}</p>
+                <button type="button" className="btn" onClick={() => void orders.refetch()}>
+                  {esAdmin.retry}
+                </button>
               </div>
-              <p className="admin-card-meta">
-                {messages.buyer(order.buyerName, order.city, es.provinces[order.province])} ·{' '}
-                {formatDateTime(order.createdAt)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      {orders.isFetchNextPageError && <p role="alert">{esAdmin.loadError}</p>}
-      {orders.hasNextPage && (
-        <button
-          type="button"
-          className="btn btn-secondary show-more-btn"
-          disabled={orders.isFetchingNextPage}
-          onClick={() => void orders.fetchNextPage()}
-        >
-          {orders.isFetchingNextPage ? esAdmin.loading : esAdmin.showMore}
-        </button>
-      )}
+            )}
+            {orders.isSuccess && items.length === 0 && <p>{empty}</p>}
+            {items.length > 0 && (
+              <ListDetailRows aria-label={messages.title}>
+                {items.map((order) => (
+                  <OrderRow
+                    key={order.id}
+                    order={order}
+                    open={order.id === open}
+                    search={changedParams(params, { [OPEN_PARAM]: order.id }).toString()}
+                  />
+                ))}
+              </ListDetailRows>
+            )}
+            {orders.isFetchNextPageError && <p role="alert">{esAdmin.loadError}</p>}
+            {orders.hasNextPage && (
+              <button
+                type="button"
+                className="btn btn-secondary show-more-btn"
+                disabled={orders.isFetchingNextPage}
+                onClick={() => void orders.fetchNextPage()}
+              >
+                {orders.isFetchingNextPage ? esAdmin.loading : esAdmin.showMore}
+              </button>
+            )}
+          </>
+        }
+        detail={
+          open === null ? (
+            <EmptyState icon={<ReceiptText />} title={messages.chooseOne}>
+              {messages.chooseOneHint}
+            </EmptyState>
+          ) : (
+            <div className="flex min-w-0 flex-col gap-4">
+              <Button variant="ghost" className="self-start min-[1024px]:hidden" onClick={close}>
+                <ArrowLeft aria-hidden="true" />
+                {messages.back}
+              </Button>
+              <OpenOrder key={open} orderId={open} heading="h2" slipState={listReturn(`?${params.toString()}`)} />
+            </div>
+          )
+        }
+      />
     </>
+  );
+}
+
+function OrderRow({ order, open, search }: { order: OrderSummary; open: boolean; search: string }) {
+  // What ended without a sale steps back; its text keeps a readable contrast.
+  const closed = order.status === 'EXPIRED' || order.status === 'CANCELLED';
+  return (
+    <ListDetailRow rowKey={order.id} open={open} to={{ search }}>
+      <span className={cn('grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5', closed && 'text-muted-foreground')}>
+        <span className="font-bold tabular-nums">{messages.number(order.number)}</span>
+        <span className="truncate font-medium">{order.buyerName}</span>
+        <span className="text-right font-bold tabular-nums">{formatMoney(order.totalCents)}</span>
+        <span className="col-span-2 truncate text-[13px] text-muted-foreground">
+          {whenPlaced(order.createdAt)} · {order.city}
+        </span>
+        <OrderStatusMark status={order.status} className="justify-self-end" />
+      </span>
+    </ListDetailRow>
   );
 }

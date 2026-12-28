@@ -54,6 +54,8 @@ export interface AdminOrder {
   status: OrderStatus;
   nextStatuses: OrderStatus[];
   createdAt: Date;
+  /** Its last change of any kind. */
+  updatedAt: Date;
   deliveredAt: Date | null;
   buyer: { name: string; email: string; phone: string; nationalId: string };
   address: {
@@ -157,6 +159,7 @@ function toOrder(body: DetailResponse): AdminOrder {
     status,
     nextStatuses: body.nextStatuses ?? [],
     createdAt: new Date(createdAt),
+    updatedAt: new Date(body.updatedAt ?? createdAt),
     deliveredAt: body.deliveredAt ? new Date(body.deliveredAt) : null,
     buyer: {
       // D-13: the order keeps both; the back office shows "Nombre Apellido".

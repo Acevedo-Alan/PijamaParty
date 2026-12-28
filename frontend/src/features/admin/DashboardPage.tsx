@@ -91,7 +91,7 @@ const LEVELS: readonly { level: Level; icon: LucideIcon; entries: readonly TodoE
     level: 'urgent',
     icon: CircleAlert,
     entries: [
-      todo('emailAlerts', '/admin/pedidos'),
+      todo('emailAlerts', '/admin/pedidos?vista=todos'),
       todo('receivedWithdrawals', '/admin/arrepentimientos?estado=RECEIVED'),
     ],
   },
@@ -438,7 +438,7 @@ function RecentOrders({ orders, order }: { orders: Dashboard['recentOrders']; or
         <CardTitle id={titleId}>{messages.recentOrders.title}</CardTitle>
         {orders.length > 0 && (
           <Button asChild variant="link" size="sm">
-            <Link to="/admin/pedidos">{messages.recentOrders.seeAll}</Link>
+            <Link to="/admin/pedidos?vista=todos">{messages.recentOrders.seeAll}</Link>
           </Button>
         )}
       </CardHeader>

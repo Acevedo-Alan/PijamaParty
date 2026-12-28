@@ -51,12 +51,13 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   await admin.goto('/admin/pedidos');
   const orderSearch = admin.getByRole('search', { name: 'Buscar pedidos' });
   await orderSearch.getByLabel('Buscar').fill(String(orderNumber));
-  await orderSearch.getByRole('button', { name: 'Buscar' }).click();
-  await admin.getByRole('link', { name: orderLink, exact: true }).click();
-  await expect(admin.getByRole('heading', { level: 1, name: `Pedido ${orderLink}` })).toBeVisible();
+  // It opens beside the list (T-E8-46).
+  await admin.getByRole('link', { name: orderLink }).click();
+  await expect(admin.getByRole('heading', { level: 2, name: `Pedido ${orderLink}` })).toBeVisible();
   await admin.getByRole('button', { name: 'Preparar' }).click();
   await expect(admin.getByText('Pedido actualizado: En preparación.')).toBeVisible();
-  await admin.getByRole('link', { name: 'Imprimir remito' }).click();
+  await admin.getByRole('button', { name: 'Más acciones del pedido' }).click();
+  await admin.getByRole('menuitem', { name: 'Imprimir remito' }).click();
   // The slip itself is an article named after the order; "Remito del pedido" is the tab's title.
   await expect(admin.getByRole('article', { name: `Pedido ${orderLink}` })).toBeVisible();
   await expect(admin.getByText(variant.sku)).toBeVisible();

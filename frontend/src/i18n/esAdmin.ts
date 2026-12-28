@@ -616,26 +616,39 @@ export const esAdmin = {
   },
   orderList: {
     title: 'Pedidos',
-    filter: 'Estado',
-    all: 'Todos',
+    /** T-E8-46: the tabs, and what each says with its counter to a screen reader. */
+    views: 'Pedidos por estado',
+    viewNames: { hacer: 'Para hacer', enviados: 'Enviados', pendientes: 'Pago pendiente', cerrados: 'Vencidos y cancelados', todos: 'Todos' },
+    viewCount: (name: string, count: string) => `${name}: ${count}`,
+    /** Past the first page the list reads, e.g. "50+". */
+    atLeast: (count: number) => `${formatNumber(count)}+`,
+    /** The one status a link of the summary asks for, and what pressing it does. */
+    onlyStatus: (status: string) => `Solo: ${status}`,
+    clearStatus: 'quitar el filtro',
+    placedIn: 'Fecha del pedido',
+    card: 'Detalle del pedido',
+    chooseOne: 'Elegí un pedido',
+    chooseOneHint: 'Acá vas a ver sus productos, el comprador y el envío.',
+    back: 'Volver',
+    emptyToDo: '¡Todo al día! No hay pedidos para preparar ni para enviar.',
     empty: 'No hay pedidos.',
     emptyInStatus: 'No hay pedidos en este estado.',
     emptyFiltered: 'No hay pedidos con estos filtros.',
     /** T-E8-06: the search and the dates. */
     filters: 'Buscar pedidos',
     search: 'Buscar',
-    searchHint: 'Número de pedido, o nombre, apellido o email del comprador.',
+    searchHint: 'Número, nombre o email del comprador',
     searchInvalid: 'Escribí un número de pedido o al menos 2 letras.',
     from: 'Desde',
     to: 'Hasta',
     invalidPeriod: 'La fecha “Desde” no puede ser posterior a “Hasta”.',
-    apply: 'Buscar',
     /** The order number, e.g. "#1001". */
     number: (number: number) => `#${String(number)}`,
-    /** Who and where, e.g. "Ana Pérez · Santa Fe, Santa Fe". */
-    buyer: (name: string, city: string, province: string) => `${name} · ${city}, ${province}`,
   },
   /** T-E8-10, UC-34: "Clientes", the registered customers. */
+  /** T-E8-46: the time of something of today or yesterday, e.g. "Hoy, 14:30". */
+  today: (time: string) => `Hoy, ${time}`,
+  yesterday: (time: string) => `Ayer, ${time}`,
   /** T-E8-44: the date chips over a list. */
   dateShortcuts: { WEEK: 'Esta semana', MONTH: 'Este mes', QUARTER: 'Últimos 3 meses', CUSTOM: 'Fechas' },
   customerList: {
@@ -923,7 +936,21 @@ export const esAdmin = {
     title: (number: number) => `Pedido #${String(number)}`,
     /** When it was placed, already formatted, e.g. "Hecho el 13/10/2026, 15:00". */
     placedAt: (dateTime: string) => `Hecho el ${dateTime}`,
-    deliveredAt: (dateTime: string) => `Entregado el ${dateTime}`,
+    /** T-E8-46: its history; the steps not reached yet say so to a screen reader. */
+    history: 'Historial del pedido',
+    steps: { AWAITING_PAYMENT: 'Creado', PAID: 'Pagado', PREPARING: 'Preparando', SHIPPED: 'Enviado', DELIVERED: 'Entregado' },
+    stepPending: ' (todavía no)',
+    expiredUnpaid: (day: string) => `Venció el ${day} sin pago.`,
+    expiredOn: (day: string) => `Venció el ${day}.`,
+    cancelledOn: (day: string) => `Se canceló el ${day}.`,
+    more: 'Más acciones del pedido',
+    whatsApp: 'WhatsApp',
+    /** What the chat opens with: the order's number and nothing else about it. */
+    whatsAppText: (number: number) => `¡Hola! Te escribimos de Pijama Party Santa Fe por tu pedido #${String(number)}.`,
+    copyPhone: 'Copiar el teléfono',
+    copyEmail: 'Copiar el email',
+    copyAddress: 'Copiar dirección',
+    copyShipment: 'Copiar el número de seguimiento',
     alerts: {
       /** The procedure code, and whether it came after the 10-day term. */
       WITHDRAWAL_REQUESTED: (code: string, outOfTerm: boolean) =>
@@ -948,13 +975,12 @@ export const esAdmin = {
     items: 'Productos',
     /** A line's color, size, quantity and unit price, e.g. "Rosa · Talle M · 2 × $ 20.000". */
     lineDetail: (color: string, size: string, quantity: number, unitPrice: string) =>
-      `${color} · Talle ${size} · ${String(quantity)} × ${unitPrice}`,
+      `${color} · Talle ${size} · ${String(quantity)}\u00a0×\u00a0${unitPrice}`,
     payment: (provider: string) => `Pago con ${provider === 'MERCADOPAGO' ? 'MercadoPago' : provider}`,
     shipment: 'Número de seguimiento',
     correctShipment: 'Corregir número',
     correctedShipment: 'Número de seguimiento corregido.',
-    status: 'Estado',
-    changeTo: 'Pasar a',
+    changeTo: 'Acciones del pedido',
     /** The action that moves the order to each status. */
     actions: {
       PREPARING: 'Preparar',

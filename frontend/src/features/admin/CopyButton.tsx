@@ -12,13 +12,15 @@ interface CopyButtonProps {
   /** What it copies, for screen readers; also its text when `showLabel`. */
   label: string;
   showLabel?: boolean;
+  /** Only the icon, where "Copiar" does not fit beside what it copies. */
+  iconOnly?: boolean;
 }
 
 /**
  * "Copiar", then "Copiado" for a moment once the text is on the clipboard. The status region sits next to the button,
  * not inside it, so screen readers announce it; it empties again, so a second copy is announced too.
  */
-export function CopyButton({ text, label, showLabel = false }: CopyButtonProps) {
+export function CopyButton({ text, label, showLabel = false, iconOnly = false }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -46,13 +48,14 @@ export function CopyButton({ text, label, showLabel = false }: CopyButtonProps) 
     <>
       <Button
         variant={showLabel ? 'secondary' : 'ghost'}
-        size="sm"
-        className="max-[639px]:min-h-11"
+        size={iconOnly ? 'icon' : 'sm'}
+        className={iconOnly ? 'min-[640px]:size-9' : 'max-[639px]:min-h-11'}
         aria-label={label}
+        title={iconOnly ? label : undefined}
         onClick={() => void copy()}
       >
         {copied ? <Check aria-hidden="true" className="text-success" /> : <Copy aria-hidden="true" />}
-        <span aria-hidden="true">{copied ? messages.copied : showLabel ? label : messages.copy}</span>
+        {!iconOnly && <span aria-hidden="true">{copied ? messages.copied : showLabel ? label : messages.copy}</span>}
       </Button>
       <span role="status" className="sr-only">
         {copied ? messages.copied : ''}

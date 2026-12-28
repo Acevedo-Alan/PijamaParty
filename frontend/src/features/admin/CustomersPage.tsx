@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ArrowLeft, CalendarDays, UserRound } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { ArrowLeft, UserRound } from 'lucide-react';
+import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -13,8 +13,9 @@ import { formatDate } from '../../i18n/formatDate.ts';
 import { CustomerCard, Initials } from './CustomerCard.tsx';
 import { fetchCustomers, type CustomerListFilter, type CustomerSummary } from './customersApi.ts';
 import { CUSTOMER_SEGMENTS, inSegment, type CustomerSegment } from './customerSegments.ts';
+import { DateFilter } from './DateFilter.tsx';
 import { ScreenTitle } from './ScreenTitle.tsx';
-import { DATE_SHORTCUTS, shortcutStart } from './storeDates.ts';
+import { changedParams } from './searchParams.ts';
 import { useTypedSearch } from './useTypedSearch.ts';
 
 const messages = esAdmin.customerList;
@@ -54,19 +55,6 @@ function filterOf(params: URLSearchParams): CustomerListFilter {
   return { q: q === '' || !validSearch(q) ? null : q, from: date(FROM_PARAM), to: date(TO_PARAM) };
 }
 
-/** The same address with these parameters changed; null takes one out. */
-function changed(params: URLSearchParams, changes: Record<string, string | null>): URLSearchParams {
-  const next = new URLSearchParams(params);
-  for (const [name, value] of Object.entries(changes)) {
-    if (value === null || value === '') {
-      next.delete(name);
-    } else {
-      next.set(name, value);
-    }
-  }
-  return next;
-}
-
 /**
  * UC-34 at /admin/clientes (T-E8-10, T-E8-44): the registered customers on the left, filtered while the search is
  * typed, by registration date and by group, and the open one's card on the right. All of it is in the address, the open
@@ -82,7 +70,7 @@ export function CustomersPage() {
   const invalidPeriod = filter.from !== null && filter.to !== null && filter.from > filter.to;
   const filtered = filter.q !== null || filter.from !== null || filter.to !== null || segment !== null;
   const change = (changes: Record<string, string | null>) => {
-    setParams(changed(params, changes), { replace: true, preventScrollReset: true });
+    setParams(changedParams(params, changes), { replace: true, preventScrollReset: true });
   };
   const search = useTypedSearch(filter.q ?? '', (q) => { change({ [SEARCH_PARAM]: q }); }, validSearch);
   const customers = useInfiniteQuery({
@@ -140,7 +128,17 @@ export function CustomersPage() {
             </FilterChip>
           ))}
         </div>
-        <Dates filter={filter} invalid={invalidPeriod} onChange={(from, to) => { change({ [FROM_PARAM]: from, [TO_PARAM]: to }); }} />
+        <DateFilter
+          label={messages.registeredIn}
+          fromLabel={messages.from}
+          toLabel={messages.to}
+          from={filter.from}
+          to={filter.to}
+          problem={invalidPeriod ? messages.invalidPeriod : undefined}
+          onChange={(from, to) => {
+            change({ [FROM_PARAM]: from, [TO_PARAM]: to });
+          }}
+        />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="m-0 text-[13px] text-muted-foreground">
@@ -177,7 +175,7 @@ export function CustomersPage() {
               key={customer.id}
               customer={customer}
               open={customer.id === open}
-              search={changed(params, { [OPEN_PARAM]: customer.id }).toString()}
+              search={changedParams(params, { [OPEN_PARAM]: customer.id }).toString()}
             />
           ))}
         </ListDetailRows>
@@ -200,7 +198,7 @@ export function CustomersPage() {
   );
 
   const close = () => {
-    setParams(changed(params, { [OPEN_PARAM]: null }), { preventScrollReset: true });
+    setParams(changedParams(params, { [OPEN_PARAM]: null }), { preventScrollReset: true });
   };
   return (
     <>
@@ -247,73 +245,5 @@ function CustomerRow({ customer, open, search }: { customer: CustomerSummary; op
         <span className="text-xs text-muted-foreground">{messages.since(formatDate(customer.registeredAt))}</span>
       </span>
     </ListDetailRow>
-  );
-}
-
-interface DatesProps {
-  filter: CustomerListFilter;
-  invalid: boolean;
-  onChange: (from: string | null, to: string | null) => void;
-}
-
-/** When they registered: three shortcuts, and "Fechas" for any other period. */
-function Dates({ filter: { from, to }, invalid, onChange }: DatesProps) {
-  const id = useId();
-  const shortcut = to === null ? (DATE_SHORTCUTS.find((candidate) => shortcutStart(candidate) === from) ?? null) : null;
-  const custom = shortcut === null && (from !== null || to !== null);
-  const [opened, setOpened] = useState(custom);
-  return (
-    <div role="group" aria-label={messages.registeredIn} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {DATE_SHORTCUTS.map((candidate) => (
-          <FilterChip
-            key={candidate}
-            pressed={shortcut === candidate}
-            onClick={() => {
-              onChange(shortcut === candidate ? null : shortcutStart(candidate), null);
-            }}
-          >
-            {esAdmin.dateShortcuts[candidate]}
-          </FilterChip>
-        ))}
-        <FilterChip
-          pressed={custom}
-          aria-expanded={opened}
-          aria-controls={id}
-          onClick={() => {
-            setOpened(!opened);
-          }}
-        >
-          <CalendarDays aria-hidden="true" className="size-4" />
-          {esAdmin.dateShortcuts.CUSTOM}
-        </FilterChip>
-      </div>
-      <div id={id} hidden={!opened} className={opened ? 'grid grid-cols-2 gap-2' : undefined}>
-        <Field error={invalid ? messages.invalidPeriod : undefined}>
-          <FieldLabel>{messages.from}</FieldLabel>
-          <FieldInput
-            name={FROM_PARAM}
-            type="date"
-            autoComplete="off"
-            value={from ?? ''}
-            onChange={(event) => {
-              onChange(event.target.value, to);
-            }}
-          />
-        </Field>
-        <Field>
-          <FieldLabel>{messages.to}</FieldLabel>
-          <FieldInput
-            name={TO_PARAM}
-            type="date"
-            autoComplete="off"
-            value={to ?? ''}
-            onChange={(event) => {
-              onChange(from, event.target.value);
-            }}
-          />
-        </Field>
-      </div>
-    </div>
   );
 }

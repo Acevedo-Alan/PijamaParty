@@ -131,11 +131,13 @@ describe('packing slip (UC-18, T-E8-07)', () => {
     renderRoute('/admin/pedidos/o-1');
 
     await screen.findByRole('heading', { level: 1, name: detail.title(1001) });
-    const link = screen.queryByRole('link', { name: messages.print });
+    // Under the order's "⋯" (T-E8-46), which is not there when it has nothing.
+    const more = screen.queryByRole('button', { name: detail.more });
     if (shown) {
-      expect(link).toHaveAttribute('href', '/admin/pedidos/o-1/remito');
+      await userEvent.click(more as HTMLElement);
+      expect(screen.getByRole('menuitem', { name: messages.print })).toHaveAttribute('href', '/admin/pedidos/o-1/remito');
     } else {
-      expect(link).not.toBeInTheDocument();
+      expect(more).not.toBeInTheDocument();
     }
   });
 });

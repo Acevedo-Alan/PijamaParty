@@ -799,12 +799,6 @@
 
 /* UC-18: the orders */
 
-.order-total {
-  margin-left: auto;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Long lists (50 more at a time) skip laying out the cards off screen, as the Stock rows do (T-E8-14) */
 .admin-list > .admin-card:not(.stock-row) {
   content-visibility: auto;
@@ -817,22 +811,6 @@
   background: var(--surface);
   border-radius: var(--radius-s);
   font-weight: 600;
-}
-
-.order-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.order-amounts {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 12px;
-}
-
-.order-amounts dd {
-  text-align: right;
 }
 
 /* A link that looks like a button among the actions (UC-05: the size guide of a category). */
