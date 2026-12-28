@@ -639,6 +639,8 @@ export const es = {
     backLabel: 'Volver al menú',
     /** T-E7-39: the first link of the "Todo" level, to every product. */
     seeAll: 'Ver todo',
+    /** T-E7-140: a link of the phone menu that leaves the store, e.g. "Instagram (se abre en una pestaña nueva)". */
+    external: (name: string) => `${name} (se abre en una pestaña nueva)`,
     /** T-E7-39: the ticker above the header; no installments or discounts here (D-01, D-02). */
     ticker: {
       label: 'Anuncios',

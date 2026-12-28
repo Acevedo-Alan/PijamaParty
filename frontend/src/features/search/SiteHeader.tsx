@@ -6,7 +6,7 @@ import { SignOutNotice } from '../account/signOutFlow.tsx';
 import { WelcomeNotice } from '../account/welcome.tsx';
 import { CartButton } from '../cart/CartButton.tsx';
 import { AnnouncementTicker } from './AnnouncementTicker.tsx';
-import { HeaderSearch } from './HeaderSearch.tsx';
+import { HeaderSearch, type HeaderSearchHandle } from './HeaderSearch.tsx';
 import { MobileMenu } from './MobileMenu.tsx';
 import { isPurchasePath } from './purchasePaths.ts';
 import { StoreLogo } from './StoreLogo.tsx';
@@ -22,6 +22,7 @@ import { useHeaderScroll } from './useHeaderScroll.ts';
  */
 export function SiteHeader() {
   const header = useRef<HTMLElement>(null);
+  const search = useRef<HeaderSearchHandle>(null);
   const { scrolled, hidden } = useHeaderScroll(header);
   const purchase = isPurchasePath(useLocation().pathname);
 
@@ -35,7 +36,13 @@ export function SiteHeader() {
         data-hidden={hidden || undefined}
       >
         <div className="wrap header-row">
-          {!purchase && <MobileMenu />}
+          {!purchase && (
+            <MobileMenu
+              onSearch={() => {
+                search.current?.open();
+              }}
+            />
+          )}
           <Link to="/" className="logo">
             <StoreLogo />
           </Link>
@@ -45,7 +52,7 @@ export function SiteHeader() {
             </nav>
           )}
           <div className="header-tools">
-            {!purchase && <HeaderSearch />}
+            {!purchase && <HeaderSearch ref={search} />}
             <HeaderAccount />
             <CartButton />
           </div>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { SHOW_LISTING } from '../catalog/HomePage.tsx';
 import { parseCriteria } from '../catalog/listingCriteria.ts';
@@ -30,7 +31,16 @@ export function useStoreLinks(): StoreLink[] {
  * One link of the store navigation: it opens the home listing with its filter, and is marked as the current page
  * when that listing is shown.
  */
-export function StoreNavigationLink({ link, onChoose }: { link: StoreLink; onChoose?: (() => void) | undefined }) {
+export function StoreNavigationLink({
+  link,
+  onChoose,
+  children,
+}: {
+  link: StoreLink;
+  onChoose?: (() => void) | undefined;
+  /** After the label. */
+  children?: ReactNode;
+}) {
   return (
     <Link
       to={{ pathname: '/', search: link.search }}
@@ -39,6 +49,7 @@ export function StoreNavigationLink({ link, onChoose }: { link: StoreLink; onCho
       onClick={onChoose}
     >
       {link.label}
+      {children}
     </Link>
   );
 }

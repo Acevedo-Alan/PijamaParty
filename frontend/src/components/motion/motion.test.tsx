@@ -159,6 +159,25 @@ describe('side panels (E7 motion)', () => {
     });
   });
 
+  it('given a browser that sends "close" once the panel has left the page, when it closes, then who opened it is still told, once (T-E7-140)', async () => {
+    const onClosed = vi.fn();
+    vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      setTimeout(() => this.dispatchEvent(new Event('close')), 20);
+    });
+    render(<Panel onClosed={onClosed} />);
+    openPanel();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+
+    await waitFor(() => {
+      expect(onClosed).toHaveBeenCalledOnce();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(onClosed).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
+
   it('given an open panel, when Escape is pressed, then the panel slides out instead of closing at once', async () => {
     render(<Panel />);
     const dialog = openPanel();
