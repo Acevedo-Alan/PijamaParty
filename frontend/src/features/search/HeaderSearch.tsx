@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useLocation } from 'react-router';
 import { useBackdropPress } from '../../components/motion/useBackdropPress.ts';
 import { useVisibleViewport } from '../../components/useVisibleViewport.ts';
@@ -13,6 +13,10 @@ function useShownText(): string {
   return pathname === '/buscar' ? (searchText(new URLSearchParams(search).get('q')) ?? '') : '';
 }
 
+export interface HeaderSearchHandle {
+  open: () => void;
+}
+
 function reachFor() {
   void loadSearchPanel();
 }
@@ -21,8 +25,9 @@ function reachFor() {
  * The header search (UC-26, T-E1-35): what looks like a field from 960 px, and an icon below that, open the same
  * dialog, over the whole screen on a phone. Both buttons are rendered and CSS shows one. The dialog keeps the focus
  * inside and gives it back to the button; what is under its field is downloaded when the visitor reaches for it.
+ * `ref` opens it from elsewhere in the header: the phone menu's own field (T-E7-140).
  */
-export function HeaderSearch() {
+export function HeaderSearch({ ref }: { ref?: Ref<HeaderSearchHandle> }) {
   const shownText = useShownText();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -33,6 +38,8 @@ export function HeaderSearch() {
     setOpen(true);
     dialog.current?.showModal();
   }
+
+  useImperativeHandle(ref, () => ({ open: show }));
 
   function close() {
     dialog.current?.close();
@@ -75,7 +82,7 @@ export function HeaderSearch() {
   );
 }
 
-function SearchIcon() {
+export function SearchIcon() {
   return (
     <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="11" cy="11" r="5.5" />

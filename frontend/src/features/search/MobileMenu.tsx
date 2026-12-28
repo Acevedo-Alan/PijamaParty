@@ -6,6 +6,7 @@ import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { staggered, useEntranceMotion } from '../../components/motion/useActionMotion.ts';
 import { es } from '../../i18n/es.ts';
 import { MenuAccountLinks, PersonIcon, SIGN_IN_PATH } from '../account/AccountLink.tsx';
+import { ORDERS_PATH } from '../account/paths.ts';
 import { useCustomer } from '../account/useCustomer.ts';
 import { EMPTY_CART, unitCount } from '../cart/cartApi.ts';
 import { BagIcon } from '../cart/CartButton.tsx';
@@ -14,6 +15,9 @@ import { useCart } from '../cart/useCart.ts';
 import { FAQ_PATH, SIZE_GUIDES_PATH } from '../help/FaqLink.tsx';
 import { whatsAppUrl } from '../help/storeContact.ts';
 import { useStoreContact } from '../help/useStoreContact.ts';
+import { NO_FILTERS } from '../catalog/listingCriteria.ts';
+import { useFilterCounts } from '../catalog/useFilterCounts.ts';
+import { SearchIcon } from './HeaderSearch.tsx';
 import { useLinkedNetworks, whatsAppIcon } from './socialNetworks.tsx';
 import { StoreLogo } from './StoreLogo.tsx';
 import { StoreNavigationLink, useStoreLinks, type StoreLink } from './StoreNavigation.tsx';
@@ -27,6 +31,24 @@ function Chevron({ direction }: { direction: 'left' | 'right' }) {
   return (
     <svg className="menu-chevron" viewBox="0 0 24 24" aria-hidden="true">
       <path d={direction === 'right' ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
+    </svg>
+  );
+}
+
+/** T-E7-140: an arrow leaving a box, for what opens outside the store. */
+function ExternalIcon() {
+  return (
+    <svg className="menu-chevron menu-external" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M13.5 5H19v5.5M19 5l-8 8M10 6H6.5A1.5 1.5 0 0 0 5 7.5v10A1.5 1.5 0 0 0 6.5 19h10a1.5 1.5 0 0 0 1.5-1.5V14" />
+    </svg>
+  );
+}
+
+/** A receipt with its lines, for "Mis pedidos". */
+function OrdersIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -50,6 +72,12 @@ const questionIcon = (
   </svg>
 );
 
+/** `aria-current` for a link of the menu to the page shown. */
+function useCurrentPage(): (path: string) => 'page' | undefined {
+  const { pathname } = useLocation();
+  return (path) => (pathname === path ? 'page' : undefined);
+}
+
 interface OpenLevel {
   /** Opens a level; the button that asked is where the focus returns from it. */
   open: (level: SubLevel, opener: HTMLButtonElement) => void;
@@ -58,18 +86,19 @@ interface OpenLevel {
 /**
  * The account first, then "Mi carrito" with its units and "Guía de talles", smaller than the navigation, each after its
  * icon (T-E7-37, T-E7-39). Signed out the account is "Ingresar", the sign-in page (which offers "Crear cuenta"); with a
- * session it is "Mi cuenta", which opens its level.
+ * session it is "Mi cuenta", which opens its level, and "Mis pedidos" (T-E7-140).
  */
 function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpenCart: () => void } & OpenLevel) {
   const count = unitCount(useCart().data ?? EMPTY_CART);
   const customer = useCustomer();
+  const current = useCurrentPage();
   return (
     <section className="menu-shortcuts" aria-label={es.header.shortcuts}>
       <ul>
         {customer !== undefined && (
           <li>
             {customer === null ? (
-              <Link to={SIGN_IN_PATH} onClick={onChoose}>
+              <Link to={SIGN_IN_PATH} aria-current={current(SIGN_IN_PATH)} onClick={onChoose}>
                 <PersonIcon />
                 {es.account.signInLink}
               </Link>
@@ -87,6 +116,14 @@ function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpe
             )}
           </li>
         )}
+        {customer !== undefined && customer !== null && (
+          <li>
+            <Link to={ORDERS_PATH} aria-current={current(ORDERS_PATH)} onClick={onChoose}>
+              <OrdersIcon />
+              {es.account.area.orders}
+            </Link>
+          </li>
+        )}
         <li>
           <button type="button" aria-haspopup="dialog" aria-label={es.header.cartShortcut(count)} onClick={onOpenCart}>
             <BagIcon />
@@ -99,7 +136,7 @@ function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpe
           </button>
         </li>
         <li>
-          <Link to={SIZE_GUIDES_PATH} onClick={onChoose}>
+          <Link to={SIZE_GUIDES_PATH} aria-current={current(SIZE_GUIDES_PATH)} onClick={onChoose}>
             <TapeIcon />
             {es.footer.sizeGuides}
           </Link>
@@ -109,13 +146,13 @@ function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpe
   );
 }
 
-/** What each card of the help shows: the drawing, the words and the arrow. */
-function HelpCard({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+/** What each card of the help shows: the drawing, the words and the arrow, another one for what leaves the store. */
+function HelpCard({ icon, external = false, children }: { icon: ReactNode; external?: boolean; children: ReactNode }) {
   return (
     <>
       {icon}
       <span>{children}</span>
-      <Chevron direction="right" />
+      {external ? <ExternalIcon /> : <Chevron direction="right" />}
     </>
   );
 }
@@ -128,6 +165,7 @@ function MenuHelp({ onChoose }: { onChoose: () => void }) {
   const titleId = useId();
   const number = useStoreContact().whatsAppNumber;
   const networks = useLinkedNetworks(false);
+  const current = useCurrentPage();
   return (
     <section className="menu-help" aria-labelledby={titleId}>
       <p id={titleId} className="menu-help-title">
@@ -136,21 +174,26 @@ function MenuHelp({ onChoose }: { onChoose: () => void }) {
       <FloralDivider />
       <ul>
         <li>
-          <Link to={FAQ_PATH} onClick={onChoose}>
+          <Link to={FAQ_PATH} aria-current={current(FAQ_PATH)} onClick={onChoose}>
             <HelpCard icon={questionIcon}>{es.faq.title}</HelpCard>
           </Link>
         </li>
         {number !== undefined && (
           <li>
-            <a href={whatsAppUrl(number)} target="_blank" rel="noopener noreferrer">
-              <HelpCard icon={whatsAppIcon}>{es.contact.whatsAppButton}</HelpCard>
+            <a
+              href={whatsAppUrl(number)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={es.header.external(es.contact.whatsAppButton)}
+            >
+              <HelpCard icon={whatsAppIcon} external>{es.contact.whatsAppButton}</HelpCard>
             </a>
           </li>
         )}
         {networks.map(({ name, url, icon }) => (
           <li key={name}>
-            <a href={url} target="_blank" rel="noopener noreferrer" aria-label={name}>
-              <HelpCard icon={icon}>{name}</HelpCard>
+            <a href={url} target="_blank" rel="noopener noreferrer" aria-label={es.header.external(name)}>
+              <HelpCard icon={icon} external>{name}</HelpCard>
             </a>
           </li>
         ))}
@@ -159,22 +202,34 @@ function MenuHelp({ onChoose }: { onChoose: () => void }) {
   );
 }
 
-/** The "Todo" level (T-E7-39): every product, then the active categories by position, the one shown marked. */
+/**
+ * The "Todo" level (T-E7-39): every product, as a pill with how many are published (T-E7-140; the number of the
+ * filters' own counts), then the active categories by position, the one shown marked.
+ */
 function AllLevel({ all, onChoose }: { all: StoreLink; onChoose: () => void }) {
   const categories = useShopCategories().data ?? [];
-  const { pathname } = useLocation();
+  const current = useCurrentPage();
+  const total = useFilterCounts(undefined, undefined, NO_FILTERS)?.total;
   return (
     <>
       <h3 className="menu-level-title">{all.label}</h3>
+      <div className="menu-see-all">
+        <StoreNavigationLink link={{ ...all, label: es.header.seeAll }} onChoose={onChoose}>
+          {total !== undefined && total > 0 && (
+            <>
+              {' '}
+              <span className="menu-total">{es.catalog.productCount(total)}</span>
+            </>
+          )}
+        </StoreNavigationLink>
+      </div>
+      <FloralDivider />
       <ul className="menu-links menu-sub-links">
-        <li>
-          <StoreNavigationLink link={{ ...all, label: es.header.seeAll }} onChoose={onChoose} />
-        </li>
         {categories.map((category) => {
           const path = `/categoria/${category.slug}`;
           return (
             <li key={category.slug}>
-              <Link to={path} aria-current={pathname === path ? 'page' : undefined} onClick={onChoose}>
+              <Link to={path} aria-current={current(path)} onClick={onChoose}>
                 {category.name}
               </Link>
             </li>
@@ -205,10 +260,12 @@ function AccountLevel({ onChoose }: { onChoose: () => void }) {
 function MenuContents({
   titleId,
   onClose,
+  onSearch,
   onOpenCart,
 }: {
   titleId: string;
   onClose: () => void;
+  onSearch: () => void;
   onOpenCart: () => void;
 }) {
   const entrance = useEntranceMotion('left');
@@ -269,6 +326,11 @@ function MenuContents({
       </div>
       <div className="menu-levels" data-level={level}>
         <div className="menu-level menu-level-root" inert={inLevel}>
+          {/* T-E7-140: what looks like a field opens the store's search once the menu has closed. */}
+          <button type="button" className="menu-search" aria-label={es.search.open} aria-haspopup="dialog" onClick={onSearch}>
+            <SearchIcon />
+            {es.search.placeholder}
+          </button>
           <nav aria-label={es.header.navigation}>
             <ul className="menu-links">
               {links.map((link, index) => (
@@ -306,13 +368,13 @@ function MenuContents({
 /**
  * The phone menu below 860 px (UC-31, T-E7-39): a full-height panel that slides in from the left, edge to edge, with
  * levels that slide in from the right. As a modal dialog it keeps the focus inside; Escape, a tap outside or a chosen
- * link closes it, and the focus goes back to the menu button. "Mi carrito" opens the cart panel once the menu has
- * closed, so the panel's close returns the focus to the menu button too.
+ * link closes it, and the focus goes back to the menu button. "Mi carrito" and the search open once the menu has
+ * closed, so closing them returns the focus to the menu button too.
  */
-export function MobileMenu() {
+export function MobileMenu({ onSearch }: { onSearch: () => void }) {
   const [isOpen, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const cartAfterClose = useRef(false);
+  const afterClose = useRef<(() => void) | null>(null);
   const cartPanel = useCartPanel();
   const titleId = useId();
 
@@ -344,17 +406,20 @@ export function MobileMenu() {
         onDismiss={close}
         onClosed={() => {
           button.current?.focus();
-          if (cartAfterClose.current) {
-            cartAfterClose.current = false;
-            cartPanel.open();
-          }
+          const next = afterClose.current;
+          afterClose.current = null;
+          next?.();
         }}
       >
         <MenuContents
           titleId={titleId}
           onClose={close}
+          onSearch={() => {
+            afterClose.current = onSearch;
+            close();
+          }}
           onOpenCart={() => {
-            cartAfterClose.current = true;
+            afterClose.current = cartPanel.open;
             close();
           }}
         />

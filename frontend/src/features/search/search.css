@@ -596,8 +596,10 @@ header.site[data-scrolled]::before {
    the first level and the level that slides in over it from the right (drill-down), each scrolling on its own when it
    does not fit. */
 .menu-panel {
-  width: min(440px, 100vw);
+  /* Not 100vw: beside a scroll bar that is wider than the panel's room, and the close button was cut (T-E7-140). */
+  width: min(440px, 100%);
   max-width: none;
+  height: 100vh;
   height: 100dvh;
   max-height: none;
   margin: 0 auto 0 0;
@@ -617,7 +619,7 @@ header.site[data-scrolled]::before {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .menu-head {
@@ -720,8 +722,14 @@ header.site[data-scrolled]::before {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-3) var(--space-6) var(--space-6);
+  /* The last row ends clear of the phone's own bar (T-E7-140). */
+  padding: var(--space-3) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
   background: var(--bg);
+}
+
+/* A level taller than the screen scrolls: its parts keep their height. */
+.menu-level > * {
+  flex: none;
 }
 
 .menu-level-sub {
@@ -792,8 +800,8 @@ header.site[data-scrolled]::before {
   color: var(--ink);
   /* T-E7-109: the serif of the titles, in sentence case */
   font-family: var(--ff-editorial);
-  font-size: var(--text-2xl);
-  font-weight: 500;
+  font-size: 22px;
+  font-weight: 600;
   letter-spacing: 0;
   text-align: left;
   text-decoration: none;
@@ -843,18 +851,88 @@ header.site[data-scrolled]::before {
 
 /* Inside a level: its name in small capitals, then its links in sentence case. */
 .menu-level-title {
-  margin: var(--space-2) 0 var(--space-2);
-  color: var(--ink-soft);
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--accent-text);
   font-family: var(--ff-body);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
+/* T-E7-140: the categories, lighter than the first level: softer, medium and parted by a faint line of stitches. */
 .menu-sub-links > li > a {
-  min-height: 56px;
-  font-size: var(--text-xl);
+  min-height: 50px;
+  color: color-mix(in srgb, var(--ink) 80%, var(--ink-soft));
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.menu-sub-links > li + li {
+  border-top: 1px dashed color-mix(in srgb, var(--stitch-rose) 55%, transparent);
+}
+
+.menu-sub-links > li > a:focus-visible {
+  color: var(--accent-text);
+}
+
+/* "Ver todo" is not one more category: a pill with how many products there are, over the small floral divider. */
+.menu-see-all a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--rose);
+  border-radius: var(--radius-pill);
+  background: var(--card-paper);
+  color: var(--accent-text);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.menu-see-all a[aria-current='page'],
+.menu-see-all a:active {
+  border-color: var(--accent-text);
+}
+
+.menu-total {
+  color: var(--ink-soft);
+  font-family: var(--ff-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-level-sub > .floral-divider {
+  margin: var(--space-2) 0;
+}
+
+/* What looks like the search field, first in the menu. */
+.menu-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.menu-search .search-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 
 /* The shortcuts, smaller than the navigation, each after its line icon (T-E7-37, T-E7-39). A fine line parts them from
@@ -923,6 +1001,11 @@ header.site[data-scrolled]::before {
   color: var(--ink-soft);
 }
 
+.menu-shortcuts a[aria-current='page'] {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .menu-count {
   min-width: 22px;
   height: 22px;
@@ -941,8 +1024,8 @@ header.site[data-scrolled]::before {
    level's padding back), so it does not float in the empty space. T-E7-124: its title in the serif over the small
    floral divider, and each link (the FAQ, WhatsApp, the networks the business sent, D-15) the same cream card. */
 .menu-help {
-  margin: auto calc(var(--space-6) * -1) calc(var(--space-6) * -1);
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  margin: auto calc(var(--space-6) * -1) calc(var(--space-6) * -1 - env(safe-area-inset-bottom, 0px));
+  padding: var(--space-5) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   background: var(--peach-soft);
 }
@@ -1017,6 +1100,11 @@ header.site[data-scrolled]::before {
   .menu-shortcuts a:hover,
   .menu-shortcuts button:hover {
     color: var(--accent-text);
+  }
+
+  .menu-see-all a:hover,
+  .menu-search:hover {
+    border-color: var(--accent-text);
   }
 
   .menu-close:hover,

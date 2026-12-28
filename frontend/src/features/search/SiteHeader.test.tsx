@@ -248,7 +248,7 @@ describe('phone menu (UC-31)', () => {
     const head = menu().getByRole('button', { name: es.header.closeMenu }).closest('.menu-head') as HTMLElement;
     expect(head.querySelector('.menu-logo img')).not.toBeNull();
     const networks = menu().getByRole('region', { name: es.header.help });
-    const instagram = within(networks).getByRole('link', { name: es.footer.instagram });
+    const instagram = within(networks).getByRole('link', { name: es.header.external(es.footer.instagram) });
     expect(instagram).toHaveTextContent(es.footer.instagram);
     // T-E7-124: the floral divider under the title, and every link the same card: its icon, its words and an arrow.
     expect(networks.querySelector('.floral-divider')).toHaveAttribute('aria-hidden', 'true');
@@ -260,6 +260,8 @@ describe('phone menu (UC-31)', () => {
       expect(card).toHaveAttribute('target', '_blank');
       expect(card).toHaveAttribute('rel', 'noopener noreferrer');
     }
+    // T-E7-140: what leaves the store says so, with an arrow of its own; the FAQ keeps the chevron.
+    expect(cards.map((card) => card.querySelector('.menu-external') !== null)).toEqual([false, true, true]);
     expect(menu().getByRole('link', { name: es.header.audiences.KIDS }).querySelector('.menu-chevron')).toBeNull();
   });
 
@@ -395,6 +397,40 @@ describe('phone menu (UC-31)', () => {
     await userEvent.click(await menu().findByRole('button', { name: es.header.all }));
 
     expect(menu().getByRole('link', { current: 'page' })).toHaveTextContent('Camisones');
+  });
+
+  it('given 9 published products, when the "Todo" level opens, then "Ver todo" says so, apart from the categories (T-E7-140)', async () => {
+    stubCatalogApi({
+      listings: [listed([])],
+      categories: shopCategories([{ slug: 'pijamas', name: 'Pijamas' }]),
+      counts: answer(200, { total: 9, inStock: 9 }),
+    });
+    renderRoute('/preguntas-frecuentes');
+    await userEvent.click(await menuButton());
+    await userEvent.click(await menu().findByRole('button', { name: es.header.all }));
+
+    const all = await menu().findByRole('link', { name: `${es.header.seeAll} ${es.catalog.productCount(9)}` });
+    expect(all.closest('ul')).toBeNull();
+  });
+
+  it('given a signed-in customer, when the menu opens, then "Mis pedidos" is one of its shortcuts (T-E7-140)', async () => {
+    renderSignedIn();
+    await userEvent.click(await menuButton());
+
+    const orders = await menu().findByRole('link', { name: es.account.area.orders });
+    expect(orders).toHaveAttribute('href', '/cuenta/pedidos');
+    expect(menu().getByRole('link', { name: es.faq.title })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('given the open menu, when its search is chosen, then the menu closes and the search opens (T-E7-140)', async () => {
+    stubCatalogApi({ listings: [listed([])] });
+    renderRoute('/buscar');
+    await userEvent.click(await menuButton());
+
+    await userEvent.click(menu().getByRole('button', { name: es.search.open }));
+
+    expect(screen.queryByRole('dialog', { name: es.header.menuTitle })).not.toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: es.search.label })).toHaveFocus();
   });
 
   it('given 2 units in the cart, when "Mi carrito" is chosen in the menu, then the menu closes and the cart panel opens (T-E7-37)', async () => {
