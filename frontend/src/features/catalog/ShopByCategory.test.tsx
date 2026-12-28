@@ -85,11 +85,12 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
   it('given an empty category, one sold out and one whose newest is sold out, when the cards load, then the first two are left out and the last shows its newest one with stock', async () => {
     stubCatalogApi({
       listings: [listed([])],
-      categories: named('vacia', 'agotada', 'mixta'),
+      categories: named('vacia', 'agotada', 'mixta', 'b', 'c', 'd'),
       categoryListings: {
         vacia: listed([]),
         agotada: listed([product('x', { soldOut: true })]),
         mixta: listed([product('nuevo', { soldOut: true }), product('con-stock')]),
+        ...ofCategories(['b', 'c', 'd']),
       },
     });
     renderRoute('/');
@@ -97,13 +98,14 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
     comeNear();
 
     const card = await within(home).findByRole('link', { name: 'Categoría mixta' });
-    expect(cards(home)).toHaveLength(1);
+    expect(cardNames(cards(home))).toEqual(['Categoría mixta', 'Categoría b', 'Categoría c', 'Categoría d']);
+    expect(within(home).getByRole('link', { name: 'Categoría mixta' })).toHaveAccessibleDescription('2 productos');
     expect(card.querySelector('img')).toHaveAttribute('src', '/media/con-stock-400.webp');
   });
 
-  it('given no category with products, or the categories unavailable, when it loads, then there is no section', async () => {
-    for (const categories of [named(), answer(503)]) {
-      stubCatalogApi({ listings: [listed([])], categories });
+  it('given fewer than four categories with products, or the categories unavailable, when it loads, then there is no section', async () => {
+    for (const categories of [named('a', 'b', 'c', 'vacia'), named(), answer(503)]) {
+      stubCatalogApi({ listings: [listed([])], categories, categoryListings: ofCategories(['a', 'b', 'c']) });
       const { unmount } = renderRoute('/');
       await section();
       comeNear();
@@ -125,6 +127,7 @@ describe('every category at /categorias (UC-30, T-E7-153)', () => {
     renderRoute('/categorias');
 
     const soldOut = await screen.findByRole('link', { name: 'Categoría agotada' });
+    expect(soldOut).toHaveAccessibleDescription('1 producto');
     expect(cardNames(cards(screen.getByRole('main')))).toEqual(['Categoría agotada', 'Categoría medias']);
     expect(soldOut.querySelector('img')).toBeNull();
   });
@@ -139,9 +142,10 @@ describe('every category at /categorias (UC-30, T-E7-153)', () => {
 });
 
 describe('the ribbon (T-E7-153)', () => {
-  it.each(['ink', 'sand-ink'])('given the cream ribbon, when a text in --%s shows on it, then it keeps 4.5:1', (text) => {
+  it.each(['ink', 'sand-ink'])('given the cream ribbon, plain or tinted, when a text in --%s shows on it, then it keeps 4.5:1', (text) => {
     expect(css).toMatch(/\.category-ribbon \{[^}]*background: var\(--photo-mat\)/);
     expect(contrast(resolve(text), resolve('photo-mat'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(resolve(text), resolve('rose-soft'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('given reduced motion, when the styles are read, then every move and fade is under no-preference', () => {

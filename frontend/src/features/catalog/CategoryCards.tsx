@@ -5,8 +5,8 @@ import { es } from '../../i18n/es.ts';
 import type { CategoryCardData } from './useCategoryCards.ts';
 import './categoryCards.css';
 
-/** Two columns on a phone, three from 700 px, inside the 1180 px content width; less the card's paper and mat. */
-const PHOTO_SIZES = '(min-width: 1180px) 340px, (min-width: 700px) calc(33vw - 50px), calc(50vw - 48px)';
+/** Two columns on a phone, three from 700 px, inside the 1180 px content width; less the card's paper. */
+const PHOTO_SIZES = '(min-width: 1180px) 341px, (min-width: 700px) calc(33vw - 53px), calc(50vw - 44px)';
 
 interface CategoryCardsProps {
   /** Undefined while they load: `placeholders` cards keep the place. */
@@ -15,8 +15,8 @@ interface CategoryCardsProps {
 }
 
 /**
- * The categories as embroidered labels (UC-30, T-E7-153), sisters of the product cards (T-E7-129): the photo in its
- * mat and, under it, a cream ribbon with the name and how many products it has. A card is one link named by the
+ * The categories as embroidered labels (UC-30, T-E7-153), sisters of the product cards (T-E7-129): the photo
+ * and, under it, a cream ribbon with the name and how many products it has. A card is one link named by the
  * category; the photo is decorative and the count describes the link.
  */
 export function CategoryCards({ cards, placeholders }: CategoryCardsProps) {

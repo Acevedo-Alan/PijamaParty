@@ -1,7 +1,7 @@
 /*
  * T-E7-153: a category is an embroidered label, a sister of the product cards (cardFrame.css): the same paper, rose
- * edge and stitches, the photo in the product page's cream mat, and under it a cream ribbon with the name, never on the
- * photo. Only transform and opacity move.
+ * edge and stitches, its only frame; the photo as wide as they allow and under it a cream ribbon with the name, never on
+ * the photo. Only transform and opacity move.
  */
 .shop-by-category {
   margin-top: var(--space-10);
@@ -26,7 +26,7 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-2);
   border: 1px solid var(--rose);
   border-radius: var(--radius-m);
   background: var(--card-paper);
@@ -43,7 +43,7 @@ a.category-card::after {
   z-index: -1;
   border-radius: inherit;
   outline: 1px dashed var(--stitch-rose);
-  outline-offset: -5px;
+  outline-offset: -4px;
   pointer-events: none;
 }
 
@@ -58,24 +58,18 @@ a.category-card:focus-visible::after {
   opacity: 1;
 }
 
-.category-photo {
-  padding: 3px;
-  border: 1px solid var(--photo-edge);
-  border-radius: var(--radius-s);
-  background: var(--photo-mat);
-}
-
-/* 4:5, kept before the photo arrives. A taller photo loses more from its foot, as in the grid. */
+/* 4:5 for every card, kept before the photo arrives. A taller photo loses more from its foot, as in the grid. */
 .category-photo .ph {
   aspect-ratio: 4 / 5;
-  border-radius: calc(var(--radius-s) - 3px);
+  border-radius: var(--radius-s);
 }
 
 .category-photo .ph img {
+  object-fit: cover;
   object-position: center 40%;
 }
 
-/* No product with stock has a photo: the store's filigree on the mat's gradient. */
+/* No product with stock has a photo: the store's filigree on the placeholder's gradient. */
 .category-no-photo::after {
   content: '';
   position: absolute;
@@ -83,21 +77,36 @@ a.category-card:focus-visible::after {
   background: url('../../assets/ornaments/filigree.svg') center / 70% auto no-repeat;
 }
 
-/* The ribbon: it hangs a little past the photo, with a swallowtail at each end. The room of two lines, so one of one
-   line and one of two are as tall, and nothing moves when the names arrive. */
+/* The ribbon: a little wider than the photo, inside the stitches, with a swallowtail at each end. On a phone it has the
+   room of a name of two lines, so the two of a row are as tall and their texts are centered on the same line, whatever
+   the names; and nothing moves when they arrive. */
 .category-ribbon {
-  --ribbon-line: 19px;
+  --ribbon-line: 20px;
+  --ribbon-lines: 2;
+  --ribbon-tail: 4px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: calc(var(--ribbon-line) * 2 + 36px);
-  margin-inline: calc(var(--space-1) * -1.5);
-  padding: var(--space-2) var(--space-3);
+  min-height: calc(var(--ribbon-line) * var(--ribbon-lines) + 36px);
+  margin-inline: calc(var(--space-1) * -1);
+  padding: var(--space-2) var(--space-1);
   background: var(--photo-mat);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%, 6px 50%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--ribbon-tail)) 50%, 100% 100%, 0 100%, var(--ribbon-tail) 50%);
+}
+
+/* The rose the ribbon takes under the mouse or the focus, faded in. */
+.category-ribbon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rose-soft);
+  opacity: 0;
 }
 
 .category-name {
@@ -105,6 +114,7 @@ a.category-card:focus-visible::after {
   font-size: var(--text-base);
   font-weight: 500;
   line-height: var(--ribbon-line);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -127,17 +137,17 @@ a.category-card:focus-visible::after {
   }
 
   .category-card {
-    gap: var(--space-3);
-    padding: var(--space-4);
+    padding: var(--space-3);
+  }
+
+  .category-card::before,
+  a.category-card::after {
+    outline-offset: -6px;
   }
 
   .category-ribbon {
-    --ribbon-line: 24px;
-    min-height: calc(var(--ribbon-line) + 44px);
-  }
-
-  .category-name {
-    font-size: var(--text-xl);
+    --ribbon-tail: 7px;
+    padding-inline: var(--space-3);
   }
 
   .category-count {
@@ -145,24 +155,59 @@ a.category-card:focus-visible::after {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a.category-card {
-    transition: transform var(--dur-base) var(--ease-out);
+/* From here every name of the shop fits on one line. */
+@media (min-width: 960px) {
+  .category-ribbon {
+    --ribbon-lines: 1;
   }
+}
 
-  a.category-card::after {
-    transition: opacity var(--dur-base) var(--ease-out);
-  }
+a.category-card:focus-visible .category-ribbon::before {
+  opacity: 0.7;
 }
 
 @media (hover: hover) {
   a.category-card:hover::after {
     opacity: 1;
   }
+
+  a.category-card:hover .category-ribbon::before {
+    opacity: 0.7;
+  }
+}
+
+/* Moves and fades only for who has not asked for less motion: without them the colors still change, at once. */
+@media (prefers-reduced-motion: no-preference) {
+  a.category-card {
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  a.category-card::after,
+  .category-ribbon::before {
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  .category-photo .ph img {
+    transition:
+      opacity var(--dur-slow) var(--ease-out),
+      transform var(--dur-slow) var(--ease-out);
+  }
+
+  a.category-card:focus-visible {
+    transform: translateY(-3px);
+  }
+
+  a.category-card:focus-visible .ph img {
+    transform: scale(1.03);
+  }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   a.category-card:hover {
     transform: translateY(-3px);
+  }
+
+  a.category-card:hover .ph img {
+    transform: scale(1.03);
   }
 }

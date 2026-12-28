@@ -8,10 +8,13 @@ import { useNearScreen } from './useNearScreen.ts';
 
 /** How many categories the home page features: the first ones of the back office's order. */
 export const FEATURED = 6;
+/** With fewer cards than this the section says little: it is left out. */
+const FEWEST = 4;
 
 /**
  * "Comprá por categoría" on the home page (UC-30, T-E7-153). Its categories are asked for only once it comes near the
- * screen, never in the first load (RNF-11), and until then its cards' place is kept. Without any, there is no section.
+ * screen, never in the first load (RNF-11), and until then its cards' place is kept. With fewer than four cards there is no
+ * section.
  */
 export function ShopByCategory() {
   const titleId = useId();
@@ -19,7 +22,7 @@ export function ShopByCategory() {
   const near = useNearScreen(section);
   const { data: cards, isError } = useCategoryCards({ limit: FEATURED, enabled: near });
 
-  if (isError || cards?.length === 0) {
+  if (isError || (cards !== undefined && cards.length < FEWEST)) {
     return null;
   }
   return (
