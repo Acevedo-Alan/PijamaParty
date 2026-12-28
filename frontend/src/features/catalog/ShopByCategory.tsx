@@ -6,8 +6,8 @@ import { CATEGORIES_PATH } from './categoriesPath.ts';
 import { useCategoryCards } from './useCategoryCards.ts';
 import { useNearScreen } from './useNearScreen.ts';
 
-/** How many categories the home page features: the first ones of the back office's order. */
-export const FEATURED = 6;
+/** How many categories the home page features: the first ones of the back office's order; six on a small screen. */
+export const FEATURED = 8;
 /** With fewer cards than this the section says little: it is left out. */
 const FEWEST = 4;
 
@@ -30,7 +30,7 @@ export function ShopByCategory() {
       <h2 className="section-title" id={titleId}>
         {es.home.categoriesTitle}
       </h2>
-      <CategoryCards cards={cards} placeholders={FEATURED} />
+      <CategoryCards cards={cards} placeholders={FEATURED} featured />
       <p className="category-all">
         <Link className="btn-stitched" to={CATEGORIES_PATH}>
           <span>

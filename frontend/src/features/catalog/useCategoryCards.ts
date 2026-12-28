@@ -8,7 +8,7 @@ export interface CategoryCardData {
   name: string;
   /** Its published products, as many as its listing shows. */
   count: number;
-  /** The first photo of its newest product with stock; null when none has one. */
+  /** The first photo of its newest product with stock, or of its newest one when all are sold out; null without photos. */
   photo: ListingImage | null;
 }
 
@@ -16,8 +16,9 @@ const FRESH_MS = 5 * 60 * 1000;
 /** Categories asked for at once, at least, while the home page still lacks cards. */
 const MIN_BATCH = 3;
 
-function photoOf(page: ListingPage): ListingImage | null {
-  return page.status === 'listed' ? (page.items.find((item) => !item.soldOut && item.image !== null)?.image ?? null) : null;
+function photoOf(page: ListingPage, soldOutToo = false): ListingImage | null {
+  const items = page.status === 'listed' ? page.items : [];
+  return items.find((item) => (soldOutToo || !item.soldOut) && item.image !== null)?.image ?? null;
 }
 
 /** A category's card, from the first page of its listing (UC-01); null when it is gone or has no published product. */
@@ -31,7 +32,7 @@ async function loadCard({ slug, name }: { slug: string; name: string }): Promise
     // The whole first page is sold out: the newest one with stock may come after it.
     photo = photoOf(await fetchProductPage(slug, { filters: { ...NO_FILTERS, inStock: true }, sort: 'NEWEST' }, 0));
   }
-  return { slug, name, count: page.total, photo };
+  return { slug, name, count: page.total, photo: photo ?? photoOf(page, true) };
 }
 
 /**

@@ -50,47 +50,48 @@ const cardNames = (links: HTMLElement[]) => links.map((link) => link.querySelect
 const cards = (within_: HTMLElement) => within(within_).queryAllByRole('link').filter((link) => link.matches('.category-card'));
 
 describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
-  it('given the section far from the screen, when the home page loads, then nothing is asked for and six places are kept', async () => {
+  it('given the section far from the screen, when the home page loads, then nothing is asked for and eight places are kept', async () => {
     const get = stubCatalogApi({ listings: [listed([])], categories: named('a') });
     renderRoute('/');
 
-    expect(within(await section()).getByTestId('category-placeholders').children).toHaveLength(6);
+    expect(within(await section()).getByTestId('category-placeholders').children).toHaveLength(8);
     expect(queriesTo(get, PRODUCTS).some((query) => 'category' in (query as object))).toBe(false);
   });
 
-  it('given eight categories, when it comes near the screen, then the first six show, each one link named by its category, and "Ver todas" goes to the page', async () => {
-    const slugs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  it('given ten categories, when it comes near the screen, then the first eight show, each one link named by its category, and "Ver todas" goes to the page', async () => {
+    const slugs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
     const get = stubCatalogApi({ listings: [listed([])], categories: named(...slugs), categoryListings: ofCategories(slugs) });
     renderRoute('/');
     const home = await section();
     comeNear();
 
     const first = await within(home).findByRole('link', { name: 'Categoría a' });
-    expect(cardNames(cards(home))).toEqual(slugs.slice(0, 6).map((slug) => `Categoría ${slug}`));
+    expect(cardNames(cards(home))).toEqual(slugs.slice(0, 8).map((slug) => `Categoría ${slug}`));
     expect(first).toHaveAttribute('href', '/categoria/a');
     expect(first).toHaveAccessibleDescription('8 productos');
     const photo = first.querySelector('img');
     expect(photo).toHaveAttribute('alt', '');
     expect(photo).toHaveAttribute('loading', 'lazy');
     expect(photo?.getAttribute('srcset')).toContain('/media/a-800.webp 800w');
-    expect(queriesTo(get, PRODUCTS).filter((query) => 'category' in (query as object))).toHaveLength(6);
+    expect(queriesTo(get, PRODUCTS).filter((query) => 'category' in (query as object))).toHaveLength(8);
 
     await userEvent.click(within(home).getByRole('link', { name: 'Ver todas las categorías' }));
     expect(await screen.findByRole('heading', { level: 1, name: es.categories.title })).toBeInTheDocument();
     await waitFor(() => {
-      expect(cards(screen.getByRole('main'))).toHaveLength(8);
+      expect(cards(screen.getByRole('main'))).toHaveLength(10);
     });
   });
 
-  it('given an empty category, one sold out and one whose newest is sold out, when the cards load, then the first two are left out and the last shows its newest one with stock', async () => {
+  it('given an empty category, one without photos, one sold out and one whose newest is sold out, when the cards load, then the first two are left out, the third shows its newest photo and the last that of its newest one with stock', async () => {
     stubCatalogApi({
       listings: [listed([])],
-      categories: named('vacia', 'agotada', 'mixta', 'b', 'c', 'd'),
+      categories: named('vacia', 'sin-foto', 'agotada', 'mixta', 'b', 'c'),
       categoryListings: {
         vacia: listed([]),
-        agotada: listed([product('x', { soldOut: true })]),
+        'sin-foto': listed([product('y', { image: null as never })]),
+        agotada: listed([product('x', { soldOut: true }), product('z', { soldOut: true })]),
         mixta: listed([product('nuevo', { soldOut: true }), product('con-stock')]),
-        ...ofCategories(['b', 'c', 'd']),
+        ...ofCategories(['b', 'c']),
       },
     });
     renderRoute('/');
@@ -98,9 +99,10 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
     comeNear();
 
     const card = await within(home).findByRole('link', { name: 'Categoría mixta' });
-    expect(cardNames(cards(home))).toEqual(['Categoría mixta', 'Categoría b', 'Categoría c', 'Categoría d']);
+    expect(cardNames(cards(home))).toEqual(['Categoría agotada', 'Categoría mixta', 'Categoría b', 'Categoría c']);
     expect(within(home).getByRole('link', { name: 'Categoría mixta' })).toHaveAccessibleDescription('2 productos');
     expect(card.querySelector('img')).toHaveAttribute('src', '/media/con-stock-400.webp');
+    expect(within(home).getByRole('link', { name: 'Categoría agotada' }).querySelector('img')).toHaveAttribute('src', '/media/x-400.webp');
   });
 
   it('given fewer than four categories with products, or the categories unavailable, when it loads, then there is no section', async () => {
@@ -118,18 +120,18 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
 });
 
 describe('every category at /categorias (UC-30, T-E7-153)', () => {
-  it('given an empty category and a sold-out one, when the page opens, then only the empty one is left out, and the sold-out one has no photo', async () => {
+  it('given an empty category and one without photos, when the page opens, then only the empty one is left out', async () => {
     stubCatalogApi({
       listings: [listed([])],
-      categories: named('vacia', 'agotada', 'medias'),
-      categoryListings: { vacia: listed([]), agotada: listed([product('x', { soldOut: true })]), medias: listed([product('m')]) },
+      categories: named('vacia', 'sin-foto', 'medias'),
+      categoryListings: { vacia: listed([]), 'sin-foto': listed([product('x', { image: null as never })]), medias: listed([product('m')]) },
     });
     renderRoute('/categorias');
 
-    const soldOut = await screen.findByRole('link', { name: 'Categoría agotada' });
-    expect(soldOut).toHaveAccessibleDescription('1 producto');
-    expect(cardNames(cards(screen.getByRole('main')))).toEqual(['Categoría agotada', 'Categoría medias']);
-    expect(soldOut.querySelector('img')).toBeNull();
+    const bare = await screen.findByRole('link', { name: 'Categoría sin-foto' });
+    expect(bare).toHaveAccessibleDescription('1 producto');
+    expect(cardNames(cards(screen.getByRole('main')))).toEqual(['Categoría sin-foto', 'Categoría medias']);
+    expect(bare.querySelector('img')).toBeNull();
   });
 
   it('given the categories unavailable, when the page opens, then it says so and offers to try again', async () => {
@@ -141,10 +143,10 @@ describe('every category at /categorias (UC-30, T-E7-153)', () => {
   });
 });
 
-describe('the ribbon (T-E7-153)', () => {
-  it.each(['ink', 'sand-ink'])('given the cream ribbon, plain or tinted, when a text in --%s shows on it, then it keeps 4.5:1', (text) => {
-    expect(css).toMatch(/\.category-ribbon \{[^}]*background: var\(--photo-mat\)/);
-    expect(contrast(resolve(text), resolve('photo-mat'))).toBeGreaterThanOrEqual(4.5);
+describe('the card (T-E7-153)', () => {
+  it.each(['ink', 'sand-ink'])('given the card\'s paper, plain or tinted, when a text in --%s shows on it, then it keeps 4.5:1', (text) => {
+    expect(css).toMatch(/\.category-card \{[^}]*background: var\(--card-paper\)/);
+    expect(contrast(resolve(text), resolve('card-paper'))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(resolve(text), resolve('rose-soft'))).toBeGreaterThanOrEqual(4.5);
   });
 

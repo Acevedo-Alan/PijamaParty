@@ -1,7 +1,7 @@
 /*
  * T-E7-153: a category is an embroidered label, a sister of the product cards (cardFrame.css): the same paper, rose
- * edge and stitches, its only frame; the photo as wide as they allow and under it a cream ribbon with the name, never on
- * the photo. Only transform and opacity move.
+ * edge and stitches, its only frame; the photo as wide as they allow and,
+ * under it, the name on the card's own paper, never on the photo. Only transform and opacity move.
  */
 .shop-by-category {
   margin-top: var(--space-10);
@@ -47,15 +47,31 @@ a.category-card::after {
   pointer-events: none;
 }
 
-/* The bordó stitches and the warm shadow of a card under the mouse or the focus, drawn once and faded in. */
+/* The bordó stitches, the touch of rose and the warm shadow of a card under the mouse or the focus, drawn once and faded in. */
 a.category-card::after {
   outline-color: var(--accent-text);
+  background: var(--rose-soft);
   box-shadow: var(--shadow-accent);
   opacity: 0;
 }
 
 a.category-card:focus-visible::after {
   opacity: 1;
+}
+
+/* T-E7-153: a hairline of sand over the photo's edge, so one with a white background does not melt into the paper. */
+.category-photo {
+  position: relative;
+}
+
+.category-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1px var(--photo-edge);
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 /* 4:5 for every card, kept before the photo arrives. A taller photo loses more from its foot, as in the grid. */
@@ -69,7 +85,7 @@ a.category-card:focus-visible::after {
   object-position: center 40%;
 }
 
-/* No product with stock has a photo: the store's filigree on the placeholder's gradient. */
+/* No product has a photo: the store's filigree on the placeholder's gradient. */
 .category-no-photo::after {
   content: '';
   position: absolute;
@@ -77,43 +93,26 @@ a.category-card:focus-visible::after {
   background: url('../../assets/ornaments/filigree.svg') center / 70% auto no-repeat;
 }
 
-/* The ribbon: a little wider than the photo, inside the stitches, with a swallowtail at each end. On a phone it has the
-   room of a name of two lines, so the two of a row are as tall and their texts are centered on the same line, whatever
-   the names; and nothing moves when they arrive. */
-.category-ribbon {
-  --ribbon-line: 20px;
-  --ribbon-lines: 2;
-  --ribbon-tail: 4px;
-  position: relative;
-  isolation: isolate;
+/* The name and the count. On a phone they have the room of a name of two lines, so the two of a row are as tall and their
+   texts are centered on the same line, whatever the names; and nothing moves when they arrive. */
+.category-text {
+  --name-line: 20px;
+  --name-lines: 2;
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: calc(var(--ribbon-line) * var(--ribbon-lines) + 36px);
-  margin-inline: calc(var(--space-1) * -1);
-  padding: var(--space-2) var(--space-1);
-  background: var(--photo-mat);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--ribbon-tail)) 50%, 100% 100%, 0 100%, var(--ribbon-tail) 50%);
-}
-
-/* The rose the ribbon takes under the mouse or the focus, faded in. */
-.category-ribbon::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--rose-soft);
-  opacity: 0;
+  min-height: calc(var(--name-line) * var(--name-lines) + 28px);
+  padding-block: var(--space-1);
 }
 
 .category-name {
   font-family: var(--ff-editorial);
   font-size: var(--text-base);
   font-weight: 500;
-  line-height: var(--ribbon-line);
+  line-height: var(--name-line);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -145,34 +144,34 @@ a.category-card:focus-visible::after {
     outline-offset: -6px;
   }
 
-  .category-ribbon {
-    --ribbon-tail: 7px;
-    padding-inline: var(--space-3);
-  }
-
   .category-count {
     font-size: var(--text-sm);
   }
 }
 
-/* From here every name of the shop fits on one line. */
-@media (min-width: 960px) {
-  .category-ribbon {
-    --ribbon-lines: 1;
+/* The home page features eight: two rows of four on a computer, and the first six on a smaller screen. */
+@media (max-width: 959px) {
+  .category-grid.featured > li:nth-child(n + 7) {
+    display: none;
   }
 }
 
-a.category-card:focus-visible .category-ribbon::before {
-  opacity: 0.7;
+@media (min-width: 960px) {
+  .category-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* From here every name of the shop fits on one line. */
+@media (min-width: 1180px) {
+  .category-text {
+    --name-lines: 1;
+  }
 }
 
 @media (hover: hover) {
   a.category-card:hover::after {
     opacity: 1;
-  }
-
-  a.category-card:hover .category-ribbon::before {
-    opacity: 0.7;
   }
 }
 
@@ -182,8 +181,7 @@ a.category-card:focus-visible .category-ribbon::before {
     transition: transform var(--dur-base) var(--ease-out);
   }
 
-  a.category-card::after,
-  .category-ribbon::before {
+  a.category-card::after {
     transition: opacity var(--dur-base) var(--ease-out);
   }
 
