@@ -20,6 +20,7 @@ import { isCouponOutdone, type Cart, type CartItem } from '../cart/cartApi.ts';
 import { useCartPanel } from '../cart/CartPanelContext.tsx';
 import { useCart, useRemoveCoupon } from '../cart/useCart.ts';
 import { displayColor } from '../catalog/displayText.ts';
+import { sizeText } from '../catalog/sizeText.ts';
 import { RETURNS_POLICY_PATH, TERMS_PATH } from '../help/FaqLink.tsx';
 import type { TrackingState } from '../orders/OrderTrackingPage.tsx';
 import { goToPayment } from '../orders/redirect.ts';
@@ -259,7 +260,7 @@ function SummaryItem({ item }: { item: CartItem }) {
       <div>
         <p className="checkout-summary-name">{product?.name ?? es.cart.unknownProduct}</p>
         {product !== null && (
-          <p className="checkout-summary-detail">{es.checkout.itemDetail(displayColor(product.color), product.size)}</p>
+          <p className="checkout-summary-detail">{es.checkout.itemDetail(displayColor(product.color), sizeText(product.size))}</p>
         )}
         {/* T-E7-45: the line amount on the quantity's line, not floating beside the whole item. */}
         <div className="checkout-summary-line">

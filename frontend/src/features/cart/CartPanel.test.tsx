@@ -62,7 +62,7 @@ describe('cart side panel (UC-08)', () => {
     expect(post).toHaveBeenCalledWith('/api/cart/items', { body: { variantId: 'M-Rosa', quantity: 1 } });
     const opened = within(await screen.findByRole('dialog', { name: es.cart.title }));
     expect(opened.getByRole('link', { name: 'Pijama Luna' })).toHaveAttribute('href', '/producto/luna');
-    expect(opened.getByText(es.cart.variant('Rosa', 'M'))).toBeInTheDocument();
+    expect(opened.getByText(es.cart.variant('Rosa', 'Talle M'))).toBeInTheDocument();
     expect(opened.getByRole('group', { name: es.cart.quantityOf('Pijama Luna') })).toHaveTextContent('1');
     expect(opened.getByRole('img', { name: es.cart.photoAlt('Pijama Luna', 'Rosa') }))
       .toHaveAttribute('src', '/uploads/luna-rosa-400.webp');
@@ -83,7 +83,7 @@ describe('cart side panel (UC-08)', () => {
     await addPinkM();
 
     const opened = within(await screen.findByRole('dialog', { name: es.cart.title }));
-    expect(opened.getByText('Talle Único')).toBeInTheDocument();
+    expect(opened.getByText('Talle único')).toBeInTheDocument();
     expect(opened.getByRole('img', { name: 'Pijama Luna' })).toBeInTheDocument();
   });
 

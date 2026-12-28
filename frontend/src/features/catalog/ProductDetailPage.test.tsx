@@ -155,7 +155,7 @@ describe('product detail (UC-03)', () => {
     const colors = within(await screen.findByRole('group', { name: es.product.color }));
     expect(colors.getByRole('radio', { name: es.product.soldOutOption('Celeste') })).toBeInTheDocument();
     expect(colors.getByRole('radio', { name: 'Rosa' })).toBeInTheDocument();
-    expect(screen.getByText('Talle único: M').querySelector('.size-check')).not.toBeNull();
+    expect(screen.getByText('Talle M').querySelector('.size-check')).not.toBeNull();
   });
 
   it('given both size and color picked with stock, when shown, then the exact stock shows and buying is enabled', async () => {
@@ -172,7 +172,7 @@ describe('product detail (UC-03)', () => {
     stubDetail(answer(200, productDetail()));
     const post = vi.spyOn(api, 'POST');
     renderRoute('/producto/luna');
-    expect(await screen.findByText('Talle único: M')).toBeInTheDocument();
+    expect(await screen.findByText('Talle M')).toBeInTheDocument();
     expect(screen.queryByText(es.product.pickColor)).not.toBeInTheDocument();
 
     await userEvent.click(addToCart());
@@ -281,7 +281,8 @@ describe('product detail (UC-03)', () => {
   it.each([
     ['Único', 'Talle único'],
     ['unico', 'Talle único'],
-    ['2', 'Talle único: 2'],
+    ['2', 'Talle 2'],
+    ['Infantil/Adulto', 'Talle único · Infantil/Adulto'],
   ])('given the only size %s with stock, when the product page opens, then it is the label "%s", not a button, and it is what is added (T-E7-126)', async (size, label) => {
     stubDetail(answer(200, productDetail({ sizes: [size], colors: ['Rosa'], variants: [detailVariant(size, 'Rosa', 9)] })));
     const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(200, { items: [] }));
@@ -424,7 +425,7 @@ describe('product detail (UC-03)', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: es.product.soldOutOption('Celeste') }));
 
-    expect(screen.getByText('Talle único: M').querySelector('.size-check')).toBeNull();
+    expect(screen.getByText('Talle M').querySelector('.size-check')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent(es.product.noStockInColor);
     expect(addToCart()).toBeDisabled();
   });
@@ -919,7 +920,7 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     const sticky = within(bar ?? document.body);
     expect(sticky.getByText(/^\$\s25\.000$/)).toBeInTheDocument();
     // The picker is off screen by then: the bar says what its button adds.
-    expect(sticky.getByText(es.product.pickedSummary('M', 'Rosa') ?? '')).toBeInTheDocument();
+    expect(sticky.getByText(es.product.pickedSummary('Talle M', 'Rosa') ?? '')).toBeInTheDocument();
     await userEvent.click(sticky.getByRole('button', { name: es.product.addToCart }));
     expect(post).toHaveBeenCalledWith('/api/cart/items', { body: { variantId: 'M-Rosa', quantity: 1 } });
   });
@@ -957,8 +958,8 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
   });
 
   it('given picks, when the fixed bar shows, then it names only the picked ones', () => {
-    expect(es.product.pickedSummary('M', 'Rosa')).toBe('Talle M · Rosa');
-    expect(es.product.pickedSummary('M', null)).toBe('Talle M');
+    expect(es.product.pickedSummary('Talle M', 'Rosa')).toBe('Talle M · Rosa');
+    expect(es.product.pickedSummary('Talle M', null)).toBe('Talle M');
     expect(es.product.pickedSummary(null, 'Rosa')).toBe('Rosa');
     expect(es.product.pickedSummary(null, null)).toBeNull();
   });
@@ -1141,7 +1142,7 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     const sheet = within(card ?? document.body);
     expect(card?.querySelectorAll('.ornate-corner')).toHaveLength(4);
     expect(sheet.getByRole('heading', { level: 1, name: 'Pijama Luna' })).toBeInTheDocument();
-    expect(sheet.getByText('Talle único: M')).toBeInTheDocument();
+    expect(sheet.getByText('Talle M')).toBeInTheDocument();
     const add = sheet.getByRole('button', { name: es.product.addToCart });
     const description = sheet.getByText(es.product.description, { selector: 'summary' });
     expect(card?.contains(province)).toBe(true);

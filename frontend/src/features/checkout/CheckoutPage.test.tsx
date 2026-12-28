@@ -752,7 +752,7 @@ describe('checkout layout and final action (T-E7-38)', { timeout: 30_000 }, () =
     renderRoute('/checkout');
 
     await screen.findByRole('complementary', { name: es.checkout.summaryTitle });
-    expect(summary().getByText('Talle Único')).toBeInTheDocument();
+    expect(summary().getByText('Talle único')).toBeInTheDocument();
     expect(summary().queryByText(/Único · /)).not.toBeInTheDocument();
   });
 
@@ -762,7 +762,7 @@ describe('checkout layout and final action (T-E7-38)', { timeout: 30_000 }, () =
 
     await screen.findByRole('complementary', { name: es.checkout.summaryTitle });
     const item = within(summary().getByText(es.checkout.itemQuantity(4)).closest('li') as HTMLElement);
-    expect(item.getByText(es.checkout.itemDetail('Rosa', 'M'))).toBeInTheDocument();
+    expect(item.getByText(es.checkout.itemDetail('Rosa', 'Talle M'))).toBeInTheDocument();
     expect(item.getByText(formatMoney(21_960_000).replace(/\s/g, ' '))).toBeInTheDocument();
   });
 });

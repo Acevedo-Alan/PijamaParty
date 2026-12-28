@@ -27,12 +27,6 @@ const PIN = (
 );
 const GIFT = <path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C10 3.5 6 4 7.5 7.5M12 7.5C14 3.5 18 4 16.5 7.5" />;
 
-/** The days stay on one line: a narrow screen breaks after the place, never inside "3 a 7 días hábiles". */
-function withDaysTogether(time: string): string {
-  const [place = '', days = ''] = time.split(' · ');
-  return `${place}\u00a0· ${days.replaceAll(' ', '\u00a0')}`;
-}
-
 interface BenefitProps {
   icon: ReactNode;
   title: string;
@@ -61,10 +55,11 @@ interface PurchaseInfoSummaryProps {
 }
 
 /**
- * RNF-31.6 (T-E5-12) as the benefits under the product's photos (E7 D-12, T-E7-135): the carrier with the delivery
- * times, the payment methods enabled now, the right of withdrawal and the tracking, then a link to the FAQ. The free
- * shipping only when the store has a threshold, last, since it is known after the rest. What could not be read is left
- * out.
+ * RNF-31.6 (T-E5-12) as the benefits under the product's photos (E7 D-12, T-E7-135): the carrier, the payment methods
+ * enabled now, the right of withdrawal and the tracking, then the delivery times on a line of their own and a link to
+ * the FAQ. The free shipping only when the store has a threshold, last, since it is known after the rest. What could
+ * not be read is left out. T-E7-139: on a phone CSS leaves only the titles, two by two: the folding sections of the
+ * card above already tell the rest.
  */
 export function PurchaseInfoSummary({ soldOut = false }: PurchaseInfoSummaryProps) {
   const threshold = useShippingRates().data?.freeShippingThresholdCents ?? null;
@@ -73,16 +68,7 @@ export function PurchaseInfoSummary({ soldOut = false }: PurchaseInfoSummaryProp
   return (
     <section className="purchase-info" aria-label={messages.label}>
       <ul className="trust-badges">
-        {!soldOut && (
-          <Benefit icon={TRUCK} title={messages.carrier}>
-            <ul className="trust-badge-times">
-              {messages.deliveryTimes.map((time) => (
-                <li key={time}>{withDaysTogether(time)}</li>
-              ))}
-            </ul>
-            <p>{messages.deliverySince}</p>
-          </Benefit>
-        )}
+        {!soldOut && <Benefit icon={TRUCK} title={messages.carrier} />}
         {providers.length > 0 && (
           <Benefit icon={CARD} title={messages.payWith(paymentMethodNames(providers, (each) => messages.methods[each]))} waiting={payment.isPending}>
             {providers.includes('MERCADOPAGO') && <p>{messages.paySafety}</p>}
@@ -96,6 +82,16 @@ export function PurchaseInfoSummary({ soldOut = false }: PurchaseInfoSummaryProp
         </Benefit>
         {threshold !== null && <Benefit icon={GIFT} title={messages.freeFrom(formatMoney(threshold))} />}
       </ul>
+      {!soldOut && (
+        <p className="delivery-times">
+          {messages.deliveryTimes.map(({ place, days }) => (
+            <span key={place}>
+              <strong>{place}</strong> {days}
+            </span>
+          ))}
+          <span className="delivery-since">{messages.deliverySince}</span>
+        </p>
+      )}
       <Link to={FAQ_PATH}>
         {messages.link}
         <svg viewBox="0 0 24 24" aria-hidden="true">
