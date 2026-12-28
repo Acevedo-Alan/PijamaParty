@@ -228,8 +228,6 @@ export const es = {
     available: (count: number) => (count === 1 ? 'Última unidad disponible' : `Hay ${String(count)} disponibles`),
     /** T-E7-126: few units left, from two up. */
     lastUnits: (count: number) => `¡Últimas ${String(count)}!`,
-    /** T-E7-130: a card's product of a single size, for screen readers; the size's name when it has one. */
-    onlySize: (size: string | null) => (size === null ? 'Talle único' : `Talle único: ${size}`),
     /** T-E7-139: a size on the product's page, the cart and the checkout; which one says sizeText.ts. */
     oneSize: (name: string | null) => (name === null ? 'Talle único' : `Talle único · ${name}`),
     sizeNamed: (size: string) => `Talle ${size}`,

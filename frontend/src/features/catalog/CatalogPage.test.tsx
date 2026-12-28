@@ -648,17 +648,21 @@ describe('grid or list view (T-E7-06, changes to UC-01)', () => {
   });
 
   it('given more products loaded, when the visitor comes back from one, then the same pages and place show again (T-E7-141)', async () => {
-    const all = Array.from({ length: 30 }, (_, index) => product(`n${String(index)}`));
+    const all = Array.from({ length: 4 }, (_, index) => product(`n${String(index)}`));
     const get = stubCatalogApi({
-      listings: [listed(all.slice(0, 24), true, 30), listed(all.slice(24), false, 30),
-        listed(all.slice(0, 24), true, 30), listed(all.slice(24), false, 30)],
+      listings: [
+        listed(all.slice(0, 2), true, 4),
+        listed(all.slice(2), false, 4),
+        listed(all.slice(0, 2), true, 4),
+        listed(all.slice(2), false, 4),
+      ],
     });
     const scrollBy = vi.fn();
     vi.stubGlobal('scrollBy', scrollBy);
     vi.spyOn(HTMLUListElement.prototype, 'offsetTop', 'get').mockReturnValue(300);
     const first = renderRoute('/categoria/pijamas');
     await userEvent.click(await screen.findByRole('button', { name: es.catalog.showMore }));
-    await screen.findByRole('link', { name: /Pijama n29/i });
+    await screen.findByRole('link', { name: /Pijama n3/i });
     fireEvent.scroll(window);
     await new Promise((resolve) => requestAnimationFrame(resolve));
     first.unmount();
@@ -667,7 +671,7 @@ describe('grid or list view (T-E7-06, changes to UC-01)', () => {
     renderRoute('/categoria/pijamas');
 
     // The cache is gone, as after a reload: the second page is asked for again before going to the place.
-    await screen.findByRole('link', { name: /Pijama n29/i });
+    await screen.findByRole('link', { name: /Pijama n3/i });
     expect(scrollBy).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
     expect(get.mock.calls.filter(([path]) => path === '/api/catalog/products')).toHaveLength(4);
   });
