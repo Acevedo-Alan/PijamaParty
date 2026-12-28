@@ -73,7 +73,7 @@ const SizeField = memo(function SizeField({ row, name, draft, errorId, threshold
       </span>
       <span
         className={cn(
-          'flex h-9 w-full items-stretch overflow-hidden rounded-md border max-[639px]:h-11',
+          'flex h-9 w-full items-stretch overflow-hidden rounded-md border max-[639px]:h-12',
           LEVEL_FIELD[level],
           errorId !== undefined ? 'border-2 border-destructive' : draft !== undefined ? 'border-2 border-primary' : 'border-input',
           'focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring',
