@@ -128,8 +128,8 @@ interface CatalogAnswers {
    * listing is then answered with that total instead of taking its turn in `listings`.
    */
   audienceTotals?: Partial<Record<string, number>>;
-  /** The answers of the listings of one category (T-E7-153), by slug, instead of taking their turn in `listings`. */
-  categoryListings?: Partial<Record<string, unknown>>;
+  /** Answer of GET /api/catalog/categories/cards (T-E7-155): none unless told. */
+  cards?: unknown;
 }
 
 /** Serves the catalog GET calls by path, so the listing and the filter options can load in any order. */
@@ -145,14 +145,10 @@ export function stubCatalogApi({
   paymentProviders = MERCADOPAGO_ONLY,
   sizeGuides = answer(200, { items: [] }),
   audienceTotals,
-  categoryListings = {},
+  cards = categoryCards([]),
 }: CatalogAnswers): MockInstance {
   const queue = [...listings];
-  return vi.spyOn(api, 'GET').mockImplementation(withHeader((path: string, init?: { params?: { query?: { q?: string; audience?: string[]; category?: string } } }) => {
-    const ofCategory = categoryListings[init?.params?.query?.category ?? ''];
-    if (path === '/api/catalog/products' && ofCategory !== undefined) {
-      return Promise.resolve(ofCategory);
-    }
+  return vi.spyOn(api, 'GET').mockImplementation(withHeader((path: string, init?: { params?: { query?: { q?: string; audience?: string[] } } }) => {
     const audiences = init?.params?.query?.audience;
     const total = audiences?.length === 1 ? audienceTotals?.[audiences[0] ?? ''] : undefined;
     if (path === '/api/catalog/products' && total !== undefined) {
@@ -168,6 +164,9 @@ export function stubCatalogApi({
     }
     if (path === '/api/catalog/categories') {
       return Promise.resolve(categories);
+    }
+    if (path === '/api/catalog/categories/cards') {
+      return Promise.resolve(cards);
     }
     if (path === '/api/cart') {
       return Promise.resolve(cart);
@@ -194,6 +193,19 @@ export function suggested(items: ListItem[]) {
 }
 
 export function shopCategories(items: { slug: string; name: string }[]) {
+  return answer(200, { items });
+}
+
+type CardResponse = components['schemas']['CategoryCardResponse'];
+/** The generated type leaves out that the photo can be null. */
+type CardBody = Omit<CardResponse, 'photo'> & { photo?: CardResponse['photo'] | null };
+
+/** The card of a category: 8 products and its photo, named after its slug, unless told otherwise (T-E7-155). */
+export function categoryCard(slug: string, overrides: CardBody = {}): CardBody {
+  return { slug, name: `Categoría ${slug}`, products: 8, photo: product(slug).image ?? null, photoSoldOut: false, ...overrides };
+}
+
+export function categoryCards(items: CardBody[]) {
   return answer(200, { items });
 }
 

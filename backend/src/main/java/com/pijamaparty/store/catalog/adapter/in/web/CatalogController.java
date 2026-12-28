@@ -1,10 +1,12 @@
 package com.pijamaparty.store.catalog.adapter.in.web;
 
+import com.pijamaparty.store.catalog.application.CategoryCard;
 import com.pijamaparty.store.catalog.application.CountFilterMatches;
 import com.pijamaparty.store.catalog.application.FilterCounts;
 import com.pijamaparty.store.catalog.application.FilterOptions;
 import com.pijamaparty.store.catalog.application.GetFilterOptions;
 import com.pijamaparty.store.catalog.application.GetProductDetail;
+import com.pijamaparty.store.catalog.application.ListCategoryCards;
 import com.pijamaparty.store.catalog.application.ListProducts;
 import com.pijamaparty.store.catalog.application.ListShopCategories;
 import com.pijamaparty.store.catalog.application.ListSizeGuides;
@@ -73,11 +75,13 @@ class CatalogController {
     private final CountFilterMatches countFilterMatches;
     private final GetProductDetail getProductDetail;
     private final ListShopCategories listShopCategories;
+    private final ListCategoryCards listCategoryCards;
     private final ListSizeGuides listSizeGuides;
 
     CatalogController(ListProducts listProducts, SearchProducts searchProducts, SuggestProducts suggestProducts,
                       GetFilterOptions getFilterOptions, CountFilterMatches countFilterMatches,
-                      GetProductDetail getProductDetail, ListShopCategories listShopCategories, ListSizeGuides listSizeGuides) {
+                      GetProductDetail getProductDetail, ListShopCategories listShopCategories,
+                      ListCategoryCards listCategoryCards, ListSizeGuides listSizeGuides) {
         this.listProducts = listProducts;
         this.searchProducts = searchProducts;
         this.suggestProducts = suggestProducts;
@@ -85,6 +89,7 @@ class CatalogController {
         this.countFilterMatches = countFilterMatches;
         this.getProductDetail = getProductDetail;
         this.listShopCategories = listShopCategories;
+        this.listCategoryCards = listCategoryCards;
         this.listSizeGuides = listSizeGuides;
     }
 
@@ -96,6 +101,19 @@ class CatalogController {
         return switch (listShopCategories.execute()) {
             case ListShopCategories.Result.Listed listed -> ResponseEntity.ok(new ShopCategoriesResponse(
                 listed.categories().stream().map(c -> new ShopCategoryResponse(c.slug(), c.name())).toList()));
+        };
+    }
+
+    @GetMapping("/categories/cards")
+    @Operation(summary = "The card of every active category with listed products, by position",
+        description = "The photo is the first one of the newest product with stock or, without one, of the newest "
+            + "sold-out product (photoSoldOut); null when no product has photos.")
+    @ApiResponse(responseCode = "200", description = "The cards", content = @Content(
+        mediaType = "application/json", schema = @Schema(implementation = CategoryCardsResponse.class)))
+    ResponseEntity<?> listCategoryCards() {
+        return switch (listCategoryCards.execute()) {
+            case ListCategoryCards.Result.Listed listed -> ResponseEntity.ok(new CategoryCardsResponse(
+                listed.cards().stream().map(CategoryCardResponse::of).toList()));
         };
     }
 
@@ -316,6 +334,18 @@ class CatalogController {
     record ShopCategoriesResponse(List<ShopCategoryResponse> items) {}
 
     record ShopCategoryResponse(String slug, String name) {}
+
+    record CategoryCardsResponse(List<CategoryCardResponse> items) {}
+
+    /** {@code products} counts the listed ones; {@code photoSoldOut} says the photo is of a sold-out product. */
+    record CategoryCardResponse(String slug, String name, long products,
+                                @Schema(nullable = true) ListingImageResponse photo, boolean photoSoldOut) {
+
+        static CategoryCardResponse of(CategoryCard card) {
+            return new CategoryCardResponse(card.slug(), card.name(), card.products(),
+                card.photo().map(ListingImageResponse::of).orElse(null), card.photoSoldOut());
+        }
+    }
 
     record SizeGuidesResponse(List<CategorySizeGuideResponse> items) {}
 

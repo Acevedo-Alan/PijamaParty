@@ -21,13 +21,13 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Fake of {@link ProductListingQuery}, {@link FilterOptionsQuery}, {@link ListedProductSlugs} and
- * {@link ListedCategories} over the category and
+ * Fake of {@link ProductListingQuery}, {@link FilterOptionsQuery}, {@link ListedProductSlugs},
+ * {@link ListedCategories} and {@link CategoryCardsQuery} over the category and
  * product fakes, with the inventory's available stock set by {@link #setAvailable}. Ids break ties as PostgreSQL
  * orders UUIDs (by their text).
  */
 public class InMemoryProductListing implements ProductListingQuery, FilterOptionsQuery, ListedProductSlugs, ListedCategories,
-    StockWatch, CountPublishedProducts, CountNewArrivals {
+    CategoryCardsQuery, StockWatch, CountPublishedProducts, CountNewArrivals {
 
     private static final Comparator<Product> NEWEST_FIRST = Comparator.comparing(Product::createdAt)
         .thenComparing((Product product) -> product.id().value().toString())
@@ -78,6 +78,26 @@ public class InMemoryProductListing implements ProductListingQuery, FilterOption
     public Set<CategoryId> withListedProducts() {
         return listed(Optional.empty()).stream().map(product -> product.details().categoryId())
             .collect(Collectors.toSet());
+    }
+
+    @Override
+    public List<CategoryCard> cards() {
+        return categories.findAll().stream()
+            .filter(category -> !listed(Optional.of(category.id())).isEmpty())
+            .map(this::card)
+            .toList();
+    }
+
+    private CategoryCard card(Category category) {
+        List<Product> listed = listed(Optional.of(category.id()));
+        Optional<ListedProduct> pictured = listed.stream()
+            .sorted(NEWEST_FIRST)
+            .map(this::toListed)
+            .filter(product -> product.image().isPresent())
+            .sorted(Comparator.comparing(ListedProduct::soldOut))
+            .findFirst();
+        return new CategoryCard(category.slug().value(), category.name().value(), listed.size(),
+            pictured.flatMap(ListedProduct::image), pictured.map(ListedProduct::soldOut).orElse(false));
     }
 
     @Override
