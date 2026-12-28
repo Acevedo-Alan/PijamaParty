@@ -7,14 +7,15 @@ import {
   useEffectEvent,
   useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router';
-import { Toast } from '../../components/motion/Toast.tsx';
-import { usePrefersReducedMotion } from '../../components/motion/usePrefersReducedMotion.ts';
+import { preloadChibi } from '../../components/chibi/LazyChibi.tsx';
+import { focusPage } from '../../components/focusPage.ts';
 import { es } from '../../i18n/es.ts';
-import { duration } from '../../styles/motion.ts';
 import { keptCheckoutDraft } from '../checkout/checkoutDraftStore.ts';
 import { signOut } from './accountApi.ts';
 import { AccountSheet } from './AccountSheet.tsx';
@@ -22,64 +23,69 @@ import { forgetAccount } from './forgetAccount.ts';
 import { isAccountAreaPath } from './paths.ts';
 
 /**
- * T-E7-66, the steps of "Salir" (UC-19):
- * - `pending`: the sign-out request is on its way; "Salir" says "Saliendo…" and the other links fade.
- * - `leaving`: the request answered; for --dur-panel the header's list closes upwards, the account icon loses its dot
- *   and an account page fades out. Then, from an account page, the store goes home, and only once home shows is the
- *   account forgotten (before, the account page would send the visitor to sign in); the goodbye drops in under the
- *   header and the flow is `idle` again.
+ * T-E7-152, the steps of "Salir" (UC-19), which SessionCard shows:
+ * - `pending`: the request is on its way.
+ * - `ended`: the server ended the session. The account is forgotten at once, whatever the card does: an account page
+ *   shows nothing from here on (AccountArea). `refused`: it did not, and the customer stays in.
+ *   Both wait until the card has been on screen for LEAVING_MIN_MS, so it does not flicker.
+ * - `goodbye`: for about a second; then the store goes home from an account page, and stays anywhere else.
+ * - `failed`: until it is tried again or closed.
  *
- * T-E7-148: with a purchase halfway it asks first, and when the server does not end the session the customer stays in
- * and is told so: a goodbye would leave the session open on a shared device.
+ * T-E7-148: with a purchase halfway it asks first. A goodbye without the server's answer would leave the session open
+ * on a shared device.
  */
-export type SignOutPhase = 'idle' | 'pending' | 'leaving';
+export type SignOutStep = 'idle' | 'pending' | 'ended' | 'refused' | 'goodbye' | 'failed';
 
 interface SignOutFlow {
-  phase: SignOutPhase;
+  step: SignOutStep;
   start: () => void;
-  notice: Notice | null;
-  hideNotice: () => void;
+  /** Tries again after a failure, with nothing more to ask. */
+  retry: () => void;
+  /** Closes the failure. */
+  dismiss: () => void;
 }
-
-type Notice = 'goodbye' | 'failed';
 
 const SignOutContext = createContext<SignOutFlow | null>(null);
 
-const LEAVE_MS = duration.panel * 1000;
-/** How long the goodbye and the welcome stay, as the progress bar under them shows. */
-export const NOTICE_MS = 4500;
+export const LEAVING_MIN_MS = 700;
+/** The goodbye's second gives way when the server took long, so all of it lasts about 1.8 s when it can. */
+export const GOODBYE_MS = 1000;
+const GOODBYE_MIN_MS = 600;
+const TOTAL_MS = 1800;
 
 export function SignOutProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const reduced = usePrefersReducedMotion();
-  const [phase, setPhase] = useState<SignOutPhase>('idle');
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [step, setStep] = useState<SignOutStep>('idle');
   const [asking, setAsking] = useState(false);
+  const startedAt = useRef(0);
 
   const { mutate } = useMutation({
     mutationFn: signOut,
     // Without a connection it fails at once instead of waiting for one.
     networkMode: 'always',
     onSuccess: () => {
-      setPhase('leaving');
+      // Committed first, so no account page is on screen when the account is forgotten: it would go to sign in.
+      flushSync(() => {
+        setStep('ended');
+      });
+      forgetAccount(queryClient);
     },
     onError: () => {
-      setPhase('idle');
-      setNotice('failed');
+      setStep('refused');
     },
   });
 
   const leave = useCallback(() => {
+    startedAt.current = performance.now();
     setAsking(false);
-    setNotice(null);
-    setPhase('pending');
+    setStep('pending');
     mutate();
   }, [mutate]);
 
   const start = useCallback(() => {
-    if (phase !== 'idle') {
+    if (isSigningOut(step)) {
       return;
     }
     if (keptCheckoutDraft() === null) {
@@ -87,55 +93,51 @@ export function SignOutProvider({ children }: { children: ReactNode }) {
     } else {
       setAsking(true);
     }
-  }, [phase, leave]);
+  }, [step, leave]);
 
   const stay = useCallback(() => {
     setAsking(false);
   }, []);
 
-  const goAway = useEffectEvent(async () => {
-    if (isAccountAreaPath(pathname)) {
-      // Committed at once, not as a transition, so no account page is on screen when the account is forgotten.
-      await navigate('/', { flushSync: true });
+  const dismiss = useCallback(() => {
+    setStep('idle');
+  }, []);
+
+  const next = useEffectEvent(async () => {
+    if (step === 'ended') {
+      setStep('goodbye');
+    } else if (step === 'refused') {
+      setStep('failed');
+    } else {
+      if (isAccountAreaPath(pathname)) {
+        // Committed at once, not as a transition, so the empty account page is never seen without the card.
+        await navigate('/', { flushSync: true });
+      } else if (document.activeElement === null || document.activeElement === document.body) {
+        // "Salir" went away with the account, and the focus with it (WCAG 2.4.3).
+        focusPage();
+      }
+      setStep('idle');
     }
-    forgetAccount(queryClient);
-    setPhase('idle');
-    setNotice('goodbye');
   });
 
   useEffect(() => {
-    if (phase !== 'leaving') {
+    if (step !== 'ended' && step !== 'refused' && step !== 'goodbye') {
       return undefined;
     }
-    // Under reduced motion nothing moves, so nothing is waited for.
-    const timer = window.setTimeout(
-      () => {
-        void goAway();
-      },
-      reduced ? 0 : LEAVE_MS,
-    );
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [phase, reduced]);
-
-  useEffect(() => {
-    if (notice === null) {
-      return undefined;
-    }
+    const elapsed = performance.now() - startedAt.current;
+    const wait =
+      step === 'goodbye'
+        ? Math.min(GOODBYE_MS, Math.max(GOODBYE_MIN_MS, TOTAL_MS - elapsed))
+        : Math.max(0, LEAVING_MIN_MS - elapsed);
     const timer = window.setTimeout(() => {
-      setNotice(null);
-    }, NOTICE_MS);
+      void next();
+    }, wait);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [notice]);
+  }, [step]);
 
-  const hideNotice = useCallback(() => {
-    setNotice(null);
-  }, []);
-
-  const flow = useMemo(() => ({ phase, start, notice, hideNotice }), [phase, start, notice, hideNotice]);
+  const flow = useMemo(() => ({ step, start, retry: leave, dismiss }), [step, start, leave, dismiss]);
   return (
     <SignOutContext value={flow}>
       {children}
@@ -174,37 +176,19 @@ export function useSignOutFlow(): SignOutFlow {
   return flow;
 }
 
-/** True from the moment "Salir" is pressed until the account is forgotten. */
-export function isSigningOut(phase: SignOutPhase): boolean {
-  return phase !== 'idle';
+/** What a "Salir" needs; the card's chibi is fetched as soon as one is on screen, so the card opens with it. */
+export function useSignOutButton() {
+  const { step, start } = useSignOutFlow();
+  useEffect(preloadChibi, []);
+  return { busy: isSigningOut(step), start };
 }
 
-/** True while the account's things leave the screen (the header's list, its icon's dot, an account page). */
-export function isLeaving(phase: SignOutPhase): boolean {
-  return phase === 'leaving';
+/** True from the moment "Salir" is pressed until the goodbye goes, or the server refuses. */
+export function isSigningOut(step: SignOutStep): boolean {
+  return step !== 'idle' && step !== 'failed';
 }
 
-/** The goodbye under the header (T-E7-66): a pill that drops in and goes after NOTICE_MS, with a thin bar that runs out. */
-export function SignOutNotice() {
-  const { phase, notice, hideNotice } = useSignOutFlow();
-  // The status region joins the page when "Salir" is pressed, before the goodbye enters it, so screen readers announce
-  // it; until then the page keeps a single status region of its own.
-  const [needed, setNeeded] = useState(false);
-  if (isSigningOut(phase) && !needed) {
-    setNeeded(true);
-  }
-  if (!needed) {
-    return null;
-  }
-  return (
-    <div className="session-notice">
-      <Toast open={notice !== null} close={{ label: es.account.closeNotice, onClose: hideNotice }}>
-        {notice === 'failed' ? (
-          es.account.signOutFailed
-        ) : (
-          <span data-kaomoji={es.kaomoji.bye}>{es.account.signedOutNotice}</span>
-        )}
-      </Toast>
-    </div>
-  );
+/** True once the account is forgotten, until the store has left its pages. */
+export function isLeaving(step: SignOutStep): boolean {
+  return step === 'ended' || step === 'goodbye';
 }

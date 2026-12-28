@@ -5,6 +5,7 @@ import { focusPage } from '../../components/focusPage.ts';
 import { PageEntrance } from '../../components/motion/PageEntrance.tsx';
 import { Analytics } from '../analytics/ConsentBanner.tsx';
 import { AccountDeletedNotice } from '../account/AccountDeletedNotice.tsx';
+import { SessionCard } from '../account/SessionCard.tsx';
 import { SignOutProvider } from '../account/signOutFlow.tsx';
 import { WelcomeProvider } from '../account/welcome.tsx';
 import { isAccountAreaPath } from '../account/AccountLink.tsx';
@@ -94,7 +95,7 @@ export function StoreLayout() {
     <CartPanelProvider>
       {/* T-E7-66: every "Salir" of the header, the phone menu and the account area goes through it. */}
       <SignOutProvider>
-        {/* T-E7-72: the welcome under the header once the customer signs in. */}
+        {/* T-E7-72: the welcome once the customer signs in. */}
         <WelcomeProvider>
           {isPrivatePath(pathname) && <NoIndex />}
           <SkipLink />
@@ -102,6 +103,7 @@ export function StoreLayout() {
           {/* Before the page, so a returning visitor's tools are loaded when the page sends its first events. */}
           <Analytics />
           <AccountDeletedNotice />
+          <SessionCard />
           {/* A new path is a new page, which enters; a new query on the same page (filters, sort) is not. The account
               area's pages share one entry: the area stays and enters its own content (T-E7-60). */}
           <PageEntrance id={PAGE_ID} key={isAccountAreaPath(pathname) ? 'account-area' : pathname}>

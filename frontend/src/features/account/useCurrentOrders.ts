@@ -22,12 +22,13 @@ export interface CurrentOrder {
 /**
  * T-E7-150, T-E7-151: the state of the account's orders. The account's API carries neither the reservation nor a way
  * to pay, but the tab that placed an order keeps the way to it (T-E3-06), and that order's own answer (UC-14) says
- * both, and is newer than the list. It is asked only while such an order awaits payment.
+ * both, and is newer than the list. It is asked only while such an order awaits payment, and never without `ask`,
+ * which only uses what is already known.
  */
-export function useCurrentOrders(orders: readonly Order[] | undefined): (order: Order) => CurrentOrder {
+export function useCurrentOrders(orders: readonly Order[] | undefined, ask = true): (order: Order) => CurrentOrder {
   const queryClient = useQueryClient();
   const token = orders?.some(({ status }) => status === 'AWAITING_PAYMENT') === true ? keptTrackingToken() : null;
-  const answer = useTrackedOrder(token ?? '', false, token !== null).data;
+  const answer = useTrackedOrder(token ?? '', false, ask && token !== null).data;
   const tracked = token !== null && answer?.status === 'found' ? answer.order : undefined;
 
   // Paid, cancelled or expired since the list was read: the list is read again.

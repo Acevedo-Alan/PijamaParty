@@ -58,10 +58,6 @@
   display: none;
 }
 
-.account-icon[data-leaving] .account-icon-initials {
-  opacity: 0;
-}
-
 .account-icon[aria-expanded='true'] {
   background: var(--surface);
 }
@@ -180,11 +176,8 @@
 }
 
 /*
- * T-E7-66, signing out. While the request goes, "Salir" says "Cerrando sesión…" in the store's color, its door steps
- * 4 px to the right, and the other links (here and in the account area's navigation) fade to 40 %. Once it answers,
- * the header's list closes upwards, the account icon's dot pops out (its shade and color go back at once: only
- * transform and opacity move, as everywhere in the store), and an account page fades out; then the store goes home and the goodbye drops in under the header. Under reduced motion only the
- * opacities change.
+ * T-E7-66, signing out: "Salir" says "Saliendo…" in the store's color, its door steps 4 px to the right, and the other
+ * links (here and in the account area's navigation) fade to 40 %. What happens then is the card's (sessionCard.css).
  */
 .account-links > li,
 .account-nav-links > li {
@@ -202,37 +195,6 @@
   cursor: progress;
 }
 
-.account-menu-list {
-  transform-origin: top right;
-  transition: opacity var(--dur-base) var(--ease-standard);
-}
-
-.account-menu-list[data-leaving] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.account-icon[data-leaving] {
-  background: transparent;
-}
-
-.account-icon[data-leaving] svg {
-  stroke: var(--ink);
-}
-
-.account-icon[data-signed-in]::after {
-  transition: opacity var(--dur-base) var(--ease-standard);
-}
-
-.account-icon[data-leaving]::after {
-  opacity: 0;
-}
-
-/* T-E7-72: the initials fade with the list, then the person icon comes back. */
-.account-icon-initials {
-  transition: opacity var(--dur-base) var(--ease-standard);
-}
-
 /*
  * E7 hover table: the initials skip the header's rainbow; their circle turns rose with white letters (4.52:1), at
  * once (D-16: only transform and opacity move).
@@ -248,12 +210,9 @@
   }
 }
 
-.account-area-content {
-  transition: opacity var(--dur-panel) var(--ease-standard);
-}
-
+/* T-E7-152: empty once the session ended, it keeps its height so the footer stays where it was. */
 .account-area-content[data-leaving] {
-  opacity: 0;
+  min-height: 100svh;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -266,259 +225,10 @@
   .account-nav-sign-out[aria-disabled='true'] svg {
     transform: translateX(4px);
   }
-
-  .account-menu-list {
-    transition:
-      opacity var(--dur-base) var(--ease-standard),
-      transform var(--dur-base) var(--ease-standard);
-  }
-
-  .account-menu-list[data-leaving] {
-    transform: translateY(-6px) scale(0.95);
-  }
-
-  .account-icon[data-signed-in]::after {
-    transition:
-      opacity var(--dur-base) var(--ease-standard),
-      transform var(--dur-base) var(--ease-standard);
-  }
-
-  .account-icon[data-leaving]::after {
-    transform: scale(0);
-  }
-
-  .account-area-content {
-    transition:
-      opacity var(--dur-panel) var(--ease-standard),
-      transform var(--dur-panel) var(--ease-standard);
-  }
-
-  .account-area-content[data-leaving] {
-    transform: translateY(8px) scale(0.99);
-  }
-}
-
-/* The goodbye (T-E7-66) and the welcome (T-E7-72): the store's notice pill, centered 8 px under the header, with a
-   thin bar that runs out in the 4.5 seconds it stays (NOTICE_MS of signOutFlow.tsx). */
-.session-notice {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.session-notice .toast-region {
-  max-width: 100%;
-  padding: 0 var(--space-4);
-}
-
-.session-notice .toast {
-  position: relative;
-  overflow: hidden;
-  margin-top: 0;
-  pointer-events: auto;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .session-notice .toast::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: currentColor;
-    opacity: 0.35;
-    transform-origin: left;
-    animation: session-notice-time 4.5s linear forwards;
-  }
-}
-
-@keyframes session-notice-time {
-  from {
-    transform: scaleX(1);
-  }
-
-  to {
-    transform: scaleX(0);
-  }
 }
 
 .account-sign-out {
   text-align: left;
-}
-
-/*
- * T-E7-67, the account level of the phone menu, kawaii and calm: a cream profile card stitched in gold 4 px inside its
- * edge (as the account's pills), the initials in a rose circle ringed by a dashed rose line; the four sections as
- * full-width rows (a rose line icon, the name, a light chevron) split by hairlines; and "Salir" apart at the bottom of
- * the level, under a gold stitch, in a soft red. No colored tiles, gradients or sparkles (T-E7-63).
- */
-.menu-account {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.menu-account-profile {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-4);
-  align-items: center;
-  margin: var(--space-2) 0 var(--space-4);
-  padding: var(--space-4) var(--space-4);
-  border-radius: 18px;
-  background: var(--bg);
-}
-
-.menu-account-profile::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1px dashed var(--stitch-gold);
-  border-radius: 14px;
-  pointer-events: none;
-}
-
-.menu-account-initials {
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--rose-soft);
-  color: var(--accent-text);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  outline: 1px dashed var(--accent);
-  outline-offset: 3px;
-}
-
-.menu-account-greeting {
-  align-self: end;
-  color: var(--ink);
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
-.menu-account-email {
-  align-self: start;
-  overflow: hidden;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.menu-account-links {
-  list-style: none;
-}
-
-.menu-account-links > li {
-  transition: opacity var(--dur-base) var(--ease-standard);
-}
-
-.menu-account-links > li + li {
-  border-top: 1px solid var(--line);
-}
-
-.menu-account-links[data-signing-out] > li {
-  opacity: 0.4;
-}
-
-.menu-account-links a,
-.menu-account-sign-out {
-  width: calc(100% + 20px);
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0 calc(var(--space-2) * -1);
-  padding: 0 var(--space-2);
-  border-radius: 14px;
-  color: var(--ink);
-  font-size: var(--text-lg);
-  font-weight: 500;
-  text-align: left;
-  text-decoration: none;
-}
-
-.menu-account-links a > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.menu-account-links svg,
-.menu-account-sign-out svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.menu-account-links a > svg:first-child {
-  color: var(--accent-text);
-}
-
-.menu-account-links a > svg:last-child {
-  width: 18px;
-  height: 18px;
-  color: var(--line-strong);
-}
-
-.menu-account-links a:active {
-  background: var(--rose-soft);
-  color: var(--accent-text);
-}
-
-/* Apart from the routes, at the bottom of the level, so a thumb does not reach it by mistake. */
-.menu-account-exit {
-  margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: 1px dashed var(--stitch-gold);
-}
-
-.menu-account-sign-out {
-  color: var(--danger);
-}
-
-.menu-account-sign-out:active:not([aria-disabled='true']) {
-  background: var(--danger-bg);
-}
-
-.menu-account-sign-out[aria-disabled='true'] {
-  color: var(--accent-text);
-  cursor: progress;
-}
-
-@media (hover: hover) {
-  .menu-account-links a:hover {
-    background: var(--rose-soft);
-    color: var(--accent-text);
-  }
-
-  .menu-account-sign-out:hover:not([aria-disabled='true']) {
-    background: var(--danger-bg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .menu-account-sign-out svg {
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-
-  .menu-account-sign-out[aria-disabled='true'] svg {
-    transform: translateX(4px);
-  }
 }
 
 .account-page {
@@ -605,8 +315,6 @@
   margin-top: var(--space-4);
   text-decoration: none;
 }
-
-
 
 /*
  * T-E7-23, T-E7-47: the sign-in, registration and password pages, a card beside the chibi's sky. On a phone the sky

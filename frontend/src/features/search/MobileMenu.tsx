@@ -1,12 +1,15 @@
 import { m } from 'motion/react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { staggered, useEntranceMotion } from '../../components/motion/useActionMotion.ts';
 import { es } from '../../i18n/es.ts';
-import { MenuAccountLinks, PersonIcon, SIGN_IN_PATH } from '../account/AccountLink.tsx';
-import { ORDERS_PATH } from '../account/paths.ts';
+import { PersonIcon, SIGN_IN_PATH, SignOutButton } from '../account/AccountLink.tsx';
+import { ACCOUNT_PATH, ORDERS_PATH } from '../account/paths.ts';
+import { useSignOutFlow } from '../account/signOutFlow.tsx';
+import { useAccountLine } from '../account/useAccountLine.ts';
+import type { Customer } from '../account/accountApi.ts';
 import { firstName, initials, useCustomer } from '../account/useCustomer.ts';
 import { EMPTY_CART, unitCount } from '../cart/cartApi.ts';
 import { BagIcon } from '../cart/CartButton.tsx';
@@ -23,9 +26,8 @@ import { StoreLogo } from './StoreLogo.tsx';
 import { StoreNavigationLink, useStoreLinks, type StoreLink } from './StoreNavigation.tsx';
 import { useShopCategories } from './useShopCategories.ts';
 
-/** The menu's first level, or one of the levels that slide in over it (T-E7-39). */
-type Level = 'root' | 'all' | 'account';
-type SubLevel = Exclude<Level, 'root'>;
+/** The menu's first level, or "Todo", which slides in over it (T-E7-39). */
+type Level = 'root' | 'all';
 
 function Chevron({ direction }: { direction: 'left' | 'right' }) {
   return (
@@ -78,18 +80,32 @@ function useCurrentPage(): (path: string) => 'page' | undefined {
   return (path) => (pathname === path ? 'page' : undefined);
 }
 
-interface OpenLevel {
-  /** Opens a level; the button that asked is where the focus returns from it. */
-  open: (level: SubLevel, opener: HTMLButtonElement) => void;
+/**
+ * T-E7-152: who is in, as a card that leads to the account's summary, with what its last order is doing when the store
+ * already knows it.
+ */
+function AccountShortcut({ customer, onChoose }: { customer: Customer; onChoose: () => void }) {
+  const line = useAccountLine();
+  const current = useCurrentPage();
+  return (
+    <Link className="menu-shortcut-card" to={ACCOUNT_PATH} aria-current={current(ACCOUNT_PATH)} onClick={onChoose}>
+      <span className="menu-shortcut-initials" aria-hidden="true">
+        {initials(customer.name)}
+      </span>
+      <span className="menu-shortcut-account">
+        <span>{es.account.greeting(firstName(customer.name))}</span> <small>{line}</small>
+      </span>
+      <Chevron direction="right" />
+    </Link>
+  );
 }
 
 /**
- * The account first, then "Mi carrito" with its units and "Guía de talles", smaller than the navigation, each after its
- * icon (T-E7-37, T-E7-39). Signed out the account is "Ingresar", the sign-in page (which offers "Crear cuenta"); with a
- * session it is the customer's initials with "Hola, {name}" over "Mi cuenta", which opens its level (T-E7-145), and
- * "Mis pedidos" (T-E7-140).
+ * The account first, then "Mis pedidos" (T-E7-140), "Mi carrito" with its units and "Guía de talles", smaller than the
+ * navigation, each after its icon (T-E7-37, T-E7-39). Signed out the account is "Ingresar", the sign-in page (which
+ * offers "Crear cuenta").
  */
-function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpenCart: () => void } & OpenLevel) {
+function Shortcuts({ onChoose, onOpenCart }: { onChoose: () => void; onOpenCart: () => void }) {
   const count = unitCount(useCart().data ?? EMPTY_CART);
   const customer = useCustomer();
   const current = useCurrentPage();
@@ -104,21 +120,7 @@ function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpe
                 {es.account.signInLink}
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={(event) => {
-                  open('account', event.currentTarget);
-                }}
-              >
-                {/* T-E7-145: who is in, at a glance; the chevron stays, as the row opens the account's level. */}
-                <span className="menu-shortcut-initials" aria-hidden="true">
-                  {initials(customer.name)}
-                </span>
-                <span className="menu-shortcut-account">
-                  <span>{es.account.greeting(firstName(customer.name))}</span> <small>{es.account.myAccountLink}</small>
-                </span>
-                <Chevron direction="right" />
-              </button>
+              <AccountShortcut customer={customer} onChoose={onChoose} />
             )}
           </li>
         )}
@@ -150,6 +152,22 @@ function Shortcuts({ onChoose, onOpenCart, open }: { onChoose: () => void; onOpe
       </ul>
     </section>
   );
+}
+
+/** "Salir" (UC-19), quiet at the very end (T-E7-152). Once pressed the menu closes: the card of the session is under it. */
+function MenuSignOut({ onLeave }: { onLeave: () => void }) {
+  const customer = useCustomer();
+  const pending = useSignOutFlow().step === 'pending';
+  const close = useEffectEvent(onLeave);
+  useEffect(() => {
+    if (pending) {
+      close();
+    }
+  }, [pending]);
+  if (customer === undefined || customer === null) {
+    return null;
+  }
+  return <SignOutButton className="menu-sign-out" />;
 }
 
 /** What each card of the help shows: the drawing, the words and the arrow, another one for what leaves the store. */
@@ -246,21 +264,10 @@ function AllLevel({ all, onChoose }: { all: StoreLink; onChoose: () => void }) {
   );
 }
 
-/** The account level (T-E7-39): the greeting and the account links, as the header's list shows them. */
-function AccountLevel({ onChoose }: { onChoose: () => void }) {
-  const customer = useCustomer();
-  return (
-    <>
-      <h3 className="menu-level-title">{es.account.myAccountLink}</h3>
-      {customer !== undefined && customer !== null && <MenuAccountLinks customer={customer} onChoose={onChoose} />}
-    </>
-  );
-}
-
 /**
  * What the open menu shows (T-E7-39): a top row with the title, or "Volver" inside a level, and the close button; then
- * the first level with the navigation, the shortcuts and the help, and the level that slides in over it from the right
- * ("Todo" with the categories, or "Mi cuenta"). It mounts with the panel, so it always opens at its first level, and
+ * the first level with the navigation, the shortcuts, the help and "Salir", and the level that slides in over it from
+ * the right, "Todo" with the categories. It mounts with the panel, so it always opens at its first level, and
  * each navigation link comes in from the left after the other while the panel slides in (T-E7-17).
  */
 function MenuContents({
@@ -280,8 +287,6 @@ function MenuContents({
   const all = links.find((link) => link.search === '');
   const hasCategories = (useShopCategories().data ?? []).length > 0;
   const [level, setLevel] = useState<Level>('root');
-  // The level last opened stays in place while it slides out, so "Volver" shows it leaving.
-  const [subLevel, setSubLevel] = useState<SubLevel>('all');
   const opener = useRef<HTMLButtonElement | null>(null);
   const back = useRef<HTMLButtonElement>(null);
   // The focus moves once the level it goes to is no longer inert, after the render that changes it; "Volver" only
@@ -294,11 +299,10 @@ function MenuContents({
     target?.focus();
   }, [level]);
 
-  function open(next: SubLevel, from: HTMLButtonElement) {
+  function openAll(from: HTMLButtonElement) {
     opener.current = from;
     focusNext.current = 'back';
-    setSubLevel(next);
-    setLevel(next);
+    setLevel('all');
   }
 
   function goBack() {
@@ -346,7 +350,7 @@ function MenuContents({
                       type="button"
                       className="menu-drill"
                       onClick={(event) => {
-                        open('all', event.currentTarget);
+                        openAll(event.currentTarget);
                       }}
                     >
                       {link.label}
@@ -359,12 +363,12 @@ function MenuContents({
               ))}
             </ul>
           </nav>
-          <Shortcuts onChoose={onClose} onOpenCart={onOpenCart} open={open} />
+          <Shortcuts onChoose={onClose} onOpenCart={onOpenCart} />
           <MenuHelp onChoose={onClose} />
+          <MenuSignOut onLeave={onClose} />
         </div>
         <div className="menu-level menu-level-sub" inert={!inLevel}>
-          {subLevel === 'account' && <AccountLevel onChoose={onClose} />}
-          {subLevel === 'all' && all !== undefined && <AllLevel all={all} onChoose={onClose} />}
+          {all !== undefined && <AllLevel all={all} onChoose={onClose} />}
         </div>
       </div>
     </div>

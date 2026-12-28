@@ -376,25 +376,6 @@ describe('customer registration, email verification and sign-in (UC-19, T-E4-02)
 
     expect(await screen.findByRole('link', { name: es.account.signInLink })).toBeInTheDocument();
   });
-
-  it('given a signed-in customer, when it signs out, then the goodbye shows under the header and can be closed (T-E7-66)', async () => {
-    stubStore(answer(200, ANA));
-    stubPost(answer(204));
-    const { router } = renderRoute('/preguntas-frecuentes');
-
-    await userEvent.click(await screen.findByRole('button', { name: es.account.menu }));
-    await userEvent.click(await screen.findByRole('button', { name: es.account.signOut }));
-
-    const notice = await screen.findByText(es.account.signedOutNotice);
-    expect(notice).toHaveAttribute('data-kaomoji', es.kaomoji.bye);
-    expect(notice.closest('header')).not.toBeNull();
-    expect(router.state.location.pathname).toBe('/preguntas-frecuentes');
-
-    await userEvent.click(screen.getByRole('button', { name: es.account.closeNotice }));
-    await waitFor(() => {
-      expect(screen.queryByText(es.account.signedOutNotice)).not.toBeInTheDocument();
-    });
-  });
 });
 
 describe('signed in, it shows (T-E7-72)', () => {
@@ -414,25 +395,6 @@ describe('signed in, it shows (T-E7-72)', () => {
     expect(button).toHaveAttribute('data-initials');
   });
 
-  it('given a password sign-in, when it succeeds, then the welcome drops in under the header of the page it goes back to', async () => {
-    stubStore();
-    stubPost(answer(200, ANA));
-    const { router } = renderRoute('/cuenta/ingresar');
-
-    await fillSignIn();
-
-    const notice = await screen.findByText(es.account.welcomeNotice('Ana'));
-    expect(notice).toHaveAttribute('data-kaomoji', es.kaomoji.welcome);
-    expect(notice.closest('header')).not.toBeNull();
-    expect(notice.closest('[role="status"]')).not.toBeNull();
-    expect(router.state.location.pathname).toBe('/');
-
-    await userEvent.click(screen.getByRole('button', { name: es.account.closeNotice }));
-    await waitFor(() => {
-      expect(screen.queryByText(es.account.welcomeNotice('Ana'))).not.toBeInTheDocument();
-    });
-  });
-
   it('given "Continuar con …" pressed, when the store comes back signed in, then the welcome shows once', async () => {
     sessionStorage.setItem('pijamaparty.welcome-after-provider', '');
     stubStore(answer(200, ANA));
@@ -440,6 +402,18 @@ describe('signed in, it shows (T-E7-72)', () => {
 
     expect(await screen.findByText(es.account.welcomeNotice('Ana'))).toBeInTheDocument();
     expect(sessionStorage.getItem('pijamaparty.welcome-after-provider')).toBeNull();
+  });
+
+  it('given "Continuar con …" pressed from the checkout, when the store comes back signed in, then no welcome is over it (T-E7-152)', async () => {
+    sessionStorage.setItem('pijamaparty.welcome-after-provider', '/checkout');
+    stubStore(answer(200, ANA));
+    const { router } = renderRoute('/');
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/checkout');
+    });
+    await screen.findByRole('button', { name: es.account.menu });
+    expect(screen.queryByText(/Ya ingresaste/)).not.toBeInTheDocument();
   });
 
   it('given "Continuar con …" pressed, when the store comes back signed out, then no welcome shows and the mark goes', async () => {

@@ -458,6 +458,17 @@
   fill: var(--chibi-key);
 }
 
+/* T-E7-152: happy to see the customer, or to say goodbye: its right hand up. Around the welcome, little stars. */
+:is([data-pose='welcome'], [data-pose='goodbye'])[data-mood='success'] .chibi-hand-right {
+  transform: translate(30px, -34px) rotate(14deg) scale(1.15);
+}
+
+.chibi-twinkles path {
+  fill: var(--chibi-key);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* T-E7-48: the little stars that fall around it on the paid order, once. */
 .chibi-confetti path {
   fill: var(--chibi-key);
@@ -525,6 +536,14 @@
   /* "Crear cuenta": while idle, the right hand waves hello every few seconds. */
   [data-pose='register'][data-mood='idle'] .chibi-hand-right {
     animation: chibi-wave 3s ease-in-out infinite;
+  }
+
+  :is([data-pose='welcome'], [data-pose='goodbye'])[data-mood='success'] .chibi-hand-right {
+    animation: chibi-greet 700ms ease-in-out infinite;
+  }
+
+  .chibi-twinkles path {
+    animation: chibi-twinkle 1.4s ease-in-out infinite;
   }
 
   .chibi-wonder {
@@ -619,6 +638,24 @@
   20%,
   40% {
     transform: translateY(-6px) rotate(12deg);
+  }
+}
+
+@keyframes chibi-greet {
+  0%,
+  100% {
+    transform: translate(30px, -34px) rotate(24deg) scale(1.15);
+  }
+
+  50% {
+    transform: translate(30px, -34px) rotate(-8deg) scale(1.15);
+  }
+}
+
+@keyframes chibi-twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.6);
   }
 }
 

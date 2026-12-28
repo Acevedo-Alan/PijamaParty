@@ -17,7 +17,7 @@ export function useSignedIn() {
     void queryClient.invalidateQueries({ queryKey: CART_KEY });
     announceCartChange();
     void navigate(path, { replace: true });
-    // T-E7-72: so the customer sees it got in, under the header of the page it goes back to.
-    greet(customer.name);
+    // T-E7-72: so the customer sees it got in, on the page it goes back to.
+    greet(customer.name, path);
   };
 }

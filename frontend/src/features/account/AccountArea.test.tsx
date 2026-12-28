@@ -123,7 +123,7 @@ describe('the account area (T-E7-60)', () => {
     expect(within(await navigation()).getByRole('link', { name: area.orders })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('given "Perfil", when its "Salir" is pressed, then the page fades out, the customer signs out, goes home and gets the goodbye (T-E7-66)', async () => {
+  it('given "Perfil", when its "Salir" is pressed, then its data goes at once, it gets the goodbye and then the store goes home (T-E7-66, T-E7-152)', async () => {
     stubAccount();
     const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(204));
     const { router } = renderRoute(PROFILE_PATH);
@@ -134,8 +134,15 @@ describe('the account area (T-E7-60)', () => {
     await waitFor(() => {
       expect(document.querySelector('.account-area-content')).toHaveAttribute('data-leaving');
     });
-    expect(await screen.findByText(es.account.signedOutNotice)).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByText(ANA.email)).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(PROFILE_PATH);
+    expect(await screen.findByText(es.account.goodbye)).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(router.state.location.pathname).toBe('/');
+      },
+      { timeout: 3000 },
+    );
     expect(router.state.historyAction).not.toBe('REPLACE');
   });
 });

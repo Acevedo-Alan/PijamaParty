@@ -14,13 +14,23 @@ export type ChibiMood = 'idle' | 'text' | 'password' | 'peek' | 'waiting' | 'err
  * order little stars fall around it, and in the empty cart it hugs a pillow (T-E7-48); a search without results gives
  * it a magnifier, the 404 page an open map, and "Mis pedidos" without orders an empty little bag (T-E7-49); while a
  * payment is awaited, three little stars orbit over its head (T-E7-50); as the back office's guide it holds a small
- * clipboard with two ticked lines (UC-46).
+ * clipboard with two ticked lines (UC-46); when the customer signs in it waves among little stars, and when it signs
+ * out it only waves (T-E7-152).
  */
 export type ChibiPose =
-  'signIn' | 'register' | 'recover' | 'reset' | 'paid' | 'cart' | 'search' | 'lost' | 'orders' | 'paying' | 'guide';
+  'signIn' | 'register' | 'recover' | 'reset' | 'paid' | 'cart' | 'search' | 'lost' | 'orders' | 'paying' | 'guide' | 'welcome' | 'goodbye';
 
 /** The poses with a "?" over its head. */
 const WONDERING: readonly ChibiPose[] = ['recover', 'search', 'lost'];
+
+/** The stars that twinkle around the welcome (T-E7-152), as [x, y, size, delay in ms]. */
+const TWINKLES = [
+  [16, 40, 0.9, 0],
+  [184, 22, 1.1, 300],
+  [4, 104, 0.6, 600],
+  [40, 4, 0.6, 450],
+  [196, 104, 0.7, 150],
+] as const;
 
 /** What the right hand holds, drawn before the mitten so the hand grips it, and moving with the hand. */
 type Held = 'key' | 'magnifier' | 'bag' | 'clipboard';
@@ -265,6 +275,15 @@ export function Chibi({ mood, pose = 'signIn', className }: ChibiProps) {
       {pose === 'paid' && (
         <g className="chibi-confetti">
           {CONFETTI.map(([x, y, size, delay]) => (
+            <g key={x} transform={`translate(${String(x)} ${String(y)}) scale(${String(size)})`}>
+              <path style={{ animationDelay: `${String(delay)}ms` }} d={STAR_PATH} />
+            </g>
+          ))}
+        </g>
+      )}
+      {pose === 'welcome' && (
+        <g className="chibi-twinkles">
+          {TWINKLES.map(([x, y, size, delay]) => (
             <g key={x} transform={`translate(${String(x)} ${String(y)}) scale(${String(size)})`}>
               <path style={{ animationDelay: `${String(delay)}ms` }} d={STAR_PATH} />
             </g>

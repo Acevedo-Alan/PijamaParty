@@ -4,7 +4,7 @@ import { es } from '../../i18n/es.ts';
 import type { Customer } from './accountApi.ts';
 import { accountNavIcons } from './accountNavIcons.tsx';
 import { ACCOUNT_PATH, ORDERS_PATH, PROFILE_PATH } from './paths.ts';
-import { isLeaving, isSigningOut, useSignOutFlow } from './signOutFlow.tsx';
+import { isSigningOut, useSignOutButton, useSignOutFlow } from './signOutFlow.tsx';
 import { firstName, initials, useCustomer } from './useCustomer.ts';
 import './account.css';
 
@@ -23,13 +23,13 @@ export const LINK_PATH = '/cuenta/vincular';
 export const COMPLETE_EMAIL_PATH = '/cuenta/completar-email';
 
 interface ChooseProps {
-  /** A link or "Salir" was chosen: the list or menu that holds them closes. */
-  onChoose?: () => void;
+  /** A link was chosen: the list closes. */
+  onChoose: () => void;
 }
 
 /**
  * The account's three sections (T-E7-142), named and drawn as the account area's navigation names and draws them (T-E7-60), so
- * the header's list and the phone menu lead to the same places by the same names (T-E7-67): "Resumen" (UC-20, UC-22),
+ * the header's list leads to the same places by the same names (T-E7-67): "Resumen" (UC-20, UC-22),
  * "Pedidos" (UC-22) and "Perfil" (UC-20, UC-27, UC-28, UC-40).
  */
 const SECTIONS = [
@@ -43,8 +43,7 @@ const SECTIONS = [
  * keeps the focus and a second press does nothing.
  */
 export function SignOutButton({ className }: { className: string }) {
-  const { phase, start } = useSignOutFlow();
-  const busy = isSigningOut(phase);
+  const { busy, start } = useSignOutButton();
   return (
     <button type="button" className={className} aria-disabled={busy || undefined} onClick={start}>
       {accountNavIcons.signOut}
@@ -58,7 +57,7 @@ export function SignOutButton({ className }: { className: string }) {
  * outline icon of the account area's sidebar. While signing out (T-E7-66) the sections fade and stop answering.
  */
 function SignedInLinks({ customer, onChoose }: ChooseProps & { customer: Customer }) {
-  const busy = isSigningOut(useSignOutFlow().phase);
+  const busy = isSigningOut(useSignOutFlow().step);
 
   return (
     <>
@@ -121,8 +120,6 @@ function AccountMenu({ customer }: { customer: Customer }) {
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const listId = useId();
-  // T-E7-66: once the sign-out answers, the list closes upwards and the icon loses its dot and its shade (account.css).
-  const leaving = isLeaving(useSignOutFlow().phase);
   const letters = initials(customer.name);
 
   useEffect(() => {
@@ -160,9 +157,8 @@ function AccountMenu({ customer }: { customer: Customer }) {
         className="icon-btn account-icon"
         data-signed-in=""
         data-initials={letters === '' ? undefined : ''}
-        data-leaving={leaving ? '' : undefined}
         aria-label={es.account.menu}
-        aria-expanded={isOpen && !leaving}
+        aria-expanded={isOpen}
         aria-controls={listId}
         onClick={() => {
           setOpen(!isOpen);
@@ -178,7 +174,7 @@ function AccountMenu({ customer }: { customer: Customer }) {
         )}
       </button>
       {isOpen && (
-        <div id={listId} className="account-menu-list" data-leaving={leaving ? '' : undefined}>
+        <div id={listId} className="account-menu-list">
           <SignedInLinks
             customer={customer}
             onChoose={() => {
@@ -187,49 +183,6 @@ function AccountMenu({ customer }: { customer: Customer }) {
           />
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * The account level of the phone menu (UC-31, T-E7-39, T-E7-67): a stitched profile card (the initials of the account
- * area in a circle, the greeting and the email), the three sections as full-width rows with a chevron, and "Salir" apart
- * at the bottom of the level, in a soft red. Once the sign-out answers, the menu closes, so what the header says under
- * it shows: the goodbye (T-E7-66) or that it did not work (T-E7-148).
- */
-export function MenuAccountLinks({ customer, onChoose }: Required<ChooseProps> & { customer: Customer }) {
-  const { phase } = useSignOutFlow();
-  const busy = isSigningOut(phase);
-  const wasPending = useRef(false);
-  useEffect(() => {
-    if (wasPending.current && phase !== 'pending') {
-      onChoose();
-    }
-    wasPending.current = phase === 'pending';
-  }, [phase, onChoose]);
-  return (
-    <div className="menu-account">
-      <div className="menu-account-profile">
-        <span className="menu-account-initials" aria-hidden="true">
-          {initials(customer.name)}
-        </span>
-        <p className="menu-account-greeting">{es.account.greeting(firstName(customer.name))}</p>
-        <p className="menu-account-email">{customer.email}</p>
-      </div>
-      <ul className="menu-account-links" data-signing-out={busy ? '' : undefined}>
-        {SECTIONS.map((section) => (
-          <li key={section.to} inert={busy}>
-            <Link to={section.to} onClick={onChoose}>
-              {section.icon}
-              <span>{section.label}</span>
-              {accountNavIcons.chevron}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className="menu-account-exit">
-        <SignOutButton className="menu-account-sign-out" />
-      </div>
     </div>
   );
 }

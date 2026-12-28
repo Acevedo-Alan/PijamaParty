@@ -50,7 +50,6 @@ describe('the account redesign (T-E7-63)', () => {
     expect(rule('.account-icon-initials')).toContain('background: var(--rose-soft)');
     expect(rule('.account-icon-initials')).toContain('color: var(--accent-text)');
     expect(rule('.account-icon[data-initials]::after')).toContain('display: none');
-    expect(rule('.account-icon[data-leaving] .account-icon-initials')).toContain('opacity: 0');
   });
 
   it('given the section titles, when they show, then they are in the serif of the product page, not in grey capitals (T-E7-127)', () => {

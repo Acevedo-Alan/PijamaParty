@@ -300,35 +300,52 @@ describe('phone menu (UC-31)', () => {
     expect(screen.queryByRole('dialog', { name: es.header.menuTitle })).not.toBeInTheDocument();
   });
 
-  it('given a signed-in customer, when "Mi cuenta" is chosen in the menu, then its level shows the profile card, the three sections and "Salir" apart (T-E7-39, T-E7-67)', async () => {
-    renderSignedIn();
+  it('given a signed-in customer, when the menu opens, then its card leads to the account, there is no second menu of it and "Salir" is the last thing (T-E7-152)', async () => {
+    const { router } = renderSignedIn();
+    const button = await menuButton();
+    await userEvent.click(button);
+
+    const card = await menu().findByRole('link', { name: `${es.account.greeting('Ana')} ${es.account.myAccountLink}` });
+    expect(card).toHaveAttribute('href', '/cuenta');
+    expect(menu().queryByText(ANA.email)).not.toBeInTheDocument();
+    expect(menu().getByRole('link', { name: es.account.orders.title })).toHaveAttribute('href', '/cuenta/pedidos');
+    expect(menu().getByRole('button', { name: es.header.cartShortcut(0) })).toBeInTheDocument();
+    expect(menu().queryByRole('link', { name: es.account.area.profile })).not.toBeInTheDocument();
+    const exit = menu().getByRole('button', { name: es.account.signOut });
+    const root = exit.closest('.menu-level-root') as HTMLElement;
+    expect([...root.querySelectorAll('a, button')].at(-1)).toBe(exit);
+
+    await userEvent.click(card);
+
+    expect(router.state.location.pathname).toBe('/cuenta');
+    expect(screen.queryByRole('dialog', { name: es.header.menuTitle })).not.toBeInTheDocument();
+    // Back to the menu button and, as on every new page, from there to the page (WCAG 2.4.3).
+    expect(document.activeElement?.closest('main')).not.toBeNull();
+  });
+
+  it('given orders the store already read, when the menu opens, then the card says how the one under way is, and asks for nothing (T-E7-152)', async () => {
+    const { client } = renderSignedIn();
+    const order = (number: number, status: string) => ({ id: String(number), number, status, totalCents: 100, createdAt: '2026-10-14T15:00:00Z' });
+    client.setQueryData(['account', 'orders'], {
+      pages: [{ orders: [order(1003, 'CANCELLED'), order(1002, 'SHIPPED'), order(1001, 'DELIVERED')], hasMore: false }],
+      pageParams: [0],
+    });
     await userEvent.click(await menuButton());
 
-    await userEvent.click(await menu().findByRole('button', { name: `${es.account.greeting('Ana')} ${es.account.myAccountLink}` }));
+    const line = es.account.orderLine(1002, es.tracking.statuses.SHIPPED);
+    expect(await menu().findByRole('link', { name: `${es.account.greeting('Ana')} ${line}` })).toBeInTheDocument();
+    expect(vi.mocked(api.GET).mock.calls.map((call) => (call as unknown[])[0])).not.toContain('/api/account/orders');
+  });
 
-    expect(menu().getByRole('button', { name: es.header.backLabel })).toHaveFocus();
-    const level = menu().getByText(ANA.email).closest('.menu-level') as HTMLElement;
-    expect(level).not.toHaveAttribute('inert');
-    // The card: the initials (decorative), the greeting and the email.
-    const card = level.querySelector('.menu-account-profile') as HTMLElement;
-    expect(within(card).getByText('AP')).toHaveAttribute('aria-hidden', 'true');
-    expect(within(card).getByText(es.account.greeting('Ana'))).toBeInTheDocument();
-    expect(within(card).getByText(ANA.email)).toBeInTheDocument();
-    // The account area's three sections by their names, each row with its icon and a chevron.
-    const links = within(level).getAllByRole('link');
-    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      [es.account.area.summary, '/cuenta'],
-      [es.account.area.orders, '/cuenta/pedidos'],
-      [es.account.area.profile, '/cuenta/perfil'],
-    ]);
-    for (const link of links) {
-      expect(link.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
-    }
-    // "Salir" outside the list, at the bottom of the level.
-    const exit = within(level).getByRole('button', { name: es.account.signOut });
-    expect(exit.closest('ul')).toBeNull();
-    expect(exit.closest('.menu-account-exit')).not.toBeNull();
-    expect(menu().queryByRole('link', { name: es.account.signInLink })).not.toBeInTheDocument();
+  it('given the open menu, when "Salir" is pressed, then it closes so the card of the session shows (T-E7-152)', async () => {
+    renderSignedIn();
+    vi.spyOn(api, 'POST').mockResolvedValue({ response: { status: 204 } });
+    await userEvent.click(await menuButton());
+
+    await userEvent.click(await menu().findByRole('button', { name: es.account.signOut }));
+
+    expect(screen.queryByRole('dialog', { name: es.header.menuTitle })).not.toBeInTheDocument();
+    expect(await screen.findByText(es.account.signingOut)).toBeInTheDocument();
   });
 
   it('given active categories, when "Todo" is chosen, then its level shows them and "Volver" comes back to "Todo" (T-E7-37, T-E7-39)', async () => {

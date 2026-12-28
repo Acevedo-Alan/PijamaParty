@@ -929,7 +929,9 @@ export const es = {
     signOut: 'Salir',
     /** T-E7-66: "Salir" while the sign-out is on its way, and the goodbye under the header once it is done. */
     signingOut: 'Saliendo…',
-    signedOutNotice: 'Saliste de tu cuenta. ¡Hasta pronto!',
+    /** T-E7-152: once the server ended the session. */
+    goodbye: '¡Hasta pronto!',
+    signOutRetry: 'Reintentar',
     /** T-E7-148: the server did not end the session, so the customer is still in. */
     signOutFailed: 'No pudimos cerrar tu sesión. Probá de nuevo.',
     /** T-E7-148: only with a purchase halfway, whose typed data leaves the browser with the account. */
@@ -1031,11 +1033,13 @@ export const es = {
       error: 'No pudimos guardar la contraseña. Probá de nuevo.',
     },
     myAccountLink: 'Mi cuenta',
+    /** T-E7-152: under the greeting of the phone menu, e.g. "Pedido #1002 · Enviado". */
+    orderLine: (order: number, state: string) => `Pedido #${String(order)} · ${state}`,
     /** T-E7-60: the account area's navigation, a sidebar on a computer and a row of pills on a phone. */
     area: {
       navigation: 'Secciones de tu cuenta',
       summary: 'Resumen',
-      orders: 'Pedidos',
+      orders: 'Mis pedidos',
       profile: 'Perfil',
     },
     /** T-E7-61: the summary at /cuenta. */
@@ -1649,8 +1653,6 @@ export const es = {
     noResults: '(・・?)',
     notFound: '(´・ω・`)',
     paid: '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧',
-    bye: '(◕‿◕)♡',
-    welcome: '(◕‿◕)♡',
   },
   notFound: {
     title: 'No encontramos esta página',

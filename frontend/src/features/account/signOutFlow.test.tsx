@@ -69,12 +69,17 @@ describe('"Salir" leaves nothing behind (T-E7-148, UC-19)', () => {
 
     await pressSignOut();
 
-    expect(await screen.findByText(es.account.signedOutNotice)).toBeInTheDocument();
+    expect(await screen.findByText(es.account.goodbye)).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/api/account/logout');
-    expect(router.state.location.pathname).toBe('/');
     expect(JSON.stringify(client.getQueryCache().getAll().map((query) => query.state.data ?? null))).not.toMatch(/ana@example|1007/);
     expect(keptTrackingToken()).toBeNull();
     expect(readRecentSearches()).toEqual(['pijama']);
+    await waitFor(
+      () => {
+        expect(router.state.location.pathname).toBe('/');
+      },
+      { timeout: 3000 },
+    );
 
     await router.navigate(-1);
 
@@ -89,19 +94,6 @@ describe('"Salir" leaves nothing behind (T-E7-148, UC-19)', () => {
       expect(reloaded.router.state.location.pathname).toBe('/cuenta/ingresar');
     });
     expect(screen.queryByText(es.tracking.title(1007))).not.toBeInTheDocument();
-  });
-
-  it('given a server that does not answer, when "Salir" is pressed, then the customer stays in and is told so', async () => {
-    stubServer(() => Promise.reject(new TypeError('no connection')));
-    renderRoute('/preguntas-frecuentes');
-
-    await pressSignOut();
-
-    const notice = await screen.findByText(es.account.signOutFailed);
-    expect(notice.closest('[role="status"]')).not.toBeNull();
-    expect(screen.queryByText(es.account.signedOutNotice)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: es.account.signOut })).not.toHaveAttribute('aria-disabled');
-    expect(screen.getByRole('button', { name: es.account.menu })).toBeInTheDocument();
   });
 
   it('given a purchase halfway, when "Salir" is pressed, then it asks first, and only "Salir igual" signs out', async () => {
@@ -123,7 +115,7 @@ describe('"Salir" leaves nothing behind (T-E7-148, UC-19)', () => {
     await userEvent.click(screen.getByRole('button', { name: es.account.signOut }));
     await userEvent.click(await screen.findByRole('button', { name: question.leave }));
 
-    expect(await screen.findByText(es.account.signedOutNotice)).toBeInTheDocument();
+    expect(await screen.findByText(es.account.goodbye)).toBeInTheDocument();
     expect(post).toHaveBeenCalledOnce();
     expect(keptCheckoutDraft()).toBeNull();
   });

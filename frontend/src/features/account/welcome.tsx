@@ -1,23 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
-import { Toast } from '../../components/motion/Toast.tsx';
-import { es } from '../../i18n/es.ts';
+import { useLocation, useNavigate } from 'react-router';
+import { isPurchasePath } from '../search/purchasePaths.ts';
 import { returnPathOf } from './returnPath.ts';
-import { NOTICE_MS } from './signOutFlow.tsx';
+import { isSigningOut, useSignOutFlow } from './signOutFlow.tsx';
 import { firstName, useCustomer } from './useCustomer.ts';
 
 /**
- * T-E7-72: the welcome under the header once the customer signs in, the twin of the goodbye of "Salir" (T-E7-66). A
- * password sign-in greets at once; a sign-in with Google or Facebook leaves the store, so "Continuar con …" marks the
- * browser tab and the first time the store knows the visitor again, it greets if signed in.
+ * T-E7-72, T-E7-152: the welcome once the customer signs in, which SessionCard shows. A password sign-in greets at
+ * once; a sign-in with Google or Facebook leaves the store, so "Continuar con …" marks the browser tab and the first
+ * time the store knows the visitor again, it greets if signed in. It lives in memory, so it shows once per sign-in, and
+ * never on the pages of the purchase, where it would be over what the customer came to do.
  */
 interface Welcome {
-  /** The first name to greet, from the first welcome on; null until then. */
+  /** The first name to greet ("" without one) while the welcome shows; null otherwise. */
   name: string | null;
-  open: boolean;
-  greet: (name: string) => void;
+  /** Greets on the page the customer goes to. */
+  greet: (name: string, path: string) => void;
   hide: () => void;
 }
+
+/** How long it stays unless it is closed. */
+export const WELCOME_MS = 3500;
 
 const WelcomeContext = createContext<Welcome | null>(null);
 
@@ -49,13 +52,18 @@ function takeProviderMark(): string | null {
 export function WelcomeProvider({ children }: { children: ReactNode }) {
   const customer = useCustomer();
   const navigate = useNavigate();
-  // Each welcome has its own id, so a second sign-in in the same visit greets again.
-  const [notice, setNotice] = useState<{ name: string; id: number } | null>(null);
-  const [shownId, setShownId] = useState<number | null>(null);
-  const open = notice !== null && shownId === notice.id;
+  const { pathname } = useLocation();
+  const { step } = useSignOutFlow();
+  // Each welcome is a new object, so a second sign-in in the same visit has its whole time.
+  const [notice, setNotice] = useState<{ name: string } | null>(null);
+  if (notice !== null && (isPurchasePath(pathname) || isSigningOut(step))) {
+    setNotice(null);
+  }
 
-  const greet = useCallback((fullName: string) => {
-    setNotice((last) => ({ name: firstName(fullName), id: (last?.id ?? 0) + 1 }));
+  const greet = useCallback((fullName: string, path: string) => {
+    if (!isPurchasePath(path.split(/[?#]/, 1)[0] ?? path)) {
+      setNotice({ name: firstName(fullName) });
+    }
   }, []);
 
   // The return from a provider, once the store knows whether the visitor is signed in. The mark is read in the
@@ -67,10 +75,11 @@ export function WelcomeProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => {
       const returnPath = takeProviderMark();
       if (returnPath !== null && customer !== null) {
-        greet(customer.name);
-        if (window.location.pathname === '/' && returnPathOf(returnPath) !== '/') {
-          void navigate(returnPathOf(returnPath), { replace: true });
+        const path = returnPathOf(returnPath);
+        if (window.location.pathname === '/' && path !== '/') {
+          void navigate(path, { replace: true });
         }
+        greet(customer.name, path);
       }
     }, 0);
     return () => {
@@ -78,37 +87,24 @@ export function WelcomeProvider({ children }: { children: ReactNode }) {
     };
   }, [customer, greet, navigate]);
 
-  // After the commit that put the status region on the page, so screen readers announce what then enters it.
   useEffect(() => {
     if (notice === null) {
       return undefined;
     }
     const timer = window.setTimeout(() => {
-      setShownId(notice.id);
-    }, 0);
+      setNotice(null);
+    }, WELCOME_MS);
     return () => {
       window.clearTimeout(timer);
     };
   }, [notice]);
 
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => {
-      setShownId(null);
-    }, NOTICE_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [open]);
-
   const hide = useCallback(() => {
-    setShownId(null);
+    setNotice(null);
   }, []);
 
   const name = notice?.name ?? null;
-  const welcome = useMemo(() => ({ name, open, greet, hide }), [name, open, greet, hide]);
+  const welcome = useMemo(() => ({ name, greet, hide }), [name, greet, hide]);
   return <WelcomeContext value={welcome}>{children}</WelcomeContext>;
 }
 
@@ -119,19 +115,4 @@ export function useWelcome(): Welcome {
     throw new Error('useWelcome needs a WelcomeProvider (StoreLayout)');
   }
   return welcome;
-}
-
-/** The pill under the header, as the goodbye's: it drops in and goes after NOTICE_MS, with a thin bar that runs out. */
-export function WelcomeNotice() {
-  const { name, open, hide } = useWelcome();
-  if (name === null) {
-    return null;
-  }
-  return (
-    <div className="session-notice">
-      <Toast open={open} close={{ label: es.account.closeNotice, onClose: hide }}>
-        <span data-kaomoji={es.kaomoji.welcome}>{es.account.welcomeNotice(name)}</span>
-      </Toast>
-    </div>
-  );
 }

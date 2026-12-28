@@ -1,0 +1,110 @@
+/*
+ * T-E7-152: the card of the session, over the page and out of its flow. The welcome sits at the top, under the header
+ * (the ticker's 36 px and the header's 64), so the menu and the cart stay in reach; "Salir" sits in the middle.
+ */
+.session-card-place {
+  position: fixed;
+  inset: calc(108px + env(safe-area-inset-top, 0px)) 0 auto;
+  z-index: 58;
+  display: grid;
+  justify-items: center;
+  padding: 0 var(--space-4);
+  pointer-events: none;
+}
+
+.session-card-place[data-variant='out'] {
+  inset: 0;
+  align-items: center;
+}
+
+.session-card-box {
+  width: min(100%, 300px);
+  pointer-events: auto;
+}
+
+/* A veil of the store's cream: the page is still there, and still answers. */
+.session-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 57;
+  background: rgb(255 246 238 / 0.82);
+  pointer-events: none;
+}
+
+.ornate-card.session-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-8);
+  box-shadow: var(--shadow-toast);
+  text-align: center;
+}
+
+.session-card > p {
+  color: var(--accent-text);
+  font-family: var(--ff-editorial);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.session-card-scene {
+  position: relative;
+  width: 104px;
+  height: 104px;
+}
+
+.session-card-chibi {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.session-card-moon {
+  position: absolute;
+  top: 0;
+  left: -38px;
+  width: 34px;
+  height: 34px;
+  fill: var(--moon);
+  stroke: var(--chibi-key);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.session-card-retry {
+  margin-top: var(--space-2);
+}
+
+.session-card-close {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.session-card-close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+@media (hover: hover) {
+  .session-card-close:hover {
+    background: var(--rose-soft);
+    color: var(--accent-text);
+  }
+}
