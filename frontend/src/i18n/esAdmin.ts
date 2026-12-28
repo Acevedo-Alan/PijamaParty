@@ -282,23 +282,37 @@ export const esAdmin = {
     newName: 'Nueva categoría',
     create: 'Crear',
     empty: 'Todavía no hay categorías.',
-    inactive: 'Inactiva',
+    /** T-E8-45: an inactive category's row. */
+    hiddenInStore: 'Oculta en la tienda',
+    /** The switch of a row. */
+    activeOf: (name: string) => `${name} activa en la tienda`,
+    products: (count: number) => (count === 1 ? '1 producto' : `${formatNumber(count)} productos`),
+    productsOf: (count: number, name: string) => `${count === 1 ? '1 producto' : `${formatNumber(count)} productos`} de ${name}`,
+    /** The row's "⋯", and its handle. */
+    more: (name: string) => `Más acciones de ${name}`,
+    drag: 'Arrastrar para ordenar',
     rename: 'Renombrar',
+    renameOf: (name: string) => `${name}, renombrar`,
     /** The field to rename a category, e.g. "Nuevo nombre de Pijamas". */
     renameLabel: (name: string) => `Nuevo nombre de ${name}`,
-    moveUp: (name: string) => `Subir ${name}`,
-    moveDown: (name: string) => `Bajar ${name}`,
-    deactivate: 'Desactivar',
-    activate: 'Activar',
+    moveUp: 'Subir',
+    moveDown: 'Bajar',
     delete: 'Eliminar',
-    confirmDelete: (name: string) => `¿Eliminar la categoría ${name}? No se puede deshacer.`,
+    keptByProducts: (count: number) => (count === 1 ? 'Tiene 1 producto, desactivala' : `Tiene ${formatNumber(count)} productos, desactivala`),
+    confirmDelete: (name: string) => `¿Eliminar la categoría ${name}?`,
+    confirmDeleteHint: 'No se puede deshacer.',
     slugUsed: (slug: string) => `Ya hay una categoría con ese nombre (dirección /categoria/${slug}).`,
     invalidName: 'El nombre tiene que tener letras o números y hasta 80 caracteres.',
     hasProducts: 'La categoría tiene productos, así que no se puede eliminar. Podés desactivarla.',
     notFound: 'La categoría ya no existe.',
     /** RNF-31.5: opens the category's size guide. */
     sizeGuide: 'Guía de talles',
-    sizeGuideOf: (name: string) => `Guía de talles de ${name}`,
+    /** In a row: whether it has one, or just the link while that is not known. */
+    withGuide: 'Con guía',
+    withoutGuide: 'Sin guía',
+    sizeGuideShort: 'Guía',
+    sizeGuideOf: (name: string, hasGuide: boolean | null) =>
+      `Guía de talles de ${name}${hasGuide === null ? '' : hasGuide ? ': con guía' : ': sin guía'}`,
   },
   sizeGuidePage: {
     /** RNF-31.5 (T-E5-11): the size guide of one category. */
