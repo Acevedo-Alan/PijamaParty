@@ -14,15 +14,15 @@ const FEWEST = 4;
 /**
  * "Comprá por categoría" on the home page (UC-30, T-E7-153). Its categories are asked for only once it comes near the
  * screen, never in the first load (RNF-11), and until then its cards' place is kept. With fewer than four cards there is no
- * section.
+ * section; when they cannot be loaded it says so and offers to try again (T-E7-155).
  */
 export function ShopByCategory() {
   const titleId = useId();
   const section = useRef<HTMLElement>(null);
   const near = useNearScreen(section);
-  const { data: cards, isError } = useCategoryCards({ limit: FEATURED, enabled: near });
+  const { data: cards, isError, refetch } = useCategoryCards({ limit: FEATURED, enabled: near });
 
-  if (isError || (cards !== undefined && cards.length < FEWEST)) {
+  if (cards !== undefined && cards.length < FEWEST) {
     return null;
   }
   return (
@@ -30,7 +30,16 @@ export function ShopByCategory() {
       <h2 className="section-title" id={titleId}>
         {es.home.categoriesTitle}
       </h2>
-      <CategoryCards cards={cards} placeholders={FEATURED} />
+      {isError ? (
+        <div className="empty-state" role="alert">
+          <p>{es.categories.loadError}</p>
+          <button type="button" className="btn" onClick={() => void refetch()}>
+            {es.catalog.retry}
+          </button>
+        </div>
+      ) : (
+        <CategoryCards cards={cards} placeholders={FEATURED} />
+      )}
       <p className="category-all">
         <Link className="btn-stitched" to={CATEGORIES_PATH}>
           <span>

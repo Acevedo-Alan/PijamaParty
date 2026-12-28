@@ -103,8 +103,8 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
     expect(card.querySelector('img')).toHaveAttribute('src', '/media/a-400.webp');
   });
 
-  it('given fewer than four categories, or the cards unavailable or over the request limit, when it loads, then there is no section', async () => {
-    for (const answered of [cardsOf('a', 'b', 'c'), cardsOf(), answer(503), answer(429)]) {
+  it('given fewer than four categories, when it loads, then there is no section', async () => {
+    for (const answered of [cardsOf('a', 'b', 'c'), cardsOf()]) {
       stubCatalogApi({ listings: [listed([])], cards: answered });
       const { unmount } = renderRoute('/');
       await section();
@@ -114,6 +114,23 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
       });
       unmount();
     }
+  });
+});
+
+describe('the section when its cards fail to load (T-E7-155)', () => {
+  it.each([429, 500, 503])('given a %i, when it loads, then it says so instead of vanishing, and "Reintentar" brings the cards', async (status) => {
+    stubCatalogApi({ listings: [listed([])], cards: answer(status) });
+    renderRoute('/');
+    const home = await section();
+    comeNear();
+
+    expect(await within(home).findByText(es.categories.loadError, undefined, { timeout: 4000 })).toBeInTheDocument();
+    expect(within(home).getByRole('link', { name: 'Ver todas las categorías' })).toBeInTheDocument();
+    stubCatalogApi({ listings: [listed([])], cards: cardsOf('a', 'b', 'c', 'd') });
+    await userEvent.click(within(home).getByRole('button', { name: es.catalog.retry }));
+    await waitFor(() => {
+      expect(cards(home)).toHaveLength(4);
+    });
   });
 });
 
