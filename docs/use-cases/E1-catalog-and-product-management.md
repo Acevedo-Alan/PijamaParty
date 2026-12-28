@@ -274,6 +274,12 @@
   - `POST /{id}/deactivate`, `POST /{id}/activate` → `200`; `404`.
   - `DELETE /{id}` → `204`; `404`; `409` has products (deactivate it instead).
 - Back office (T-E1-12): `/admin/categorias` lists every category by position with its state. A form above the list creates one. Each row renames in place, moves up or down (sending the whole new order), deactivates or reactivates, and deletes after a confirmation; a `409` on delete says the category has products and offers to deactivate it instead. A `409` on a name shows the slug already used.
+- Back office since T-E8-45 (2026-12-28, owner's request; the rules and the endpoints do not change): one card with a compact row per category, made for 30 or more.
+  - Each row has a drag handle, a cover, the name (pressed, it becomes a field: Enter saves, Escape leaves it), the slug, the number of products, "Con guía" or "Sin guía" (opens the size guide), a switch for active, and "⋯" with "Renombrar", "Guía de talles", "Subir", "Bajar" and, apart, "Eliminar" with a confirmation. An inactive row is dimmed and reads "Oculta en la tienda".
+  - The number of products counts hidden ones too. It and the cover come from the back office's product list (`GET /api/admin/catalog/products`), grouped by category; whether there is a guide, from `GET .../{id}/size-guide`, four at a time. If the products cannot be read, the count is left out.
+  - A category with products has "Eliminar" off, with "Tiene N productos, desactivala". The `409` of the server still rules.
+  - Dragging, "Subir" and "Bajar" all send the whole new order (`PUT /order`). An order or a switch shows at once and goes back, with a message, when the server refuses it.
+  - A name the server refuses says why under its field. After "Crear" the focus stays in the field.
 
 ---
 
