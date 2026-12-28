@@ -1,5 +1,5 @@
 /* UC-14 (T-E3-08): the tracking link. One column, mobile first; from 900 px the order on the left and its summary,
-   sticky, on the right, as the checkout (E7). */
+   sticky, on the right, as the checkout (E7), whose sheets, steps and summary it wears (T-E7-149, checkout.css). */
 .tracking {
   max-width: 640px;
   padding-top: var(--space-6);
@@ -9,53 +9,127 @@
 .tracking-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'main' 'summary' 'email' 'closing';
+  grid-template-areas: 'head' 'summary' 'main' 'email' 'help' 'closing';
 }
 
-.tracking-closing {
-  grid-area: closing;
+.tracking-head {
+  grid-area: head;
 }
 
 .tracking-main {
   grid-area: main;
 }
 
-.tracking-summary {
-  grid-area: summary;
-}
-
 .tracking-email {
   grid-area: email;
 }
 
+.tracking-closing {
+  grid-area: closing;
+}
+
+/* On a phone the summary goes over the payment, folded, and WhatsApp after it. */
+.tracking-side {
+  display: contents;
+}
+
+.tracking-side > .checkout-summary {
+  grid-area: summary;
+  margin-bottom: var(--space-5);
+}
+
+.tracking-side > .tracking-whatsapp {
+  grid-area: help;
+}
+
 @media (min-width: 900px) {
   .tracking {
-    max-width: var(--maxw);
+    max-width: 1080px;
   }
 
   .tracking-layout {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: 'main summary' 'email summary' 'closing summary';
-    column-gap: var(--space-8);
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'head side' 'main side' 'email side' 'closing side';
+    column-gap: var(--space-12);
   }
 
-  .tracking-summary {
+  .tracking-side {
+    display: block;
+    grid-area: side;
     align-self: start;
     position: sticky;
     top: 84px;
-    padding: var(--space-6);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-m);
-    background: var(--surface);
+    text-align: center;
   }
 
-  .tracking-summary h2 {
-    margin-top: 0;
+  .tracking-side > .checkout-summary {
+    position: static;
+    margin-bottom: 0;
+    text-align: start;
+  }
+}
+
+.tracking h1,
+.tracking h2 {
+  font-family: var(--ff-editorial);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.tracking .floral-divider {
+  margin-bottom: var(--space-3);
+}
+
+.tracking-head {
+  margin-bottom: var(--space-5);
+}
+
+.tracking-head .checkout-steps {
+  margin-bottom: 0;
+}
+
+.tracking-paid .floral-divider {
+  margin-top: var(--space-4);
+}
+
+.tracking-card h2 {
+  margin-bottom: var(--space-3);
+}
+
+.tracking-pay {
+  margin-top: var(--space-5);
+}
+
+.tracking .checkout-steps {
+  margin: var(--space-5) 0;
+}
+
+@media (max-width: 639px) {
+  /* Four steps in one line. */
+  .tracking .checkout-steps {
+    flex-wrap: nowrap;
   }
 
-  .tracking-email {
-    align-self: start;
+  .tracking .checkout-steps li {
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .tracking .checkout-steps li + li {
+    flex: 1 1 auto;
+  }
+
+  .tracking .checkout-steps li + li::before {
+    flex: 1 1 8px;
+    width: auto;
+    min-width: 8px;
+    margin: 0 2px;
+  }
+
+  .tracking .checkout-step-mark {
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -64,55 +138,140 @@
 }
 
 .tracking-greeting,
-.tracking-note,
-.tracking-ship-to {
+.tracking-note {
   color: var(--ink-soft);
 }
 
-.tracking-status {
-  display: inline-block;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-s);
-  background: var(--peach-soft);
-  font-weight: 600;
-}
-
-.tracking-status.status-paid,
-.tracking-status.status-preparing,
-.tracking-status.status-shipped,
-.tracking-status.status-delivered {
+/* T-E7-149: the time left of the reservation, over the payment. */
+.tracking-reservation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
   background: var(--rose-soft);
 }
 
-.tracking-pay {
-  margin: var(--space-4) 0;
-  padding: var(--space-4);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  border: 1px solid var(--line);
+.tracking-reservation .tracking-icon {
+  color: var(--accent-text);
 }
 
-.tracking-pay .btn {
+.tracking-countdown {
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tracking-main .btn {
   width: 100%;
-  margin-top: var(--space-3);
 }
 
-/* T-E3-29: MercadoPago's card form inside the payment box; its fields bring their own look */
+.tracking-back-to-cart {
+  margin-top: var(--space-5);
+}
+
 .tracking-card-payment {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
+  scroll-margin-top: 84px;
 }
 
-.tracking-card-payment h2 {
-  font-size: var(--text-lg);
+.tracking-card-payment:focus {
+  outline: none;
 }
 
-.tracking-card-payment .tracking-note {
-  font-size: var(--text-md);
+.tracking-safety {
+  margin: 0 0 var(--space-5);
+}
+
+/* T-E3-29, T-E7-149: MercadoPago's form over the drawn fields, in a place as tall as it is, so nothing moves. */
+.tracking-form {
+  display: grid;
+  min-height: 560px;
+}
+
+.tracking-form > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.tracking-form[data-state='missing'] {
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.tracking-form-fields[inert] {
+  opacity: 0;
+}
+
+.tracking-form-skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-4);
+  align-content: start;
+  padding-top: var(--space-6);
+}
+
+.tracking-form-skeleton span {
+  grid-column: 1 / -1;
+  height: 48px;
+  border-radius: var(--radius-s);
+  background: var(--peach-soft);
+}
+
+.tracking-form-skeleton .is-expiry {
+  grid-column: 1;
+}
+
+.tracking-form-skeleton .is-code {
+  grid-column: 2;
+}
+
+.tracking-form-skeleton .is-pay {
+  background: var(--rose);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tracking-form-skeleton {
+    animation: tracking-form-wait 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes tracking-form-wait {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.tracking-form-missing {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.tracking-form-missing .alert-region {
+  width: 100%;
+}
+
+/* The bar of a phone (checkout.css): the total and what is left to do; on a computer the button stays in its sheet. */
+.tracking-pay .checkout-bar-total,
+.tracking-pay-shortcut {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .tracking-pay .checkout-bar-total {
+    display: block;
+  }
+
+  .tracking-pay-shortcut {
+    display: flex;
+  }
+
+  .tracking-main .checkout-bar .btn {
+    width: auto;
+    padding-inline: var(--space-8);
+  }
 }
 
 .tracking-shipment dd {
@@ -120,8 +279,22 @@
   font-weight: 600;
 }
 
-.tracking-summary h2 {
-  font-size: var(--text-lg);
+/* The summary's photos in the paper mat of the product page. */
+.tracking .checkout-summary-item .ph {
+  border: 4px solid var(--photo-mat);
+}
+
+.tracking-ship-to {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+}
+
+.tracking-ship-to .tracking-icon {
+  color: var(--accent-text);
 }
 
 .tracking-items {
@@ -511,17 +684,13 @@
   }
 }
 
-.tracking-delivery {
-  margin: var(--space-6) 0 0;
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
+.tracking-main section + section,
+.tracking-shipment {
+  margin-top: var(--space-6);
 }
 
-.tracking-delivery h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
+.tracking-main > .tracking-progress + section {
+  margin-top: var(--space-6);
 }
 
 .tracking-delivery-lines {
@@ -544,24 +713,38 @@
 }
 
 .tracking-whatsapp {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  justify-self: start;
+  gap: var(--space-2);
+  min-height: 44px;
   margin-top: var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--accent-text);
+  font-size: var(--text-sm);
   font-weight: 600;
-  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.tracking-whatsapp svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tracking-form-missing .tracking-whatsapp {
+  justify-self: center;
+  margin-top: 0;
 }
 
 .tracking-whatsapp:hover {
   border-color: var(--accent);
 }
+
 
 .tracking-closing {
   display: flex;
@@ -569,4 +752,10 @@
   align-items: center;
   gap: var(--space-3) var(--space-5);
   margin-top: var(--space-6);
+}
+
+.tracking-closing > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

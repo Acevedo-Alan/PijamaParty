@@ -83,7 +83,34 @@ export default function CardPaymentForm({ publicKey, amountCents, onSubmit, onRe
   );
 }
 
-/** UC-14: credit and debit cards only, so the form never takes a prepaid one the store would refuse. */
+/**
+ * UC-14: credit and debit cards only, so the form never takes a prepaid one the store would refuse. T-E7-149: the
+ * store's colors and sizes, through the form's own style options; it takes values, not the page's CSS variables
+ * (tokens.css: --ink, --ink-soft, --surface, --accent, --accent-hover, --danger, --line-strong).
+ */
 const CUSTOMIZATION = {
+  visual: {
+    style: {
+      customVariables: {
+        textPrimaryColor: '#4a3a3a',
+        textSecondaryColor: '#7a6a66',
+        inputBackgroundColor: '#ffffff',
+        formBackgroundColor: '#ffffff',
+        baseColor: '#c2506a',
+        baseColorFirstVariant: '#a83f57',
+        baseColorSecondVariant: '#a83f57',
+        errorColor: '#b84332',
+        outlinePrimaryColor: '#c2506a',
+        outlineSecondaryColor: '#958178',
+        buttonTextColor: '#ffffff',
+        fontSizeSmall: '14px',
+        fontSizeMedium: '16px',
+        borderRadiusSmall: '12px',
+        borderRadiusMedium: '12px',
+        borderRadiusLarge: '16px',
+        formPadding: '0px',
+      },
+    },
+  },
   paymentMethods: { types: { included: ['credit_card', 'debit_card'] as ('credit_card' | 'debit_card')[] } },
 };

@@ -1,28 +1,28 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { AlertBox } from '../../components/AlertBox.tsx';
-import { Chibi } from '../../components/chibi/Chibi.tsx';
+import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
+import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
 import { es } from '../../i18n/es.ts';
-import { formatTime } from '../../i18n/formatDate.ts';
+import { formatMoney } from '../../i18n/formatMoney.ts';
+import { StatusBadge } from '../account/OrderCard.tsx';
+import { useIsMyOrder } from '../account/useIsMyOrder.ts';
 import { trackPurchase } from '../analytics/checkoutEvents.ts';
+import { useCartPanel } from '../cart/CartPanelContext.tsx';
+import { displayColor } from '../catalog/displayText.ts';
+import { SummaryAmounts, SummaryLine, SummarySheet } from '../checkout/SummarySheet.tsx';
+import { CardPanel, PayFeedback } from './CardPanel.tsx';
 import { DeliveryBlock, isPaid, OrderClosing, OrderProgress, OrderWhatsApp, PaidHeader } from './OrderConfirmation.tsx';
-import { OrderItemsAndAmounts } from './OrderItemsAndAmounts.tsx';
-import type { CardDetails, CardPaymentAnswer } from './cardPaymentApi.ts';
+import { orderIcons } from './orderIcons.tsx';
 import type { EmailCorrectionAnswer, OrderStatus, RetryAnswer, TrackedOrder } from './orderTrackingApi.ts';
+import { PurchaseSteps } from './PurchaseSteps.tsx';
 import { goToPayment } from './redirect.ts';
-import {
-  useCardFormKey,
-  useCorrectEmail,
-  usePayWithCard,
-  useRetryPayment,
-  useTrackedOrder,
-} from './useTrackedOrder.ts';
+import { ReservationNotice } from './ReservationNotice.tsx';
+import { useCorrectEmail, useRetryPayment, useTrackedOrder } from './useTrackedOrder.ts';
+import '../account/accountHome.css';
 import './orders.css';
-
-/** MercadoPago's card form, in a chunk of its own: only a buyer about to pay downloads it (T-E3-29). */
-const CardPaymentForm = lazy(() => import('./CardPaymentForm.tsx'));
 
 /** Why the last tap on "Pagar" did not leave the store; nothing while it works or after a redirect. */
 function payProblem(answer: RetryAnswer | undefined, failed: boolean): string | null {
@@ -76,119 +76,6 @@ function useConfirmingPayment(): boolean {
   return confirming;
 }
 
-/** What the last card sent tells the buyer: a problem in the alert box, or where the payment stands. */
-function cardOutcome(answer: CardPaymentAnswer | undefined, failed: boolean): { problem: string | null; note: string | null } {
-  if (failed) {
-    return { problem: es.tracking.payError, note: null };
-  }
-  switch (answer?.status) {
-    case 'approved':
-      return { problem: null, note: es.tracking.card.approved };
-    case 'inProcess':
-      return { problem: null, note: es.tracking.card.inProcess };
-    case 'rejected':
-      return { problem: es.tracking.card.rejections[answer.reason], note: null };
-    case 'chargeInProgress':
-      return { problem: es.tracking.chargeInProgress, note: null };
-    case 'providerUnavailable':
-      return { problem: es.tracking.providerUnavailable, note: null };
-    case 'tooManyAttempts':
-      return { problem: es.tracking.tooManyAttempts, note: null };
-    default:
-      return { problem: null, note: null };
-  }
-}
-
-/**
- * UC-14 (T-E3-29): the card typed in MercadoPago's form, without leaving the store. A rejected card leaves the form for
- * another one; an approved one reads the order again, which then shows it paid.
- */
-function CardPanel({ token, order }: { token: string; order: TrackedOrder }) {
-  const key = useCardFormKey(true);
-  const payment = usePayWithCard(token);
-  const [form, setForm] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // MercadoPago's form is finished once its submit resolves: for another card the page starts a new, empty one.
-  const [attempt, setAttempt] = useState(0);
-  const titleId = useId();
-
-  async function send(card: CardDetails) {
-    try {
-      const answer = await payment.mutateAsync(card);
-      if (answer.status === 'approved' || answer.status === 'inProcess') {
-        return;
-      }
-    } catch {
-      // Shown below from the mutation's state; the buyer gets a new form to try again.
-    }
-    setForm('loading');
-    setAttempt((count) => count + 1);
-  }
-
-  const { problem, note } = cardOutcome(payment.data, payment.isError);
-  const unavailable = key.isError || key.data === null;
-  // T-E7-50: the chibi waits while the card is charged or the payment is in process, and is sad on a refusal.
-  const charging = payment.isPending;
-  const waiting = charging || payment.data?.status === 'inProcess';
-  const mood = waiting ? 'waiting' : problem !== null ? 'error' : undefined;
-  return (
-    <section className="tracking-card-payment" aria-labelledby={titleId}>
-      <h2 id={titleId}>{es.tracking.card.title}</h2>
-      <p className="tracking-note">{es.tracking.card.safety}</p>
-      {unavailable ? (
-        <AlertBox message={key.isError ? es.tracking.card.loadError : es.tracking.card.unavailable} />
-      ) : (
-        <>
-          {(key.isPending || form === 'loading') && (
-            <p className="tracking-note" role="status">
-              {es.tracking.card.loading}
-            </p>
-          )}
-          {form === 'failed' && <AlertBox message={es.tracking.card.loadError} />}
-          {key.data !== undefined && key.data !== null && (
-            <Suspense fallback={null}>
-              <CardPaymentForm
-                key={attempt}
-                publicKey={key.data}
-                amountCents={order.totalCents}
-                onSubmit={send}
-                onReady={() => {
-                  setForm('ready');
-                }}
-                onFailure={() => {
-                  setForm('failed');
-                }}
-              />
-            </Suspense>
-          )}
-          <PayFeedback mood={mood}>
-            {/* One status region, always on the page, so each new text in it is announced (T-E7-50). */}
-            <p className="tracking-note" role="status">
-              {charging ? es.tracking.card.charging : (note ?? '')}
-            </p>
-            <AlertBox message={problem} />
-          </PayFeedback>
-        </>
-      )}
-    </section>
-  );
-}
-
-/**
- * T-E7-50: the message about the payment, with the store's chibi on its left while something is under way: waiting
- * with its little stars, or sad after a refusal. Decorative: the message is what is read. The message keeps its place
- * in the page whether the chibi is there or not, so its live region is never replaced.
- */
-function PayFeedback({ mood, children }: { mood: 'waiting' | 'error' | undefined; children: ReactNode }) {
-  return (
-    <div className={mood === undefined ? 'tracking-pay-feedback' : 'tracking-pay-feedback has-chibi'}>
-      {mood !== undefined && (
-        <Chibi mood={mood} pose={mood === 'waiting' ? 'paying' : 'signIn'} className="tracking-pay-chibi" />
-      )}
-      <div className="tracking-pay-message">{children}</div>
-    </div>
-  );
-}
-
 /**
  * UC-14: an order awaiting payment can be paid again while its stock is reserved: with MercadoPago, on this page with
  * the card form (T-E3-29), open at once after the checkout; with MODO, at its checkout. Right after an approved return
@@ -198,6 +85,7 @@ function PaymentPanel({ token, order, confirming }: { token: string; order: Trac
   const retry = useRetryPayment(token);
   const location = useLocation();
   const [onSite, setOnSite] = useState(() => payOnSiteState(location.state));
+  const [inReview, setInReview] = useState(false);
 
   function pay() {
     retry.mutate(undefined, {
@@ -211,37 +99,67 @@ function PaymentPanel({ token, order, confirming }: { token: string; order: Trac
     });
   }
 
+  if (order.status === 'EXPIRED') {
+    return <ReservationOver />;
+  }
   if (order.status !== 'AWAITING_PAYMENT') {
     return null;
   }
   if (confirming) {
     return (
-      <PayFeedback mood="waiting">
-        <p className="tracking-note tracking-confirming" role="status">
-          {es.tracking.confirmingPayment}
-        </p>
-      </PayFeedback>
+      <OrnateCard className="checkout-card tracking-card">
+        <h2>{es.tracking.confirmingTitle}</h2>
+        <PayFeedback mood="waiting">
+          <p className="tracking-note tracking-confirming" role="status">
+            {es.tracking.confirmingPayment}
+          </p>
+        </PayFeedback>
+      </OrnateCard>
     );
   }
-  if (!order.canRetryPayment) {
-    return <p className="tracking-note">{es.tracking.reservationOver}</p>;
-  }
-  if (onSite) {
-    return (
-      <div className="tracking-pay">
-        <p>{es.tracking.reservedUntil(formatTime(order.reservationExpiresAt))}</p>
-        <CardPanel token={token} order={order} />
-      </div>
-    );
+  // A payment in review keeps its message: the reservation's end says nothing about it.
+  if (!order.canRetryPayment && !inReview) {
+    return <ReservationOver />;
   }
   return (
-    <div className="tracking-pay">
-      <p>{es.tracking.reservedUntil(formatTime(order.reservationExpiresAt))}</p>
-      <button type="button" className="btn" disabled={retry.isPending} onClick={pay}>
-        {retry.isPending ? es.tracking.paying : es.tracking.pay}
+    <>
+      {!inReview && <ReservationNotice token={token} expiresAt={order.reservationExpiresAt} />}
+      {onSite ? (
+        <CardPanel
+          token={token}
+          order={order}
+          onInReview={() => {
+            setInReview(true);
+          }}
+        />
+      ) : (
+        <OrnateCard className="checkout-card tracking-card">
+          <h2>{es.tracking.payTitle}</h2>
+          <p className="tracking-note">{es.tracking.payHint}</p>
+          <div className="checkout-bar tracking-pay">
+            <span className="checkout-bar-total">{formatMoney(order.totalCents)}</span>
+            <button type="button" className="btn" disabled={retry.isPending} onClick={pay}>
+              {retry.isPending ? es.tracking.paying : es.tracking.pay}
+            </button>
+          </div>
+          <AlertBox message={payProblem(retry.data, retry.isError)} />
+        </OrnateCard>
+      )}
+    </>
+  );
+}
+
+/** T-E7-149: the products are no longer kept: what happened and the way back to the cart. */
+function ReservationOver() {
+  const panel = useCartPanel();
+  return (
+    <OrnateCard className="checkout-card tracking-card">
+      <h2>{es.tracking.reservationOverTitle}</h2>
+      <p className="tracking-note">{es.tracking.reservationOver}</p>
+      <button type="button" className="btn tracking-back-to-cart" aria-haspopup="dialog" onClick={panel.open}>
+        {es.tracking.backToCart}
       </button>
-      <AlertBox message={payProblem(retry.data, retry.isError)} />
-    </div>
+    </OrnateCard>
   );
 }
 
@@ -266,13 +184,15 @@ const CLOSED: ReadonlySet<OrderStatus> = new Set(['CANCELLED', 'EXPIRED']);
  * UC-17 (T-E3-23): the buyer corrects a misspelled email. The page never shows the order's email, since the link can
  * be forwarded, so the field starts empty; on a paid order the confirmation is sent again to the new one.
  */
-function EmailCorrection({ token, order }: { token: string; order: TrackedOrder }) {
+function EmailCorrection({ token, order, payable }: { token: string; order: TrackedOrder; payable: boolean }) {
   const correction = useCorrectEmail(token);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [saved, setSaved] = useState<{ email: string; resent: boolean } | null>(null);
   const id = useId();
   const errorId = useId();
+  const questionId = useId();
+  const paid = isPaid(order.status);
   const inputRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -341,18 +261,25 @@ function EmailCorrection({ token, order }: { token: string; order: TrackedOrder 
           </div>
         </form>
       ) : (
-        <button
-          ref={openRef}
-          type="button"
-          className="link-btn"
-          onClick={() => {
-            setOpen(true);
-            setSaved(null);
-            correction.reset();
-          }}
-        >
-          {es.tracking.emailCorrection.open}
-        </button>
+        <p>
+          {paid ? es.tracking.emailCorrection.sent : payable ? es.tracking.emailCorrection.willSend : null}{' '}
+          <span id={questionId}>
+            {paid || payable ? es.tracking.emailCorrection.question : es.tracking.emailCorrection.mistyped}
+          </span>{' '}
+          <button
+            ref={openRef}
+            type="button"
+            className="link-btn"
+            aria-describedby={questionId}
+            onClick={() => {
+              setOpen(true);
+              setSaved(null);
+              correction.reset();
+            }}
+          >
+            {es.tracking.emailCorrection.open}
+          </button>
+        </p>
       )}
     </section>
   );
@@ -386,28 +313,33 @@ function usePurchaseEvent(order: TrackedOrder) {
 /**
  * One column on a phone; from 900 px the order and what can be done with it on the left, the summary on the right
  * (E7). The name and the city show capitalized, as the buyer may have typed them in lowercase. A paid order is also
- * the purchase's confirmation (T-E7-44): the thanks, its progress and its delivery.
+ * the purchase's confirmation (T-E7-44): the thanks, its progress and its delivery. T-E7-149: the summary is the
+ * checkout's, folded over the payment on a phone.
  */
 function TrackedOrderView({ token, order, confirming }: { token: string; order: TrackedOrder; confirming: boolean }) {
   usePurchaseEvent(order);
   const { status } = order;
   const paid = isPaid(status);
+  const payable = status === 'AWAITING_PAYMENT' && (order.canRetryPayment || confirming);
+  const keptInOrders = useIsMyOrder(order.number, payable);
   return (
     <div className="tracking-layout">
       <title>{`${es.tracking.title(order.number)} | ${es.store.name}`}</title>
-      <div className="tracking-main">
+      <div className="tracking-head">
         {isPaid(status) ? (
-          <>
-            <PaidHeader order={order} status={status} />
-            <OrderProgress status={status} />
-          </>
+          <PaidHeader order={order} status={status} />
         ) : (
           <>
             <p className="tracking-greeting">{es.tracking.greeting(capitalizeWords(order.buyerFirstName))}</p>
             <h1>{es.tracking.title(order.number)}</h1>
-            <p className={`tracking-status status-${status.toLowerCase()}`}>{es.tracking.statuses[status]}</p>
+            <FloralDivider />
+            <StatusBadge status={status} />
           </>
         )}
+        {payable && <PurchaseSteps />}
+      </div>
+      <div className="tracking-main">
+        {isPaid(status) && <OrderProgress status={status} />}
         <PaymentPanel token={token} order={order} confirming={confirming} />
         {order.shipmentTrackingNumber !== null && (
           <dl className="tracking-shipment">
@@ -417,19 +349,34 @@ function TrackedOrderView({ token, order, confirming }: { token: string; order: 
         )}
         {isPaid(status) && <DeliveryBlock order={order} status={status} />}
       </div>
-      <section className="tracking-summary" aria-labelledby="tracking-items">
-        <h2 id="tracking-items">{es.tracking.items}</h2>
-        <OrderItemsAndAmounts {...order} />
-        {!paid && (
-          <p className="tracking-ship-to">
-            {es.tracking.shipTo(capitalizeWords(order.city), es.provinces[order.province])}
-          </p>
-        )}
+      <div className="tracking-side">
+        <SummarySheet title={es.checkout.summaryTitle} totalCents={order.totalCents}>
+          <ul className="checkout-summary-items">
+            {order.items.map((item, index) => (
+              <SummaryLine
+                key={index}
+                name={item.productName}
+                image={item.image}
+                photoAlt={es.cart.photoAlt(item.productName, item.color)}
+                detail={es.checkout.itemDetail(displayColor(item.color), item.size)}
+                quantity={item.quantity}
+                amountCents={item.lineTotalCents}
+              />
+            ))}
+          </ul>
+          <SummaryAmounts {...order} discountCode={order.couponCode} />
+          {!paid && (
+            <p className="tracking-ship-to">
+              {orderIcons.pin}
+              {es.tracking.shipTo(capitalizeWords(order.city), es.provinces[order.province])}
+            </p>
+          )}
+        </SummarySheet>
         {/* T-E7-73: help is offered once the buyer has gone over what was bought */}
         <OrderWhatsApp number={order.number} />
-      </section>
-      <EmailCorrection token={token} order={order} />
-      <OrderClosing />
+      </div>
+      <EmailCorrection token={token} order={order} payable={payable} />
+      <OrderClosing paid={paid} keptInOrders={keptInOrders} />
     </div>
   );
 }

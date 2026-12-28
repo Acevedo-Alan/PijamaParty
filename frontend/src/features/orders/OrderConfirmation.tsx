@@ -1,10 +1,15 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Chibi } from "../../components/chibi/Chibi.tsx";
+import { FloralDivider } from "../../components/FloralDivider.tsx";
+import { OrnateCard } from "../../components/OrnateCard.tsx";
 import { capitalizeWords } from "../../i18n/capitalizeWords.ts";
 import { es } from "../../i18n/es.ts";
+import { ORDERS_PATH } from "../account/AccountLink.tsx";
 import { whatsAppUrl } from "../help/storeContact.ts";
 import { useStoreContact } from "../help/useStoreContact.ts";
+import { WhatsAppGlyph } from "../help/WhatsAppGlyph.tsx";
+import { orderIcons } from "./orderIcons.tsx";
 import type { OrderStatus, TrackedOrder } from "./orderTrackingApi.ts";
 import { PaidCelebration } from "./PaidCelebration.tsx";
 
@@ -25,51 +30,6 @@ export function isPaid(status: OrderStatus): status is PaidStatus {
 
 /** How long "Copiado" stays on the button. */
 const COPIED_FOR_MS = 2000;
-
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      className="tracking-icon"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {children}
-    </svg>
-  );
-}
-
-/** T-E7-73: line drawings in the account's style (accountIcons.tsx); decorative, the text next to each names it. */
-const ICONS = {
-  copy: (
-    <Icon>
-      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
-      <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
-    </Icon>
-  ),
-  check: (
-    <Icon>
-      <path d="m5 12.5 4.5 4.5L19 7.5" />
-    </Icon>
-  ),
-  truck: (
-    <Icon>
-      <path d="M3 6.5h11v9H3zM14 9.5h4l3 3v3h-7M7.5 18.5a1.8 1.8 0 1 0 0-.1M17.5 18.5a1.8 1.8 0 1 0 0-.1" />
-    </Icon>
-  ),
-  clock: (
-    <Icon>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5V12l3 2" />
-    </Icon>
-  ),
-  mail: (
-    <Icon>
-      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
-      <path d="m4 7 8 6 8-6" />
-    </Icon>
-  ),
-};
 
 /** The copy icon inside the order number's pill: only where the browser lets the page write to the clipboard. */
 function CopyNumber({ number }: { number: number }) {
@@ -121,11 +81,11 @@ function CopyNumber({ number }: { number: number }) {
       >
         {state === "copied" ? (
           <>
-            {ICONS.check}
+            {orderIcons.check}
             <span aria-hidden="true">{es.tracking.paid.copied}</span>
           </>
         ) : (
-          ICONS.copy
+          orderIcons.copy
         )}
       </button>
       <span className="visually-hidden" role="status">
@@ -176,6 +136,7 @@ export function PaidHeader({
         </span>
         <CopyNumber number={order.number} />
       </p>
+      <FloralDivider />
     </header>
   );
 }
@@ -230,40 +191,41 @@ export function DeliveryBlock({
   const waiting = status === "PAID" || status === "PREPARING";
   const text = es.tracking.paid;
   return (
-    <section className="tracking-delivery" aria-labelledby="tracking-delivery">
-      <h2 id="tracking-delivery">{text.delivery}</h2>
-      <ul className="tracking-delivery-lines">
-        <li>
-          {ICONS.truck}
-          <span>
-            <strong>{text.carrier}</strong> {text.shipsHomeIn}{" "}
-            <strong>{`${capitalizeWords(order.city)}, ${es.provinces[order.province]}`}</strong>
-          </span>
-        </li>
-        {waiting && (
+    <section aria-labelledby="tracking-delivery">
+      <OrnateCard className="checkout-card tracking-card">
+        <h2 id="tracking-delivery">{text.delivery}</h2>
+        <ul className="tracking-delivery-lines">
           <li>
-            {ICONS.clock}
+            {orderIcons.truck}
             <span>
-              {text.arrivesIn}{" "}
-              <strong>
-                {order.province === "SANTA_FE"
-                  ? text.daysInSantaFe
-                  : text.daysElsewhere}
-              </strong>{" "}
-              {text.arrivesSince}
+              <strong>{text.carrier}</strong> {text.shipsHomeIn}{" "}
+              <strong>{`${capitalizeWords(order.city)}, ${es.provinces[order.province]}`}</strong>
             </span>
           </li>
-        )}
-        <li className="tracking-note">
-          {ICONS.mail}
-          <span>{text.emailSent}</span>
-        </li>
-      </ul>
+          {waiting && (
+            <li>
+              {orderIcons.clock}
+              <span>
+                {text.arrivesIn}{" "}
+                <strong>
+                  {order.province === "SANTA_FE"
+                    ? text.daysInSantaFe
+                    : text.daysElsewhere}
+                </strong>{" "}
+                {text.arrivesSince}
+              </span>
+            </li>
+          )}
+        </ul>
+      </OrnateCard>
     </section>
   );
 }
 
-/** T-E7-44: the chat with the store, its message carrying the order number and nothing about the buyer. */
+/**
+ * T-E7-44: the chat with the store, its message carrying the order number and nothing about the buyer. T-E7-149: one
+ * small line with its icon, quieter than what the page asks to do.
+ */
 export function OrderWhatsApp({ number }: { number: number }) {
   const whatsApp = useStoreContact().whatsAppNumber;
   if (whatsApp === undefined) {
@@ -276,20 +238,27 @@ export function OrderWhatsApp({ number }: { number: number }) {
       target="_blank"
       rel="noopener noreferrer"
     >
+      <WhatsAppGlyph />
       {es.tracking.whatsApp}
     </a>
   );
 }
 
-/** T-E7-44: back to the store and, with the store's link (UC-36), its Instagram. */
-export function OrderClosing() {
+/**
+ * The way on: back to the products and, once the order is paid, the store's Instagram (UC-36, T-E7-149). While the
+ * order waits for its payment, a customer whose account has it is told where to find it again.
+ */
+export function OrderClosing({ paid, keptInOrders }: { paid: boolean; keptInOrders: boolean }) {
   const instagram = useStoreContact().instagramUrl;
   return (
-    <nav className="tracking-closing" aria-label={es.tracking.backToStore}>
-      <Link to="/" className="btn">
-        {es.tracking.backToStore}
-      </Link>
-      {instagram !== undefined && (
+    <nav className="tracking-closing" aria-label={es.tracking.closing}>
+      <Link to="/">{es.tracking.keepLooking}</Link>
+      {keptInOrders && (
+        <p className="tracking-note">
+          {es.tracking.keptInOrders} <Link to={ORDERS_PATH}>{es.account.orders.title}</Link>.
+        </p>
+      )}
+      {paid && instagram !== undefined && (
         <a href={instagram} target="_blank" rel="noopener noreferrer">
           {es.tracking.instagram}
         </a>
