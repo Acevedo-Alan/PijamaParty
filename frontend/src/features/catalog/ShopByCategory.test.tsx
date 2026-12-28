@@ -50,23 +50,23 @@ const cardNames = (links: HTMLElement[]) => links.map((link) => link.querySelect
 const cards = (within_: HTMLElement) => within(within_).queryAllByRole('link').filter((link) => link.matches('.category-card'));
 
 describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
-  it('given the section far from the screen, when the home page loads, then nothing is asked for and six places are kept', async () => {
+  it('given the section far from the screen, when the home page loads, then nothing is asked for and eight places are kept', async () => {
     const get = stubCatalogApi({ listings: [listed([])], cards: cardsOf('a') });
     renderRoute('/');
 
-    expect(within(await section()).getByTestId('category-placeholders').children).toHaveLength(6);
+    expect(within(await section()).getByTestId('category-placeholders').children).toHaveLength(8);
     expect(callsTo(get, CARDS)).toBe(0);
   });
 
-  it('given eight categories, when it comes near the screen, then the first six show, each one link named by its category, and "Ver todas" goes to the page', async () => {
-    const slugs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  it('given ten categories, when it comes near the screen, then the first eight show, each one link named by its category, and "Ver todas" goes to the page', async () => {
+    const slugs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
     const get = stubCatalogApi({ listings: [listed([])], cards: cardsOf(...slugs) });
     renderRoute('/');
     const home = await section();
     comeNear();
 
     const first = await within(home).findByRole('link', { name: 'Categoría a' });
-    expect(cardNames(cards(home))).toEqual(slugs.slice(0, 6).map((slug) => `Categoría ${slug}`));
+    expect(cardNames(cards(home))).toEqual(slugs.slice(0, 8).map((slug) => `Categoría ${slug}`));
     expect(first).toHaveAttribute('href', '/categoria/a');
     expect(first).toHaveAccessibleDescription('8 productos');
     const photo = first.querySelector('img');
@@ -77,20 +77,20 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
     await userEvent.click(within(home).getByRole('link', { name: 'Ver todas las categorías' }));
     expect(await screen.findByRole('heading', { level: 1, name: es.categories.title })).toBeInTheDocument();
     await waitFor(() => {
-      expect(cards(screen.getByRole('main'))).toHaveLength(8);
+      expect(cards(screen.getByRole('main'))).toHaveLength(10);
     });
     // T-E7-155: one request for every card, which both pages share.
     expect(callsTo(get, CARDS)).toBe(1);
   });
 
-  it('given a category sold out and one without photos, when the cards load, then both are left out', async () => {
+  it('given a category sold out and one without photos, when the cards load, then the first shows its newest photo and the second is left out', async () => {
     stubCatalogApi({
       listings: [listed([])],
       cards: categoryCards([
         categoryCard('agotada', { photoSoldOut: true }),
         categoryCard('sin-foto', { photo: null }),
         categoryCard('a', { products: 1 }),
-        ...['b', 'c', 'd'].map((slug) => categoryCard(slug)),
+        ...['b', 'c'].map((slug) => categoryCard(slug)),
       ]),
     });
     renderRoute('/');
@@ -98,9 +98,10 @@ describe('"Comprá por categoría" on the home page (UC-30, T-E7-153)', () => {
     comeNear();
 
     const card = await within(home).findByRole('link', { name: 'Categoría a' });
-    expect(cardNames(cards(home))).toEqual(['Categoría a', 'Categoría b', 'Categoría c', 'Categoría d']);
+    expect(cardNames(cards(home))).toEqual(['Categoría agotada', 'Categoría a', 'Categoría b', 'Categoría c']);
     expect(card).toHaveAccessibleDescription('1 producto');
     expect(card.querySelector('img')).toHaveAttribute('src', '/media/a-400.webp');
+    expect(within(home).getByRole('link', { name: 'Categoría agotada' }).querySelector('img')).toHaveAttribute('src', '/media/agotada-400.webp');
   });
 
   it('given fewer than four categories, when it loads, then there is no section', async () => {
@@ -135,17 +136,17 @@ describe('the section when its cards fail to load (T-E7-155)', () => {
 });
 
 describe('every category at /categorias (UC-30, T-E7-153)', () => {
-  it('given a sold-out category, when the page opens, then it shows too, without a photo', async () => {
+  it('given a category without photos, when the page opens, then it shows too', async () => {
     stubCatalogApi({
       listings: [listed([])],
-      cards: categoryCards([categoryCard('agotada', { products: 1, photoSoldOut: true }), categoryCard('medias')]),
+      cards: categoryCards([categoryCard('sin-foto', { products: 1, photo: null }), categoryCard('medias')]),
     });
     renderRoute('/categorias');
 
-    const soldOut = await screen.findByRole('link', { name: 'Categoría agotada' });
-    expect(soldOut).toHaveAccessibleDescription('1 producto');
-    expect(cardNames(cards(screen.getByRole('main')))).toEqual(['Categoría agotada', 'Categoría medias']);
-    expect(soldOut.querySelector('img')).toBeNull();
+    const bare = await screen.findByRole('link', { name: 'Categoría sin-foto' });
+    expect(bare).toHaveAccessibleDescription('1 producto');
+    expect(cardNames(cards(screen.getByRole('main')))).toEqual(['Categoría sin-foto', 'Categoría medias']);
+    expect(bare.querySelector('img')).toBeNull();
   });
 
   it('given the categories unavailable, when the page opens, then it says so and offers to try again', async () => {
@@ -159,10 +160,10 @@ describe('every category at /categorias (UC-30, T-E7-153)', () => {
   });
 });
 
-describe('the ribbon (T-E7-153)', () => {
-  it.each(['ink', 'sand-ink'])('given the cream ribbon, plain or tinted, when a text in --%s shows on it, then it keeps 4.5:1', (text) => {
-    expect(css).toMatch(/\.category-ribbon \{[^}]*background: var\(--photo-mat\)/);
-    expect(contrast(resolve(text), resolve('photo-mat'))).toBeGreaterThanOrEqual(4.5);
+describe('the card (T-E7-153)', () => {
+  it.each(['ink', 'sand-ink'])('given the card\'s paper, plain or tinted, when a text in --%s shows on it, then it keeps 4.5:1', (text) => {
+    expect(css).toMatch(/\.category-card \{[^}]*background: var\(--card-paper\)/);
+    expect(contrast(resolve(text), resolve('card-paper'))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(resolve(text), resolve('rose-soft'))).toBeGreaterThanOrEqual(4.5);
   });
 

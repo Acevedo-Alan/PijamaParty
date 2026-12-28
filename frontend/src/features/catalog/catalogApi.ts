@@ -29,7 +29,7 @@ export interface CategoryCardData {
   name: string;
   /** Its published products, as many as its listing shows. */
   count: number;
-  /** The first photo of its newest product with stock; null when none has one. */
+  /** The first photo of its newest product with stock, or of its newest one when all are sold out; null without photos. */
   photo: ListingImage | null;
 }
 
@@ -288,9 +288,9 @@ export async function fetchCategoryCards(signal?: AbortSignal): Promise<Category
   if (data === undefined) {
     throw new Error(`Category cards failed with status ${String(response.status)}`);
   }
-  return (data.items ?? []).flatMap(({ slug, name, products, photo, photoSoldOut }) =>
+  return (data.items ?? []).flatMap(({ slug, name, products, photo }) =>
     slug === undefined || name === undefined
       ? []
-      : [{ slug, name, count: products ?? 0, photo: photoSoldOut === true ? null : toImage(photo) }],
+      : [{ slug, name, count: products ?? 0, photo: toImage(photo) }],
   );
 }
