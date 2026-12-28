@@ -53,7 +53,7 @@ describe('the profile of the summary (T-E7-127)', () => {
     expect(profileProgress({ ...ANA, phone: '3425551234' }, [HOME])).toMatchObject({ done: 3, total: 3 });
   });
 
-  it('given a new customer, when the summary opens, then the bar says 1 of 3, and the empty places have the chibi and a button', async () => {
+  it('given a new customer, when the summary opens, then the bar says 1 of 3, and the place of the orders has the chibi and a button', async () => {
     stubAccount(null, []);
     renderRoute('/cuenta');
 
@@ -61,36 +61,31 @@ describe('the profile of the summary (T-E7-127)', () => {
     expect(bar).toHaveAttribute('aria-valuemin', '0');
     expect(bar).toHaveAttribute('aria-valuenow', '1');
     expect(bar).toHaveAttribute('aria-valuemax', '3');
-    for (const [text, action] of [
-      [es.account.orders.empty, es.account.orders.goShopping],
-      [messages.noAddresses, messages.addAddress],
-    ] as const) {
-      const empty = (await screen.findByText(text)).closest<HTMLElement>('.account-empty');
-      if (empty === null) {
-        throw new Error('An empty state expected');
-      }
-      expect(empty.querySelector('.chibi')).toHaveAttribute('aria-hidden', 'true');
-      expect(within(empty).getByRole('link', { name: action })).toBeInTheDocument();
+    const empty = (await screen.findByText(es.account.orders.empty)).closest<HTMLElement>('.account-empty');
+    if (empty === null) {
+      throw new Error('An empty state expected');
     }
+    expect(empty.querySelector('.chibi')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(empty).getByRole('link', { name: es.account.orders.goShopping })).toBeInTheDocument();
   });
 
-  it('given no phone, when its "Agregar" is pressed, then "Datos y acceso" opens with the field ready', async () => {
+  it('given no phone, when its "Agregar" is pressed, then "Perfil" opens with the panel of the phone ready', async () => {
     stubAccount(null, [HOME]);
     const { router } = renderRoute('/cuenta');
 
     await userEvent.click(await screen.findByRole('link', { name: messages.profile.add.phone }));
 
-    expect(router.state.location.pathname).toBe('/cuenta/datos');
+    expect(router.state.location.pathname).toBe('/cuenta/perfil');
     expect(await screen.findByRole('textbox', { name: /teléfono/i })).toBeInTheDocument();
   });
 
-  it('given no address, when its "Agregar" is pressed, then "Mis direcciones" opens with the form ready', async () => {
+  it('given no address, when its "Agregar" is pressed, then "Perfil" opens with the panel of the address ready', async () => {
     stubAccount('3425551234', []);
     const { router } = renderRoute('/cuenta');
 
     await userEvent.click(await screen.findByRole('link', { name: messages.profile.add.address }));
 
-    expect(router.state.location.pathname).toBe('/cuenta/direcciones');
+    expect(router.state.location.pathname).toBe('/cuenta/perfil');
     expect(await screen.findByLabelText(/calle/i)).toBeInTheDocument();
   });
 

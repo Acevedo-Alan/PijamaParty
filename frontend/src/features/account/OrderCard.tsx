@@ -90,8 +90,8 @@ export function stepOf(status: PaidStatus): number {
 
 /**
  * The timeline of a paid order (T-E7-64, T-E7-127): its four steps, the reached ones filled, in rose on the way and
- * green once delivered, then "Paso n de 4" or, at the end, "Entregado". `caption` replaces that line (the detail adds
- * the carrier).
+ * green once delivered, then "Paso n de 4"; at the end nothing more, as the last step says "Entregado" (T-E7-143).
+ * `caption` replaces that line (the detail adds the carrier).
  */
 function Progress({ status, caption }: { status: PaidStatus; caption?: string | undefined }) {
   const step = stepOf(status);
@@ -113,9 +113,7 @@ function Progress({ status, caption }: { status: PaidStatus; caption?: string | 
           </li>
         ))}
       </ol>
-      <p className="order-progress-caption">
-        {caption ?? (delivered ? es.tracking.statuses.DELIVERED : messages.step(step))}
-      </p>
+      {!delivered && <p className="order-progress-caption">{caption ?? messages.step(step)}</p>}
     </div>
   );
 }

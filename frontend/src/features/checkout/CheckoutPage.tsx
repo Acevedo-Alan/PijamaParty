@@ -746,7 +746,7 @@ function CheckoutWizard({ cart, steps, onLeave }: { cart: Cart; steps: CheckoutS
                     <>
                       <PadlockIcon />
                       <span>
-                        {es.checkout.haveAccount} <Link to={signInBackTo('/checkout')}>{es.checkout.signIn}</Link>
+                        <Link to={signInBackTo('/checkout')}>{es.checkout.signIn}</Link> {es.checkout.signInWhy}
                       </span>
                     </>
                   )}

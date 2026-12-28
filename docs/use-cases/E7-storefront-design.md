@@ -608,7 +608,7 @@ The chibi gave the store a sleepover-in-Japan voice; these three touches carry i
 
 **Business rules (new)**
 - From 640 px, short fields share a row: DNI and phone; city and province; number, floor and apartment. Number, floor and apartment share it on a phone too, and the three steps fit in one line at 360 px (T-E7-114, layout only).
-- Without a session, step 1 offers "¿Ya tenés cuenta? Iniciá sesión", over the form (T-E7-132). After signing in, the customer comes back to `/checkout` with the cart (UC-08 merges the guest cart).
+- Without a session, step 1 offers "Ingresá para usar tus datos guardados." (T-E7-146, "¿Ya tenés cuenta? Iniciá sesión" before), over the form (T-E7-132). After signing in, the customer comes back to `/checkout` with the cart (UC-08 merges the guest cart).
 - **"Nombre y apellido" becomes two fields, "Nombre" and "Apellido" (D-13)**, each 1 to 50 characters, trimmed. The order keeps both (R-04). The other fields, validations and steps of UC-13 do not change.
 - Signed in, the checkout prefills them from the account name: the first word in "Nombre", the rest in "Apellido", both editable. The account keeps a single name (UC-19).
 - The paid-order and withdrawal emails greet the "Nombre" as typed ("Hola, María José"). Tracking keeps showing the first name only (UC-14: the link can be forwarded), now the "Nombre" as typed; the back office shows "Nombre Apellido".
@@ -732,6 +732,36 @@ A customer opens "Mi cuenta" to see its orders and its addresses. Until now `/cu
 - `Collapsible` gains `defaultOpen` and `heading` (the toggle inside an `h2` or `h3`).
 - `StoreLayout` keys the page entrance once for all the area's paths (`isAccountAreaPath`), and `AccountArea` enters its own content by path (`PageEntrance`, moved to `components/motion`), so the navigation is not mounted again. A page that focuses something of its own on arrival (the notice of a provider's return) keeps that focus; otherwise the page's heading takes it (WCAG 2.4.3).
 - The summary's blocks start their requests beside the customer's own, not after it.
+
+---
+
+## The account with less navigation (T-E7-142 to T-E7-146; changes to UC-13, UC-20, UC-22, UC-27, UC-31 and UC-40; asked on 2026-12-27)
+
+Where this section and the two around it differ, this one holds. It changes no API: it uses what the endpoints already answer.
+
+**Business rules**
+- **Three sections (T-E7-142):** "Resumen" (`/cuenta`), "Pedidos" (`/cuenta/pedidos`) and "Perfil" (`/cuenta/perfil`), in the area's navigation, the header's list and the phone menu. On a phone the three share one row, all in sight, without scrolling, and "Salir" is at the end of "Perfil".
+- **"Perfil"** holds, one block after the other: the personal data (`#datos`), the addresses (`#direcciones`), the ways to sign in (`#acceso`) and "Privacidad", each with its rules as before. `/cuenta/datos` and `/cuenta/direcciones` go on to their block, replacing the history entry; `/cuenta?social=…` goes on to `/cuenta/perfil?social=…`.
+- **"Resumen":** a welcome, one low row on a phone; the last order as its card of "Mis pedidos" (status, timeline and, while shipped, "Copiar seguimiento" and "Seguir envío en Correo Argentino"); the ways to the orders, the addresses and the sign-in methods; "Completá tu perfil" while something is missing (T-E7-127); and the profile in one row that opens it. The address and the data themselves are only in "Perfil".
+- **Editing in place (T-E7-142):** the phone (UC-40) and an address (UC-20) are edited in a panel that rises from the bottom, a modal dialog over the page. Escape, "Cancelar" or a tap outside closes it, except while the phone is being saved. The focus goes back to what opened it or, after a save, to the message. The validations do not change.
+- **An order's detail (T-E7-143):**
+  - "Volver a comprar" (not on an order awaiting payment) adds each item again, at today's price and up to today's stock. With everything added the cart opens; otherwise the page names what did not go, or went in part, and offers the cart.
+  - Each product's name links to its page. An order keeps only copies of its items (R-04), so the product is searched by name and taken only when one of its variants has the item's SKU; one renamed or no longer listed has no link and counts as without stock.
+  - "¿Necesitás ayuda?": WhatsApp with the order's number in the message (only with the store's number, UC-36) and, for a paid order, "Cambios y devoluciones" and the withdrawal (UC-29).
+  - The status badge goes when there is a timeline, and "Entregado" is said once.
+- **"Mis pedidos" (T-E7-144):** "Todos", "En curso" (awaiting payment, paid, in preparation, shipped) and "Entregados" choose among the orders already read; when none matches and there are more to read, the page says to press "Ver más".
+- **The phone menu (T-E7-145):** with a session the account's row is the customer's initials and "Hola, {name}" over "Mi cuenta". It keeps its chevron, as it opens the account's level.
+- Left out until the API has the data: the date of each step of the timeline and a dot on the avatar for a recent change of status.
+
+**Acceptance criteria**
+- Given an old link to `/cuenta/direcciones` or `/cuenta/datos`, when it opens, then the browser is on that block of `/cuenta/perfil` (T-E7-142).
+- Given several orders, when "Resumen" opens, then only the newest shows, then the ways in and the profile in one row (T-E7-142).
+- Given the phone's panel, when Escape is pressed, then it closes with nothing saved and the focus is back on its button (T-E7-142).
+- Given an item short of stock and another without any, when "Volver a comprar" is pressed, then what there is goes to the cart and the page names the rest (T-E7-143).
+- Given an item whose SKU the catalog still has, when the detail opens, then its name links to its product; otherwise it is plain text (T-E7-143).
+- Given the store's WhatsApp, when a paid order opens, then its help carries the order's number (T-E7-143).
+- Given orders in every status, when a filter is chosen, then only its orders show and it is marked as pressed (T-E7-144).
+- Given a guest on step 1 of the checkout, when it shows, then "Ingresá para usar tus datos guardados." links to the sign-in page and back (T-E7-146).
 
 ---
 

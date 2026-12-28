@@ -1,13 +1,17 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { useLocation } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { changePhone, type Customer } from './accountApi.ts';
+import { AccountSheet } from './AccountSheet.tsx';
 import { Group } from './Group.tsx';
 import { asksToOpenForm } from './openForm.ts';
+import { PROFILE_BLOCKS } from './paths.ts';
 import { CUSTOMER_KEY } from './useCustomer.ts';
 
 const messages = es.account.myAccount;
+
+const SAVE_PHONE = ['account', 'phone'] as const;
 
 interface PersonalDataCardProps {
   customer: Customer;
@@ -15,31 +19,24 @@ interface PersonalDataCardProps {
   onSignedOut: () => void;
 }
 
-/** Where the focus goes when the phone's row stops editing: its status after a save, its button otherwise. */
+/** Where the focus goes when the phone's panel closes: the status after a save, the row's button otherwise. */
 type Closed = 'saved' | 'cancelled' | null;
 
 /**
- * "Datos personales" of "Datos y acceso" (T-E7-62, T-E7-63): the name and the email read only; "Agregar teléfono" or
- * "Editar teléfono" is an action row (UC-40, T-E4-18) that turns the phone into its field, labelled by the row's own
- * "Teléfono". Saving updates the signed-in customer, so the summary and the checkout show the new phone at once.
+ * "Datos personales" of "Perfil" (T-E7-62, T-E7-63): the name and the email read only; "Agregar teléfono" or
+ * "Editar teléfono" is an action row (UC-40, T-E4-18) that opens the phone's field in a panel (T-E7-142). Saving updates the signed-in customer, so the summary and the checkout show the new phone at once.
  */
 export function PersonalDataCard({ customer, onSignedOut }: PersonalDataCardProps) {
-  const fieldId = useId();
-  // T-E7-127: "Agregar" of the summary's "Completá tu perfil" comes with the field open.
+  const titleId = useId();
+  // T-E7-127: "Agregar" of the summary's "Completá tu perfil" comes with the panel open.
   const location = useLocation();
-  const [editing, setEditing] = useState(() => asksToOpenForm(location.state));
+  const [editing, setEditing] = useState(() => asksToOpenForm(location.state, 'phone'));
   const [closed, setClosed] = useState<Closed>(null);
   const savedRef = useRef<HTMLParagraphElement>(null);
   const editRef = useRef<HTMLButtonElement>(null);
 
-  // After the row closes, the focus lands where the customer can go on: never on <body> (WCAG 2.4.3).
-  useEffect(() => {
-    if (closed === 'saved') {
-      savedRef.current?.focus();
-    } else if (closed === 'cancelled') {
-      editRef.current?.focus();
-    }
-  }, [closed]);
+  // While it saves, the panel stays: the answer is told in it.
+  const saving = useIsMutating({ mutationKey: SAVE_PHONE }) > 0;
 
   function close(how: Exclude<Closed, null>) {
     setEditing(false);
@@ -47,46 +44,50 @@ export function PersonalDataCard({ customer, onSignedOut }: PersonalDataCardProp
   }
 
   return (
-      <Group.Section title={messages.personalTitle}>
+      <Group.Section title={messages.personalTitle} id={PROFILE_BLOCKS.data}>
         <Group.Card>
           <Group.Field label={es.account.summary.name}>{customer.name}</Group.Field>
           <Group.Field label={es.account.email}>{customer.email}</Group.Field>
-          {editing ? (
-            <Group.Row>
-              {/* The row's own "Teléfono" labels the field, so it is said once and clicking it focuses it. */}
-              <label htmlFor={fieldId} className="group-field-label">
-                {es.account.summary.phone}
-              </label>
-              <PhoneForm
-                fieldId={fieldId}
-                current={customer.phone}
-                onCancel={() => {
-                  close('cancelled');
-                }}
-                onSaved={() => {
-                  close('saved');
-                }}
-                onSignedOut={onSignedOut}
-              />
-            </Group.Row>
-          ) : (
-            <>
-              <Group.Field label={es.account.summary.phone}>
-                {customer.phone ?? <Group.Missing>{es.account.summary.noPhone}</Group.Missing>}
-              </Group.Field>
-              <Group.ActionButton
-                ref={editRef}
-                icon="phone"
-                onClick={() => {
-                  setClosed(null);
-                  setEditing(true);
-                }}
-              >
-                {customer.phone === null ? messages.addPhoneLabel : messages.editPhoneLabel}
-              </Group.ActionButton>
-            </>
-          )}
+          <Group.Field label={es.account.summary.phone}>
+            {customer.phone ?? <Group.Missing>{es.account.summary.noPhone}</Group.Missing>}
+          </Group.Field>
+          <Group.ActionButton
+            ref={editRef}
+            icon="phone"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setClosed(null);
+              setEditing(true);
+            }}
+          >
+            {customer.phone === null ? messages.addPhoneLabel : messages.editPhoneLabel}
+          </Group.ActionButton>
         </Group.Card>
+        <AccountSheet
+          open={editing}
+          labelledBy={titleId}
+          onDismiss={() => {
+            if (!saving) {
+              close('cancelled');
+            }
+          }}
+          // The focus lands where the customer can go on: never on <body> (WCAG 2.4.3).
+          onClosed={() => {
+            (closed === 'saved' ? savedRef : editRef).current?.focus();
+          }}
+        >
+          <h2 id={titleId}>{customer.phone === null ? messages.addPhoneLabel : messages.editPhoneLabel}</h2>
+          <PhoneForm
+            current={customer.phone}
+            onCancel={() => {
+              close('cancelled');
+            }}
+            onSaved={() => {
+              close('saved');
+            }}
+            onSignedOut={onSignedOut}
+          />
+        </AccountSheet>
         <p className="account-data-saved" ref={savedRef} tabIndex={-1} role="status">
           {closed === 'saved' ? messages.phoneSaved : ''}
         </p>
@@ -95,8 +96,6 @@ export function PersonalDataCard({ customer, onSignedOut }: PersonalDataCardProp
 }
 
 interface PhoneFormProps {
-  /** The id the row's "Teléfono" label points at. */
-  fieldId: string;
   current: string | null;
   onCancel: () => void;
   onSaved: () => void;
@@ -104,14 +103,16 @@ interface PhoneFormProps {
 }
 
 /**
- * The phone's field, as the checkout's ("Con código de área"); the server normalizes and checks it (UC-13). Escape
- * cancels as "Cancelar" does; while saving, neither can cancel, so the answer never takes the focus from elsewhere.
+ * The phone's field, as the checkout's ("Con código de área"); the server normalizes and checks it (UC-13).
+ * While saving it cannot be cancelled, so the answer never takes the focus from elsewhere.
  */
-function PhoneForm({ fieldId, current, onCancel, onSaved, onSignedOut }: PhoneFormProps) {
+function PhoneForm({ current, onCancel, onSaved, onSignedOut }: PhoneFormProps) {
   const queryClient = useQueryClient();
+  const fieldId = useId();
   const [phone, setPhone] = useState(current ?? '');
   const field = useRef<HTMLInputElement>(null);
   const save = useMutation({
+    mutationKey: SAVE_PHONE,
     mutationFn: changePhone,
     onSuccess: (answer) => {
       switch (answer.status) {
@@ -144,18 +145,12 @@ function PhoneForm({ fieldId, current, onCancel, onSaved, onSignedOut }: PhoneFo
     save.mutate(phone);
   }
 
-  function cancelOnEscape(event: KeyboardEvent<HTMLFormElement>) {
-    if (event.key === 'Escape' && !save.isPending) {
-      event.preventDefault();
-      onCancel();
-    }
-  }
-
   const problem =
     save.data?.status === 'invalidPhone' ? messages.invalidPhone : save.isError ? messages.phoneError : null;
 
   return (
-    <form className="account-form account-phone-form" onSubmit={send} onKeyDown={cancelOnEscape} noValidate>
+    <form className="account-form account-phone-form" onSubmit={send} noValidate>
+      <label htmlFor={fieldId}>{messages.phoneField}</label>
       <input
         ref={field}
         id={fieldId}

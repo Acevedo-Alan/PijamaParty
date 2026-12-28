@@ -5,6 +5,7 @@ import { api } from '../../api/client.ts';
 import { es } from '../../i18n/es.ts';
 import { answer, NO_CART, withHeader } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import { setStoreContact } from '../../test/storeContact.ts';
 import { CORREO_TRACKING_URL } from './myOrdersApi.ts';
 
 const messages = es.account.orders;
@@ -97,7 +98,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     const { router } = renderRoute('/');
 
     await userEvent.click(await screen.findByRole('button', { name: es.account.menu }));
-    await userEvent.click(await screen.findByRole('link', { name: es.account.ordersLink }));
+    await userEvent.click(await screen.findByRole('link', { name: es.account.area.orders }));
 
     expect(router.state.location.pathname).toBe('/cuenta/pedidos');
     const items = await within(screen.getByRole('main')).findAllByRole('article');
@@ -220,7 +221,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     expect(screen.queryByRole('link', { name: messages.trackAtCorreo })).not.toBeInTheDocument();
   });
 
-  it('given a shipped order and a delivered one, when "Mis pedidos" opens, then the first card shows 3 of 4 steps and the way to Correo Argentino, the second 4 of 4 and "Entregado" (T-E7-64, T-E7-127)', async () => {
+  it('given a shipped order and a delivered one, when "Mis pedidos" opens, then the first card shows 3 of 4 steps and the way to Correo Argentino, the second 4 of 4, with "Entregado" only in its badge and its last step (T-E7-64, T-E7-127, T-E7-143)', async () => {
     stubOrders(() =>
       answer(200, {
         orders: [
@@ -254,7 +255,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     ]);
     const deliveredSteps = within(delivered).getAllByRole('listitem');
     expect(deliveredSteps.filter((step) => step.classList.contains('is-reached'))).toHaveLength(4);
-    expect(delivered.querySelector('.order-progress-caption')).toHaveTextContent(es.tracking.statuses.DELIVERED);
+    expect(delivered.querySelector('.order-progress-caption')).toBeNull();
     expect(within(delivered).queryByRole('link', { name: new RegExp(messages.trackAtCorreo) })).not.toBeInTheDocument();
   });
 
@@ -369,5 +370,196 @@ describe('my orders (UC-22, T-E4-07)', () => {
 
     expect(await screen.findByRole('heading', { name: messages.notFoundTitle })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: messages.back })).toHaveAttribute('href', '/cuenta/pedidos');
+  });
+});
+
+const [LUNA] = detail().items;
+const SOL = { ...LUNA, sku: 'PS-L-AZUL', productName: 'Pijama Sol', size: 'L', color: 'Azul', quantity: 1 };
+
+function variant(sku: string, id: string, available: number) {
+  return { id, sku, size: 'M', color: 'Rosa', priceCents: 2_100_000, available };
+}
+
+/** The order's detail, and a catalog that lists these products by name, each with its variants. */
+function stubShop(order: Record<string, unknown>, products: Record<string, { slug: string; variants: unknown[] }>) {
+  vi.spyOn(api, 'GET').mockImplementation(
+    withHeader((path, init?: { params?: { path?: { slug?: string }; query?: { q?: string } } }) => {
+      switch (path) {
+        case '/api/account/orders/{id}':
+          return Promise.resolve(answer(200, detail(order)));
+        case '/api/catalog/suggestions': {
+          const name = init?.params?.query?.q ?? '';
+          const found = products[name];
+          // A namesake that is not the product of the order comes first: only the SKU tells them apart.
+          const items = found === undefined ? [] : [{ slug: 'otro', name }, { slug: found.slug, name }];
+          return Promise.resolve(answer(200, { items }));
+        }
+        case '/api/catalog/products/{slug}': {
+          const slug = init?.params?.path?.slug ?? '';
+          const [name = '', found] = Object.entries(products).find(([, each]) => each.slug === slug) ?? [];
+          return Promise.resolve(
+            answer(200, {
+              id: slug,
+              slug,
+              name,
+              category: { slug: 'pijamas', name: 'Pijamas' },
+              season: 'ALL_SEASON',
+              fromPriceCents: 1,
+              variants: found?.variants ?? [variant('OTHER', 'v-other', 9)],
+            }),
+          );
+        }
+        default:
+          return Promise.resolve(NO_CART);
+      }
+    }, answer(200, ANA)),
+  );
+}
+
+const CART = { items: [], subtotalCents: 0, discountCents: 0, totalCents: 0 };
+
+describe('an order, solved from its detail (T-E7-143)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('given an item still sold, when the detail opens, then its name links to its product; one the shop no longer lists is plain text', async () => {
+    stubShop({ items: [LUNA, SOL] }, { 'Pijama Luna': { slug: 'pijama-luna', variants: [variant('PL-M-ROSA', 'v1', 5)] } });
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    expect(await screen.findByRole('link', { name: 'Pijama Luna' })).toHaveAttribute('href', '/producto/pijama-luna');
+    expect(screen.getByText('Pijama Sol')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Pijama Sol' })).not.toBeInTheDocument();
+  });
+
+  it('given every item in stock, when "Volver a comprar" is pressed, then each goes to the cart and its panel opens', async () => {
+    stubShop({ status: 'DELIVERED' }, { 'Pijama Luna': { slug: 'pijama-luna', variants: [variant('PL-M-ROSA', 'v1', 5)] } });
+    const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(200, CART));
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    await userEvent.click(await screen.findByRole('button', { name: messages.reorder.action }));
+
+    expect(await screen.findByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith('/api/cart/items', { body: { variantId: 'v1', quantity: 2 } });
+    expect(screen.queryByText(messages.reorder.someAdded)).not.toBeInTheDocument();
+  });
+
+  it('given one item short of stock and another without any, when "Volver a comprar" is pressed, then what there is goes and the page names the rest', async () => {
+    stubShop(
+      { items: [LUNA, SOL] },
+      {
+        'Pijama Luna': { slug: 'pijama-luna', variants: [variant('PL-M-ROSA', 'v1', 1)] },
+        'Pijama Sol': { slug: 'pijama-sol', variants: [variant('PS-L-AZUL', 'v2', 0)] },
+      },
+    );
+    const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(200, CART));
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    await userEvent.click(await screen.findByRole('button', { name: messages.reorder.action }));
+
+    const notice = (await screen.findByText(messages.reorder.someAdded)).closest('[role="status"]');
+    expect(notice).toHaveFocus();
+    expect(notice).toHaveTextContent(messages.reorder.partly('Pijama Luna (Rosa · Talle M)', 1, 2));
+    expect(notice).toHaveTextContent(messages.reorder.noStock('Pijama Sol (Azul · Talle L)'));
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith('/api/cart/items', { body: { variantId: 'v1', quantity: 1 } });
+    expect(screen.getByRole('button', { name: messages.reorder.seeCart })).toBeInTheDocument();
+  });
+
+  it('given a cart that already holds the last units, when "Volver a comprar" is pressed, then nothing is added and the page says so', async () => {
+    stubShop({}, { 'Pijama Luna': { slug: 'pijama-luna', variants: [variant('PL-M-ROSA', 'v1', 5)] } });
+    vi.spyOn(api, 'POST').mockResolvedValue(answer(409, { available: 5 }));
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    await userEvent.click(await screen.findByRole('button', { name: messages.reorder.action }));
+
+    expect(await screen.findByText(messages.reorder.noneAdded)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: messages.reorder.seeCart })).not.toBeInTheDocument();
+  });
+
+  it('given an order awaiting payment, when its detail opens, then it offers neither buying again nor its returns', async () => {
+    stubShop({ status: 'AWAITING_PAYMENT', shipmentTrackingNumber: null }, {});
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    await screen.findByRole('region', { name: messages.items });
+    expect(screen.queryByRole('button', { name: messages.reorder.action })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: messages.help.title })).not.toBeInTheDocument();
+  });
+
+  it("given the store's WhatsApp, when a paid order opens, then its help carries the order's number, and its returns and withdrawal are linked", async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000' });
+    stubShop({}, {});
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    const help = within(await screen.findByRole('region', { name: messages.help.title }));
+    const link = await help.findByRole('link', { name: messages.help.whatsApp });
+    expect(decodeURIComponent(link.getAttribute('href') ?? '')).toContain(`?text=${messages.help.message(1002)}`);
+    expect(help.getByRole('link', { name: messages.help.returns })).toHaveAttribute('href', '/cambios-y-devoluciones');
+    expect(help.getByRole('link', { name: messages.help.withdrawal })).toHaveAttribute('href', '/arrepentimiento');
+  });
+
+  it('given no WhatsApp, when a paid order opens, then its help has no link to it', async () => {
+    stubShop({}, {});
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    const help = within(await screen.findByRole('region', { name: messages.help.title }));
+    expect(help.queryByRole('link', { name: messages.help.whatsApp })).not.toBeInTheDocument();
+  });
+
+  it('given a delivered order, when its detail opens, then "Entregado" is said once', async () => {
+    stubShop({ status: 'DELIVERED' }, {});
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    const shipment = await screen.findByRole('region', { name: messages.shipment });
+    expect(within(shipment).getAllByText('Entregado')).toHaveLength(1);
+  });
+});
+
+describe('the filter of "Mis pedidos" (T-E7-144)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const numbers = () => within(screen.getByRole('main')).queryAllByRole('article').map((card) => card.querySelector('h2')?.textContent);
+
+  it('given orders in every state, when a filter is chosen, then only its orders show and it is marked', async () => {
+    stubOrders(() =>
+      answer(200, {
+        orders: [
+          summary(SECOND, 1003, '2026-10-14T15:00:00Z', 'SHIPPED', 100),
+          summary(FIRST, 1002, '2026-10-13T15:00:00Z', 'DELIVERED', 100),
+          summary('00000000-0000-0000-0000-00000000a003', 1001, '2026-10-12T15:00:00Z', 'CANCELLED', 100),
+        ],
+        hasMore: false,
+      }),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    const ongoing = await screen.findByRole('button', { name: messages.filter.ongoing });
+    expect(screen.getByRole('button', { name: messages.filter.all })).toHaveAttribute('aria-pressed', 'true');
+    expect(numbers()).toHaveLength(3);
+
+    await userEvent.click(ongoing);
+    expect(ongoing).toHaveAttribute('aria-pressed', 'true');
+    expect(numbers()).toEqual(['Pedido #1003']);
+
+    await userEvent.click(screen.getByRole('button', { name: messages.filter.delivered }));
+    expect(numbers()).toEqual(['Pedido #1002']);
+  });
+
+  it.each([
+    [false, messages.filter.none.delivered],
+    [true, messages.filter.none.soFar],
+  ])('given no delivered order among the read ones and more to read: %s, when "Entregados" is chosen, then the page says so', async (hasMore, text) => {
+    stubOrders(() =>
+      answer(200, { orders: [summary(SECOND, 1003, '2026-10-14T15:00:00Z', 'SHIPPED', 100)], hasMore }),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    await userEvent.click(await screen.findByRole('button', { name: messages.filter.delivered }));
+
+    expect(screen.getByText(text)).toHaveAttribute('role', 'status');
+    expect(numbers()).toEqual([]);
   });
 });

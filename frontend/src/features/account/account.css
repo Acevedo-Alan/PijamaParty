@@ -1357,12 +1357,12 @@ body:has(.auth-page) {
 
 /*
  * T-E7-60: the account area. From 860 px a 240 px sidebar (the customer's initials, name and email, the four
- * sections and "Salir") beside the page, up to 720 px; below it, the same links as a row of pills under the header that
- * scrolls sideways, without initials, name, email or icons. The current section is a --rose-soft pill.
+ * sections and "Salir") beside the page, up to 720 px; below it, the three sections share one row under the header, all
+ * in sight (T-E7-142), without initials, name, email or icons. The current section is a --rose-soft pill.
  */
 .account-area {
   display: grid;
-  /* One column that never grows past the screen: the row of pills scrolls instead of widening the page. */
+  /* One column that never grows past the screen. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   padding-top: var(--space-4);
@@ -1380,19 +1380,19 @@ body:has(.auth-page) {
 }
 
 .account-nav-links {
-  /* The offsets of the pills count from the row, which scrolls to keep the current one in sight (keepInSight). */
-  position: relative;
   list-style: none;
   display: flex;
   gap: var(--space-2);
-  /* Room inside the scrolling row for the focus ring (2 px, 3 px off), given back by the margin so the pills line up */
-  margin: calc(var(--space-2) * -1);
-  padding: var(--space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
+  margin: 0;
+  padding: 0;
 }
 
-.account-nav-links::-webkit-scrollbar {
+.account-nav-links > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.account-nav-exit {
   display: none;
 }
 
@@ -1400,9 +1400,11 @@ body:has(.auth-page) {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+  width: 100%;
   min-height: 44px;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-2);
   /* Decorative: the text names the link, so the edge needs no 3:1 (WCAG 1.4.11). T-E7-68: a plain solid line, no
      stitching, so a dashed edge only ever means a place to fill ("Agregar dirección"). */
   border: 1px solid var(--line);
@@ -1499,13 +1501,14 @@ body:has(.auth-page) {
   .account-nav-links {
     flex-direction: column;
     gap: 2px;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
+  }
+
+  .account-nav-links > li {
+    flex: none;
   }
 
   .account-nav-link {
-    width: 100%;
+    justify-content: flex-start;
     padding: 0 var(--space-4);
     border: 0;
     border-radius: var(--radius-s);
@@ -1518,6 +1521,7 @@ body:has(.auth-page) {
 
   /* Apart from the sections: more space and a line that shows (--line-strong). */
   .account-nav-exit {
+    display: block;
     margin-top: var(--space-5);
     padding-top: var(--space-3);
     border-top: 1px solid var(--line-strong);
@@ -1534,11 +1538,9 @@ body:has(.auth-page) {
   margin-top: var(--space-1);
 }
 
-/* UC-40 (T-E4-18): the phone's field, in the row of "Datos personales". */
+/* UC-40 (T-E4-18): the phone's field, in its panel (T-E7-142). */
 .account-phone-form input {
   width: 100%;
-  max-width: 280px;
-  margin-top: var(--space-2);
 }
 
 /* As the other account fields (T-E7-47): a red edge when refused, the soft ring when focused. */
@@ -1793,26 +1795,12 @@ body:has(.auth-page) {
   margin-top: var(--space-6);
 }
 
-/* The summary's recent orders: number and total, then the status dot, its name and the date. */
-.summary-order {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px var(--space-3);
-  padding: var(--space-1) 0;
-}
-
-.summary-order-number {
-  font-weight: 600;
-}
-
-.summary-order-total,
 .order-card-total {
   justify-self: end;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.summary-order-status,
 .order-card-status {
   grid-column: 1 / -1;
   display: flex;
@@ -1873,17 +1861,9 @@ body:has(.auth-page) {
 }
 
 /*
- * T-E7-63: the address book. The title with "n de 10" (T-E7-68: from 8 addresses); the cards apart; "Agregar dirección"
+ * T-E7-63: the address book. "n de 10" under its title (T-E7-68: from 8 addresses); the cards apart; "Agregar dirección"
  * a dashed card. The empty book is AccountEmpty (T-E7-127).
  */
-.address-book-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-}
-
 .address-book-count {
   color: var(--ink-soft);
   font-size: var(--text-md);

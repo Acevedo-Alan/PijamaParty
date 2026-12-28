@@ -16,7 +16,7 @@ import { announceCartChange } from './otherTabs.ts';
 export { CART_KEY } from './cartKey.ts';
 
 /** The cart a change answered with: shown here, and read again by the browser's other tabs (T-E2-14). */
-function showChangedCart(queryClient: QueryClient, cart: Cart): void {
+export function showChangedCart(queryClient: QueryClient, cart: Cart): void {
   queryClient.setQueryData(CART_KEY, cart);
   announceCartChange();
 }

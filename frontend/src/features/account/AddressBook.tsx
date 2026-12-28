@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
-import { Navigate, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { PROVINCES } from '../checkout/checkoutForm.ts';
 import { AccountEmpty } from './AccountEmpty.tsx';
-import { SIGN_IN_PATH } from './AccountLink.tsx';
+import { AccountSheet } from './AccountSheet.tsx';
 import {
   ADDRESSES_KEY,
   addAddress,
@@ -28,7 +28,7 @@ import { accountIcons } from './accountIcons.tsx';
 import { addressLine, addressPlace, addressUnit } from './addressText.ts';
 import { Group } from './Group.tsx';
 import { asksToOpenForm } from './openForm.ts';
-import { CUSTOMER_KEY, useCustomer } from './useCustomer.ts';
+import { PROFILE_BLOCKS } from './paths.ts';
 import './account.css';
 import './accountHome.css';
 
@@ -43,25 +43,27 @@ const COUNT_FROM = 8;
 type Editing = { kind: 'new' } | { kind: 'edit'; address: SavedAddress };
 
 /**
- * UC-20 (T-E4-05): the signed-in customer's address book at /cuenta/direcciones. It adds, edits, deletes after a
- * confirmation and marks one address as primary; a visitor who is not signed in goes to sign in. T-E7-63: each address
+ * UC-20 (T-E4-05): the signed-in customer's address book, a block of "Perfil" (T-E7-142). It adds, edits, deletes after a
+ * confirmation and marks one address as primary; the form opens in a panel, without leaving the page. T-E7-63: each address
  * a card with its action rows, and "Agregar dirección" a dashed card at the end; T-E7-127: an empty book is the
  * chibi, the sentence and the button; T-E7-68: "n de 10" shows only from 8 addresses.
  */
-export function AddressBookPage() {
-  const customer = useCustomer();
+export function AddressBook({ onSignedOut }: { onSignedOut: () => void }) {
   const queryClient = useQueryClient();
   const addresses = useQuery({
     queryKey: ADDRESSES_KEY,
     queryFn: ({ signal }) => fetchAddresses(signal),
-    enabled: customer !== undefined && customer !== null,
   });
+  const titleId = useId();
   // T-E7-127: "Agregar" of the summary's "Completá tu perfil" comes with the form open.
   const location = useLocation();
-  const [editing, setEditing] = useState<Editing | null>(() => (asksToOpenForm(location.state) ? { kind: 'new' } : null));
+  const [editing, setEditing] = useState<Editing | null>(() => (asksToOpenForm(location.state, 'address') ? { kind: 'new' } : null));
   const [confirming, setConfirming] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  /** What opened the panel: the focus goes back to it when nothing was saved. */
+  const opener = useRef<HTMLElement | null>(null);
+  const signedOut = addresses.data === null;
 
   useEffect(() => {
     if (notice !== null) {
@@ -69,8 +71,22 @@ export function AddressBookPage() {
     }
   }, [notice]);
 
-  function signedOut() {
-    queryClient.setQueryData(CUSTOMER_KEY, null);
+  // The session ended: the page sends the visitor to sign in.
+  useEffect(() => {
+    if (signedOut) {
+      onSignedOut();
+    }
+  }, [signedOut, onSignedOut]);
+
+  function open(next: Editing) {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setNotice(null);
+    setConfirming(null);
+    setEditing(next);
+  }
+
+  function dismiss() {
+    setEditing(null);
   }
 
   function done(message: string) {
@@ -84,7 +100,7 @@ export function AddressBookPage() {
     mutationFn: (address: SavedAddress) => editAddress(address.id, savedFields(address), true),
     onSuccess: (answer) => {
       if (answer.status === 'signedOut') {
-        signedOut();
+        onSignedOut();
       } else {
         done(answer.status === 'saved' ? messages.primaryChanged : messages.notFound);
       }
@@ -98,7 +114,7 @@ export function AddressBookPage() {
     mutationFn: deleteAddress,
     onSuccess: (answer) => {
       if (answer.status === 'signedOut') {
-        signedOut();
+        onSignedOut();
       } else {
         done(answer.status === 'deleted' ? messages.removed : messages.notFound);
       }
@@ -108,22 +124,14 @@ export function AddressBookPage() {
     },
   });
 
-  if (customer === null || addresses.data === null) {
-    return <Navigate to={SIGN_IN_PATH} replace />;
-  }
-
-  const list = addresses.data;
+  const list = addresses.data ?? undefined;
   const busy = makePrimary.isPending || remove.isPending;
 
   return (
-    <div className="account-page address-book">
-      <title>{`${messages.title} | ${es.store.name}`}</title>
-      <div className="address-book-title">
-        <h1>{messages.title}</h1>
-        {list !== undefined && list.length >= COUNT_FROM && (
-          <p className="address-book-count">{messages.count(list.length)}</p>
-        )}
-      </div>
+    <Group.Section title={messages.title} id={PROFILE_BLOCKS.addresses}>
+      {list !== undefined && list.length >= COUNT_FROM && (
+        <p className="address-book-count">{messages.count(list.length)}</p>
+      )}
       <p className="account-intro">{messages.intro}</p>
       <p className="address-notice" ref={noticeRef} tabIndex={-1} role="status">
         {notice}
@@ -146,14 +154,14 @@ export function AddressBookPage() {
         !addresses.isError && <p className="account-intro">{messages.loading}</p>
       ) : (
         <>
-          {list.length === 0 && editing === null && (
+          {list.length === 0 && (
             <AccountEmpty pose="guide" text={messages.empty}>
               <button
                 type="button"
                 className="btn"
+                aria-haspopup="dialog"
                 onClick={() => {
-                  setNotice(null);
-                  setEditing({ kind: 'new' });
+                  open({ kind: 'new' });
                 }}
               >
                 {messages.add}
@@ -165,21 +173,6 @@ export function AddressBookPage() {
               const unit = addressUnit(address);
               return (
                 <li key={address.id} className="address-item">
-                  {editing?.kind === 'edit' && editing.address.id === address.id ? (
-                    <Group.Card>
-                      <Group.Row>
-                        <AddressEditor
-                          editing={editing}
-                          canChoosePrimary={!address.primary}
-                          onCancel={() => {
-                            setEditing(null);
-                          }}
-                          onDone={done}
-                          onSignedOut={signedOut}
-                        />
-                      </Group.Row>
-                    </Group.Card>
-                  ) : (
                     <Group.Card>
                       {/* T-E7-63: the street and number as the card's title, the rest under it. */}
                       <div className="group-row">
@@ -238,11 +231,10 @@ export function AddressBookPage() {
                           <Group.ActionButton
                             icon="pencil"
                             aria-label={messages.edit(addressLine(address))}
+                            aria-haspopup="dialog"
                             disabled={busy}
                             onClick={() => {
-                              setNotice(null);
-                              setConfirming(null);
-                              setEditing({ kind: 'edit', address });
+                              open({ kind: 'edit', address });
                             }}
                           >
                             {messages.editShort}
@@ -261,38 +253,21 @@ export function AddressBookPage() {
                         </>
                       )}
                     </Group.Card>
-                  )}
                 </li>
               );
             })}
           </ul>
-          {editing?.kind === 'new' ? (
-            <Group.Card>
-              <Group.Row>
-                <AddressEditor
-                  editing={editing}
-                  canChoosePrimary={list.length > 0}
-                  onCancel={() => {
-                    setEditing(null);
-                  }}
-                  onDone={done}
-                  onSignedOut={signedOut}
-                />
-              </Group.Row>
-            </Group.Card>
-          ) : list.length >= MAX_ADDRESSES ? (
+          {list.length >= MAX_ADDRESSES ? (
             <p className="account-intro">{messages.full}</p>
           ) : (
-            editing === null &&
             list.length > 0 && (
               // T-E7-63: a dashed card at the end of the list, always there while the book has room.
               <button
                 type="button"
                 className="address-add"
+                aria-haspopup="dialog"
                 onClick={() => {
-                  setNotice(null);
-                  setConfirming(null);
-                  setEditing({ kind: 'new' });
+                  open({ kind: 'new' });
                 }}
               >
                 <span className="group-icon">{accountIcons.plus}</span>
@@ -302,11 +277,37 @@ export function AddressBookPage() {
           )}
         </>
       )}
-    </div>
+      <AccountSheet
+        open={editing !== null}
+        labelledBy={titleId}
+        onDismiss={dismiss}
+        onClosed={() => {
+          if (notice !== null) {
+            noticeRef.current?.focus();
+          } else {
+            (opener.current?.isConnected === true ? opener.current : noticeRef.current)?.focus();
+          }
+        }}
+      >
+        {editing !== null && (
+          <AddressEditor
+            key={editing.kind === 'edit' ? editing.address.id : 'new'}
+            titleId={titleId}
+            editing={editing}
+            canChoosePrimary={editing.kind === 'edit' ? !editing.address.primary : (list?.length ?? 0) > 0}
+            onCancel={dismiss}
+            onDone={done}
+            onSignedOut={onSignedOut}
+          />
+        )}
+      </AccountSheet>
+    </Group.Section>
   );
 }
 
 interface EditorProps {
+  /** The id of its title, which names the panel. */
+  titleId: string;
   editing: Editing;
   /** Whether the checkbox to make it the primary shows: not for the first address, nor for the primary itself. */
   canChoosePrimary: boolean;
@@ -315,7 +316,7 @@ interface EditorProps {
   onSignedOut: () => void;
 }
 
-function AddressEditor({ editing, canChoosePrimary, onCancel, onDone, onSignedOut }: EditorProps) {
+function AddressEditor({ titleId, editing, canChoosePrimary, onCancel, onDone, onSignedOut }: EditorProps) {
   const [form, setForm] = useState<AddressFormValues>(
     editing.kind === 'edit' ? toAddressForm(editing.address) : EMPTY_ADDRESS,
   );
@@ -433,7 +434,7 @@ function AddressEditor({ editing, canChoosePrimary, onCancel, onDone, onSignedOu
 
   return (
     <form className="address-form" ref={formRef} onSubmit={send} noValidate>
-      <h2 ref={heading} tabIndex={-1}>
+      <h2 id={titleId} ref={heading} tabIndex={-1}>
         {editing.kind === 'edit' ? messages.editTitle : messages.newTitle}
       </h2>
       <div className="address-row address-row-street">

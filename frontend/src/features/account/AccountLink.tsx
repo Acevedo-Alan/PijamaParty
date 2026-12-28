@@ -3,12 +3,12 @@ import { Link } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import type { Customer } from './accountApi.ts';
 import { accountNavIcons } from './accountNavIcons.tsx';
-import { ACCOUNT_PATH, ADDRESSES_PATH, DATA_PATH, ORDERS_PATH } from './paths.ts';
+import { ACCOUNT_PATH, ORDERS_PATH, PROFILE_PATH } from './paths.ts';
 import { isLeaving, isSigningOut, useSignOutFlow } from './signOutFlow.tsx';
 import { firstName, initials, useCustomer } from './useCustomer.ts';
 import './account.css';
 
-export { ACCOUNT_PATH, ADDRESSES_PATH, DATA_PATH, isAccountAreaPath, ORDERS_PATH } from './paths.ts';
+export { ACCOUNT_PATH, isAccountAreaPath, ORDERS_PATH, PROFILE_PATH } from './paths.ts';
 export const SIGN_IN_PATH = '/cuenta/ingresar';
 export const REGISTER_PATH = '/cuenta/registro';
 export const RECOVER_PATH = '/cuenta/recuperar';
@@ -28,22 +28,21 @@ interface ChooseProps {
 }
 
 /**
- * The account's four sections, named and drawn as the account area's navigation names and draws them (T-E7-60), so
+ * The account's three sections (T-E7-142), named and drawn as the account area's navigation names and draws them (T-E7-60), so
  * the header's list and the phone menu lead to the same places by the same names (T-E7-67): "Resumen" (UC-20, UC-22),
- * "Mis pedidos" (UC-22), "Mis direcciones" (UC-20) and "Datos y acceso" (UC-27, UC-28, UC-40).
+ * "Pedidos" (UC-22) and "Perfil" (UC-20, UC-27, UC-28, UC-40).
  */
 const SECTIONS = [
   { to: ACCOUNT_PATH, icon: accountNavIcons.summary, label: es.account.area.summary },
   { to: ORDERS_PATH, icon: accountNavIcons.orders, label: es.account.area.orders },
-  { to: ADDRESSES_PATH, icon: accountNavIcons.addresses, label: es.account.area.addresses },
-  { to: DATA_PATH, icon: accountNavIcons.data, label: es.account.area.data },
+  { to: PROFILE_PATH, icon: accountNavIcons.person, label: es.account.area.profile },
 ] as const;
 
 /**
  * "Salir" (UC-19) through the store's sign-out flow (T-E7-66): while the request goes it says "Cerrando sesión…",
  * keeps the focus and a second press does nothing.
  */
-function SignOutButton({ className }: { className: string }) {
+export function SignOutButton({ className }: { className: string }) {
   const { phase, start } = useSignOutFlow();
   const busy = isSigningOut(phase);
   return (
@@ -55,7 +54,7 @@ function SignOutButton({ className }: { className: string }) {
 }
 
 /**
- * The header's list: the greeting with the account's email (T-E7-65), the four sections and "Salir", each with the
+ * The header's list: the greeting with the account's email (T-E7-65), the three sections and "Salir", each with the
  * outline icon of the account area's sidebar. While signing out (T-E7-66) the sections fade and stop answering.
  */
 function SignedInLinks({ customer, onChoose }: ChooseProps & { customer: Customer }) {
@@ -190,7 +189,7 @@ function AccountMenu({ customer }: { customer: Customer }) {
 
 /**
  * The account level of the phone menu (UC-31, T-E7-39, T-E7-67): a stitched profile card (the initials of the account
- * area in a circle, the greeting and the email), the four sections as full-width rows with a chevron, and "Salir" apart
+ * area in a circle, the greeting and the email), the three sections as full-width rows with a chevron, and "Salir" apart
  * at the bottom of the level, in a soft red. Once the sign-out answers, the menu closes, so the goodbye under the header
  * shows (T-E7-66).
  */

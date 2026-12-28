@@ -2,26 +2,21 @@ import { Link } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { accountIcons } from './accountIcons.tsx';
 import { Group } from './Group.tsx';
-import { OPEN_FORM } from './openForm.ts';
-import { ADDRESSES_PATH, DATA_PATH } from './paths.ts';
+import { openForm, type ProfileForm } from './openForm.ts';
+import { PROFILE_BLOCKS, profilePath } from './paths.ts';
 import type { ProfileProgress, ProfileStep } from './profileSteps.ts';
 
 const messages = es.account.summary.profile;
 
-/** Where each missing thing is added, with its form already open. The email is never missing. */
-const FORM_PATHS: Partial<Record<ProfileStep, string>> = { phone: DATA_PATH, address: ADDRESSES_PATH };
+/** Where each missing thing is added, with its panel already open. The email is never missing. */
+const FORMS: Partial<Record<ProfileStep, { path: string; form: ProfileForm }>> = {
+  phone: { path: profilePath(PROFILE_BLOCKS.data), form: 'phone' },
+  address: { path: profilePath(PROFILE_BLOCKS.addresses), form: 'address' },
+};
 
-/** T-E7-127: how much of the profile is there and a button for what is not; a warm line once it is whole. */
+/** T-E7-127: how much of the profile is there and a button for what is not. */
 export function ProfileProgressCard({ progress }: { progress: ProfileProgress }) {
   const { steps, done, total } = progress;
-  if (done === total) {
-    return (
-      <p className="profile-complete">
-        <span className="group-icon">{accountIcons.check}</span>
-        {messages.complete}
-      </p>
-    );
-  }
   return (
     <Group.Section title={messages.title}>
       <Group.Card>
@@ -41,7 +36,7 @@ export function ProfileProgressCard({ progress }: { progress: ProfileProgress })
         </div>
         <ul className="profile-steps">
           {steps.map(({ step, done: ready }) => {
-            const path = FORM_PATHS[step];
+            const add = FORMS[step];
             return (
               <li key={step} className="group-row" data-done={ready ? '' : undefined}>
                 <span className="profile-mark" aria-hidden="true">
@@ -51,8 +46,13 @@ export function ProfileProgressCard({ progress }: { progress: ProfileProgress })
                   {messages.steps[step]}
                   <span className="visually-hidden">: {ready ? messages.done : messages.missing}</span>
                 </span>
-                {!ready && path !== undefined && (
-                  <Link className="btn btn-secondary profile-add" to={path} state={OPEN_FORM} aria-label={messages.add[step]}>
+                {!ready && add !== undefined && (
+                  <Link
+                    className="btn btn-secondary profile-add"
+                    to={add.path}
+                    state={openForm(add.form)}
+                    aria-label={messages.add[step]}
+                  >
                     {messages.addShort}
                   </Link>
                 )}
