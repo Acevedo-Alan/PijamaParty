@@ -40,7 +40,7 @@ describe('search dialog (UC-26, T-E1-35)', () => {
     }
     expect(within(dialog()).queryByRole('heading', { name: messages.recent })).not.toBeInTheDocument();
     const sections = within(within(dialog()).getByRole('navigation', { name: messages.sections }));
-    await userEvent.click(sections.getByRole('link', { name: es.header.season }));
+    await userEvent.click(sections.getByRole('link', { name: es.header.seasonShort }));
 
     expect(router.state.location.search).toBe('?temporada=verano');
     await waitFor(() => {
@@ -196,6 +196,50 @@ describe('search dialog (UC-26, T-E1-35)', () => {
 
     expect(screen.queryByRole('heading', { name: messages.recent })).not.toBeInTheDocument();
     expect(readRecentSearches()).toEqual([]);
+  });
+
+  it('given a popular search among the past ones, when the dialog opens, then it shows once, until it is deleted (T-E1-38)', async () => {
+    rememberSearch('kitty');
+    await openWith();
+    await screen.findByRole('heading', { name: messages.recent });
+
+    expect(within(dialog()).queryByRole('link', { name: 'Kitty' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: messages.forget('kitty') }));
+
+    expect(within(dialog()).getByRole('link', { name: 'Kitty' })).toBeInTheDocument();
+  });
+
+  it('given a typed text, when its "×" is pressed, then the field empties and keeps the focus (T-E1-38)', async () => {
+    await openWith();
+    expect(screen.queryByRole('button', { name: messages.clear })).not.toBeInTheDocument();
+    expect(field()).toHaveAttribute('inputmode', 'search');
+    expect(field()).toHaveAttribute('autocapitalize', 'off');
+
+    await userEvent.type(field(), 'l');
+    await userEvent.click(screen.getByRole('button', { name: messages.clear }));
+
+    expect(field()).toHaveValue('');
+    expect(field()).toHaveFocus();
+  });
+
+  it('given the newest products, when the dialog opens, then up to 6 with stock show last, asked for only then (T-E1-38)', async () => {
+    const get = stubCatalogApi({
+      listings: [listed([product('agotado', { soldOut: true }), ...Array.from({ length: 8 }, (_, index) => product(`n${String(index)}`))])],
+    });
+    renderRoute('/preguntas-frecuentes');
+    await screen.findByRole('heading', { level: 1 });
+    const asked = () => get.mock.calls.filter(([path]) => path === '/api/catalog/products').length;
+    expect(asked()).toBe(0);
+
+    await openSearch();
+
+    const row = (await within(dialog()).findByRole('heading', { name: es.catalog.newest })).closest('section') as HTMLElement;
+    await waitFor(() => {
+      expect(within(row).getAllByRole('link')).toHaveLength(6);
+    });
+    expect(within(row).queryByRole('link', { name: /agotado/i })).not.toBeInTheDocument();
+    expect(row.parentElement?.lastElementChild).toBe(row);
+    expect(asked()).toBe(1);
   });
 
   it('given a browser that refuses its storage, when searching, then the search works without memory', async () => {

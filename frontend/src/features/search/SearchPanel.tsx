@@ -1,12 +1,15 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { searchText } from '../catalog/listingCriteria.ts';
+import { newestPageQuery } from '../catalog/newestPage.ts';
 import { POPULAR_SEARCHES } from './popularSearches.ts';
-import { forgetAllSearches, forgetSearch, readRecentSearches } from './recentSearches.ts';
+import { forgetAllSearches, forgetSearch, readRecentSearches, sameSearch } from './recentSearches.ts';
 import type { Suggestion } from './searchApi.ts';
+import { productPath } from '../catalog/productTransition.ts';
 import { searchPath } from './searchPath.ts';
 import { StoreNavigationLink, useStoreLinks } from './StoreNavigation.tsx';
 import type { Suggestions } from './useSuggestions.ts';
@@ -16,6 +19,9 @@ const messages = es.search;
 /** The box of each photo, in CSS px: also its `width` and `height`, so nothing moves when it arrives. */
 const PHOTO_SIZE = 56;
 const SKELETON_ROWS = 4;
+/** T-E1-38: the newest products in the row under the sections, and the box of their photos. */
+const NEWEST_SHOWN = 6;
+const NEWEST_PHOTO = { width: 112, height: 140 };
 
 export interface SearchPanelProps {
   text: string;
@@ -50,17 +56,26 @@ function SearchChip({ text, onLeave }: { text: string; onLeave: SearchPanelProps
         onLeave(text);
       }}
     >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6" />
+        <path d="M15.5 15.5 20 20" />
+      </svg>
       {text}
     </Link>
   );
 }
 
-function PopularSearches({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
+/** The popular searches but those already above, among the visitor's own (T-E1-38). */
+function PopularSearches({ recent, onLeave }: Pick<SearchPanelProps, 'onLeave'> & { recent: readonly string[] }) {
+  const popular = POPULAR_SEARCHES.filter((text) => !recent.some((other) => sameSearch(other, text)));
+  if (popular.length === 0) {
+    return null;
+  }
   return (
     <section>
       <h2>{messages.popular}</h2>
       <ul className="search-chips">
-        {POPULAR_SEARCHES.map((text) => (
+        {popular.map((text) => (
           <li key={text}>
             <SearchChip text={text} onLeave={onLeave} />
           </li>
@@ -70,8 +85,12 @@ function PopularSearches({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
   );
 }
 
-function RecentSearches({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
-  const [recent, setRecent] = useState(readRecentSearches);
+interface RecentSearchesProps extends Pick<SearchPanelProps, 'onLeave'> {
+  recent: readonly string[];
+  onChange: (recent: string[]) => void;
+}
+
+function RecentSearches({ recent, onChange, onLeave }: RecentSearchesProps) {
   if (recent.length === 0) {
     return null;
   }
@@ -83,7 +102,7 @@ function RecentSearches({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
           type="button"
           className="search-forget-all"
           onClick={() => {
-            setRecent(forgetAllSearches());
+            onChange(forgetAllSearches());
           }}
         >
           {messages.forgetAll}
@@ -107,7 +126,7 @@ function RecentSearches({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
               type="button"
               aria-label={messages.forget(text)}
               onClick={() => {
-                setRecent(forgetSearch(text));
+                onChange(forgetSearch(text));
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -134,7 +153,8 @@ function StoreSections({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
               {LINK_ICONS[link.label]}
             </svg>
             <StoreNavigationLink
-              link={link}
+              // The short name keeps every card of the grid on one line.
+              link={link.label === es.header.season ? { ...link, label: es.header.seasonShort } : link}
               onChoose={() => {
                 onLeave();
               }}
@@ -143,6 +163,48 @@ function StoreSections({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
         ))}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * "Lo más nuevo" (T-E1-38): the first products with stock of the listing's newest page (UC-01), in a row that scrolls
+ * sideways. Asked for once the panel is open. Last in the panel and with its room kept, so nothing moves when they
+ * arrive; without products, or if they fail, there is no row.
+ */
+function NewestRow({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
+  const listing = useQuery(newestPageQuery(undefined));
+  const newest =
+    listing.data?.status === 'listed' ? listing.data.items.filter((item) => !item.soldOut).slice(0, NEWEST_SHOWN) : [];
+  if (!listing.isPending && newest.length === 0) {
+    return null;
+  }
+  return (
+    <section>
+      <h2>{es.catalog.newest}</h2>
+      <ul className="search-newest" aria-busy={listing.isPending}>
+        {newest.map((item) => (
+          <li key={item.slug}>
+            <Link
+              to={productPath(item.slug)}
+              onClick={() => {
+                onLeave();
+              }}
+            >
+              <span className="search-newest-photo">
+                {item.image !== null && (
+                  <img src={item.image.src} srcSet={item.image.srcSet} sizes={`${String(NEWEST_PHOTO.width)}px`} {...NEWEST_PHOTO} alt="" loading="lazy" decoding="async" />
+                )}
+              </span>
+              <span className="search-newest-name">{item.name}</span>
+              <span className="search-newest-price">
+                {item.priceVaries && <small>{es.catalog.fromPrice} </small>}
+                {formatMoney(item.fromPriceCents)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -226,10 +288,12 @@ function ResultsSkeleton() {
 }
 
 /**
- * What is under the search field (T-E1-35): before typing, popular and recent searches and the sections of the store;
- * then up to 6 products with price and stock, or that there are none, with somewhere else to go.
+ * What is under the search field (T-E1-35, T-E1-38): before typing, the recent searches, the popular ones, the sections
+ * of the store and the newest products; then up to 6 products with price and stock, or that there are none, with somewhere else to go.
  */
 export function SearchPanel({ text, suggestions, listId, highlighted, onPick, onLeave }: SearchPanelProps) {
+  const [recent, setRecent] = useState(readRecentSearches);
+  const idle = suggestions.status === 'idle';
   if (suggestions.status === 'loading') {
     return <ResultsSkeleton />;
   }
@@ -264,9 +328,10 @@ export function SearchPanel({ text, suggestions, listId, highlighted, onPick, on
           <p>{messages.nothingHint}</p>
         </div>
       )}
-      {suggestions.status === 'idle' && <RecentSearches onLeave={onLeave} />}
-      <PopularSearches onLeave={onLeave} />
+      {idle && <RecentSearches recent={recent} onChange={setRecent} onLeave={onLeave} />}
+      <PopularSearches recent={idle ? recent : []} onLeave={onLeave} />
       <StoreSections onLeave={onLeave} />
+      {idle && <NewestRow onLeave={onLeave} />}
     </div>
   );
 }

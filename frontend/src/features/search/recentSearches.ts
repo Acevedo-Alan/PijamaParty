@@ -18,7 +18,7 @@ function browserStorage(): Storage | null {
 }
 
 /** Two texts are the same search whatever their capitals and accents. */
-function sameSearch(one: string, other: string): boolean {
+export function sameSearch(one: string, other: string): boolean {
   return one.localeCompare(other, 'es', { sensitivity: 'base' }) === 0;
 }
 
