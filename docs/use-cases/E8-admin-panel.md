@@ -474,6 +474,25 @@ Presentation only: the statuses, their transitions, the stock, the emails and ev
 - `GET /api/admin/catalog/stock?filter=ALL|LOW|OUT&q=&category=&page=&size=` → `200`; `size` is 1 to 500, 50 by default, and each item carries its product's `coverUrl` (T-E8-41). The page reads the whole stock in pages of 500 and filters it by itself. The writes keep using `POST /api/admin/stock-adjustments`.
 - Page: `/admin/stock` (`?modo=rapida` for the quick load), cards at 360 px with the 44 px buttons of RNF-26.
 
+### UC-07 changes of T-E8-47 (2026-12-28, owner's request: one row per product)
+
+Presentation only: the adjustments, their rules, the reserved units, the optional note and the endpoints stay as they are. It replaces the cards and the quick load of T-E8-41 (`modo=rapida` opens the same screen).
+
+- **One row per product:** cover, name, units in all and, at the right, a field per size with its name over it; they wrap only when they do not fit, and go under the name below 860 px. 25 products per page.
+- **The field** holds the units there are. Tab goes to the next size; Enter and the vertical arrows go to the same size of the next product, or to its first one when it lacks it. Small "+" and "−" beside it from 640 px; on a phone the number is typed.
+- **Only what needs a look is said:** "Oculto" on the product; under a size, "Sin stock" (red) or "Bajo" (amber, at or under the threshold of "Datos de la tienda"), and its reserved units. Never the color alone.
+- **Not saved yet:** the field is marked and says what it had ("Antes: 4"). The bar says how many changes there are, with the note, "Descartar" and "Guardar". They are saved together, as before, and a refused size keeps what was typed with its reason.
+- **Filters** in sight while scrolling on a computer: name or SKU, category, "Sin stock", "Stock bajo" and "Ocultos" with their counters, in the URL.
+- **"⋯" of a product:** "Movimientos" (a panel at the right, the whole screen on a phone, with a chip per size; it does not leave the screen), "Poner todos los talles en…" (asks for the units, fills the fields, and they are saved with the rest) and "Ver producto".
+- "Importar stock (CSV)" is there, off, and says "Próximamente".
+
+**Acceptance criteria (T-E8-47)**
+- Given a published product with units in every size, when it shows, then nothing is said of its state.
+- Given a field, when Enter is pressed, then the focus is on the same size of the next product.
+- Given "Poner todos los talles en…" with 3, when confirmed, then the sizes that had other units wait to be saved, and nothing was sent.
+- Given something not saved, when "Movimientos" opens, then it does not ask, and what was typed is still there after closing it.
+- Given "Ocultos", when pressed, then only the hidden products show; pressed again, all of them.
+
 ---
 
 ## Back-office navigation (E8a)

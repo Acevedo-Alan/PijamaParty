@@ -81,13 +81,12 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   // UC-07: two units back from the Stock screen, with a note that names the buyer (T-E8-09).
   await admin.goto('/admin/stock');
   const stockSearch = admin.getByRole('search', { name: 'Buscar en el stock' });
-  await stockSearch.getByLabel('Buscar').fill(variant.sku);
-  const size = `${product.name}, Talle M`;
-  const units = admin.getByLabel(new RegExp(`^Cantidad ${size}`));
+  await stockSearch.getByRole('searchbox', { name: 'Buscar' }).fill(variant.sku);
+  const units = admin.getByRole('textbox', { name: `Stock talle M de ${product.name}` });
   await units.fill(String(Number(await units.inputValue()) + 2));
   const note = `Devolución de ${buyer.firstName}`;
   await admin.getByLabel('Motivo (opcional)').fill(note);
-  await admin.getByRole('button', { name: 'Guardar cambios' }).click();
+  await admin.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(admin.getByText('Se guardó el stock de 1 talle.')).toBeVisible();
 
   // UC-36: the opening hours, without a deploy.

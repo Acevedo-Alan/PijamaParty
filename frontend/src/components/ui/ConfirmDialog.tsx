@@ -13,7 +13,8 @@ interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-/** A question before an action (T-E8-45): a native modal dialog that opens on "Cancelar". Render it to open it. */
+/** A question before an action (T-E8-45): a native modal dialog that opens on "Cancelar", or on its
+ * `data-autofocus` field. Render it to open it. */
 export function ConfirmDialog({ title, children, confirm, cancel, danger = false, onConfirm, onCancel }: ConfirmDialogProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -23,7 +24,7 @@ export function ConfirmDialog({ title, children, confirm, cancel, danger = false
     const element = dialog.current;
     if (element !== null && !element.open) {
       element.showModal();
-      cancelButton.current?.focus();
+      (element.querySelector<HTMLElement>('[data-autofocus]') ?? cancelButton.current)?.focus();
     }
   }, []);
 

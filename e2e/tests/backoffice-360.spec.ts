@@ -116,7 +116,6 @@ test('every new back-office screen works at 360 px', async ({ browser, page }, i
     { name: 'ficha-cliente', path: `/admin/clientes/${customerId}`, heading: `${buyer.firstName} ${buyer.lastName}`, level: 2 },
     { name: 'productos', path: '/admin/productos', heading: 'Productos' },
     { name: 'stock', path: '/admin/stock', heading: 'Stock' },
-    { name: 'stock-carga-rapida', path: '/admin/stock?modo=rapida', heading: 'Stock' },
     { name: 'datos-de-la-tienda', path: '/admin/datos-de-la-tienda', heading: 'Datos de la tienda' },
     { name: 'actividad', path: '/admin/actividad', heading: 'Actividad' },
     { name: 'seguridad', path: '/admin/seguridad', heading: 'Seguridad' },

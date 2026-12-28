@@ -1,18 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
+import { Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
+import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
-import { FilterBar } from '../../components/ui/FilterBar.tsx';
-import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
+import { FilterChip } from '../../components/ui/FilterChip.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { listReturn, STOCK_LIST } from './listReturn.ts';
+import { MovementsDrawer } from './MovementsDrawer.tsx';
 import { isUuid, MAX_PRODUCT_SEARCH } from './productSearch.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
-import { fetchAllStock, STOCK_FILTERS } from './stockApi.ts';
-import { StockProductCard } from './StockProductCard.tsx';
-import { StockQuickTable } from './StockQuickTable.tsx';
-import { hasLevel, matches, productsOf, STOCK_PRODUCTS_PER_PAGE, variantName } from './stockView.ts';
+import { fetchAllStock } from './stockApi.ts';
+import { StockProductRow } from './StockProductRow.tsx';
+import { isListed, matches, productsOf, STOCK_LIST_FILTERS, STOCK_PRODUCTS_PER_PAGE, variantName, type StockProduct } from './stockView.ts';
 import { fetchStoreSettings } from './storeSettingsApi.ts';
 import { useCategories } from './useCategories.ts';
 import { STOCK_KEY, useStockEditor, type StockEditor, type StockSaved } from './useStockEditor.ts';
@@ -24,24 +25,17 @@ const messages = esAdmin.stockOverview;
 const FILTER_PARAM = 'filtro';
 const SEARCH_PARAM = 'buscar';
 const CATEGORY_PARAM = 'categoria';
-const MODE_PARAM = 'modo';
 const PAGE_PARAM = 'pagina';
 /** What the store starts with, until its own threshold is read ("Datos de la tienda"). */
 const DEFAULT_THRESHOLD = 3;
 
-type Mode = 'cards' | 'quick';
-const QUICK = 'rapida';
-
 /** T-E8-41: at the bottom of the screen while something typed is not saved, or while it is being saved. */
-function SaveBar({ editor, confirmFirst, onSaved }: { editor: StockEditor; confirmFirst: boolean; onSaved: (saved: StockSaved) => void }) {
+function SaveBar({ editor, onSaved }: { editor: StockEditor; onSaved: (saved: StockSaved) => void }) {
   const [note, setNote] = useState('');
   const { pending, progress } = editor;
   const busy = progress !== null;
 
   async function save() {
-    if (confirmFirst && !window.confirm(messages.confirmSave(pending.length))) {
-      return;
-    }
     const saved = await editor.save(note.trim());
     if (saved !== null) {
       setNote('');
@@ -67,12 +61,12 @@ function SaveBar({ editor, confirmFirst, onSaved }: { editor: StockEditor; confi
             setNote(event.target.value);
           }}
         />
-        <button type="button" className="btn" disabled={busy} onClick={() => void save()}>
-          {messages.save}
-        </button>
-        <button type="button" className="bulk-clear" disabled={busy} onClick={editor.discard}>
+        <Button variant="ghost" disabled={busy} onClick={editor.discard}>
           {messages.discard}
-        </button>
+        </Button>
+        <Button variant="primary" disabled={busy} onClick={() => void save()}>
+          {messages.save}
+        </Button>
       </div>
     </section>
   );
@@ -93,22 +87,22 @@ function SaveResult({ result }: { result: StockSaved }) {
 
 /**
  * UC-07 at /admin/stock (T-E8-09, T-E8-41): every active variant gathered by product, the one with fewest units first,
- * 25 products at a time, as cards or as a table to load many at once. The whole stock is read once and filtered here,
+ * 25 products at a time, one row each with a field per size (T-E8-47). The whole stock is read once and filtered here,
  * so what is typed outlives the filters and the pages; the filters stay in the address.
  */
 export function StockOverviewPage() {
   const [params, setParams] = useSearchParams();
   const { search: listSearch } = useLocation();
-  // The variant's history returns here with the same filters.
+  // The variant's own page returns here with the same filters.
   const opened = useMemo(() => listReturn(listSearch, STOCK_LIST), [listSearch]);
   const editor = useStockEditor();
   useUnsavedWarning(editor.pending.length > 0, messages.unsavedChanges, editor.progress !== null, 'page');
+  const [history, setHistory] = useState<StockProduct | null>(null);
   const [result, setResult] = useState<StockSaved | null>(null);
-  const level = STOCK_FILTERS.find((value) => value === params.get(FILTER_PARAM)) ?? null;
+  const level = STOCK_LIST_FILTERS.find((value) => value === params.get(FILTER_PARAM)) ?? null;
   const search = (params.get(SEARCH_PARAM) ?? '').slice(0, MAX_PRODUCT_SEARCH);
   const typedCategory = params.get(CATEGORY_PARAM) ?? '';
   const categoryId = isUuid(typedCategory) ? typedCategory : null;
-  const mode: Mode = params.get(MODE_PARAM) === QUICK ? 'quick' : 'cards';
   const categories = useCategories();
   const settings = useQuery({ queryKey: ['admin', 'store-settings', 'threshold'], queryFn: ({ signal }) => fetchStoreSettings(signal) });
   const threshold = settings.data?.lowStockThreshold ?? DEFAULT_THRESHOLD;
@@ -119,7 +113,7 @@ export function StockOverviewPage() {
   const products = useMemo(() => productsOf(stock.data ?? []), [stock.data]);
   const found = useMemo(() => products.filter((product) => matches(product, search)), [products, search]);
   const shown = useMemo(
-    () => (level === null ? found : found.filter((product) => hasLevel(product, level, threshold))),
+    () => (level === null ? found : found.filter((product) => isListed(product, level, threshold))),
     [found, level, threshold],
   );
   const pages = Math.max(1, Math.ceil(shown.length / STOCK_PRODUCTS_PER_PAGE));
@@ -144,7 +138,7 @@ export function StockOverviewPage() {
     } else {
       next.set(name, value);
     }
-    if (name !== PAGE_PARAM && name !== MODE_PARAM) {
+    if (name !== PAGE_PARAM) {
       next.delete(PAGE_PARAM);
     }
     setParams(next, { replace: true });
@@ -160,32 +154,27 @@ export function StockOverviewPage() {
       <title>{`${messages.title} | ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="stock">{messages.title}</ScreenTitle>
-        <SegmentedControl<Mode>
-          label={messages.mode}
-          options={[
-            { value: 'cards', label: messages.modes.cards },
-            { value: 'quick', label: messages.modes.quick },
-          ]}
-          value={mode}
-          onValueChange={(next) => {
-            change(MODE_PARAM, next === 'quick' ? QUICK : '');
-          }}
-        />
+        {/* Not `disabled`: it can be reached and says why it does nothing. */}
+        <Button
+          aria-disabled="true"
+          title={messages.importSoon}
+          aria-description={messages.importSoon}
+          className="cursor-not-allowed opacity-60 hover:border-input hover:bg-card"
+        >
+          <Upload aria-hidden="true" />
+          {messages.importCsv}
+        </Button>
       </div>
-      <p className="admin-lead">{mode === 'quick' ? messages.quickLead : messages.lead}</p>
-      <FilterBar
-        aria-label={messages.filters}
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
-        <Field className="min-[640px]:min-w-64 min-[640px]:flex-1" hint={messages.searchHint}>
-          <FieldLabel>{messages.search}</FieldLabel>
+      <p className="admin-lead">{messages.lead}</p>
+      <div role="search" aria-label={messages.filters} className="stock-filters flex flex-wrap items-center gap-2">
+        <Field className="min-w-52 flex-1 min-[860px]:max-w-xs">
+          <FieldLabel className="visually-hidden">{messages.search}</FieldLabel>
           <FieldInput
             name={SEARCH_PARAM}
             type="search"
             value={search}
             maxLength={MAX_PRODUCT_SEARCH}
+            placeholder={messages.searchHint}
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => {
@@ -193,8 +182,8 @@ export function StockOverviewPage() {
             }}
           />
         </Field>
-        <Field>
-          <FieldLabel>{messages.category}</FieldLabel>
+        <Field className="max-[639px]:w-full">
+          <FieldLabel className="visually-hidden">{messages.category}</FieldLabel>
           <FieldSelect
             name={CATEGORY_PARAM}
             value={categoryId ?? ''}
@@ -213,27 +202,20 @@ export function StockOverviewPage() {
             ))}
           </FieldSelect>
         </Field>
-      </FilterBar>
-      <div className="readiness-chips" role="group" aria-label={messages.filter}>
-        {[null, ...STOCK_FILTERS].map((value) => (
-          <button
-            key={value ?? 'ALL'}
-            type="button"
-            aria-pressed={level === value}
-            onClick={() => {
-              change(FILTER_PARAM, value ?? '');
-            }}
-          >
-            {esAdmin.productList.chip(
-              value === null ? messages.all : messages.levels[value],
-              stock.isSuccess
-                ? value === null
-                  ? found.length
-                  : found.filter((product) => hasLevel(product, value, threshold)).length
-                : null,
-            )}
-          </button>
-        ))}
+        <div role="group" aria-label={messages.filter} className="flex flex-wrap gap-2">
+          {STOCK_LIST_FILTERS.map((value) => (
+            <FilterChip
+              key={value}
+              pressed={level === value}
+              {...(stock.isSuccess ? { count: found.filter((product) => isListed(product, value, threshold)).length } : {})}
+              onClick={() => {
+                change(FILTER_PARAM, level === value ? '' : value);
+              }}
+            >
+              {messages.levels[value]}
+            </FilterChip>
+          ))}
+        </div>
       </div>
       {result !== null && <SaveResult result={result} />}
       {stock.isPending && <ListSkeleton />}
@@ -246,16 +228,13 @@ export function StockOverviewPage() {
         </div>
       )}
       {stock.isSuccess && shown.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
-      {inPage.length > 0 &&
-        (mode === 'quick' ? (
-          <StockQuickTable products={inPage} {...editing} />
-        ) : (
-          <ul className="admin-list">
-            {inPage.map((product) => (
-              <StockProductCard key={product.id} product={product} opened={opened} {...editing} />
-            ))}
-          </ul>
-        ))}
+      {inPage.length > 0 && (
+        <ul data-stock-list="" className="m-0 list-none rounded-lg border border-border bg-card p-0 shadow-card">
+          {inPage.map((product) => (
+            <StockProductRow key={product.id} product={product} onHistory={setHistory} {...editing} />
+          ))}
+        </ul>
+      )}
       {pages > 1 && (
         <nav className="list-pages" aria-label={esAdmin.productList.pages}>
           <button
@@ -282,7 +261,16 @@ export function StockOverviewPage() {
         </nav>
       )}
       {(editor.pending.length > 0 || editor.progress !== null) && (
-        <SaveBar editor={editor} confirmFirst={mode === 'quick'} onSaved={setResult} />
+        <SaveBar editor={editor} onSaved={setResult} />
+      )}
+      {history !== null && (
+        <MovementsDrawer
+          product={history}
+          opened={opened}
+          onClose={() => {
+            setHistory(null);
+          }}
+        />
       )}
     </>
   );

@@ -56,13 +56,22 @@ export function productsOf(rows: readonly StockRow[]): StockProduct[] {
   return [...products.values()];
 }
 
-function rowsOf(product: StockProduct): StockRow[] {
+/** Its sizes, color by color. */
+export function rowsOf(product: StockProduct): StockRow[] {
   return product.lines.flatMap(({ rows }) => rows);
 }
 
 /** Whether a product has a size at that level. */
 export function hasLevel(product: StockProduct, level: StockLevel, threshold: number): boolean {
   return rowsOf(product).some(({ available }) => levelOf(available, threshold) === level);
+}
+
+/** What the Stock screen lists: the products with a size at a level, or the ones the store does not show. */
+export type StockListFilter = StockLevel | 'HIDDEN';
+export const STOCK_LIST_FILTERS = ['OUT', 'LOW', 'HIDDEN'] as const satisfies readonly StockListFilter[];
+
+export function isListed(product: StockProduct, filter: StockListFilter, threshold: number): boolean {
+  return filter === 'HIDDEN' ? !product.published : hasLevel(product, filter, threshold);
 }
 
 function folded(text: string): string {

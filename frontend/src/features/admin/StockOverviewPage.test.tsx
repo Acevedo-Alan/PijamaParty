@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esAdmin } from '../../i18n/esAdmin.ts';
@@ -7,12 +7,12 @@ import { answer } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.stockOverview;
-const chip = esAdmin.productList.chip;
+const chip = (name: string, count: number) => `${name} ${String(count)}`;
 const STOCK = 'GET /api/admin/catalog/stock';
 const ADJUST = 'POST /api/admin/stock-adjustments';
 const SUMMER = '6f1c2b3a-0000-4000-8000-0000000000c1';
 const categories = answer(200, [category(SUMMER, 'Verano')]);
-const LUNA_M = 'Pijama Luna, Talle M';
+const LUNA_M = 'talle M de Pijama Luna';
 
 function row(size: string, onHand: number, reserved = 0, overrides: Record<string, unknown> = {}) {
   return {
@@ -54,7 +54,7 @@ function open(items: unknown[], routes: Record<string, unknown> = {}, address = 
   return { api, ...renderRoute(address) };
 }
 
-const field = (name: string) => screen.findByRole('textbox', { name: `${messages.quantity} ${name}` });
+const field = (name: string) => screen.findByRole('textbox', { name: `Stock ${name}` });
 
 async function set(name: string, units: string) {
   const input = await field(name);
@@ -71,25 +71,24 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
     vi.restoreAllMocks();
   });
 
-  it('given sizes of two products, when the screen opens, then each product has a card with its cover, state and every size in order', async () => {
+  it('given sizes of two products, when the screen opens, then each product is a row with its cover, units and sizes in order, and only what needs a look is said', async () => {
     const { api } = open([row('M', 0), other('Único', 1), row('S', 4, 3), row('L', 9)]);
 
     const luna = within((await screen.findByRole('heading', { name: 'Pijama Luna' })).closest('li') as HTMLElement);
-    expect(luna.getByText(messages.published)).toBeInTheDocument();
-    expect(luna.getByText(messages.onlyColor('Rosa'))).toBeInTheDocument();
+    expect(luna.getByText('13 unidades')).toBeInTheDocument();
+    expect(luna.queryByText(messages.hidden)).not.toBeInTheDocument();
     const sizes = luna.getAllByRole('listitem');
     expect(sizes.map((size) => size.dataset.level)).toEqual(['LOW', 'OUT', 'OK']);
-    expect(sizes[0]).toHaveTextContent('Talle S');
-    expect(sizes[0]).toHaveTextContent(messages.held(3, 1));
-    expect(sizes[1]).toHaveTextContent(messages.levels.OUT);
-    expect(await field('Pijama Luna, Talle L')).toHaveValue('9');
+    expect(await field('talle S de Pijama Luna')).toHaveAccessibleDescription(new RegExp(`${messages.few}.*${messages.held(3, 1)}`));
+    expect(await field(LUNA_M)).toHaveAccessibleDescription(messages.levels.OUT);
+    expect(await field('talle L de Pijama Luna')).toHaveAccessibleDescription('');
+    expect(await field('talle L de Pijama Luna')).toHaveValue('9');
     const cover = document.querySelector('.product-thumb img');
     expect(cover).toHaveAttribute('src', '/uploads/luna-400.webp');
     expect(cover).toHaveAttribute('loading', 'lazy');
-    expect(cover).toHaveAttribute('width', '56');
     const bata = within(screen.getByRole('heading', { name: 'Bata' }).closest('li') as HTMLElement);
     expect(bata.getByText(messages.hidden)).toBeInTheDocument();
-    expect(await field('Bata, Único')).toHaveValue('1');
+    expect(await field('único de Bata')).toHaveValue('1');
     expect(api.callsTo(STOCK)[0]?.options.params?.query).toEqual({ page: 0, size: 500 });
   });
 
@@ -97,14 +96,14 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
     open([row('S', 1, 0, { color: 'Si' })]);
 
     expect(await screen.findByText('Color: Si')).toBeInTheDocument();
-    expect(screen.getByText('Talle S')).toBeInTheDocument();
+    expect(await field('talle S de Pijama Luna')).toBeInTheDocument();
     expect(screen.queryByText('S · Si')).not.toBeInTheDocument();
   });
 
   it('given a product in two colors, when shown, then its sizes are gathered by color and named with it', async () => {
     open([row('S', 1), row('S', 2, 0, { variantId: 'v-azul', color: 'Azul' })]);
 
-    expect(await field('Pijama Luna, Talle S, Azul')).toHaveValue('2');
+    expect(await field('talle S, Azul de Pijama Luna')).toHaveValue('2');
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Azul', 'Rosa']);
   });
 
@@ -118,7 +117,7 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
   it('given filters in the address, when the screen opens, then the category is asked for and the rest filter what was read, whole products', async () => {
     const { api } = open([row('M', 0), row('L', 9), other('Único', 0)], {}, `/admin/stock?filtro=OUT&buscar=LUNA&categoria=${SUMMER}`);
 
-    expect(await field('Pijama Luna, Talle L')).toBeInTheDocument();
+    expect(await field('talle L de Pijama Luna')).toBeInTheDocument();
     expect(screen.queryByText('Bata')).not.toBeInTheDocument();
     expect(api.callsTo(STOCK)[0]?.options.params?.query).toEqual({ page: 0, size: 500, category: SUMMER });
     expect(screen.getByLabelText(messages.search)).toHaveValue('LUNA');
@@ -145,7 +144,7 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
       [ADJUST]: [answer(201, { variantId: 'v-S', onHand: 2 }), answer(201, { variantId: 'v-M', onHand: 7 })],
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: messages.oneMore('Pijama Luna, Talle S') }));
+    await userEvent.click(await screen.findByRole('button', { name: messages.oneMore('Stock talle S de Pijama Luna') }));
     await set(LUNA_M, '7');
     expect(screen.getByText(messages.pending(2))).toBeInTheDocument();
     expect(api.callsTo(ADJUST)).toHaveLength(0);
@@ -158,7 +157,7 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
       { variantId: 'v-M', quantity: 3, note: 'Llegó el pedido' },
     ]);
     const medium = (await field(LUNA_M)).closest('li');
-    expect(medium).toHaveTextContent('7 unidades');
+    expect(screen.getByText('9 unidades')).toBeInTheDocument();
     expect(medium).toHaveAttribute('data-level', 'OK');
     expect(screen.queryByRole('region', { name: messages.pendingLabel })).not.toBeInTheDocument();
     expect(api.callsTo(STOCK)).toHaveLength(1);
@@ -180,12 +179,12 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
     const { api } = open([row('M', 4, 3), row('L', 1)]);
 
     await set(LUNA_M, '2');
-    await set('Pijama Luna, Talle L', 'dos');
+    await set('talle L de Pijama Luna', 'dos');
     await save();
 
     expect(await field(LUNA_M)).toHaveAccessibleDescription(esAdmin.stock.wouldGoBelowReserved(3, 4));
-    expect(await field('Pijama Luna, Talle L')).toHaveAccessibleDescription(messages.unitsInvalid);
-    expect(await field('Pijama Luna, Talle L')).toHaveAttribute('aria-invalid', 'true');
+    expect(await field('talle L de Pijama Luna')).toHaveAccessibleDescription(messages.unitsInvalid);
+    expect(await field('talle L de Pijama Luna')).toHaveAttribute('aria-invalid', 'true');
     expect(api.callsTo(ADJUST)).toHaveLength(0);
   });
 
@@ -199,14 +198,14 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
         answer(201, { variantId: 'v-L', onHand: 1 }),
       ],
     });
-    await set('Pijama Luna, Talle S', '5');
+    await set('talle S de Pijama Luna', '5');
     await set(LUNA_M, '5');
-    await set('Pijama Luna, Talle L', '1');
+    await set('talle L de Pijama Luna', '1');
     await save();
 
     expect(await screen.findByText(messages.failedCount(2))).toBeInTheDocument();
     expect(await field(LUNA_M)).toHaveAccessibleDescription(messages.connectionLost);
-    expect(await field('Pijama Luna, Talle L')).toHaveAccessibleDescription(esAdmin.stock.wouldGoNegative(0));
+    expect(await field('talle L de Pijama Luna')).toHaveAccessibleDescription(esAdmin.stock.wouldGoNegative(0));
     await save();
 
     await screen.findByText(messages.savedCount(2));
@@ -238,7 +237,8 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
     await userEvent.click(screen.getByRole('button', { name: chip(messages.levels.OUT, 1) }));
     expect(await field(LUNA_M)).toHaveValue('7');
 
-    await userEvent.click(screen.getByRole('link', { name: messages.historyOf(LUNA_M) }));
+    await userEvent.click(screen.getByRole('button', { name: messages.moreOf('Pijama Luna') }));
+    await userEvent.click(screen.getByRole('menuitem', { name: messages.viewProduct }));
     expect(confirm).toHaveBeenCalledWith(messages.unsavedChanges);
     expect(router.state.location.pathname).toBe('/admin/stock');
   });
@@ -249,7 +249,9 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
       'GET /api/admin/variants/{id}/stock-movements': answer(200, { variantId: 'v-M', onHand: 2, items: [], hasMore: false }),
     }, '/admin/stock?filtro=LOW');
 
-    await userEvent.click(await screen.findByRole('link', { name: messages.historyOf(LUNA_M) }));
+    await userEvent.click(await screen.findByRole('button', { name: messages.moreOf('Pijama Luna') }));
+    await userEvent.click(screen.getByRole('menuitem', { name: messages.history }));
+    await userEvent.click(await screen.findByRole('link', { name: messages.openHistory }));
     await userEvent.click(await screen.findByRole('link', { name: messages.backToStock }));
 
     expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/admin/stock?filtro=LOW');
@@ -286,41 +288,53 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
   });
 });
 
-describe('quick load of the stock (UC-07, T-E8-41)', () => {
+describe('one row per product (UC-07, T-E8-47)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
   const items = [row('S', 1), row('M', 2), row('L', 3), other('M', 0)];
-  const cell = (name: string) => screen.findByRole('textbox', { name: new RegExp(`^${name}(, sin guardar)?$`) });
+  const HISTORY = 'GET /api/admin/variants/{id}/stock-movements';
 
-  it('given the quick load, when the keys move, then Enter and the arrows go from cell to cell over the sizes a product lacks', async () => {
-    open(items, {}, '/admin/stock?modo=rapida');
+  it('given a size in a field, when Enter and the arrows are pressed, then the focus goes to that size of the next product, or to its first one', async () => {
+    open(items);
+    const medium = await field(LUNA_M);
+    await userEvent.click(medium);
 
-    expect(await screen.findAllByRole('columnheader')).toHaveLength(5);
-    expect(screen.getAllByText(messages.noSize)).toHaveLength(2);
-    const small = await cell('Pijama Luna, Talle S');
-    await userEvent.click(small);
-    await userEvent.keyboard('{ArrowRight}');
-    expect(await cell('Pijama Luna, Talle M')).toHaveFocus();
     await userEvent.keyboard('{Enter}');
-    expect(await cell('Bata, Talle M')).toHaveFocus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(await cell('Bata, Talle M')).toHaveFocus();
-    await userEvent.keyboard('{ArrowUp}{ArrowLeft}');
-    expect(small).toHaveFocus();
+    expect(await field('talle M de Bata')).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(medium).toHaveFocus();
+    await userEvent.tab();
+    expect(await field('talle L de Pijama Luna')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(await field('talle M de Bata')).toHaveFocus();
   });
 
-  it('given the same units for every size, when applied and confirmed, then each cell is marked and saved', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
-    const { api } = open(items, { [ADJUST]: answer(201, { onHand: 3 }) }, '/admin/stock?modo=rapida');
+  it('given "Poner todos los talles en…", when confirmed, then every size waits to be saved; a text is refused and "Cancelar" changes nothing', async () => {
+    const { api } = open(items, { [ADJUST]: answer(201, { onHand: 3 }) });
+    const more = await screen.findByRole('button', { name: messages.moreOf('Pijama Luna') });
+    const choose = async () => {
+      await userEvent.click(more);
+      await userEvent.click(screen.getByRole('menuitem', { name: messages.setAll }));
+      return within(await screen.findByRole('alertdialog', { name: messages.setAllTitle(3, 'Pijama Luna') }));
+    };
 
-    await userEvent.type(await screen.findByLabelText(messages.sameFor('Pijama Luna')), '3{Enter}');
+    let dialog = await choose();
+    expect(dialog.getByLabelText(messages.setAllUnits)).toHaveFocus();
+    await userEvent.type(dialog.getByLabelText(messages.setAllUnits), 'dos{Enter}');
+    expect(dialog.getByText(messages.unitsInvalid)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: messages.setAllCancel }));
+    expect(more).toHaveFocus();
+    expect(await field(LUNA_M)).toHaveValue('2');
 
-    expect(await screen.findByRole('textbox', { name: messages.unsavedCell('Pijama Luna, Talle S') })).toHaveValue('3');
-    expect(screen.getByRole('textbox', { name: 'Pijama Luna, Talle L' })).toHaveValue('3');
-    await save();
-    expect(confirm).toHaveBeenCalledWith(messages.confirmSave(2));
+    dialog = await choose();
+    await userEvent.type(dialog.getByLabelText(messages.setAllUnits), '3');
+    await userEvent.click(dialog.getByRole('button', { name: messages.setAllConfirm }));
+    expect(await field(LUNA_M)).toHaveValue('3');
+    expect(await field(LUNA_M)).toHaveAccessibleDescription(messages.before(2));
+    // The one that had 3 already does not change.
+    expect(screen.getByText(messages.pending(2))).toBeInTheDocument();
     expect(api.callsTo(ADJUST)).toHaveLength(0);
     await save();
 
@@ -331,28 +345,47 @@ describe('quick load of the stock (UC-07, T-E8-41)', () => {
     ]);
   });
 
-  it('given a cell the server refuses, when saved, then the cell keeps what was typed and says why', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    open(items, { [ADJUST]: problem(409, { problem: 'WOULD_GO_NEGATIVE', onHand: 0 }) }, '/admin/stock?modo=rapida');
-    const small = await cell('Pijama Luna, Talle S');
-    await userEvent.clear(small);
-    await userEvent.type(small, '0');
-    await save();
-
-    await waitFor(() => {
-      expect(small).toHaveAttribute('aria-invalid', 'true');
+  it('given "Movimientos", when opened with something not saved, then the panel shows each size\'s history without leaving the screen', async () => {
+    const confirm = vi.spyOn(window, 'confirm');
+    const movement = (note: string) => ({ id: note, type: 'ADJUSTMENT', quantity: 2, note, userName: 'Admin', createdAt: '2026-10-13T18:00:00Z' });
+    const { api } = open(items, {
+      [HISTORY]: [
+        answer(200, { variantId: 'v-S', onHand: 1, items: [movement('Conteo de S')], hasMore: false }),
+        answer(200, { variantId: 'v-M', onHand: 2, items: [movement('Conteo de M')], hasMore: false }),
+      ],
     });
-    expect(small).toHaveValue('0');
-    expect(small).toHaveAccessibleDescription(esAdmin.stock.wouldGoNegative(0));
+    await set(LUNA_M, '7');
+    await userEvent.click(screen.getByRole('button', { name: messages.moreOf('Pijama Luna') }));
+    await userEvent.click(screen.getByRole('menuitem', { name: messages.history }));
+
+    const panel = within(await screen.findByRole('dialog', { name: messages.historyOf('Pijama Luna') }));
+    expect(await panel.findByText('Conteo de S')).toBeInTheDocument();
+    await userEvent.click(panel.getByRole('button', { name: 'Talle M' }));
+    expect(await panel.findByText('Conteo de M')).toBeInTheDocument();
+    expect(api.callsTo(HISTORY).map((call) => call.options.params?.path?.id)).toEqual(['v-S', 'v-M']);
+    await userEvent.click(panel.getByRole('button', { name: messages.closeHistory }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await field(LUNA_M)).toHaveValue('7');
+    expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('given something typed in the cards, when the mode changes, then the table has it too', async () => {
+  it('given hidden products, when "Ocultos" is pressed, then only they show, and pressing it again shows all', async () => {
     const { router } = open(items);
-    await set('Pijama Luna, Talle S', '8');
+    await userEvent.click(await screen.findByRole('button', { name: `${messages.levels.HIDDEN} 1` }));
 
-    await userEvent.click(screen.getByRole('radio', { name: messages.modes.quick }));
+    expect(screen.queryByText('Pijama Luna')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bata' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?filtro=HIDDEN');
+    await userEvent.click(screen.getByRole('button', { name: `${messages.levels.HIDDEN} 1` }));
+    expect(screen.getByRole('heading', { name: 'Pijama Luna' })).toBeInTheDocument();
+  });
 
-    expect(await cell('Pijama Luna, Talle S')).toHaveValue('8');
-    expect(router.state.location.search).toBe('?modo=rapida');
+  it('given the CSV import, when reached, then it is off and says it is coming', async () => {
+    open(items);
+
+    const button = await screen.findByRole('button', { name: messages.importCsv });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute('title', messages.importSoon);
   });
 });

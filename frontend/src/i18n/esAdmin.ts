@@ -1524,20 +1524,21 @@ export const esAdmin = {
   /** T-E8-09, T-E8-41, UC-07: the Stock screen, every product with its sizes. */
   stockOverview: {
     title: 'Stock',
-    lead: 'Primero lo que menos tiene. En "Cantidad" escribí cuántas unidades hay, o cambiala de a una con − y +. Se guarda recién con "Guardar cambios".',
-    quickLead:
-      'Una fila por producto y una columna por talle: escribí cuántas unidades hay. Movete con Tab, Enter o las flechas y guardá todo junto al final.',
+    lead: 'Primero lo que menos tiene. Escribí cuántas unidades hay de cada talle: Tab pasa al siguiente y Enter baja al próximo producto. Se guarda todo junto.',
+    /** T-E8-47: not built yet; the button says so. */
+    importCsv: 'Importar stock (CSV)',
+    importSoon: 'Próximamente',
     filters: 'Buscar en el stock',
     search: 'Buscar',
-    searchHint: 'Nombre del producto o SKU de la variante.',
+    searchHint: 'Nombre del producto o SKU',
     category: 'Categoría',
-    allCategories: 'Todas',
+    allCategories: 'Todas las categorías',
     unknownCategory: 'Categoría que ya no existe',
     filter: 'Stock',
     all: 'Todos',
-    levels: { OUT: 'Sin stock', LOW: 'Pocas unidades', OK: 'Con stock' },
-    mode: 'Forma de cargar',
-    modes: { cards: 'Tarjetas', quick: 'Carga rápida' },
+    levels: { OUT: 'Sin stock', LOW: 'Stock bajo', HIDDEN: 'Ocultos' },
+    /** Under a size with few units, where "Stock bajo" does not fit. */
+    few: 'Bajo',
     empty: 'Todavía no hay variantes activas.',
     emptyFiltered: 'No hay productos con estos filtros.',
     units: (units: number) => formatNumber(units),
@@ -1547,35 +1548,39 @@ export const esAdmin = {
     /** Units held by orders awaiting payment (UC-16), e.g. "2 reservadas, quedan 3 para vender". */
     held: (reserved: number, available: number) =>
       `${formatNumber(reserved)} ${reserved === 1 ? 'reservada' : 'reservadas'}, ${available === 1 ? 'queda' : 'quedan'} ${formatNumber(available)} para vender`,
-    published: 'Publicado',
+    heldShort: (reserved: number) => `${formatNumber(reserved)} reserv.`,
     hidden: 'Oculto',
     onlyColor: (color: string) => `Color: ${color}`,
     noColor: 'Sin color',
-    quantity: 'Cantidad',
+    /** The field of a size, e.g. "Stock talle 4 de Pijama Luna". */
+    stockOf: (size: string, product: string) => `Stock ${size.charAt(0).toLowerCase()}${size.slice(1)} de ${product}`,
+    /** What a size had before what is typed and not saved. */
+    before: (units: number) => `Antes: ${formatNumber(units)}`,
     lessOne: (name: string) => `Restar una unidad: ${name}`,
     oneMore: (name: string) => `Sumar una unidad: ${name}`,
-    unsaved: 'Sin guardar',
-    unsavedCell: (name: string) => `${name}, sin guardar`,
     unitsInvalid: 'Ingresá un número entero, 0 o más.',
     history: 'Movimientos',
     historyOf: (name: string) => `Movimientos: ${name}`,
     backToStock: 'Volver a Stock',
-    /** The quick load. */
-    quickLoad: 'Carga rápida',
-    product: 'Producto',
-    noSize: 'No tiene este talle',
-    same: 'Mismo stock para todos',
-    sameFor: (name: string) => `Mismo stock para todos los talles: ${name}`,
-    applySame: 'Aplicar',
+    closeHistory: 'Cerrar los movimientos',
+    openHistory: 'Abrir en su página',
+    size: 'Talle',
+    moreOf: (product: string) => `Más acciones de ${product}`,
+    viewProduct: 'Ver producto',
+    setAll: 'Poner todos los talles en…',
+    setAllTitle: (count: number, product: string) =>
+      count === 1 ? `Cambiar el stock de ${product}` : `Poner los ${formatNumber(count)} talles de ${product} en la misma cantidad`,
+    setAllUnits: 'Unidades de cada talle',
+    setAllHint: 'Los campos quedan cambiados y se guardan con "Guardar".',
+    setAllConfirm: 'Cambiar',
+    setAllCancel: 'Cancelar',
     /** The bar of what is not saved yet. */
     pendingLabel: 'Cambios sin guardar',
-    pending: (count: number) => (count === 1 ? '1 talle sin guardar' : `${formatNumber(count)} talles sin guardar`),
+    pending: (count: number) => (count === 1 ? '1 cambio sin guardar' : `${formatNumber(count)} cambios sin guardar`),
     progress: (done: number, total: number) => `Guardando ${formatNumber(done)} de ${formatNumber(total)}…`,
     note: 'Motivo (opcional)',
-    save: 'Guardar cambios',
+    save: 'Guardar',
     discard: 'Descartar',
-    confirmSave: (count: number) =>
-      count === 1 ? '¿Guardar el stock de 1 talle?' : `¿Guardar el stock de ${formatNumber(count)} talles?`,
     savedCount: (count: number) =>
       count === 1 ? 'Se guardó el stock de 1 talle.' : `Se guardó el stock de ${formatNumber(count)} talles.`,
     moved: (name: string, units: number) =>
@@ -1623,8 +1628,8 @@ export const esAdmin = {
         'Cada una tiene su guía de talles, que se ve en la ficha de sus productos.',
       ],
       stock: [
-        'Escribí cuántas unidades hay de cada talle y tocá "Guardar cambios"; el motivo es opcional.',
-        'Con "Carga rápida" cargás muchos productos juntos, como en una planilla.',
+        'Escribí cuántas unidades hay de cada talle y tocá "Guardar"; el motivo es opcional.',
+        'En "⋯" de cada producto están sus movimientos y "Poner todos los talles en…".',
         'Las compras descuentan solas: ajustá solo lo que cambie fuera de la tienda.',
         'El umbral de stock bajo se elige en "Datos de la tienda".',
       ],

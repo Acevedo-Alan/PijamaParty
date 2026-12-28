@@ -1,22 +1,18 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type SubmitEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
-import { formatDateTime } from '../../i18n/formatDate.ts';
 import { parseQuantity } from './adminInput.ts';
 import { newIdempotencyKey } from './adminSession.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
 import { listPathOf, listSearchOf, STOCK_LIST } from './listReturn.ts';
-import { adjustStock, fetchMovements, type AdjustAnswer, type StockMovement } from './stockApi.ts';
+import { adjustStock, type AdjustAnswer } from './stockApi.ts';
+import { MovementList, stockKey, useStockHistory } from './StockMovements.tsx';
 import { useAdminProduct } from './useAdminProduct.ts';
 
 const messages = esAdmin.stock;
-
-function stockKey(variantId: string) {
-  return ['admin', 'stock', variantId] as const;
-}
 
 function adjustNotice(answer: AdjustAnswer): Notice {
   switch (answer.status) {
@@ -152,19 +148,6 @@ function AdjustForm({ variantId, onAdjusted }: { variantId: string; onAdjusted: 
   );
 }
 
-function MovementItem({ movement }: { movement: StockMovement }) {
-  return (
-    <li className="admin-card movement">
-      <p className="movement-quantity">{messages.signedQuantity(movement.quantity)}</p>
-      <p className="movement-reason">{movement.note ?? messages.types[movement.type]}</p>
-      <p className="admin-card-meta movement-meta">
-        <time dateTime={movement.createdAt.toISOString()}>{formatDateTime(movement.createdAt)}</time> ·{' '}
-        {movement.userName ?? messages.unknownUser}
-      </p>
-    </li>
-  );
-}
-
 /** UC-07 at /admin/productos/:productId/variantes/:variantId/stock: stock, adjustment and history of one variant. */
 export function StockPage() {
   const { productId = '', variantId = '' } = useParams();
@@ -177,21 +160,13 @@ export function StockPage() {
   const product = useAdminProduct(productId);
   const queryClient = useQueryClient();
   const historyId = useId();
-  const history = useInfiniteQuery({
-    queryKey: stockKey(variantId),
-    queryFn: ({ pageParam, signal }) => fetchMovements(variantId, pageParam, signal),
-    initialPageParam: 0,
-    getNextPageParam: (last, _pages, page) => (last.status === 'listed' && last.hasMore ? page + 1 : undefined),
-    staleTime: 0,
-  });
+  const history = useStockHistory(variantId);
 
   const variant =
     product.data?.status === 'found'
       ? product.data.product.variants.find((candidate) => candidate.id === variantId)
       : undefined;
-  const pages = history.data?.pages ?? [];
-  const first = pages[0];
-  const movements = pages.flatMap((page) => (page.status === 'listed' ? page.items : []));
+  const first = history.data?.pages[0];
 
   return (
     <>
@@ -225,24 +200,7 @@ export function StockPage() {
           />
           <section className="admin-section" aria-labelledby={historyId}>
             <h2 id={historyId}>{messages.history}</h2>
-            {movements.length === 0 ? (
-              <p>{messages.noMovements}</p>
-            ) : (
-              <ol className="admin-list movement-rows">
-                {movements.map((movement) => (
-                  <MovementItem key={movement.id} movement={movement} />
-                ))}
-              </ol>
-            )}
-            {history.isFetchNextPageError && <p role="alert">{esAdmin.loadError}</p>}
-            {history.hasNextPage && (
-              <Button className="show-more-btn"
-                disabled={history.isFetchingNextPage}
-                onClick={() => void history.fetchNextPage()}
-              >
-                {history.isFetchingNextPage ? esAdmin.loading : esAdmin.showMore}
-              </Button>
-            )}
+            <MovementList history={history} className="admin-list movement-rows" />
           </section>
         </>
       )}
