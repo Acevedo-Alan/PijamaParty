@@ -54,8 +54,8 @@ export const es = {
     /** T-E7-35: what a screen reader hears for the sizes in stock of a card, e.g. "Talles: S y L". */
     sizes: (sizes: readonly string[]) =>
       `${sizes.length === 1 ? 'Talle' : 'Talles'}: ${new Intl.ListFormat('es', { type: 'conjunction' }).format(sizes)}`,
-    /** T-E7-130: the product comes in one size, "10" or "Único"; as its page says it (`product.onlySize`). */
-    onlySizeLabel: (named: boolean) => (named ? 'Talle único:' : 'Talle único'),
+    /** T-E7-141: before the only size of a product, "Talle 10", as its page says it (sizeText.ts). */
+    sizeLabel: 'Talle',
     /** T-E7-130: of several sizes, one is left. */
     lastSizeLabel: 'Solo talle',
     lastSize: (size: string) => `Solo queda el talle ${size}`,
@@ -67,9 +67,9 @@ export const es = {
     productCount: (count: number) =>
       `${formatNumber(count)} ${count === 1 ? 'producto' : 'productos'}`,
     showMore: 'Ver más productos',
-    /** How far the visitor got, above "Ver más" (E7), e.g. "Viste 24 de 134". */
+    /** How far the visitor got, above "Ver más" (E7), e.g. "Mostrando 24 de 134". */
     seenOf: (seen: number, total: number) =>
-      `Viste ${formatNumber(seen)} de ${formatNumber(total)}`,
+      `Mostrando ${formatNumber(seen)} de ${formatNumber(total)}`,
     loading: 'Cargando productos…',
     loadingMore: 'Cargando…',
     emptyShop: 'Todavía no hay productos.',
@@ -125,6 +125,8 @@ export const es = {
     /** A group's button with the number of its chosen values, e.g. "Talle (2)". */
     groupWithCount: (group: string, count: number) => (count === 0 ? group : `${group} (${String(count)})`),
     title: 'Filtros',
+    /** T-E7-141: the phone's one button for them all, with how many are applied, e.g. "Filtros (2)". */
+    open: (count: number) => (count === 0 ? 'Filtros' : `Filtros (${String(count)})`),
     close: 'Cerrar filtros',
     apply: 'Ver resultados',
     /** T-E7-128: how many products the panel's choices would show. */
@@ -228,6 +230,9 @@ export const es = {
     lastUnits: (count: number) => `¡Últimas ${String(count)}!`,
     /** T-E7-126: a product with a single size says it instead of asking for it; the size's name when it has one. */
     onlySize: (size: string | null) => (size === null ? 'Talle único' : `Talle único: ${size}`),
+    /** T-E7-139: a size on the product's page, the cart and the checkout; which one says sizeText.ts. */
+    oneSize: (name: string | null) => (name === null ? 'Talle único' : `Talle único · ${name}`),
+    sizeNamed: (size: string) => `Talle ${size}`,
     noStock: 'Sin stock en este talle y color',
     /** T-E7-36: a picked color sold out in every size. */
     noStockInColor: 'Sin stock en este color',

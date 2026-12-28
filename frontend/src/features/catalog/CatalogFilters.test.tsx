@@ -36,6 +36,19 @@ async function group(panel: HTMLElement, legend: string) {
 }
 
 // Opening the panel and ticking filters takes under 2 s alone, but over 5 s in a busy parallel run.
+function onPhone() {
+  vi.stubGlobal(
+    'matchMedia',
+    (query: string) =>
+      ({
+        matches: query === '(max-width: 859px)',
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
+}
+
 describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -507,17 +520,26 @@ describe('the listing toolbar on a phone (T-E7-108)', { timeout: 30_000 }, () =>
     expect(within(applied).getAllByRole('button')).toHaveLength(1);
   });
 
+  it('given a phone, when the listing shows, then "Filtros (N)" opens the whole panel, and only what is applied shows as chips (T-E7-141)', async () => {
+    onPhone();
+    stubCatalogApi({ listings: [listed([product('rosa')])] });
+    renderRoute('/?talle=M&stock=si');
+
+    const button = await screen.findByRole('button', { name: es.filters.open(2) });
+    expect(screen.queryByRole('group', { name: es.filters.bar })).not.toBeInTheDocument();
+    const bar = button.closest('.listing-bar') as HTMLElement;
+    expect(within(bar).getByRole('combobox', { name: es.sort.label })).toBeInTheDocument();
+    const chips = screen.getByRole('group', { name: es.filters.applied });
+    expect(within(chips).getAllByRole('listitem')).toHaveLength(2);
+    expect(bar).not.toContainElement(chips);
+
+    await userEvent.click(button);
+
+    expect(await screen.findByRole('dialog', { name: es.filters.title })).toBeInTheDocument();
+  });
+
   it('given a phone, when the listing shows, then one round button names the view it switches to and switches both ways', async () => {
-    vi.stubGlobal(
-      'matchMedia',
-      (query: string) =>
-        ({
-          matches: query === '(max-width: 859px)',
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    onPhone();
     stubCatalogApi({ listings: [listed([product('rosa')])] });
     renderRoute('/');
 

@@ -109,7 +109,7 @@ describe('catalog grid (UC-01)', () => {
     expect(within(card).getByText('Colores: Snoopy en su casita y Snoopy y amigos')).toBeInTheDocument();
     expect(card.querySelector('.card-media .swatches-mini')).not.toBeNull();
     expect(card.querySelector('.card-meta .swatches-mini')).toBeNull();
-    expect(card.querySelector('.card-meta .card-sizes')).toHaveTextContent(es.catalog.onlySizeLabel(false));
+    expect(card.querySelector('.card-meta .card-sizes')).toHaveTextContent(es.product.oneSize(null));
     // T-E7-100: the top-right corner, clear of the sizes' plaque.
     expect(catalogCss).toMatch(/\.card-media \.swatches-mini \{[^}]*position: absolute;[^}]*top: var\(--space-2\);[^}]*right: var\(--space-2\);/);
     expect(catalogCss).toMatch(/\.card-media \.swatches-mini:has\(\.dot\) \{[^}]*border-radius: var\(--radius-pill\);/);
@@ -142,8 +142,8 @@ describe('catalog grid (UC-01)', () => {
 
     const card = await screen.findByRole('link', { name: /Toallon Kuromi/ });
     expect(within(card).getByRole('heading', { name: 'Toallon Kuromi' })).toBeInTheDocument();
-    expect(card.querySelector('.card-sizes')).toHaveTextContent(es.catalog.onlySizeLabel(false));
-    expect(card).toHaveAccessibleName(expect.stringContaining(es.product.onlySize(null)) as string);
+    expect(card.querySelector('.card-sizes')).toHaveTextContent(es.product.oneSize(null));
+    expect(card).toHaveAccessibleName(expect.stringContaining(es.product.oneSize(null)) as string);
   });
 
   it('given a new and an older product, when listed, then only the new one says "Nuevo" (D-05)', async () => {
@@ -436,7 +436,7 @@ describe('catalog grid (UC-01)', () => {
     expect(soldOut.querySelector('.badge')).toBeNull();
   });
 
-  it('given a product of one size, when listed, then its plaque says "Talle único", and which when it has a name (T-E7-130)', async () => {
+  it('given a product of one size, when listed, then its plaque says "Talle único" or "Talle 10", as its page does (T-E7-130, T-E7-141)', async () => {
     stubCatalogApi({
       listings: [
         listed([
@@ -450,10 +450,10 @@ describe('catalog grid (UC-01)', () => {
 
     const unique = (await screen.findByRole('link', { name: /Pijama unico/i })).querySelector('.card-sizes');
     expect(unique?.querySelectorAll('[aria-hidden]')).toHaveLength(1);
-    expect(unique?.querySelector('.card-sizes-label')).toHaveTextContent(es.catalog.onlySizeLabel(false));
+    expect(unique?.querySelector('.card-sizes-label')).toHaveTextContent(es.product.oneSize(null));
     const ten = screen.getByRole('link', { name: /Pijama diez/i }).querySelector('.card-sizes');
-    expect(ten?.textContent).toMatch(new RegExp(`${es.catalog.onlySizeLabel(true)}\\s*10$`));
-    expect(ten?.querySelector('.visually-hidden')).toHaveTextContent(es.product.onlySize('10'));
+    expect(ten?.textContent).toMatch(new RegExp(`${es.catalog.sizeLabel}\\s*10$`));
+    expect(ten?.querySelector('.visually-hidden')).toHaveTextContent(es.product.sizeNamed('10'));
   });
 
   it('given three units left or fewer, when listed, then its label says "Últimas unidades" instead of "Nuevo" (T-E7-130)', async () => {
@@ -568,7 +568,9 @@ describe('catalog grid (UC-01)', () => {
 describe('grid or list view (T-E7-06, changes to UC-01)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   const toggle = () => within(screen.getByRole('group', { name: es.catalog.view }));
@@ -634,17 +636,40 @@ describe('grid or list view (T-E7-06, changes to UC-01)', () => {
     expect(within(card).queryByText(es.catalog.isNew)).not.toBeInTheDocument();
   });
 
-  it('given the list, when a card shows, then a decorative chevron ends its row after the price (T-E7-70)', async () => {
-    stubCatalogApi({ listings: [listed([product('rosa')])] });
+  it('given the list, when a row shows, then it is one link with the name, the sizes under it and the price last, without a chevron (T-E7-141)', async () => {
+    stubCatalogApi({ listings: [listed([product('rosa', { sizes: [{ size: 'M', inStock: true }] })])] });
     renderRoute('/categoria/pijamas');
     const card = await screen.findByRole('link', { name: /Pijama rosa/i });
-    expect(card.querySelector('.card-more')).toBeNull();
 
     await userEvent.click(toggle().getByRole('button', { name: es.catalog.listView }));
 
-    const more = card.querySelector('.card-more');
-    expect(more).toHaveAttribute('aria-hidden', 'true');
-    expect(card.querySelector('.price')?.nextElementSibling).toBe(more);
+    expect([...card.children].map((part) => part.classList[0])).toEqual(['card-media', 'card-title', 'card-meta', 'price']);
+    expect(card.closest('li')?.querySelectorAll('a, button')).toHaveLength(1);
+  });
+
+  it('given more products loaded, when the visitor comes back from one, then the same pages and place show again (T-E7-141)', async () => {
+    const all = Array.from({ length: 30 }, (_, index) => product(`n${String(index)}`));
+    const get = stubCatalogApi({
+      listings: [listed(all.slice(0, 24), true, 30), listed(all.slice(24), false, 30),
+        listed(all.slice(0, 24), true, 30), listed(all.slice(24), false, 30)],
+    });
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+    vi.spyOn(HTMLUListElement.prototype, 'offsetTop', 'get').mockReturnValue(300);
+    const first = renderRoute('/categoria/pijamas');
+    await userEvent.click(await screen.findByRole('button', { name: es.catalog.showMore }));
+    await screen.findByRole('link', { name: /Pijama n29/i });
+    fireEvent.scroll(window);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    first.unmount();
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    renderRoute('/categoria/pijamas');
+
+    // The cache is gone, as after a reload: the second page is asked for again before going to the place.
+    await screen.findByRole('link', { name: /Pijama n29/i });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+    expect(get.mock.calls.filter(([path]) => path === '/api/catalog/products')).toHaveLength(4);
   });
 
   it('given the list chosen, when another listing opens in the same visit, then it shows as a list too', async () => {

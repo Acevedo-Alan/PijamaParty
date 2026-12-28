@@ -200,8 +200,8 @@ function SortGroup({ value, searching, onChange, ...disclosure }: SortGroupProps
 
 export interface FilterSheetProps {
   dialog: RefObject<HTMLDialogElement | null>;
-  /** The group whose button opened the panel. */
-  openAt: FilterGroup;
+  /** The group whose button opened the panel; null from the phone's one button (T-E7-141). */
+  openAt: FilterGroup | null;
   category: string | undefined;
   criteria: ListingCriteria;
   searching: boolean;
@@ -227,7 +227,7 @@ export function FilterSheet({
   const [problem, setProblem] = useState<PriceProblem>(null);
   // The group of the pressed button opens, and so does every group with an applied value.
   const [expanded, setExpanded] = useState<ReadonlySet<Section>>(
-    () => new Set([openAt, ...FILTER_GROUPS.filter((other) => chosen(other, filters) > 0)]),
+    () => new Set([...(openAt === null ? [] : [openAt]), ...FILTER_GROUPS.filter((other) => chosen(other, filters) > 0)]),
   );
   /** The group to focus once the panel shows it: at once, or when the options arrive. */
   const focusGroup = useRef<FilterGroup | null>(openAt);
