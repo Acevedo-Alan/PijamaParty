@@ -20,7 +20,7 @@ function StatusDot({ status }: { status: OrderStatus }) {
 }
 
 /** The status as a badge (T-E7-127), with its dot. */
-function StatusBadge({ status }: { status: OrderStatus }) {
+export function StatusBadge({ status }: { status: OrderStatus }) {
   return (
     <span className="order-badge" data-status={status}>
       <StatusDot status={status} />

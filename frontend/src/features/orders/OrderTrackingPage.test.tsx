@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client.ts";
@@ -9,9 +9,13 @@ import { forgetMotionPreference, preferReducedMotion } from "../../test/reducedM
 import { renderRoute } from "../../test/renderRoute.tsx";
 import { clearStoreContact, setStoreContact } from "../../test/storeContact.ts";
 import ordersCss from "./orders.css?raw";
-import { goToPayment } from "./redirect.ts";
+import { FORM_LIMIT_MS } from "./CardPanel.tsx";
+import { goToPayment, reloadPage } from "./redirect.ts";
 
-vi.mock("./redirect.ts", () => ({ goToPayment: vi.fn() }));
+vi.mock("./redirect.ts", () => ({ goToPayment: vi.fn(), reloadPage: vi.fn() }));
+
+/** How MercadoPago's stand-in behaves: ready at once, never ready, or broken (T-E7-149). */
+const sdk = vi.hoisted(() => ({ form: "ready" }));
 
 /**
  * MercadoPago's card form (T-E3-29) needs its SDK from the internet; here a stand-in that is ready at once and whose
@@ -25,14 +29,20 @@ vi.mock("@mercadopago/sdk-react", async () => {
     CardPayment: ({
       onSubmit,
       onReady,
+      onError,
     }: {
       onSubmit: (form: unknown, additionalData?: unknown) => Promise<void>;
       onReady?: () => void;
+      onError?: (error: { type: string }) => void;
     }) => {
       const [finished, setFinished] = useState(false);
       useEffect(() => {
-        onReady?.();
-      }, [onReady]);
+        if (sdk.form === "ready") {
+          onReady?.();
+        } else if (sdk.form === "broken") {
+          onError?.({ type: "critical" });
+        }
+      }, [onReady, onError]);
       if (finished) {
         return <p>Formulario de tarjeta enviado</p>;
       }
@@ -210,12 +220,17 @@ describe("tracking link (UC-14, T-E3-08)", () => {
 
     expect(await screen.findByText("Pijama Luna")).toBeInTheDocument();
     expect(
-      screen.getByText(es.tracking.itemDetail("Rosa", "M", 2)),
+      screen.getByText(es.checkout.itemDetail("Rosa", "Talle M")),
     ).toBeInTheDocument();
+    expect(screen.getByText(es.checkout.itemQuantity(2))).toBeInTheDocument();
     expect(
       screen.getByText(es.tracking.discountWith("PIJAMA10")),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^\$\s40\.500$/)).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("complementary", { name: es.checkout.summaryTitle }),
+      ).getByText(/^\$\s40\.500$/),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(es.tracking.shipTo("Rosario", "Santa Fe")),
     ).toBeInTheDocument();
@@ -476,7 +491,7 @@ describe("tracking link (UC-14, T-E3-08)", () => {
 
     const name = await screen.findByText("Pijama Luna");
     expect(
-      name.closest("li")?.querySelector(".ph.tracking-item-photo"),
+      name.closest("li")?.querySelector(".ph"),
     ).not.toBeNull();
     expect(
       screen.queryByRole("img", {
@@ -777,7 +792,9 @@ describe("the purchase confirmation (T-E7-44)", () => {
       deliveryLine("Correo Argentino a domicilio en Santa Fe, Santa Fe"),
     ).toBeInTheDocument();
     expect(deliveryLine(SANTA_FE_DAYS)).toBeInTheDocument();
-    expect(screen.getByText(es.tracking.paid.emailSent)).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(es.tracking.emailCorrection.sent)),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText(es.tracking.shipTo("Santa Fe", "Santa Fe")),
     ).not.toBeInTheDocument();
@@ -846,15 +863,16 @@ describe("the purchase confirmation (T-E7-44)", () => {
       `https://wa.me/5493425304507?text=${encodeURIComponent(es.tracking.whatsAppMessage(1001))}`,
     );
     expect(whatsApp).toHaveAttribute("target", "_blank");
-    // T-E7-73: offered at the end of the summary, after what was bought
+    // T-E7-73: offered after what was bought
     expect(
-      screen.getByRole("region", { name: es.tracking.items }),
-    ).toContainElement(whatsApp);
+      screen.getByRole("complementary", { name: es.checkout.summaryTitle })
+        .nextElementSibling,
+    ).toBe(whatsApp);
     expect(
       screen.getByRole("link", { name: es.tracking.instagram }),
     ).toHaveAttribute("href", "https://www.instagram.com/pijamaparty.zzz/");
     expect(
-      screen.getAllByRole("link", { name: es.tracking.backToStore })[0],
+      screen.getByRole("link", { name: es.tracking.keepLooking }),
     ).toHaveAttribute("href", "/");
   });
 
@@ -870,6 +888,185 @@ describe("the purchase confirmation (T-E7-44)", () => {
     expect(
       screen.queryByRole("link", { name: es.tracking.instagram }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("the payment, in the store's look (T-E7-149)", () => {
+  const callsTo = (get: { mock: { calls: unknown[][] } }, path: string) => get.mock.calls.filter((call) => call[0] === path);
+  const soon = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const steps = () => screen.queryByRole("list", { name: es.checkout.steps });
+  const visible = (text: string) => screen.queryByText((_, element) => element?.tagName === "P" && element.textContent === text);
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.mocked(reloadPage).mockClear();
+    clearStoreContact();
+    sdk.form = "ready";
+    Reflect.deleteProperty(window, "MercadoPago");
+  });
+
+  /** The page with only its timers under control, once the order shows. */
+  async function open(state?: unknown) {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderRoute(`/pedido/${TOKEN}`, state === undefined ? undefined : { state });
+    await screen.findByRole("heading", { level: 1 });
+  }
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it("given an order awaiting payment, when it shows, then Pago is the current step; once paid the steps are gone", async () => {
+    stubOrder(answer(200, trackedOrder()));
+    const { unmount } = renderRoute(`/pedido/${TOKEN}`);
+    await screen.findByRole("heading", { level: 1 });
+
+    const current = within(screen.getByRole("list", { name: es.checkout.steps })).getAllByRole("listitem").filter((step) => step.getAttribute("aria-current") === "step");
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent(es.tracking.steps.payment);
+    unmount();
+
+    stubOrder(answer(200, trackedOrder({ status: "PAID", canRetryPayment: false })));
+    renderRoute(`/pedido/${TOKEN}`);
+    await screen.findByRole("list", { name: es.tracking.paid.progress });
+    expect(steps()).not.toBeInTheDocument();
+  });
+
+  it("given the reservation's end, when time passes, then the seconds count down in sight and only the minutes are announced", async () => {
+    stubOrder(answer(200, trackedOrder({ reservationExpiresAt: soon(125_500) })));
+    await open();
+
+    const minutes = screen.getByText(es.tracking.reservedForMinutes(3));
+    expect(minutes).toHaveAttribute("aria-live", "polite");
+    const countdown = screen.getByText(/^\d\d:\d\d$/);
+    expect(countdown.closest("[aria-hidden]")).not.toBeNull();
+    const before = countdown.textContent;
+    await pass(10_000);
+    expect(countdown.textContent).not.toBe(before);
+    expect(countdown.textContent).toMatch(/^01:5\d$/);
+    expect(minutes).toHaveTextContent(es.tracking.reservedForMinutes(2));
+  });
+
+  it("given the time is up, when the server says the order can no longer be paid, then the reservation is over and leads to the cart", async () => {
+    stubOrder(
+      answer(200, trackedOrder({ reservationExpiresAt: soon(3_000) })),
+      answer(200, trackedOrder({ canRetryPayment: false })),
+    );
+    await open();
+    await pass(5_000);
+
+    expect(await screen.findByRole("heading", { name: es.tracking.reservationOverTitle })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: es.tracking.pay })).not.toBeInTheDocument();
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole("button", { name: es.tracking.backToCart }));
+    expect(await screen.findByRole("dialog", { name: new RegExp(es.cart.title) })).toBeInTheDocument();
+  });
+
+  it("given a device whose clock is wrong, when the server still takes the payment, then it can be paid and the hour shows", async () => {
+    const get = stubOrder(answer(200, trackedOrder({ reservationExpiresAt: "2026-10-13T17:30:00Z" })));
+    await open();
+    const reads = () => callsTo(get, "/api/orders/{token}").length;
+    await pass(30_000);
+
+    expect(visible(es.tracking.reservedUntil("14:30"))).toBeInTheDocument();
+    expect(pay()).toBeEnabled();
+    expect(reads()).toBe(1);
+  });
+
+  it("given a card being charged, when the time is up, then the order is not read again until the answer", async () => {
+    const get = stubOrderAndKey("TEST-key", answer(200, trackedOrder({ reservationExpiresAt: soon(4_000) })));
+    vi.spyOn(api, "POST").mockImplementation((() => new Promise(() => undefined)) as never);
+    await open({ payOnSite: true });
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole("button", { name: "Pagar con la tarjeta de prueba" }));
+    await pass(20_000);
+
+    expect(screen.getByText(es.tracking.card.charging)).toBeInTheDocument();
+    expect(callsTo(get, "/api/orders/{token}")).toHaveLength(1);
+  });
+
+  it("given a payment in review, when the order can no longer be paid, then the page keeps saying it is in review", async () => {
+    stubOrderAndKey("TEST-key", answer(200, trackedOrder()), answer(200, trackedOrder({ canRetryPayment: false })));
+    stubPayOnSite(answer(200, { status: "IN_PROCESS", rejection: null }));
+    renderRoute(`/pedido/${TOKEN}`, { state: { payOnSite: true } });
+    await sendCard();
+
+    expect(await screen.findByText(es.tracking.card.inProcess)).toBeInTheDocument();
+    expect(screen.queryByText(es.tracking.reservationOverTitle)).not.toBeInTheDocument();
+  });
+
+  it("given MercadoPago's form on its way, when it takes more than the limit, then its place is drawn first and then the page says so, with WhatsApp and a retry", async () => {
+    setStoreContact({ whatsAppNumber: "5493424000000" });
+    sdk.form = "silent";
+    stubOrderAndKey("TEST-key", answer(200, trackedOrder()));
+    await open({ payOnSite: true });
+
+    expect(await screen.findByText(es.tracking.card.loading)).toBeInTheDocument();
+    expect(document.querySelector(".tracking-form-skeleton")).toHaveAttribute("aria-hidden", "true");
+    expect(ordersCss).toMatch(/\.tracking-form \{[^}]*min-height: \d+px;/);
+    expect(screen.queryByText(es.tracking.card.loadError)).not.toBeInTheDocument();
+
+    await pass(FORM_LIMIT_MS);
+
+    const alert = screen.getByText(es.tracking.card.loadError);
+    expect(alert.closest('[role="alert"]')).not.toBeNull();
+    expect(document.querySelector(".tracking-form-skeleton")).toBeNull();
+    expect(screen.getAllByRole("link", { name: es.tracking.whatsApp }).length).toBeGreaterThan(0);
+
+    // Without MercadoPago's script, only a new page brings it.
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole("button", { name: es.tracking.retry }));
+    expect(reloadPage).toHaveBeenCalledOnce();
+  });
+
+  it("given a form that broke, when it is tried again and arrives, then it shows and the message is gone", async () => {
+    Object.defineProperty(window, "MercadoPago", { value: {}, configurable: true });
+    sdk.form = "broken";
+    stubOrderAndKey("TEST-key", answer(200, trackedOrder()));
+    renderRoute(`/pedido/${TOKEN}`, { state: { payOnSite: true } });
+    await screen.findByText(es.tracking.card.loadError);
+
+    sdk.form = "ready";
+    await userEvent.click(screen.getByRole("button", { name: es.tracking.retry }));
+
+    expect(await screen.findByRole("button", { name: "Pagar con la tarjeta de prueba" })).toBeInTheDocument();
+    expect(screen.queryByText(es.tracking.card.loadError)).not.toBeInTheDocument();
+    expect(reloadPage).not.toHaveBeenCalled();
+  });
+
+  it("given a pending order, when its end is read, then Instagram waits for the payment and the receipt is promised for later", async () => {
+    setStoreContact({ instagramUrl: "https://www.instagram.com/ejemplo/" });
+    stubOrder(answer(200, trackedOrder()));
+    renderRoute(`/pedido/${TOKEN}`);
+
+    expect(await screen.findByText(new RegExp(es.tracking.emailCorrection.willSend))).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: es.tracking.instagram })).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(es.tracking.keptInOrders))).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [1001, true],
+    [2002, false],
+  ])("given a signed-in customer whose orders have #%i, when order #1001 waits for its payment, then it is told it is in Mis pedidos: %s", async (number, told) => {
+    const get = vi.spyOn(api, "GET").mockImplementation(
+      withHeader(
+        (path: string) =>
+          Promise.resolve(
+            path === "/api/account/orders"
+              ? answer(200, { orders: [{ id: "00000000-0000-0000-0000-00000000a001", number, status: "AWAITING_PAYMENT", totalCents: 1, createdAt: "2026-10-13T17:00:00Z" }], hasMore: false })
+              : (headerRead(path) ?? answer(200, trackedOrder())),
+          ),
+        answer(200, { id: "00000000-0000-0000-0000-000000000001", email: "ana@example.com", name: "Ana Pérez" }),
+      ),
+    );
+    renderRoute(`/pedido/${TOKEN}`);
+    await screen.findByRole("heading", { level: 1 });
+    await vi.waitFor(() => {
+      expect(callsTo(get, "/api/account/orders")).not.toHaveLength(0);
+    });
+    await act(() => Promise.resolve());
+
+    if (told) {
+      expect(await screen.findByText(new RegExp(es.tracking.keptInOrders))).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText(new RegExp(es.tracking.keptInOrders))).not.toBeInTheDocument();
+    }
   });
 });
 
@@ -912,9 +1109,13 @@ describe("email correction (UC-17, T-E3-23)", () => {
       params: { path: { token: TOKEN } },
       body: { email: "ana.perez@gmail.com" },
     });
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      es.tracking.emailCorrection.resent("ana.perez@gmail.com"),
-    );
+    expect(
+      (
+        await screen.findByText(
+          es.tracking.emailCorrection.resent("ana.perez@gmail.com"),
+        )
+      ).closest('[role="status"]'),
+    ).not.toBeNull();
     expect(
       screen.queryByLabelText(es.tracking.emailCorrection.label),
     ).not.toBeInTheDocument();

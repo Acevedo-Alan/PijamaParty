@@ -1,12 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { memo, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { AlertBox } from '../../components/AlertBox.tsx';
 import { ButtonProgress, type ProgressState } from '../../components/ButtonProgress.tsx';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { ArrowIcon, PadlockIcon, WarningIcon } from '../../components/LineIcons.tsx';
-import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
@@ -41,6 +39,7 @@ import {
   type ShippingForm,
 } from './checkoutForm.ts';
 import { suggestEmail } from './emailSuggestion.ts';
+import { SummaryAmounts, SummaryLine, SummarySheet } from './SummarySheet.tsx';
 import { useEmptiedCart, usePaymentProviders, usePlaceOrder, useShippingCost } from './useCheckout.ts';
 import { keepCheckoutDraft, keptCheckoutDraft } from './checkoutDraftStore.ts';
 import { useCheckoutSteps, type CheckoutSteps, type Step } from './useCheckoutSteps.ts';
@@ -245,30 +244,14 @@ function Field({
 function SummaryItem({ item }: { item: CartItem }) {
   const { product } = item;
   return (
-    <li className="checkout-summary-item">
-      {product?.image != null ? (
-        <BlurredImage
-          src={product.image.src}
-          srcSet={product.image.srcSet}
-          sizes="64px"
-          alt={es.cart.photoAlt(product.name, displayColor(product.color))}
-          {...(product.image.placeholder === undefined ? {} : { placeholder: product.image.placeholder })}
-        />
-      ) : (
-        <div className="ph" aria-hidden="true" />
-      )}
-      <div>
-        <p className="checkout-summary-name">{product?.name ?? es.cart.unknownProduct}</p>
-        {product !== null && (
-          <p className="checkout-summary-detail">{es.checkout.itemDetail(displayColor(product.color), sizeText(product.size))}</p>
-        )}
-        {/* T-E7-45: the line amount on the quantity's line, not floating beside the whole item. */}
-        <div className="checkout-summary-line">
-          <p className="checkout-summary-detail">{es.checkout.itemQuantity(item.quantity)}</p>
-          <p className="checkout-summary-amount">{formatMoney(item.unitPriceCents * item.quantity)}</p>
-        </div>
-      </div>
-    </li>
+    <SummaryLine
+      name={product?.name ?? es.cart.unknownProduct}
+      image={product?.image ?? null}
+      photoAlt={product === null ? '' : es.cart.photoAlt(product.name, displayColor(product.color))}
+      detail={product === null ? null : es.checkout.itemDetail(displayColor(product.color), sizeText(product.size))}
+      quantity={item.quantity}
+      amountCents={item.unitPriceCents * item.quantity}
+    />
   );
 }
 
@@ -299,103 +282,54 @@ interface Amounts {
  * (T-E7-38).
  */
 function Summary({ cart, amounts, payOnStore }: { cart: Cart; amounts: Amounts; payOnStore: boolean }) {
-  // T-E7-132: below 900 px it is folded over the form, under a button with the total.
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
   const remove = useRemoveCoupon();
   const panel = useCartPanel();
   const note = couponNote(cart);
   return (
-    <aside className="checkout-summary" aria-label={es.checkout.summaryTitle}>
-      <button
-        type="button"
-        className="checkout-summary-toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
-        <span>{open ? es.checkout.hideSummary : es.checkout.showSummary(formatMoney(amounts.totalCents))}</span>
-        <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9.5l6 6 6-6" />
-        </svg>
-      </button>
-      <div id={panelId} className="checkout-summary-panel" data-open={open ? '' : undefined}>
-        <OrnateCard>
-          <div className="checkout-summary-head">
-            <h2>{es.checkout.summaryTitle}</h2>
-            <button type="button" className="link-btn" aria-haspopup="dialog" onClick={panel.open}>
-              {es.checkout.backToCart}
+    <SummarySheet
+      title={es.checkout.summaryTitle}
+      totalCents={amounts.totalCents}
+      action={
+        <button type="button" className="link-btn" aria-haspopup="dialog" onClick={panel.open}>
+          {es.checkout.backToCart}
+        </button>
+      }
+    >
+      <ul className="checkout-summary-items">
+        {cart.items
+          .filter((item) => item.status === 'AVAILABLE')
+          .map((item) => (
+            <MemoSummaryItem key={item.id} item={item} />
+          ))}
+      </ul>
+      {cart.coupon !== null && (
+        <div className="checkout-coupon">
+          <div className="checkout-coupon-applied">
+            <p>{es.cart.coupon(cart.coupon.code)}</p>
+            <button
+              type="button"
+              className="link-btn"
+              aria-label={es.cart.removeCouponLabel(cart.coupon.code)}
+              disabled={remove.isPending}
+              onClick={() => {
+                remove.mutate();
+              }}
+            >
+              {es.cart.removeCoupon}
             </button>
           </div>
-          <FloralDivider />
-          <ul className="checkout-summary-items">
-            {cart.items
-              .filter((item) => item.status === 'AVAILABLE')
-              .map((item) => (
-                <MemoSummaryItem key={item.id} item={item} />
-              ))}
-          </ul>
-          {cart.coupon !== null && (
-            <div className="checkout-coupon">
-              <div className="checkout-coupon-applied">
-                <p>{es.cart.coupon(cart.coupon.code)}</p>
-                <button
-                  type="button"
-                  className="link-btn"
-                  aria-label={es.cart.removeCouponLabel(cart.coupon.code)}
-                  disabled={remove.isPending}
-                  onClick={() => {
-                    remove.mutate();
-                  }}
-                >
-                  {es.cart.removeCoupon}
-                </button>
-              </div>
-              {note !== null && <p className="checkout-coupon-note">{note}</p>}
-              <AlertBox message={remove.isError ? es.cart.couponRemoveError : null} />
-            </div>
-          )}
-          <dl className="checkout-amounts">
-            <div>
-              <dt>{es.checkout.subtotal}</dt>
-              <dd>{formatMoney(amounts.subtotalCents)}</dd>
-            </div>
-            {amounts.discountCents > 0 && (
-              <div>
-                <dt>
-                  {cart.appliedDiscount === null
-                    ? es.checkout.discount
-                    : es.checkout.discountWith(cart.appliedDiscount.code)}
-                </dt>
-                <dd>−{formatMoney(amounts.discountCents)}</dd>
-              </div>
-            )}
-            <div>
-              <dt>{es.checkout.shipping}</dt>
-              <dd>
-                {amounts.shippingCents === null
-                  ? es.checkout.shippingPending
-                  : amounts.shippingCents === 0
-                    ? <span className="checkout-free">{es.checkout.free}</span>
-                    : formatMoney(amounts.shippingCents)}
-              </dd>
-            </div>
-            <div className="checkout-total">
-              <dt>{es.checkout.total}</dt>
-              <dd>{formatMoney(amounts.totalCents)}</dd>
-            </div>
-          </dl>
-          {payOnStore && (
-            <p className="checkout-trust">
-              <PadlockIcon />
-              {es.checkout.securePayment}
-            </p>
-          )}
-        </OrnateCard>
-      </div>
-    </aside>
+          {note !== null && <p className="checkout-coupon-note">{note}</p>}
+          <AlertBox message={remove.isError ? es.cart.couponRemoveError : null} />
+        </div>
+      )}
+      <SummaryAmounts {...amounts} discountCode={cart.appliedDiscount?.code ?? null} />
+      {payOnStore && (
+        <p className="checkout-trust">
+          <PadlockIcon />
+          {es.checkout.securePayment}
+        </p>
+      )}
+    </SummarySheet>
   );
 }
 

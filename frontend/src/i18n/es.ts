@@ -793,11 +793,24 @@ export const es = {
       EXPIRED: 'Expirado',
     },
     /** The time the reservation ends, already formatted, e.g. "14:30". */
+    /** T-E7-149: before the time left, "mm:ss"; the minutes are for screen readers. */
+    reservedFor: 'Reservamos tus productos por',
+    reservedForMinutes: (minutes: number) =>
+      `Reservamos tus productos por ${minutes === 1 ? '1 minuto' : `${String(minutes)} minutos`} más.`,
     reservedUntil: (time: string) => `Reservamos tus productos hasta las ${time}. Completá el pago para confirmar la compra.`,
+    /** T-E7-149: the steps of the purchase while the order waits for its payment. */
+    steps: { cart: 'Carrito', details: 'Datos', payment: 'Pago', done: 'Listo' },
+    payTitle: 'Completá tu pago',
+    payHint: 'Es el último paso para confirmar tu compra.',
     pay: 'Pagar',
     paying: 'Abriendo el pago…',
+    /** T-E7-149: in a phone's bar, back to the card form when it is out of sight. */
+    goToPay: 'Ir a pagar',
     /** Back from an approved payment before its confirmation arrived (T-E3-11). */
+    confirmingTitle: 'Tu pago se está acreditando',
     confirmingPayment: 'Estamos confirmando tu pago. Esto puede tardar unos segundos.',
+    reservationOverTitle: 'La reserva venció',
+    backToCart: 'Volver al carrito',
     reservationOver: 'La reserva de tus productos venció y el pedido no se pagó. Podés volver a comprarlos desde la tienda.',
     providerUnavailable: 'El medio de pago no respondió. Esperá un momento y probá de nuevo.',
     tooManyAttempts: 'Hiciste muchos intentos. Esperá un minuto y probá de nuevo.',
@@ -807,9 +820,9 @@ export const es = {
     /** T-E3-29: the card typed in MercadoPago's form, inside the store's page. */
     card: {
       title: 'Pagá con tarjeta de crédito o débito',
-      safety: 'Los datos de tu tarjeta van directo a Mercado Pago: la tienda nunca los ve.',
+      safety: 'Los datos de tu tarjeta los procesa Mercado Pago',
       loading: 'Cargando el formulario de pago…',
-      loadError: 'No pudimos cargar el formulario de pago. Recargá la página y probá de nuevo.',
+      loadError: 'No pudimos cargar el formulario de pago.',
       unavailable: 'El pago con tarjeta no está disponible en este momento. Probá de nuevo más tarde.',
       /** T-E7-50: while the card is being charged, beside the waiting chibi. */
       charging: 'Procesando tu pago…',
@@ -826,7 +839,6 @@ export const es = {
       },
     },
     shipment: 'Número de seguimiento del envío',
-    items: 'Productos',
     /** An item's color, size and quantity, e.g. "Rosa · Talle M · 2 unidades". */
     itemDetail: (color: string, size: string, quantity: number) =>
       `${color} · Talle ${size} · ${quantity === 1 ? '1 unidad' : `${String(quantity)} unidades`}`,
@@ -861,15 +873,25 @@ export const es = {
       daysInSantaFe: DELIVERY_DAYS.santaFe,
       daysElsewhere: DELIVERY_DAYS.elsewhere,
       arrivesSince: 'desde que se acreditó el pago.',
-      emailSent: 'Te enviamos la confirmación y el enlace de este pedido por email.',
     },
     /** Only the order number goes in the message, never the buyer's data (T-E7-44). */
-    whatsApp: '¿Tenés alguna duda sobre tu pedido? Escribinos por WhatsApp',
+    whatsApp: 'Consultar por WhatsApp',
     whatsAppMessage: (number: number) => `¡Hola! Hice el pedido #${String(number)} y quería consultar…`,
     instagram: 'Seguinos en Instagram',
+    /** T-E7-149: the end of the page. */
+    closing: 'Seguir en la tienda',
+    keepLooking: 'Seguir mirando productos',
+    /** Before the link "Mis pedidos", only when the account has the order. */
+    keptInOrders: 'Mientras dure la reserva, encontrás este pedido en',
     /** UC-17 (T-E3-23): the buyer corrects its email; the page never shows the one the order has. */
     emailCorrection: {
-      open: '¿Escribiste mal tu email?',
+      /** T-E7-149: where the receipt goes, never which email: the page does not know it (UC-17). */
+      sent: 'Te enviamos el comprobante por email.',
+      willSend: 'Cuando se acredite el pago, te enviamos el comprobante por email.',
+      question: '¿Es otro email?',
+      /** Once the reservation is over, when no receipt is promised. */
+      mistyped: '¿Escribiste mal tu email?',
+      open: 'Corregilo',
       label: 'Tu email correcto',
       save: 'Guardar',
       saving: 'Guardando…',
