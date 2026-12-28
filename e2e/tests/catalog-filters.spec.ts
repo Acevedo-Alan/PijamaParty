@@ -18,7 +18,8 @@ test.beforeAll(async ({ browser }) => {
 
 test('the panel counts before applying, the listing follows, and the chips undo it', async ({ page }) => {
   await page.goto(`/categoria/${product.category.slug}`);
-  const opener = page.getByRole('group', { name: 'Filtrar por' }).getByRole('button', { name: 'Talle' });
+  // On a phone one button opens the panel (T-E7-141).
+  const opener = page.getByRole('button', { name: 'Filtros', exact: true });
   await opener.click();
   const panel = page.getByRole('dialog', { name: 'Filtros' });
   await expect(panel.getByRole('button', { name: 'Ver 1 resultado' })).toBeVisible();
@@ -28,6 +29,8 @@ test('the panel counts before applying, the listing follows, and the chips undo 
   await expect(opener).toBeFocused();
 
   await opener.click();
+  // It opens with no group chosen (T-E7-141).
+  await panel.getByRole('button', { name: 'Talle' }).click();
   // The labels, as a finger does: the click waits for the sheet to be still.
   await panel.locator('label', { has: page.getByRole('checkbox', { name: 'M', exact: true }) }).click();
   await expect(panel.getByRole('checkbox', { name: 'M', exact: true })).toBeChecked();

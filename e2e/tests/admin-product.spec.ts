@@ -70,5 +70,7 @@ test('a product created in the back office can be bought', async ({ browser, pag
 
   // The guest's own browser: the page fixture, never signed in.
   await buyAsGuest(page, detail, celeste, newBuyer());
+  // On a phone the order's summary is folded under its total (T-E7-149).
+  await page.getByRole('button', { name: /^Ver resumen/ }).click();
   await expect(page.getByText(productName)).toBeVisible();
 });
