@@ -607,6 +607,8 @@ export const es = {
     placeholder: 'Buscar productos',
     open: 'Buscar productos',
     close: 'Cerrar',
+    /** T-E1-38: the "×" inside the field. */
+    clear: 'Borrar lo escrito',
     title: 'Buscar',
     suggestions: 'Productos encontrados',
     /** T-E1-35: the search dialog. */
@@ -650,6 +652,8 @@ export const es = {
     audiences: { WOMEN: 'Mujer', MEN: 'Hombre', KIDS: 'Niños' },
     /** T-E7-91: the season of the navigation, summer since 2026-12-09 (winter before). */
     season: 'Temporada Verano',
+    /** T-E1-38: the same link on the small cards of the search. */
+    seasonShort: 'Verano',
     openMenu: 'Abrir menú',
     closeMenu: 'Cerrar menú',
     account: 'Tu cuenta',

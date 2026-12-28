@@ -1,6 +1,7 @@
 /* T-E1-35: what is under the search field. */
 .search-start {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   padding: var(--space-2) var(--space-4) var(--space-5);
 }
@@ -39,14 +40,26 @@
 .search-chip {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: 44px;
-  padding-inline: var(--space-4);
-  border: 1px solid var(--line-strong);
+  padding-inline: var(--space-3) var(--space-4);
+  /* T-E1-38: cream, edged with the store's stitches. */
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
   border-radius: 999px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--peach-soft) 55%, var(--surface));
   color: var(--ink);
   font-size: var(--text-md);
   text-decoration: none;
+}
+
+.search-chip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .search-recent {
@@ -98,7 +111,24 @@
 
 .search-sections {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* T-E1-38: with an odd number (an audience without products), the last card takes its whole row. */
+.search-sections li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 720px) {
+  .search-sections {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+
+  .search-sections li:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
 }
 
 .search-sections li {
@@ -118,7 +148,10 @@
 }
 
 .search-sections a {
+  overflow: hidden;
   color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   text-decoration: none;
 }
@@ -129,6 +162,81 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+}
+
+/* T-E1-38: small cards in a row to the edge of the panel; 214 px tall from the start, so nothing moves. */
+.search-newest {
+  display: flex;
+  gap: var(--space-3);
+  min-height: 214px;
+  margin: var(--space-2) calc(var(--space-4) * -1) 0;
+  padding: 3px var(--space-4) var(--space-1);
+  overflow-x: auto;
+  scroll-padding-inline: var(--space-4);
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.search-newest::-webkit-scrollbar {
+  display: none;
+}
+
+.search-newest li {
+  flex: none;
+  width: 112px;
+}
+
+.search-newest a {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.search-newest-photo {
+  display: block;
+  height: 140px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--peach-soft);
+}
+
+.search-newest-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.search-newest-name {
+  display: -webkit-box;
+  height: 36px;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+.search-newest-price {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.search-newest-price small {
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+/* T-E1-38: with the keyboard of a small phone open, the last three searches, so the popular ones are in sight too. */
+@container search (max-height: 360px) {
+  .search-recent li:nth-child(n + 4) {
+    display: none;
+  }
 }
 
 .search-results {

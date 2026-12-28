@@ -1,4 +1,4 @@
-import { Suspense, useId, useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import { Suspense, useId, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { searchText } from '../catalog/listingCriteria.ts';
@@ -18,6 +18,7 @@ export function SearchScreen({ initialText, onClose }: { initialText: string; on
   const [highlighted, setHighlighted] = useState(-1);
   const suggestions = useSuggestions(text);
   const navigate = useNavigate();
+  const field = useRef<HTMLInputElement>(null);
   const listId = useId();
   const items = suggestions.status === 'found' ? suggestions.items : [];
   const active = items[highlighted];
@@ -45,6 +46,11 @@ export function SearchScreen({ initialText, onClose }: { initialText: string; on
     }
   }
 
+  function type(next: string) {
+    setText(next);
+    setHighlighted(-1);
+  }
+
   function move(event: KeyboardEvent<HTMLInputElement>) {
     const count = items.length;
     if (event.key === 'Escape') {
@@ -67,6 +73,7 @@ export function SearchScreen({ initialText, onClose }: { initialText: string; on
             <path d="M16 16l4 4" strokeLinecap="round" />
           </svg>
           <input
+            ref={field}
             type="search"
             role="combobox"
             aria-label={es.search.label}
@@ -75,18 +82,34 @@ export function SearchScreen({ initialText, onClose }: { initialText: string; on
             aria-controls={items.length > 0 ? listId : undefined}
             aria-activedescendant={active === undefined ? undefined : `${listId}-${String(highlighted)}`}
             placeholder={es.search.placeholder}
+            inputMode="search"
             enterKeyHint="search"
             autoComplete="off"
+            autoCapitalize="off"
             maxLength={400}
             // The dialog opens to type at once.
             autoFocus
             value={text}
             onChange={(event) => {
-              setText(event.target.value);
-              setHighlighted(-1);
+              type(event.target.value);
             }}
             onKeyDown={move}
           />
+          {text !== '' && (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label={es.search.clear}
+              onClick={() => {
+                type('');
+                field.current?.focus();
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7l10 10M17 7L7 17" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
         </form>
         <button type="button" className="icon-btn search-screen-close" aria-label={es.search.close} onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
