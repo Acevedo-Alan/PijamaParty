@@ -4,7 +4,7 @@ import { Navigate, useSearchParams } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import type { AccountDeletedState } from './AccountDeletedNotice.tsx';
 import { AccountDataSection } from './AccountDataSection.tsx';
-import { SIGN_IN_PATH, SignOutButton } from './AccountLink.tsx';
+import { SignOutButton } from './AccountLink.tsx';
 import { AddressBook } from './AddressBook.tsx';
 import { ADDRESSES_KEY, fetchAddresses } from './addressBookApi.ts';
 import { PROFILE_BLOCKS } from './paths.ts';
@@ -27,6 +27,7 @@ import { PersonalDataCard } from './PersonalDataCard.tsx';
 import { initials } from './AccountArea.tsx';
 import { useCountdown, waitText } from './countdown.ts';
 import { Group } from './Group.tsx';
+import { ToSignIn } from './ToSignIn.tsx';
 import { CUSTOMER_KEY, useCustomer } from './useCustomer.ts';
 import './account.css';
 import './accountHome.css';
@@ -181,7 +182,7 @@ export function ProfilePage() {
     return <Navigate to="/" replace state={state} />;
   }
   if (customer === null || methods.data === null) {
-    return <Navigate to={SIGN_IN_PATH} replace />;
+    return <ToSignIn />;
   }
 
   const current = methods.data;

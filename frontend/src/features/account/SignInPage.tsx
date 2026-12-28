@@ -123,7 +123,7 @@ function CustomerSignIn() {
           {social.text}
         </p>
       )}
-      <SocialSignIn />
+      <SocialSignIn returnPath={returnPath} />
       <form className="account-form" onSubmit={send} noValidate>
         <AuthField id={emailId} label={es.account.email} error={emailError} icon="email">
           <input

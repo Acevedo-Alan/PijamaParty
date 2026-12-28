@@ -7,13 +7,15 @@ import { useStoreContact } from '../help/useStoreContact.ts';
 import { WhatsAppGlyph } from '../help/WhatsAppGlyph.tsx';
 import { accountIcons } from './accountIcons.tsx';
 import type { Customer } from './accountApi.ts';
-import { SIGN_IN_PATH } from './AccountLink.tsx';
 import { ADDRESSES_KEY, fetchAddresses } from './addressBookApi.ts';
 import { Group } from './Group.tsx';
-import { LastOrderCard } from './OrderCard.tsx';
+import { MyOrderCard } from './OrderCard.tsx';
+import type { MyOrderSummary } from './myOrdersApi.ts';
 import { ORDERS_PATH, PROFILE_PATH } from './paths.ts';
 import { ProfileProgressCard } from './ProfileProgressCard.tsx';
 import { profileProgress } from './profileSteps.ts';
+import { ToSignIn } from './ToSignIn.tsx';
+import { useCurrentOrders, type CurrentOrder } from './useCurrentOrders.ts';
 import { firstName, useCustomer } from './useCustomer.ts';
 import { useMyOrders } from './useMyOrders.ts';
 import { WelcomeCard } from './WelcomeCard.tsx';
@@ -23,11 +25,11 @@ import './accountHome.css';
 const messages = es.account.summary;
 
 /** "Tu último pedido" (T-E7-142): the card of "Mis pedidos" for the newest one, with the same query as that page. */
-function LastOrder() {
+function LastOrder({ currentOf }: { currentOf: (order: MyOrderSummary) => CurrentOrder }) {
   const orders = useMyOrders();
   const first = orders.data?.pages[0];
   if (first === null) {
-    return <Navigate to={SIGN_IN_PATH} replace />;
+    return <ToSignIn />;
   }
   const newest = first?.orders[0];
   return (
@@ -40,7 +42,7 @@ function LastOrder() {
       }
     >
       {newest !== undefined ? (
-        <LastOrderCard order={newest} />
+        <MyOrderCard order={newest} current={currentOf(newest)} named />
       ) : (
         <Group.Card>
           {orders.isPending && (
@@ -109,7 +111,7 @@ function Shortcuts() {
 function Profile({ customer }: { customer: Customer }) {
   const addresses = useQuery({ queryKey: ADDRESSES_KEY, queryFn: ({ signal }) => fetchAddresses(signal) });
   if (addresses.data === null) {
-    return <Navigate to={SIGN_IN_PATH} replace />;
+    return <ToSignIn />;
   }
   const progress = addresses.data === undefined ? undefined : profileProgress(customer, addresses.data);
   const complete = progress !== undefined && progress.done === progress.total;
@@ -139,13 +141,16 @@ function Profile({ customer }: { customer: Customer }) {
 export function AccountSummaryPage() {
   const customer = useCustomer();
   const first = useMyOrders().data?.pages[0];
+  const newest = first?.orders[0];
+  // Once for the page: the welcome and the card say the same of it (T-E7-151).
+  const currentOf = useCurrentOrders(newest === undefined ? undefined : [newest]);
   const [searchParams] = useSearchParams();
   const social = searchParams.get('social');
   if (social !== null) {
     return <Navigate to={`${PROFILE_PATH}?${new URLSearchParams({ social }).toString()}`} replace />;
   }
   if (customer === null) {
-    return <Navigate to={SIGN_IN_PATH} replace />;
+    return <ToSignIn />;
   }
   // The orders start at once, beside the customer's own request: they need nothing of its answer, and send a visitor
   // who is not signed in to sign in by themselves.
@@ -154,9 +159,9 @@ export function AccountSummaryPage() {
       <title>{`${es.account.myAccountLink} | ${es.store.name}`}</title>
       <WelcomeCard
         name={customer === undefined ? undefined : firstName(customer.name)}
-        newest={first === undefined || first === null ? undefined : (first.orders[0] ?? null)}
+        newest={first === undefined || first === null ? undefined : newest === undefined ? null : { number: newest.number, current: currentOf(newest) }}
       />
-      <LastOrder />
+      <LastOrder currentOf={currentOf} />
       <Shortcuts />
       {customer !== undefined && <Profile customer={customer} />}
     </div>

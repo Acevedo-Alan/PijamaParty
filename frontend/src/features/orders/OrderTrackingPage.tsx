@@ -7,22 +7,22 @@ import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
-import { StatusBadge } from '../account/OrderCard.tsx';
 import { useIsMyOrder } from '../account/useIsMyOrder.ts';
 import { trackPurchase } from '../analytics/checkoutEvents.ts';
 import { useCartPanel } from '../cart/CartPanelContext.tsx';
-import { displayColor } from '../catalog/displayText.ts';
+import { displayColor, displayProductName } from '../catalog/displayText.ts';
 import { sizeText } from '../catalog/sizeText.ts';
 import { SummaryAmounts, SummaryLine, SummarySheet } from '../checkout/SummarySheet.tsx';
 import { CardPanel, PayFeedback } from './CardPanel.tsx';
 import { DeliveryBlock, isPaid, OrderClosing, OrderProgress, OrderWhatsApp, PaidHeader } from './OrderConfirmation.tsx';
 import { orderIcons } from './orderIcons.tsx';
+import { orderState } from './orderState.ts';
+import { OrderStatusBadge } from './OrderStatusBadge.tsx';
 import type { EmailCorrectionAnswer, OrderStatus, RetryAnswer, TrackedOrder } from './orderTrackingApi.ts';
 import { PurchaseSteps } from './PurchaseSteps.tsx';
 import { goToPayment } from './redirect.ts';
 import { ReservationNotice } from './ReservationNotice.tsx';
 import { useCorrectEmail, useRetryPayment, useTrackedOrder } from './useTrackedOrder.ts';
-import '../account/accountHome.css';
 import './orders.css';
 
 /** Why the last tap on "Pagar" did not leave the store; nothing while it works or after a redirect. */
@@ -82,11 +82,22 @@ function useConfirmingPayment(): boolean {
  * the card form (T-E3-29), open at once after the checkout; with MODO, at its checkout. Right after an approved return
  * it says the payment is being confirmed instead.
  */
-function PaymentPanel({ token, order, confirming }: { token: string; order: TrackedOrder; confirming: boolean }) {
+function PaymentPanel({
+  token,
+  order,
+  confirming,
+  inReview,
+  onInReview,
+}: {
+  token: string;
+  order: TrackedOrder;
+  confirming: boolean;
+  inReview: boolean;
+  onInReview: () => void;
+}) {
   const retry = useRetryPayment(token);
   const location = useLocation();
   const [onSite, setOnSite] = useState(() => payOnSiteState(location.state));
-  const [inReview, setInReview] = useState(false);
 
   function pay() {
     retry.mutate(undefined, {
@@ -129,9 +140,7 @@ function PaymentPanel({ token, order, confirming }: { token: string; order: Trac
         <CardPanel
           token={token}
           order={order}
-          onInReview={() => {
-            setInReview(true);
-          }}
+          onInReview={onInReview}
         />
       ) : (
         <OrnateCard className="checkout-card tracking-card">
@@ -321,11 +330,15 @@ function TrackedOrderView({ token, order, confirming }: { token: string; order: 
   usePurchaseEvent(order);
   const { status } = order;
   const paid = isPaid(status);
+  // A payment in review or being confirmed keeps the order awaiting it, whatever the reservation says.
+  const [inReview, setInReview] = useState(false);
+  const awaited = order.canRetryPayment || confirming || inReview;
+  const state = orderState(status, awaited ? 'on' : 'over');
   const payable = status === 'AWAITING_PAYMENT' && (order.canRetryPayment || confirming);
   const keptInOrders = useIsMyOrder(order.number, payable);
   return (
     <div className="tracking-layout">
-      <title>{`${es.tracking.title(order.number)} | ${es.store.name}`}</title>
+      <title>{es.account.orders.pageTitle(order.number)}</title>
       <div className="tracking-head">
         {isPaid(status) ? (
           <PaidHeader order={order} status={status} />
@@ -334,14 +347,22 @@ function TrackedOrderView({ token, order, confirming }: { token: string; order: 
             <p className="tracking-greeting">{es.tracking.greeting(capitalizeWords(order.buyerFirstName))}</p>
             <h1>{es.tracking.title(order.number)}</h1>
             <FloralDivider />
-            <StatusBadge status={status} />
+            <OrderStatusBadge state={state} />
           </>
         )}
         {payable && <PurchaseSteps />}
       </div>
       <div className="tracking-main">
         {isPaid(status) && <OrderProgress status={status} />}
-        <PaymentPanel token={token} order={order} confirming={confirming} />
+        <PaymentPanel
+          token={token}
+          order={order}
+          confirming={confirming}
+          inReview={inReview}
+          onInReview={() => {
+            setInReview(true);
+          }}
+        />
         {order.shipmentTrackingNumber !== null && (
           <dl className="tracking-shipment">
             <dt>{es.tracking.shipment}</dt>
@@ -356,9 +377,9 @@ function TrackedOrderView({ token, order, confirming }: { token: string; order: 
             {order.items.map((item, index) => (
               <SummaryLine
                 key={index}
-                name={item.productName}
+                name={displayProductName(item.productName)}
                 image={item.image}
-                photoAlt={es.cart.photoAlt(item.productName, item.color)}
+                photoAlt={es.cart.photoAlt(displayProductName(item.productName), displayColor(item.color))}
                 detail={es.checkout.itemDetail(displayColor(item.color), sizeText(item.size))}
                 quantity={item.quantity}
                 amountCents={item.lineTotalCents}

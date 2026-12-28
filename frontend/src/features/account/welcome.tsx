@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { Toast } from '../../components/motion/Toast.tsx';
 import { es } from '../../i18n/es.ts';
+import { returnPathOf } from './returnPath.ts';
 import { NOTICE_MS } from './signOutFlow.tsx';
 import { firstName, useCustomer } from './useCustomer.ts';
 
@@ -21,28 +23,32 @@ const WelcomeContext = createContext<Welcome | null>(null);
 
 const PROVIDER_MARK = 'pijamaparty.welcome-after-provider';
 
-/** Called as the visitor leaves for a provider; without storage (a private window) there is simply no welcome. */
-export function markProviderSignIn(): void {
+/**
+ * Called as the visitor leaves for a provider, with the page it should come back to (T-E7-151), as the provider always
+ * returns to the home page; without storage (a private window) there is simply no welcome.
+ */
+export function markProviderSignIn(returnPath = '/'): void {
   try {
-    sessionStorage.setItem(PROVIDER_MARK, '');
+    sessionStorage.setItem(PROVIDER_MARK, returnPath);
   } catch {
     // No welcome then.
   }
 }
 
-/** Whether a provider sign-in was started in this tab; the mark goes either way, so it greets once. */
-function takeProviderMark(): boolean {
+/** Where a provider sign-in started in this tab goes back to, or null without one; the mark goes, so it greets once. */
+function takeProviderMark(): string | null {
   try {
-    const marked = sessionStorage.getItem(PROVIDER_MARK) !== null;
+    const marked = sessionStorage.getItem(PROVIDER_MARK);
     sessionStorage.removeItem(PROVIDER_MARK);
     return marked;
   } catch {
-    return false;
+    return null;
   }
 }
 
 export function WelcomeProvider({ children }: { children: ReactNode }) {
   const customer = useCustomer();
+  const navigate = useNavigate();
   // Each welcome has its own id, so a second sign-in in the same visit greets again.
   const [notice, setNotice] = useState<{ name: string; id: number } | null>(null);
   const [shownId, setShownId] = useState<number | null>(null);
@@ -59,14 +65,18 @@ export function WelcomeProvider({ children }: { children: ReactNode }) {
       return undefined;
     }
     const timer = window.setTimeout(() => {
-      if (takeProviderMark() && customer !== null) {
+      const returnPath = takeProviderMark();
+      if (returnPath !== null && customer !== null) {
         greet(customer.name);
+        if (window.location.pathname === '/' && returnPathOf(returnPath) !== '/') {
+          void navigate(returnPathOf(returnPath), { replace: true });
+        }
       }
     }, 0);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [customer, greet]);
+  }, [customer, greet, navigate]);
 
   // After the commit that put the status region on the page, so screen readers announce what then enters it.
   useEffect(() => {

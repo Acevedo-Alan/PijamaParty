@@ -2,8 +2,7 @@ import { Chibi } from '../../components/chibi/Chibi.tsx';
 import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { es } from '../../i18n/es.ts';
-import type { MyOrderSummary } from './myOrdersApi.ts';
-import { usePendingPayment } from './usePendingPayment.ts';
+import type { CurrentOrder } from './useCurrentOrders.ts';
 
 const messages = es.account.summary.welcome;
 
@@ -15,16 +14,21 @@ export function partOfDay(hour: number): 'morning' | 'afternoon' | 'night' {
   return hour < 13 ? 'morning' : 'afternoon';
 }
 
+interface NewestOrder {
+  number: number;
+  current: CurrentOrder;
+}
+
 /** What the last order is doing, in the store's voice; its real status is in its card, under this. */
-function useOrderLine(newest: MyOrderSummary | null | undefined): string {
-  const payment = usePendingPayment(newest ?? undefined);
+function orderLine(newest: NewestOrder | null | undefined): string {
   if (newest === undefined) {
     return es.account.summary.intro;
   }
   if (newest === null) {
     return messages.noOrders;
   }
-  return messages.order[payment.state === 'over' ? 'EXPIRED' : newest.status](newest.number);
+  const { status, state } = newest.current;
+  return messages.order[state.group === 'expired' ? 'EXPIRED' : status](newest.number);
 }
 
 function Sky({ night }: { night: boolean }) {
@@ -52,9 +56,8 @@ function Sky({ night }: { night: boolean }) {
  * T-E7-127, T-E7-150: the summary's welcome: the greeting and the sky of the customer's hour, and what its last order
  * is doing. `newest` is undefined until the orders are read and null without any: then the chibi sleeps.
  */
-export function WelcomeCard({ name, newest }: { name: string | undefined; newest: MyOrderSummary | null | undefined }) {
+export function WelcomeCard({ name, newest }: { name: string | undefined; newest: NewestOrder | null | undefined }) {
   const part = partOfDay(new Date().getHours());
-  const line = useOrderLine(newest);
   return (
     <OrnateCard className={part === 'night' ? 'account-welcome is-night' : 'account-welcome'}>
       <Sky night={part === 'night'} />
@@ -62,7 +65,7 @@ export function WelcomeCard({ name, newest }: { name: string | undefined; newest
       <div className="account-welcome-text">
         <h1>{name === undefined ? es.account.myAccountLink : messages.greeting[part](name)}</h1>
         <FloralDivider />
-        <p className="account-intro">{line}</p>
+        <p className="account-intro">{orderLine(newest)}</p>
       </div>
     </OrnateCard>
   );

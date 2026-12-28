@@ -13,6 +13,11 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 export const accountIcons = {
+  cross: (
+    <Icon>
+      <path d="m7 7 10 10M17 7 7 17" />
+    </Icon>
+  ),
   bag: (
     <Icon>
       <path d="M5.5 8.5h13l1 11h-15l1-11ZM9 8.5V7a3 3 0 0 1 6 0v1.5" />

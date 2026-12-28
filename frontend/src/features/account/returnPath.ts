@@ -9,12 +9,18 @@ export function signInBackTo(path: string): string {
 }
 
 /**
- * Where to go once signed in: the path given, only when it is one of this store (a single leading "/"), so the link
- * cannot send the customer to another site; "/" otherwise. "//host" and "/\host" are other sites to a browser.
+ * Where to go once signed in: the path given, only when a browser would read it as one of this store, so the link
+ * cannot send the customer to another site; "/" otherwise. "//host", "/\\host" and "/<tab>/host" are other sites to a
+ * browser, so it is read as a browser reads it.
  */
 export function returnPathOf(value: string | null): string {
-  if (value === null || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) {
+  if (value?.startsWith('/') !== true) {
     return '/';
   }
-  return value;
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : '/';
+  } catch {
+    return '/';
+  }
 }

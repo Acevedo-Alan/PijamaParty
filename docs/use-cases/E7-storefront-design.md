@@ -778,7 +778,18 @@ Where this section and the two around it differ, this one holds. It changes no A
   - The welcome greets by the browser's hour ("Buen día" from 6, "Buenas tardes" from 13, "Buenas noches" from 20), with a sun and clouds or a moon and stars, and says what the last order is doing, with no request of its own. Without orders the chibi sleeps. The sky does not move.
   - The timeline is a sewn thread; its steps are still a list with text, the current one marked. Its line speaks in the store's voice, also once delivered.
   - On a computer the current section is a full pill, and the line over "Salir" is sand.
-- Left out until the API has the data: the date of each step of the timeline, the reservation and the payment of an order placed in another tab or device, and a dot on the avatar for a recent change of status.
+- **One state, and the order's detail (T-E7-151, asked on 2026-12-28; frontend only). Where it differs from the points above, this one holds:**
+  - One function (`orderState`) gives an order's name, color, explanation, main action and group, from its status and what is known of its reservation; the summary, the list, the detail and `/pedido` all show it with one badge. An order awaiting payment whose time is over is "Vencido" everywhere, as an expired one, whose status is now called "Vencido" too, also in the back office. When the detail or the tracking link says another status than the list, the list is read again.
+  - Expired: "El plazo para pagar venció y los productos volvieron al stock." The second half shows only once the server expired the order, as that is when it releases the stock (UC-16); in the minute before, only the first half.
+  - "Volver a armar el pedido", "Volver a comprar" and "Volver a pedir" no longer open the cart: the page says what went in, with the old and the new price where it changed, and what did not, and then offers "Ver mi carrito". An item whose price changed goes in, at today's price.
+  - The detail: "Estado del pedido" (badge, thread, explanation, action), "Envío" only with a tracking number, "Productos"; then the amounts, address, payment method and help, in a sticky column on a computer; then the number with "Copiar", the date and time, and the account's email and phone. The thread of an expired order is cut at "Pago", marked "Vencido".
+  - A delivered order offers "Volver a comprar" and, with the store's WhatsApp, "Pedir cambio o devolución", with the order's number written. It states no terms: the policy is linked in the help.
+  - On a phone an order that can be paid from this tab has "Completar pago" in a bar at the bottom.
+  - Items read as in the catalog: names in title case and no "Único".
+  - "Mis pedidos" filters: "Todos", "En curso", "Entregados", "Vencidos". In "Todos" the expired ones are together at the end, folded. The cancelled ones are only in "Todos".
+  - The title is "Pedido #N · Pijama Party". The heading takes the focus once the order arrives. Another customer's order and one that does not exist read the same.
+  - A visitor sent to sign in from an account page comes back to it, also through Google or Facebook. The way back is read as a browser would, and only paths of this store are taken.
+- Left out until the API has the data: the order's own contact email and phone, the date of each step of the timeline, the reservation and the payment of an order placed in another tab or device, and a dot on the avatar for a recent change of status.
 
 **Acceptance criteria**
 - Given an old link to `/cuenta/direcciones` or `/cuenta/datos`, when it opens, then the browser is on that block of `/cuenta/perfil` (T-E7-142).
@@ -793,6 +804,9 @@ Where this section and the two around it differ, this one holds. It changes no A
 - Given an expired or cancelled order, when its card shows, then it is quieter and offers "Volver a pedir"; one on its way is not and does not (T-E7-147).
 - Given the order placed in this tab with its reservation on, when "Resumen" opens, then "Completar pago" leads to it and its token is nowhere in the page; given one placed elsewhere, then it is paid from the email (T-E7-150).
 - Given the server says the reservation is over, when the order shows, then it says so and offers to build it again (T-E7-150).
+- Given an order in each state, when the summary, the list, its detail and its tracking link open, then all of them show the same one state (T-E7-151).
+- Given an order placed again, when its items go to the cart, then the page names what went, any new price and what did not, before the cart (T-E7-151).
+- Given a visitor who opens an order's page, when it signs in, then it is back on it; given a way back to another site, then it goes home (T-E7-151).
 - Given an hour of the day, when "Resumen" opens, then the greeting and the sky are of that hour; without orders the chibi sleeps (T-E7-150).
 - Given a guest on step 1 of the checkout, when it shows, then "Ingresá para usar tus datos guardados." links to the sign-in page and back (T-E7-146).
 

@@ -68,6 +68,8 @@ function ProviderMark({ provider }: { provider: SignInProvider }) {
 }
 
 interface SocialSignInProps {
+  /** The page to come back to once signed in; the home page without it. */
+  returnPath?: string;
   /** Only these providers, when given (the link confirmation page offers the one just linked). */
   only?: SignInProvider[];
   /** Whether the email form follows, so the buttons end with "o con tu email". */
@@ -78,7 +80,7 @@ interface SocialSignInProps {
  * UC-27 (T-E4-14): "Continuar con Google" and "Continuar con Facebook", only for the enabled providers. Each one is a
  * whole-page navigation to the provider, which comes back to the storefront signed in. Never in the checkout.
  */
-export function SocialSignIn({ only, beforeForm = true }: SocialSignInProps) {
+export function SocialSignIn({ only, beforeForm = true, returnPath }: SocialSignInProps) {
   const providers = useSignInProviders().filter((provider) => only === undefined || only.includes(provider));
   if (providers.length === 0) {
     return null;
@@ -91,7 +93,9 @@ export function SocialSignIn({ only, beforeForm = true }: SocialSignInProps) {
           className={`social-button social-${provider.toLowerCase()}`}
           href={signInWithProviderUrl(provider)}
           // T-E7-72: the store greets the customer when the provider brings it back signed in.
-          onClick={markProviderSignIn}
+          onClick={() => {
+            markProviderSignIn(returnPath);
+          }}
         >
           <ProviderMark provider={provider} />
           {messages.continueWith(PROVIDER_NAMES[provider])}

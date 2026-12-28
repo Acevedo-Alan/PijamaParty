@@ -51,6 +51,6 @@ test('a rejected payment keeps the stock reserved until the reservation expires'
 
   await expect.poll(() => admin.availableUnits(product.slug, variant.id), { timeout: 30_000 }).toBe(1);
   await page.reload();
-  await expect(page.getByText('Expirado', { exact: true })).toBeVisible();
+  await expect(page.getByText('Vencido', { exact: true })).toBeVisible();
   expect(await emailsTo(buyer.email)).toEqual([]);
 });

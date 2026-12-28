@@ -116,7 +116,7 @@ function trackedOrder(status: OrderStatus, number = 1001): TrackedOrderResponse 
     province: 'SANTA_FE',
     reservationExpiresAt: '2026-10-13T17:30:00Z',
     shipmentTrackingNumber: null,
-    canRetryPayment: false,
+    canRetryPayment: status === 'AWAITING_PAYMENT',
   };
 }
 

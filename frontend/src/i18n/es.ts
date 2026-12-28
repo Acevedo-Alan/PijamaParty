@@ -790,7 +790,7 @@ export const es = {
       SHIPPED: 'Enviado',
       DELIVERED: 'Entregado',
       CANCELLED: 'Cancelado',
-      EXPIRED: 'Expirado',
+      EXPIRED: 'Vencido',
     },
     /** The time the reservation ends, already formatted, e.g. "14:30". */
     /** T-E7-149: before the time left, "mm:ss"; the minutes are for screen readers. */
@@ -839,9 +839,8 @@ export const es = {
       },
     },
     shipment: 'Número de seguimiento del envío',
-    /** An item's color, size and quantity, e.g. "Rosa · Talle M · 2 unidades". */
-    itemDetail: (color: string, size: string, quantity: number) =>
-      `${color} · Talle ${size} · ${quantity === 1 ? '1 unidad' : `${String(quantity)} unidades`}`,
+    /** After an item's color and size, e.g. "Rosa · Talle M · 2 unidades". */
+    units: (quantity: number) => (quantity === 1 ? '1 unidad' : `${String(quantity)} unidades`),
     subtotal: 'Subtotal',
     discountWith: (code: string) => `Descuento ${code}`,
     discount: 'Descuento',
@@ -1215,7 +1214,10 @@ export const es = {
       photos: 'Productos del pedido',
       morePhotos: (count: number) => `y ${String(count)} más`,
       cancelledNote: 'Este pedido se canceló.',
-      expiredNote: 'La reserva venció.',
+      /** T-E7-151: once the server expired it, its stock is back (UC-16); in the minute before, it is not yet. */
+      expiredNote: 'El plazo para pagar venció y los productos volvieron al stock.',
+      overdueNote: 'El plazo para pagar venció.',
+      payInTime: 'Completá el pago antes de que se termine el tiempo.',
       /** T-E7-150: an order awaiting payment, and one whose reservation is over. */
       pay: 'Completar pago',
       rebuild: 'Volver a armar el pedido',
@@ -1234,6 +1236,27 @@ export const es = {
       trackingNumber: 'Número de seguimiento',
       /** T-E4-19: who collected the payment. */
       paidWith: { MERCADOPAGO: 'Pagado con Mercado Pago', MODO: 'Pagado con MODO' },
+      /** T-E7-151: the detail. */
+      pageTitle: (order: number) => `Pedido #${String(order)} · Pijama Party`,
+      stateTitle: 'Estado del pedido',
+      stepPayment: 'Pago',
+      summary: 'Resumen',
+      paymentMethod: 'Método de pago',
+      returnRequest: {
+        action: 'Pedir cambio o devolución',
+        message: (order: number) => `¡Hola! Quiero pedir un cambio o una devolución de mi pedido #${String(order)}.`,
+      },
+      data: {
+        title: 'Datos del pedido',
+        number: 'Número de pedido',
+        copy: 'Copiar',
+        copyNumber: 'Copiar el número de pedido',
+        placed: 'Fecha y hora',
+        email: 'Email de tu cuenta',
+        phone: 'Teléfono de tu cuenta',
+      },
+      /** T-E7-151: the expired orders, folded at the end of the list. */
+      expiredGroup: (count: number) => `Vencidos (${String(count)})`,
       loadingOrder: 'Cargando tu pedido…',
       loadOrderError: 'No pudimos cargar tu pedido.',
       notFoundTitle: 'No encontramos tu pedido',
@@ -1251,7 +1274,9 @@ export const es = {
         all: 'Todos',
         ongoing: 'En curso',
         delivered: 'Entregados',
+        expired: 'Vencidos',
         none: {
+          expired: 'No tenés pedidos vencidos.',
           ongoing: 'No tenés pedidos en curso.',
           delivered: 'Todavía no tenés pedidos entregados.',
           soFar: 'No hay ninguno entre los pedidos cargados. Tocá "Ver más" para buscar en los anteriores.',
@@ -1263,7 +1288,11 @@ export const es = {
         /** T-E7-147: on the card of a closed order. */
         short: 'Volver a pedir',
         adding: 'Agregando…',
-        someAdded: 'Agregamos al carrito lo que hay. Esto no:',
+        /** T-E7-151: what went, what did not and any new price, before the cart. */
+        someAdded: 'Entraron al carrito:',
+        someMissing: 'No entraron:',
+        went: (product: string, units: number) => `${product}: ${units === 1 ? '1 unidad' : `${String(units)} unidades`}.`,
+        newPrice: (before: string, now: string) => `Cambió de precio: antes ${before}, ahora ${now}.`,
         noneAdded: 'No pudimos agregar nada al carrito:',
         noStock: (product: string) => `${product}: sin stock por ahora.`,
         partly: (product: string, added: number, wanted: number) =>
@@ -1274,7 +1303,7 @@ export const es = {
       /** T-E7-143: the end of an order's detail. */
       help: {
         title: '¿Necesitás ayuda?',
-        whatsApp: 'Ayuda con este pedido por WhatsApp',
+        whatsApp: 'Ayuda con este pedido',
         message: (order: number) => `¡Hola! Necesito ayuda con mi pedido #${String(order)}.`,
         returns: 'Cambios y devoluciones',
         withdrawal: 'Botón de arrepentimiento',

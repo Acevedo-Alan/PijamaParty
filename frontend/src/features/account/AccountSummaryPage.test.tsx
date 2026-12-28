@@ -141,7 +141,8 @@ describe('the last order and the welcome (T-E7-150)', () => {
 
     const last = await lastOrder();
     expect(await last.findByRole('button', { name: REBUILD })).toBeInTheDocument();
-    expect(last.getByText(orders.expiredNote)).toBeInTheDocument();
+    expect(last.getByText(orders.overdueNote)).toBeInTheDocument();
+    expect(last.getByText(es.tracking.statuses.EXPIRED)).toBeInTheDocument();
     expect(last.queryByRole('link', { name: PAY })).not.toBeInTheDocument();
     expect(screen.getByText(summary.welcome.order.EXPIRED(1001))).toBeInTheDocument();
   });

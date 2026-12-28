@@ -14,9 +14,16 @@ export interface MissingItem {
   reason: 'noStock' | 'failed';
 }
 
+/** What of an item went to the cart, at today's price. */
+export interface AddedItem {
+  item: MyOrderItem;
+  quantity: number;
+  unitPriceCents: number;
+}
+
 export interface ReorderAnswer {
   /** The items that went to the cart, whole or in part. */
-  added: number;
+  added: AddedItem[];
   missing: MissingItem[];
 }
 
@@ -38,7 +45,7 @@ export function useReorder() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (items: readonly MyOrderItem[]): Promise<ReorderAnswer> => {
-      const answer: ReorderAnswer = { added: 0, missing: [] };
+      const answer: ReorderAnswer = { added: [], missing: [] };
       for (const found of await Promise.all(items.map(find))) {
         const { item } = found;
         if ('failed' in found) {
@@ -58,7 +65,9 @@ export function useReorder() {
             continue;
           }
           showChangedCart(queryClient, added.cart);
-          answer.added += 1;
+          const unitPriceCents =
+            added.cart.items.find((each) => each.variantId === variant.id)?.unitPriceCents ?? variant.priceCents;
+          answer.added.push({ item, quantity, unitPriceCents });
           if (quantity < item.quantity) {
             answer.missing.push({ item, added: quantity, reason: 'noStock' });
           }
@@ -68,8 +77,7 @@ export function useReorder() {
             name: item.productName,
             size: item.size,
             color: item.color,
-            unitPriceCents:
-              added.cart.items.find((each) => each.variantId === variant.id)?.unitPriceCents ?? variant.priceCents,
+            unitPriceCents,
             quantity,
           });
         } catch {

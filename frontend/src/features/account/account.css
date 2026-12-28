@@ -1183,11 +1183,6 @@ body:has(.auth-page) {
   margin-top: var(--space-4);
 }
 
-.my-order-date {
-  margin-top: calc(var(--space-2) * -1);
-  color: var(--ink-soft);
-}
-
 /* T-E7-64: "‹ Mis pedidos", at the top of an order's detail. */
 .my-order-back {
   display: inline-flex;
@@ -1238,21 +1233,6 @@ body:has(.auth-page) {
 .my-order-items .tracking-item-amount,
 .my-order-items .tracking-amounts {
   font-variant-numeric: tabular-nums;
-}
-
-.my-order-items .tracking-amounts {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--line);
-}
-
-.my-order-paid-with {
-  color: var(--ink-soft);
-  font-size: var(--text-md);
-}
-
-.my-order-address p + p {
-  color: var(--ink-soft);
 }
 
 /* UC-27 (T-E4-14): "Continuar con Google" and "Continuar con Facebook", above the email form. */
@@ -1839,28 +1819,6 @@ body:has(.auth-page) {
 
 .order-card-status {
   font-size: var(--text-md);
-}
-
-.order-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.order-dot-paid,
-.order-dot-delivered {
-  background: var(--sage-ink);
-}
-
-.order-dot-awaiting_payment {
-  background: var(--dot-pending);
-}
-
-.order-dot-cancelled,
-.order-dot-expired {
-  background: var(--sand-ink);
 }
 
 .order-card-body {

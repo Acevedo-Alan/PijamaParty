@@ -162,12 +162,12 @@ describe('my orders (UC-22, T-E4-07)', () => {
 
     expect(router.state.location.pathname).toBe(`/cuenta/pedidos/${SECOND}`);
     expect(await screen.findByRole('heading', { name: 'Pedido #1002' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: messages.shipment })).toHaveTextContent(es.tracking.statuses.SHIPPED);
+    expect(screen.getByRole('region', { name: messages.stateTitle })).toHaveTextContent(es.tracking.statuses.SHIPPED);
     const items = screen.getByRole('region', { name: messages.items });
     expect(within(items).getByText('Pijama Luna')).toBeInTheDocument();
-    expect(within(items).getByText(es.tracking.discountWith('VERANO10'))).toBeInTheDocument();
-    expect(within(items).getByText('$ 40.500')).toBeInTheDocument();
-    const address = screen.getByRole('region', { name: messages.address });
+    const address = screen.getByRole('region', { name: messages.summary });
+    expect(within(address).getByText(es.tracking.discountWith('VERANO10'))).toBeInTheDocument();
+    expect(within(address).getByText('$ 40.500')).toBeInTheDocument();
     expect(address).toHaveTextContent('San Martín 1234, piso 3, depto. B');
     expect(address).toHaveTextContent('Santa Fe, Santa Fe (S3000ABC)');
     const shipment = screen.getByRole('region', { name: messages.shipment });
@@ -255,7 +255,7 @@ describe('my orders (UC-22, T-E4-07)', () => {
     ]);
     const deliveredSteps = within(delivered).getAllByRole('listitem');
     expect(deliveredSteps.filter((step) => step.classList.contains('is-reached'))).toHaveLength(4);
-    expect(delivered.querySelector('.order-progress-caption')).toHaveTextContent(messages.now.DELIVERED);
+    expect(delivered).toHaveTextContent(messages.now.DELIVERED);
     expect(within(delivered).queryByRole('link', { name: new RegExp(messages.trackAtCorreo) })).not.toBeInTheDocument();
   });
 
@@ -351,8 +351,8 @@ describe('my orders (UC-22, T-E4-07)', () => {
     );
     renderRoute(`/cuenta/pedidos/${SECOND}`);
 
-    const items = await screen.findByRole('region', { name: messages.items });
-    expect(within(items).getByText('Pagado con Mercado Pago')).toBeInTheDocument();
+    const summary = await screen.findByRole('region', { name: messages.summary });
+    expect(within(summary).getByText('Pagado con Mercado Pago')).toBeInTheDocument();
   });
 
   it('given an order awaiting payment, when its detail opens, then it names no one who collected it (T-E4-19)', async () => {
@@ -434,17 +434,24 @@ describe('an order, solved from its detail (T-E7-143)', () => {
     expect(screen.queryByRole('link', { name: 'Pijama Sol' })).not.toBeInTheDocument();
   });
 
-  it('given every item in stock, when "Volver a comprar" is pressed, then each goes to the cart and its panel opens', async () => {
+  it('given every item in stock, when "Volver a comprar" is pressed, then the page says what went to the cart and leads to it (T-E7-151)', async () => {
     stubShop({ status: 'DELIVERED' }, { 'Pijama Luna': { slug: 'pijama-luna', variants: [variant('PL-M-ROSA', 'v1', 5)] } });
     const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(200, CART));
     renderRoute(`/cuenta/pedidos/${SECOND}`);
 
     await userEvent.click(await screen.findByRole('button', { name: messages.reorder.action }));
 
-    expect(await screen.findByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
+    const notice = (await screen.findByText(messages.reorder.someAdded)).closest('[role="status"]');
+    expect(notice).toHaveFocus();
+    expect(notice).toHaveTextContent(messages.reorder.went('Pijama Luna (Rosa · Talle M)', 2));
+    // It was 20.000 when ordered and is 21.000 now.
+    expect(notice).toHaveTextContent(/Cambió de precio: antes \$\s20\.000, ahora \$\s21\.000\./);
+    expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith('/api/cart/items', { body: { variantId: 'v1', quantity: 2 } });
-    expect(screen.queryByText(messages.reorder.someAdded)).not.toBeInTheDocument();
+    expect(screen.queryByText(messages.reorder.someMissing)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: messages.reorder.seeCart }));
+    expect(await screen.findByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
   });
 
   it('given one item short of stock and another without any, when "Volver a comprar" is pressed, then what there is goes and the page names the rest', async () => {
@@ -509,12 +516,51 @@ describe('an order, solved from its detail (T-E7-143)', () => {
     expect(help.queryByRole('link', { name: messages.help.whatsApp })).not.toBeInTheDocument();
   });
 
-  it('given a delivered order, when its detail opens, then "Entregado" is said once', async () => {
+  it('given a delivered order and the store\'s WhatsApp, when its detail opens, then a return is asked for with the order\'s number, beside "Volver a comprar" (T-E7-151)', async () => {
+    setStoreContact({ whatsAppNumber: '5493424000000' });
     stubShop({ status: 'DELIVERED' }, {});
     renderRoute(`/cuenta/pedidos/${SECOND}`);
 
-    const shipment = await screen.findByRole('region', { name: messages.shipment });
-    expect(within(shipment).getAllByText('Entregado')).toHaveLength(1);
+    const state = within(await screen.findByRole('region', { name: messages.stateTitle }));
+    const request = await state.findByRole('link', { name: messages.returnRequest.action });
+    expect(decodeURIComponent(request.getAttribute('href') ?? '')).toBe(
+      `https://wa.me/5493424000000?text=${messages.returnRequest.message(1002)}`,
+    );
+    expect(state.getByRole('button', { name: messages.reorder.action })).toBeInTheDocument();
+  });
+
+  it('given a product without colors stored in capitals, when the detail opens, then it reads as in the catalog, without "Único" (T-E7-151)', async () => {
+    stubShop({ items: [{ ...LUNA, productName: 'REMERA STITCH', color: 'Único', size: '10', quantity: 1 }] }, {});
+    renderRoute(`/cuenta/pedidos/${SECOND}`);
+
+    const items = await screen.findByRole('region', { name: messages.items });
+    expect(within(items).getByText('Remera Stitch')).toBeInTheDocument();
+    expect(within(items).getByText('Talle 10 · 1 unidad')).toBeInTheDocument();
+    expect(items).not.toHaveTextContent(/único/i);
+  });
+
+  it('given a customer that moves from the list to an order, when it arrives, then the title, the focus and its data are the order\'s (T-E7-151)', async () => {
+    stubOrders(
+      () => answer(200, { orders: [summary(SECOND, 1002, '2026-10-14T15:00:00Z', 'PAID', 100)], hasMore: false }),
+      () => answer(200, detail({ status: 'PAID', shipmentTrackingNumber: null })),
+    );
+    renderRoute('/cuenta/pedidos');
+    await userEvent.click(await screen.findByRole('link', { name: `${messages.viewDetail} · Pedido #1002` }));
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Pedido #1002' });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(document.title).toBe('Pedido #1002 · Pijama Party');
+    const data = within(screen.getByRole('region', { name: messages.data.title }));
+    expect(data.getByText('14/10/2026, 12:00')).toBeInTheDocument();
+    expect(data.getByText('ana@example.com')).toBeInTheDocument();
+    expect(data.getByRole('button', { name: messages.data.copyNumber })).toBeInTheDocument();
+    // "Envío" waits for a tracking number.
+    expect(screen.queryByRole('region', { name: messages.shipment })).not.toBeInTheDocument();
+    const nav = within(screen.getByRole('navigation', { name: es.account.area.navigation }));
+    expect(nav.getByRole('link', { name: es.account.area.summary })).not.toHaveAttribute('aria-current');
+    expect(nav.getByRole('link', { name: es.account.area.orders })).toHaveAttribute('aria-current', 'page');
   });
 });
 
@@ -586,6 +632,28 @@ describe('the filter of "Mis pedidos" (T-E7-144)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: messages.filter.delivered }));
     expect(numbers()).toEqual(['Pedido #1002']);
+  });
+
+  it('given expired orders, when "Mis pedidos" opens, then they are together and folded at the end, and "Vencidos" shows them (T-E7-151)', async () => {
+    stubOrders(() =>
+      answer(200, {
+        orders: [
+          summary(SECOND, 1003, '2026-10-14T15:00:00Z', 'EXPIRED', 100),
+          summary(FIRST, 1002, '2026-10-13T15:00:00Z', 'DELIVERED', 100),
+          summary('00000000-0000-0000-0000-00000000a003', 1001, '2026-10-12T15:00:00Z', 'EXPIRED', 100),
+        ],
+        hasMore: false,
+      }),
+    );
+    renderRoute('/cuenta/pedidos');
+
+    const group = (await screen.findByText(messages.expiredGroup(2))).closest('details');
+    expect(group).not.toHaveAttribute('open');
+    expect(group?.querySelectorAll('article')).toHaveLength(2);
+
+    await userEvent.click(screen.getByRole('button', { name: messages.filter.expired }));
+    expect(numbers()).toEqual(['Pedido #1003', 'Pedido #1001']);
+    expect(screen.queryByText(messages.expiredGroup(2))).not.toBeInTheDocument();
   });
 
   it.each([

@@ -53,7 +53,7 @@ describe('sign-in and registration with Google and Facebook (UC-27, T-E4-14)', (
     });
     await userEvent.click(google);
 
-    expect(sessionStorage.getItem('pijamaparty.welcome-after-provider')).toBe('');
+    expect(sessionStorage.getItem('pijamaparty.welcome-after-provider')).toBe('/');
     sessionStorage.clear();
   });
 
