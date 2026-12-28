@@ -342,6 +342,12 @@ function focusOnce(element: HTMLElement | null) {
 const STEPS = ['AWAITING_PAYMENT', 'PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'] as const satisfies readonly OrderStatus[];
 
 /**
+ * How long an unpaid order holds its stock (UC-16), set when it is placed and never moved. Its last change would not
+ * do as the day it expired: linking it to an account later is a change too.
+ */
+const RESERVATION_MS = 30 * 60 * 1000;
+
+/**
  * What happened to the order, step by step, each with its date when there is one: the order keeps when it was placed
  * and delivered, "Actividad" when it was prepared and shipped, and nothing the back office reads says when it was paid.
  * An order that ended without a sale has one line instead.
@@ -349,14 +355,14 @@ const STEPS = ['AWAITING_PAYMENT', 'PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'] 
 function History({ order }: { order: AdminOrder }) {
   const recorded = useStepDates(order);
   if (order.status === 'EXPIRED' || order.status === 'CANCELLED') {
-    const ended = formatDayMonthOf(recorded.CANCELLED ?? order.updatedAt);
+    const expired = formatDayMonthOf(new Date(order.createdAt.getTime() + RESERVATION_MS));
     return (
       <p className="m-0 rounded-md bg-muted px-3 py-2 text-[13px] text-muted-foreground">
         {order.status === 'CANCELLED'
-          ? messages.cancelledOn(ended)
+          ? messages.cancelled(recorded.CANCELLED === undefined ? null : formatDayMonthOf(recorded.CANCELLED))
           : order.alerts.includes('PAID_AFTER_CLOSING')
-            ? messages.expiredOn(ended)
-            : messages.expiredUnpaid(ended)}
+            ? messages.expiredOn(expired)
+            : messages.expiredUnpaid(expired)}
       </p>
     );
   }

@@ -264,7 +264,7 @@ describe('order detail (UC-18)', () => {
   });
 
   it('given an expired order, when opened, then one line says when it expired without a payment, and it offers nothing (T-E8-46)', async () => {
-    stub({ [DETAIL]: answer(200, order({ status: 'EXPIRED', nextStatuses: [] })) });
+    stub({ [DETAIL]: answer(200, order({ status: 'EXPIRED', nextStatuses: [], updatedAt: '2026-11-20T15:00:00Z' })) });
 
     await openOrder();
 
