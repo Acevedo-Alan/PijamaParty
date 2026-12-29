@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,8 +81,8 @@ class FileSystemImageStore implements ImageStore, AdultsPhotos {
     }
 
     /**
-     * By the file of the widest rendition, which is written last, so a photo still being saved does not show. The time is
-     * the file's own, which a restored backup keeps.
+     * Only photos with all their files: one still being saved, or with a file lost, does not show. The time is that of the
+     * widest one's file, which a restored backup keeps.
      */
     @Override
     public List<StorageKey> newestFirst() {
@@ -92,7 +94,10 @@ class FileSystemImageStore implements ImageStore, AdultsPhotos {
             Map<StorageKey, FileTime> found = new HashMap<>();
             for (Path file : files) {
                 String name = file.getFileName().toString();
-                found.put(new StorageKey(name.substring(0, name.length() - suffix.length())), Files.getLastModifiedTime(file));
+                StorageKey key = new StorageKey(name.substring(0, name.length() - suffix.length()));
+                if (ProductImage.WIDTHS.stream().allMatch(width -> Files.exists(directory.resolve(key.fileName(width))))) {
+                    lastModified(file).ifPresent(time -> found.put(key, time));
+                }
             }
             return found.entrySet().stream()
                 .sorted(Map.Entry.<StorageKey, FileTime>comparingByValue().reversed())
@@ -100,6 +105,15 @@ class FileSystemImageStore implements ImageStore, AdultsPhotos {
                 .toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Empty when it has just been deleted: another photo replaced it meanwhile. */
+    private static Optional<FileTime> lastModified(Path file) throws IOException {
+        try {
+            return Optional.of(Files.getLastModifiedTime(file));
+        } catch (NoSuchFileException e) {
+            return Optional.empty();
         }
     }
 

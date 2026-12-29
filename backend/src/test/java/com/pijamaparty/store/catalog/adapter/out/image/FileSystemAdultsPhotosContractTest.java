@@ -6,6 +6,7 @@ import com.pijamaparty.store.catalog.application.AdultsPhotoKey;
 import com.pijamaparty.store.catalog.application.AdultsPhotos;
 import com.pijamaparty.store.catalog.application.AdultsPhotosContractTest;
 import com.pijamaparty.store.catalog.application.ImageStore;
+import com.pijamaparty.store.catalog.domain.ProductImage;
 import com.pijamaparty.store.catalog.domain.StorageKey;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +16,8 @@ import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FileSystemAdultsPhotosContractTest extends AdultsPhotosContractTest {
 
@@ -48,13 +51,24 @@ class FileSystemAdultsPhotosContractTest extends AdultsPhotosContractTest {
             AdultsPhotoKey.PREFIX + "c", AdultsPhotoKey.PREFIX + "b", AdultsPhotoKey.PREFIX + "a");
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {400, 600, 800, 1200})
+    void givenAFileOfThePhotoLost_whenListed_thenThePhotoIsLeftOut(int lost) throws IOException {
+        written("a", Instant.parse("2026-12-28T09:00:00Z"));
+        Files.delete(uploads.resolve(AdultsPhotoKey.PREFIX + "a-" + lost + ".webp"));
+
+        assertThat(files.newestFirst()).isEmpty();
+    }
+
     @Test
     void givenNoUploadsDirectoryYet_whenListed_thenThereIsNone() {
         assertThat(new FileSystemImageStore(uploads.resolve("nested").toString()).newestFirst()).isEmpty();
     }
 
     private void written(String name, Instant at) throws IOException {
-        Path file = Files.write(uploads.resolve(AdultsPhotoKey.PREFIX + name + "-1200.webp"), new byte[] {1});
-        Files.setLastModifiedTime(file, FileTime.from(at));
+        for (int width : ProductImage.WIDTHS) {
+            Path file = Files.write(uploads.resolve(AdultsPhotoKey.PREFIX + name + "-" + width + ".webp"), new byte[] {1});
+            Files.setLastModifiedTime(file, FileTime.from(at));
+        }
     }
 }

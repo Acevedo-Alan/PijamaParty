@@ -80,12 +80,14 @@ export function AudienceCards({ sort }: AudienceCardsProps) {
   const inSight = useNearScreen(section, '0px');
   const counts = useAudienceCounts(AUDIENCES, near);
   const adultsPhoto = useAdultsPhoto(near);
+  // UC-32: a chosen photo whose file does not load gives way to the store's own.
+  const [lostPhoto, setLostPhoto] = useState<string | null>(null);
   const [inView, setInView] = useState(0);
   const hasProducts = useHasProducts();
   // Each card with its count, which is asked for in the order of all of them.
   const cards = AUDIENCE_CARDS.map((card, index) => ({
     ...card,
-    photo: card.audience !== 'ADULTS' || adultsPhoto === null ? card.photo : adultsPhoto,
+    photo: card.audience !== 'ADULTS' || adultsPhoto === null || adultsPhoto?.src === lostPhoto ? card.photo : adultsPhoto,
     count: counts[index],
   })).filter(({ audience }) =>
     hasProducts(audience),
@@ -117,7 +119,7 @@ export function AudienceCards({ sort }: AudienceCardsProps) {
                 aria-describedby={text === '' ? undefined : `${countId}-${audience}`}
               >
                 {photo !== undefined && (
-                  <img src={photo.src} srcSet={photo.srcSet} sizes={CARD_SIZES} alt="" loading="lazy" decoding="async" />
+                  <img src={photo.src} srcSet={photo.srcSet} sizes={CARD_SIZES} alt="" loading="lazy" decoding="async" onError={() => { setLostPhoto(photo.src); }} />
                 )}
                 <span className="audience-text">
                   <span className="audience-name">{es.audiences[audience]}</span>

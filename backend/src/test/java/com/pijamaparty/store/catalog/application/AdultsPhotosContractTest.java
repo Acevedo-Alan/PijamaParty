@@ -27,9 +27,14 @@ public abstract class AdultsPhotosContractTest {
 
     @Test
     void givenPhotosOfTheCard_whenListed_thenTheyAreTheCompleteOnesUntilDeleted() {
-        StorageKey key = AdultsPhotoKey.of(UploadKey.of(UUID.randomUUID()));
-        store().save(key, List.of(new ImageProcessor.Rendition(400, new byte[] {1})));
-        assertThat(photos().newestFirst()).as("still being saved").isEmpty();
+        StorageKey key = AdultsPhotoKey.of(UploadKey.of(UUID.randomUUID()), new byte[] {1});
+        for (int width : ProductImage.WIDTHS) {
+            store().save(key, List.of(new ImageProcessor.Rendition(width, new byte[] {1})));
+            if (width != ProductImage.WIDTHS.getLast()) {
+                assertThat(photos().newestFirst()).as("still being saved").isEmpty();
+            }
+        }
+        store().delete(key);
 
         save(key);
         assertThat(photos().newestFirst()).containsExactly(key);

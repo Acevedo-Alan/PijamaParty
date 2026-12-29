@@ -34,7 +34,7 @@ class ReplaceAdultsPhotoService implements ReplaceAdultsPhoto {
         if (ImageFormat.detect(command.content()).isEmpty()) {
             return new Result.UnsupportedFormat();
         }
-        StorageKey key = AdultsPhotoKey.of(command.uploadKey());
+        StorageKey key = AdultsPhotoKey.of(command.uploadKey(), command.content());
         List<StorageKey> previous = photos.newestFirst();
         if (previous.contains(key)) {
             return new Result.AlreadyUploaded();

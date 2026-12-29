@@ -208,6 +208,26 @@ describe('home page (UC-30)', () => {
       });
     });
 
+    it('given a chosen photo whose file is gone, when it does not load, then the card shows the store\'s own (T-E7-156)', async () => {
+      const intersect = stubIntersections();
+      const files = [400, 600, 800, 1200].map((width) => ({ width, url: `/uploads/home-adults-1-${String(width)}.webp` }));
+      stubCatalogApi({ listings: [listed([])], adultsPhoto: answer(200, { files }) });
+      renderRoute('/');
+      await screen.findByRole('region', { name: es.home.audienceTitle });
+      intersect();
+      const photo = () => card('Adultos').querySelector('img');
+      await waitFor(() => {
+        expect(photo()?.getAttribute('src')).toContain('/uploads/');
+      });
+
+      const lost = photo();
+      if (lost !== null) {
+        fireEvent.error(lost);
+      }
+
+      expect(photo()?.getAttribute('src')).toContain('audience-adults-640');
+    });
+
     it('given the phone\'s sideways row, when it is scrolled to the second card and back, then the indicator follows', () => {
       stubCatalogApi({ listings: [listed([])] });
       renderRoute('/');

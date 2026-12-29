@@ -27,7 +27,7 @@ public class InMemoryImageStore implements ImageStore, AdultsPhotos {
     public List<StorageKey> newestFirst() {
         return saved.stream()
             .filter(key -> key.value().startsWith(AdultsPhotoKey.PREFIX))
-            .filter(key -> files.containsKey(key.fileName(ProductImage.WIDTHS.getLast())))
+            .filter(key -> ProductImage.WIDTHS.stream().allMatch(width -> files.containsKey(key.fileName(width))))
             .toList();
     }
 
