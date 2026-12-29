@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { memo, useId, useState } from 'react';
+import { memo, useId, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { StatusBadge, StatusDot } from '../../components/ui/StatusBadge.tsx';
 import { Switch } from '../../components/ui/Switch.tsx';
@@ -7,7 +7,7 @@ import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { shownTone, STOCK_TONE } from './statusTone.ts';
 import type { ListReturn } from './listReturn.ts';
-import { gapsOf } from './productReadiness.ts';
+import { gapsOf, type ProductGap } from './productReadiness.ts';
 import { setPublished, type ProductSummary } from './productsApi.ts';
 import { ProductThumb } from './ProductThumb.tsx';
 import { usePublishQuestion } from './usePublishQuestion.tsx';
@@ -16,14 +16,19 @@ const messages = esAdmin.productList;
 
 /**
  * What a product lacks (T-E1-30): the first gap and how many more, or that it is ready to publish. A published one
- * without gaps already says so.
+ * without gaps already says so. Hidden and without stock is where every product starts, so that one is calm (T-E8-55).
  */
-function ReadinessBadge({ product }: { product: ProductSummary }) {
-  const [first, ...rest] = gapsOf(product);
+function ReadinessBadge({ product, gaps }: { product: ProductSummary; gaps: ProductGap[] }) {
+  const [first, ...rest] = gaps;
   if (first !== undefined) {
-    return <StatusBadge tone="wait">{esAdmin.productSteps.gap(first, rest.length)}</StatusBadge>;
+    return <StatusBadge tone={first === 'stock' ? 'off' : 'wait'}>{esAdmin.productSteps.gap(first, rest.length)}</StatusBadge>;
   }
   return product.published ? null : <StatusBadge tone="good">{messages.ready}</StatusBadge>;
+}
+
+/** The whole name as a tooltip, only when the row cuts it (T-E8-55); screen readers always read it whole. */
+function nameWhenCut({ currentTarget: name }: MouseEvent<HTMLAnchorElement>) {
+  name.title = name.scrollWidth > name.clientWidth ? name.textContent : '';
 }
 
 interface ProductRowProps {
@@ -80,6 +85,10 @@ export const ProductRow = memo(function ProductRow({
     }
   }
 
+  // "Sin stock" is said once (T-E8-55): in red beside the price when the store shows it, or by the badge when hidden.
+  const gaps = gapsOf(product).filter((gap) => gap !== 'stock' || !product.published);
+  const soldOut = product.availableUnits <= 0;
+
   return (
     <li
       className={selected ? 'admin-card product-row selected' : 'admin-card product-row'}
@@ -97,7 +106,7 @@ export const ProductRow = memo(function ProductRow({
       </label>
       <ProductThumb coverUrl={product.coverUrl} />
       <div className="product-row-main">
-        <Link to={`/admin/productos/${product.id}`} state={opened} className="product-row-name">
+        <Link to={`/admin/productos/${product.id}`} state={opened} className="product-row-name" onMouseEnter={nameWhenCut}>
           {product.name}
         </Link>
         <p className="admin-card-meta">
@@ -107,13 +116,15 @@ export const ProductRow = memo(function ProductRow({
       <p className="product-row-price">
         {product.fromPriceCents === null ? messages.noPrice : messages.from(formatMoney(product.fromPriceCents))}
       </p>
-      <p className={product.availableUnits > 0 ? 'product-row-stock' : 'product-row-stock none'}>
-        {product.availableUnits <= 0 && <StatusDot tone={STOCK_TONE.OUT} className="mr-1.5" />}
-        {esAdmin.stockOverview.availableUnits(product.availableUnits)}
-      </p>
+      {gaps[0] !== 'stock' && (
+        <p className={soldOut && product.published ? 'product-row-stock none' : 'product-row-stock'}>
+          {soldOut && <StatusDot tone={product.published ? STOCK_TONE.OUT : 'off'} className="mr-1.5" />}
+          {esAdmin.stockOverview.availableUnits(product.availableUnits)}
+        </p>
+      )}
       <div className="product-badges">
         <StatusBadge tone={shownTone(product.published)}>{product.published ? messages.published : messages.hidden}</StatusBadge>
-        <ReadinessBadge product={product} />
+        <ReadinessBadge product={product} gaps={gaps} />
       </div>
       <div className="product-row-actions">
         {product.published && (

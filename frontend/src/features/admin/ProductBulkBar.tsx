@@ -22,6 +22,9 @@ export function ProductBulkBar({ selected, categories, onDone, onClear }: Produc
   const { ask, dialog } = useConfirm();
   const publishing = usePublishQuestion();
   const busy = progress !== null;
+  // Only what would change is counted: publishing leaves the published ones alone.
+  const hidden = selected.filter((product) => !product.published).length;
+  const published = selected.length - hidden;
 
   /** What the administrator confirms first: how many change, and what is worth knowing before publishing (UC-06). */
   function confirmed(action: BulkAction, products: ProductSummary[]): Promise<boolean> {
@@ -50,7 +53,7 @@ export function ProductBulkBar({ selected, categories, onDone, onClear }: Produc
   }
 
   return (
-    <section className="bulk-bar" aria-label={messages.label}>
+    <section className="bulk-bar product-bulk" aria-label={messages.label}>
       {dialog}
       {publishing.dialog}
       <p className="bulk-count" role="status">
@@ -61,20 +64,20 @@ export function ProductBulkBar({ selected, categories, onDone, onClear }: Produc
             : messages.selected(selected.length)}
       </p>
       <div className="bulk-actions">
-        <button type="button" className="btn" disabled={busy} onClick={() => void run({ kind: 'publish' })}>
-          {messages.publish}
+        <button type="button" className="btn" disabled={busy || hidden === 0} onClick={() => void run({ kind: 'publish' })}>
+          {messages.publish(hidden)}
         </button>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void run({ kind: 'hide' })}>
-          {messages.hide}
+        <button type="button" className="btn btn-secondary" disabled={busy || published === 0} onClick={() => void run({ kind: 'hide' })}>
+          {messages.hide(published)}
         </button>
         <select
-          aria-label={messages.category}
+          aria-label={messages.category(selected.length)}
           value=""
           disabled={busy}
           onChange={(event) => void run({ kind: 'category', categoryId: event.target.value })}
         >
           <option value="" disabled>
-            {messages.category}
+            {messages.category(selected.length)}
           </option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>

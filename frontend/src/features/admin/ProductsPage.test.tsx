@@ -31,6 +31,8 @@ function complete(id: string, name: string, overrides: Record<string, unknown> =
   };
 }
 
+const chip = (label: string, count: number) => `${label} ${String(count)}`;
+
 const names = () => screen.getAllByRole('listitem').map((row) => within(row).getAllByRole('link')[0]?.textContent);
 
 async function fillNewProduct() {
@@ -76,7 +78,7 @@ describe('product list and creation (UC-06)', () => {
 
     expect(await screen.findByRole('link', { name: 'Pijama Luna' })).toBeInTheDocument();
     expect(screen.getByText(messages.hidden)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: messages.chip(messages.allReadiness, 2) })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: chip(messages.allProducts, 2) })).toBeInTheDocument();
     expect(api.callsTo('GET /api/admin/catalog/products').map((call) => call.options.params?.query)).toEqual([
       { page: 0 },
       { page: 1 },
@@ -98,7 +100,7 @@ describe('product list and creation (UC-06)', () => {
         hasMore: false,
       }),
     });
-    renderRoute('/admin/productos');
+    const { router } = renderRoute('/admin/productos');
 
     const rowOf = async (name: string) =>
       within((await screen.findByRole('link', { name })).closest('li') as HTMLElement);
@@ -106,9 +108,15 @@ describe('product list and creation (UC-06)', () => {
     expect((await rowOf('Sin fotos')).getByText('Falta: fotos')).toBeInTheDocument();
     expect((await rowOf('Completo')).getByText(messages.ready)).toBeInTheDocument();
     expect((await rowOf('En la tienda')).queryByText(messages.ready)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: messages.chip(messages.readinessOptions.NO_PHOTOS, 2) }));
+    await userEvent.click(screen.getByRole('button', { name: chip(messages.readinessOptions.NO_PHOTOS, 2) }));
     expect(names()).toEqual(['Sin stock ni fotos', 'Sin fotos']);
-    await userEvent.click(screen.getByRole('button', { name: messages.chip(messages.readinessOptions.READY, 1) }));
+    // With the published ones only, each chip counts what is left; "Todos" lets go of both.
+    await userEvent.click(screen.getByRole('button', { name: chip(messages.states.PUBLISHED, 1) }));
+    expect(names()).toEqual(['Sin fotos']);
+    expect(router.state.location.search).toBe('?falta=NO_PHOTOS&estado=PUBLISHED');
+    await userEvent.click(screen.getByRole('button', { name: chip(messages.allProducts, 4) }));
+    expect(names()).toHaveLength(4);
+    await userEvent.click(screen.getByRole('button', { name: chip(messages.readinessOptions.READY, 1) }));
     expect(names()).toEqual(['Completo']);
     expect(api.callsTo('GET /api/admin/catalog/products')).toHaveLength(1);
   });
@@ -127,11 +135,10 @@ describe('product list and creation (UC-06)', () => {
       page: 0,
       q: 'corazón',
       category: robes,
-      state: 'HIDDEN',
       stock: 'OUT',
     });
     expect(screen.getByLabelText(messages.search)).toHaveValue('corazón');
-    expect(screen.getByLabelText(messages.state)).toHaveValue('HIDDEN');
+    expect(screen.getByRole('button', { name: chip(messages.states.HIDDEN, 0) })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText(messages.stock)).toHaveValue('OUT');
     expect(await screen.findByRole('option', { name: form.inactiveCategory('Batas') })).toBeInTheDocument();
     expect(screen.getByLabelText(messages.category)).toHaveValue(robes);
@@ -279,6 +286,27 @@ describe('product list and creation (UC-06)', () => {
     expect(within(bata).queryByRole('link', { name: messages.viewInStore('Bata') })).not.toBeInTheDocument();
   });
 
+  it('given products without stock, when listed, then it is said once: in red for a published one, calmly for a hidden one (T-E8-55)', async () => {
+    const out = { inStock: false, availableUnits: 0 };
+    open([
+      complete('p-1', 'Publicado', { ...out, published: true }),
+      complete('p-2', 'Escondido', out),
+      complete('p-3', 'Sin nada', { ...out, priced: false, fromPriceCents: null }),
+    ]);
+    const rowOf = async (name: string) => within((await screen.findByRole('link', { name })).closest('li') as HTMLElement);
+    const noUnits = esAdmin.stockOverview.availableUnits(0);
+
+    const published = await rowOf('Publicado');
+    expect(published.getByText(noUnits)).toHaveClass('none');
+    expect(published.queryByText(/Falta/)).not.toBeInTheDocument();
+    const hidden = await rowOf('Escondido');
+    expect(hidden.queryByText(noUnits)).not.toBeInTheDocument();
+    expect(hidden.getByText('Falta: stock').closest('[data-tone]')).toHaveAttribute('data-tone', 'off');
+    const bare = await rowOf('Sin nada');
+    expect(bare.getByText(noUnits)).not.toHaveClass('none');
+    expect(bare.getByText('Falta: precio +1').closest('[data-tone]')).toHaveAttribute('data-tone', 'wait');
+  });
+
   it('given the switch of a row, when pressed, then the product is published without reading the list again; one the server refuses says why (T-E8-40)', async () => {
     const api = open([complete('p-1', 'Pijama Luna'), complete('p-2', 'Bata', { priced: false })], {
       'POST /api/admin/catalog/products/{id}/publish': [answer(200, adminProduct({ published: true })), problem(409)],
@@ -321,7 +349,9 @@ describe('product list and creation (UC-06)', () => {
     fireEvent(dialog, new Event('cancel', { cancelable: true }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(toggle).toHaveFocus();
+    await vi.waitFor(() => {
+      expect(toggle).toHaveFocus();
+    });
     expect(toggle).not.toBeChecked();
     expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
   });
@@ -333,7 +363,8 @@ describe('product list and creation (UC-06)', () => {
       { 'POST /api/admin/catalog/products/{id}/publish': answer(200, adminProduct({ published: true })) },
     );
     await userEvent.click(await screen.findByRole('checkbox', { name: messages.selectPage }));
-    await userEvent.click(screen.getByRole('button', { name: messages.bulk.publish }));
+    expect(screen.getByRole('button', { name: messages.bulk.hide(1) })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: messages.bulk.publish(2) }));
 
     const dialog = await screen.findByRole('dialog', { name: '2 de los 3 productos que elegiste no tienen stock' });
     expect(dialog).toHaveAccessibleDescription(`${noStock.textMany} ${noStock.already(1)}`);
@@ -353,10 +384,10 @@ describe('product list and creation (UC-06)', () => {
     const bar = within(screen.getByRole('region', { name: messages.bulk.label }));
     expect(bar.getByRole('status')).toHaveTextContent(messages.bulk.selected(3));
 
-    await userEvent.click(bar.getByRole('button', { name: messages.bulk.publish }));
+    await userEvent.click(bar.getByRole('button', { name: messages.bulk.publish(2) }));
 
     expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription('Sin precio, no se van a poder publicar: 1.');
-    await answerDialog('¿Publicar 2 productos?', messages.bulk.publish);
+    await answerDialog('¿Publicar 2 productos?', 'Publicar');
     expect(await screen.findByText(messages.bulk.done.publish(1))).toBeInTheDocument();
     expect(screen.getByText(`: ${messages.bulk.reasons.needsPrice}`)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: messages.select('Bata') })).toBeChecked();
@@ -370,8 +401,8 @@ describe('product list and creation (UC-06)', () => {
       'PUT /api/admin/catalog/products/{id}': answer(200, adminProduct({ categoryId: 'c-2' })),
     });
     await userEvent.click(await screen.findByRole('checkbox', { name: messages.select('Pijama Luna') }));
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: messages.bulk.category }), 'c-2');
-    await answerDialog('¿Pasar 1 producto a "Batas"?', messages.bulk.category);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: messages.bulk.category(1) }), 'c-2');
+    await answerDialog('¿Pasar 1 producto a "Batas"?', 'Cambiar categoría');
 
     expect(await screen.findByText(messages.bulk.done.category(1))).toBeInTheDocument();
     expect(await screen.findByText(`Batas · ${messages.variants(2)}`)).toBeInTheDocument();

@@ -12,12 +12,13 @@ interface SummaryPage {
 /**
  * T-E8-40: every product the server's filters let through. The first page shows as soon as it arrives; the rest are
  * read behind it, so the counters, the sorting and the pages cover the whole list. `complete` says when they do.
+ * The state and what is missing are filtered here (productListView.ts), as their chips count every product.
  */
-export function useProductList({ q, categoryId, state, stock }: Omit<ProductListFilter, 'readiness'>) {
+export function useProductList({ q, categoryId, stock }: Omit<ProductListFilter, 'readiness' | 'state'>) {
   const query = useInfiniteQuery({
-    queryKey: [...LIST_KEY, q, categoryId, state, stock],
+    queryKey: [...LIST_KEY, q, categoryId, stock],
     queryFn: ({ pageParam, signal }) =>
-      fetchProductSummaries({ q, categoryId, state, stock, readiness: null }, pageParam, signal),
+      fetchProductSummaries({ q, categoryId, state: null, stock, readiness: null }, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (last, _pages, page) => (last.hasMore ? page + 1 : undefined),
   });

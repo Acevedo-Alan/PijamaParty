@@ -23,42 +23,16 @@
   height: 48px;
 }
 
-.readiness-chips {
+/* T-E8-55: the chips over the list: the state and what is missing. */
+.product-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.readiness-chips button {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.readiness-chips button[aria-pressed='true'] {
-  border-color: var(--accent-text);
-  background: var(--accent-text);
-  color: var(--on-accent);
-}
-
-.readiness-chips button:focus-visible,
 .bulk-clear:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .readiness-chips button:hover:not([aria-pressed='true']) {
-    border-color: var(--accent-text);
-    background: var(--rose-soft);
-  }
 }
 
 .product-select-all {
@@ -201,14 +175,42 @@
   grid-area: error;
 }
 
+/* One line of about 64 px per product (T-E8-55). */
 @media (min-width: 1080px) {
   .admin-card.product-row {
-    grid-template-columns: 44px 56px minmax(0, 1fr) 112px 84px 232px 96px;
+    grid-template-columns: 44px 44px minmax(0, 1fr) 112px 96px 232px 96px;
     grid-template-areas:
       'check thumb main price stock badges actions'
       'error error error error error error error';
     gap: 0 12px;
+    min-height: 64px;
     padding-block: 8px;
+  }
+
+  .product-row .product-thumb {
+    width: 44px;
+    height: 44px;
+  }
+
+  .product-row .product-thumb-chibi {
+    width: 38px;
+    height: 38px;
+  }
+
+  .product-row .product-row-main a.product-row-name {
+    display: block;
+    min-height: 24px;
+    overflow: hidden;
+    line-height: 24px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .product-row .product-row-main .admin-card-meta {
+    overflow: hidden;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .product-row-stock {
@@ -290,7 +292,7 @@
 
 /* On a phone the chips are one row that slides, so the list starts higher. */
 @media (max-width: 639px) {
-  .readiness-chips {
+  .product-chips {
     flex-wrap: nowrap;
     overflow-x: auto;
     margin-inline: -20px;
@@ -300,7 +302,29 @@
     scrollbar-width: none;
   }
 
-  .readiness-chips button {
+  .product-chips button {
     flex: none;
+  }
+
+  /* The count and "Quitar selección" on one line, then the two buttons, then the category: less of the list covered. */
+  .product-bulk .bulk-actions {
+    display: contents;
+  }
+
+  .product-bulk .bulk-clear {
+    order: -1;
+  }
+
+  .product-bulk .bulk-count {
+    order: -2;
+  }
+
+  .product-bulk .btn {
+    flex: 1 1 40%;
+  }
+
+  .product-bulk select {
+    flex: 1 1 100%;
+    max-width: none;
   }
 }

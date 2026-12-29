@@ -1,4 +1,4 @@
-import { PRODUCT_READINESS, type ProductReadiness, type ProductSummary } from './productsApi.ts';
+import type { ProductReadiness, ProductState, ProductSummary } from './productsApi.ts';
 
 /** T-E8-40: how the product list is sorted; the first is the default, as the server gives them. */
 export const PRODUCT_SORTS = ['newest', 'name', 'leastStock'] as const;
@@ -23,26 +23,22 @@ export function isAt(product: ProductSummary, readiness: ProductReadiness): bool
   }
 }
 
-/** How many products are at each stage. */
-export function countByReadiness(products: readonly ProductSummary[]): Record<ProductReadiness, number> {
-  const counts: Record<ProductReadiness, number> = { NO_PRICE: 0, NO_STOCK: 0, NO_PHOTOS: 0, READY: 0 };
-  for (const product of products) {
-    for (const readiness of PRODUCT_READINESS) {
-      if (isAt(product, readiness)) {
-        counts[readiness] += 1;
-      }
-    }
-  }
-  return counts;
+/** What the chips over the list let through (T-E8-55): the published or the hidden ones, and those at a stage. */
+export interface ProductChips {
+  state: ProductState | null;
+  readiness: ProductReadiness | null;
 }
 
-/** The products at a stage, sorted; ties keep the server's order, newest first. */
-export function listed(
-  products: readonly ProductSummary[],
-  readiness: ProductReadiness | null,
-  sort: ProductSort,
-): ProductSummary[] {
-  const shown = readiness === null ? [...products] : products.filter((product) => isAt(product, readiness));
+export function through(products: readonly ProductSummary[], { state, readiness }: ProductChips): ProductSummary[] {
+  return products.filter(
+    (product) =>
+      (state === null || product.published === (state === 'PUBLISHED')) && (readiness === null || isAt(product, readiness)),
+  );
+}
+
+/** The products the chips let through, sorted; ties keep the server's order, newest first. */
+export function listed(products: readonly ProductSummary[], chips: ProductChips, sort: ProductSort): ProductSummary[] {
+  const shown = through(products, chips);
   switch (sort) {
     case 'newest':
       return shown;

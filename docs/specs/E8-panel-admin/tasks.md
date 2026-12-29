@@ -61,6 +61,7 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-51** Un solo nombre, "Admin", en la barra, el menú del celular y las pestañas del navegador ("Pedidos · Admin"; pedido del dueño el 2026-12-29).
 - [x] **T-E8-52** Los textos del Backoffice dicen "panel" ("Ingresar al panel", "Buscar en el panel"; pedido del dueño el 2026-12-29).
 - [x] **T-E8-53** (UC-39) Las preguntas del panel usan el diálogo propio y no el del navegador, que ofrece "No permitir que pregunte nuevamente" y después responde que no en silencio. ESLint rechaza `confirm`, `alert` y `prompt` (pedido del dueño el 2026-12-29).
+- [x] **T-E8-55** (UC-06) Lista de Productos más clara: "Sin stock" se dice una sola vez (rojo si está publicado, gris si está oculto), filas de unos 64 px en la computadora con el nombre completo en un cartelito cuando se corta, chips "Publicados" y "Ocultos" junto a los que ya había, y la barra de los elegidos con la cantidad en cada acción (pedido del dueño el 2026-12-29).
 - [x] **T-E8-54** (UC-06) Publicar sin stock pregunta con una tarjeta de la tienda y el chibi dormido: "Cargar stock", "Publicar igual" o "Cancelar"; en lote dice cuántos de los elegidos no tienen (pedido del dueño el 2026-12-29).
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**

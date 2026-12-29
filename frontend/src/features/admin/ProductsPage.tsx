@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
+import { FilterChip } from '../../components/ui/FilterChip.tsx';
 import { FilterBar, FilterBarActions, FilterBarMore } from '../../components/ui/FilterBar.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { ListEmpty } from './ListEmpty.tsx';
@@ -9,7 +10,7 @@ import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import type { BulkAction, BulkResult } from './bulkProducts.ts';
 import { ProductBulkBar } from './ProductBulkBar.tsx';
-import { countByReadiness, listed, PRODUCT_SORTS, PRODUCTS_PER_PAGE } from './productListView.ts';
+import { listed, PRODUCT_SORTS, PRODUCTS_PER_PAGE, through, type ProductChips } from './productListView.ts';
 import { ProductRow } from './ProductRow.tsx';
 import {
   PRODUCT_READINESS,
@@ -73,10 +74,10 @@ export function ProductsPage() {
   // instead of "Todas", so it never claims the list is unfiltered.
   const unknownCategory = filter.categoryId !== null && !categoryNames.has(filter.categoryId);
   const sort = PRODUCT_SORTS.find((value) => value === params.get(SORT_PARAM)) ?? 'newest';
-  const counts = useMemo(() => countByReadiness(items), [items]);
-  const rows = useMemo(() => listed(items, filter.readiness, sort), [items, filter.readiness, sort]);
+  const { state, readiness } = filter;
+  const rows = useMemo(() => listed(items, { state, readiness }, sort), [items, state, readiness, sort]);
   // Any order but the server's own needs every product; until then the first rows would jump.
-  const waiting = products.isPending || (!complete && !products.isFetchNextPageError && (sort !== 'newest' || filter.readiness !== null));
+  const waiting = products.isPending || (!complete && !products.isFetchNextPageError && (sort !== 'newest' || state !== null || readiness !== null));
   const pages = Math.max(1, Math.ceil(rows.length / PRODUCTS_PER_PAGE));
   const typedPage = Number(params.get(PAGE_PARAM) ?? '1');
   const page = Number.isInteger(typedPage) ? Math.min(Math.max(typedPage, 1), pages) : 1;
@@ -134,6 +135,16 @@ export function ProductsPage() {
     setParams(next, { replace: true });
   }
 
+  /** Pressed again, a chip lets go; one of each kind can be on. */
+  function pressChip(name: string, value: string | null) {
+    change(name, value === null || params.get(name) === value ? '' : value);
+  }
+
+  /** How many products a chip would list with the other kind as it is; nothing until all are read. */
+  function countOf(chips: ProductChips) {
+    return complete ? { count: through(items, chips).length } : {};
+  }
+
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!validSearch(search)) {
@@ -164,7 +175,7 @@ export function ProductsPage() {
       </div>
       <FilterBar aria-label={messages.filters} onSubmit={submit}>
         <Field
-          className="min-[640px]:min-w-64 min-[640px]:flex-1"
+          className="min-[640px]:min-w-56 min-[640px]:flex-1"
           hint={messages.searchHint}
           error={searchInvalid ? messages.searchInvalid : undefined}
         >
@@ -181,8 +192,8 @@ export function ProductsPage() {
             }}
           />
         </Field>
-        <FilterBarMore label={esAdmin.moreFilters([filter.categoryId, filter.state, filter.stock].filter((value) => value !== null).length)}>
-          <Field>
+        <FilterBarMore label={esAdmin.moreFilters([filter.categoryId, filter.stock].filter((value) => value !== null).length)}>
+          <Field className="min-[640px]:max-w-52">
             <FieldLabel>{messages.category}</FieldLabel>
             <FieldSelect
               value={filter.categoryId ?? ''}
@@ -199,22 +210,6 @@ export function ProductsPage() {
               {categories.data?.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.active ? category.name : esAdmin.productForm.inactiveCategory(category.name)}
-                </option>
-              ))}
-            </FieldSelect>
-          </Field>
-          <Field>
-            <FieldLabel>{messages.state}</FieldLabel>
-            <FieldSelect
-              value={filter.state ?? ''}
-              onChange={(event) => {
-                change(STATE_PARAM, event.target.value);
-              }}
-            >
-              <option value="">{messages.allStates}</option>
-              {PRODUCT_STATES.map((value) => (
-                <option key={value} value={value}>
-                  {messages.states[value]}
                 </option>
               ))}
             </FieldSelect>
@@ -257,21 +252,43 @@ export function ProductsPage() {
           </Button>
         </FilterBarActions>
       </FilterBar>
-      <div className="readiness-chips" role="group" aria-label={messages.readiness}>
-        {[null, ...PRODUCT_READINESS].map((value) => (
-          <button
-            key={value ?? 'ALL'}
-            type="button"
-            aria-pressed={filter.readiness === value}
+      <div className="product-chips" role="group" aria-label={messages.chips}>
+        <FilterChip
+          pressed={state === null && readiness === null}
+          {...countOf({ state: null, readiness: null })}
+          onClick={() => {
+            const next = new URLSearchParams(params);
+            for (const name of [STATE_PARAM, READINESS_PARAM, PAGE_PARAM]) {
+              next.delete(name);
+            }
+            setParams(next, { replace: true });
+          }}
+        >
+          {messages.allProducts}
+        </FilterChip>
+        {PRODUCT_STATES.map((value) => (
+          <FilterChip
+            key={value}
+            pressed={state === value}
+            {...countOf({ state: value, readiness })}
             onClick={() => {
-              change(READINESS_PARAM, value ?? '');
+              pressChip(STATE_PARAM, value);
             }}
           >
-            {messages.chip(
-              value === null ? messages.allReadiness : messages.readinessOptions[value],
-              complete ? (value === null ? items.length : counts[value]) : null,
-            )}
-          </button>
+            {messages.states[value]}
+          </FilterChip>
+        ))}
+        {PRODUCT_READINESS.map((value) => (
+          <FilterChip
+            key={value}
+            pressed={readiness === value}
+            {...countOf({ state, readiness: value })}
+            onClick={() => {
+              pressChip(READINESS_PARAM, value);
+            }}
+          >
+            {messages.readinessOptions[value]}
+          </FilterChip>
         ))}
       </div>
       {outcome !== null && (

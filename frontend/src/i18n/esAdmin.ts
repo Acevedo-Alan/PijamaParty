@@ -1057,13 +1057,11 @@ export const esAdmin = {
     /** T-E8-08: the search and the filters. */
     filters: 'Buscar productos',
     search: 'Buscar',
-    searchHint: 'Nombre del producto o SKU de una variante.',
+    searchHint: 'Nombre del producto o SKU.',
     searchInvalid: 'Escribí al menos 2 caracteres.',
     category: 'Categoría',
     allCategories: 'Todas',
     unknownCategory: 'Categoría que ya no existe',
-    state: 'Estado',
-    allStates: 'Todos',
     states: { PUBLISHED: 'Publicados', HIDDEN: 'Ocultos' },
     stock: 'Stock',
     allStock: 'Todos',
@@ -1072,16 +1070,15 @@ export const esAdmin = {
     emptyFiltered: 'No hay productos con estos filtros.',
     /** T-E1-30: what is left to prepare. */
     ready: 'Listo para publicar',
-    readiness: 'Qué falta',
-    allReadiness: 'Todos',
+    /** T-E8-55: the chips over the list. */
+    chips: 'Estado y qué falta',
+    allProducts: 'Todos',
     readinessOptions: {
       NO_PRICE: 'Falta precio',
       NO_STOCK: 'Falta stock',
       NO_PHOTOS: 'Faltan fotos',
       READY: 'Listo para publicar',
     },
-    /** T-E8-40: a chip of "Qué falta" with how many products it lists; nothing in brackets until all are read. */
-    chip: (label: string, count: number | null) => (count === null ? label : `${label} (${formatNumber(count)})`),
     sort: 'Ordenar',
     sorts: { newest: 'Más nuevos', name: 'Nombre (A a Z)', leastStock: 'Menos stock primero' },
     /** The lowest price of its variants, e.g. "Desde $ 15.721". */
@@ -1109,9 +1106,9 @@ export const esAdmin = {
       selected: (count: number) => (count === 1 ? '1 producto elegido' : `${formatNumber(count)} productos elegidos`),
       progress: (done: number, total: number) => `Guardando ${formatNumber(done)} de ${formatNumber(total)}…`,
       nothing: 'Los elegidos ya están así: no hay nada que cambiar.',
-      publish: 'Publicar',
-      hide: 'Ocultar',
-      category: 'Cambiar categoría',
+      publish: (count: number) => `Publicar (${formatNumber(count)})`,
+      hide: (count: number) => `Ocultar (${formatNumber(count)})`,
+      category: (count: number) => `Cambiar categoría (${formatNumber(count)})`,
       clear: 'Quitar selección',
       confirmPublish: (count: number, lacks: OtherGaps) => ({
         title: count === 1 ? '¿Publicar 1 producto?' : `¿Publicar ${formatNumber(count)} productos?`,
