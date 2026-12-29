@@ -12,11 +12,17 @@
   unicode-range: U+20, U+41-5A, U+61-7A, U+C1, U+C9, U+CD, U+D1, U+D3, U+DA, U+DC, U+E1, U+E9, U+ED, U+F1, U+F3, U+FA, U+FC;
 }
 
-/* Long strokes above and below: room between the name and the count. */
+/*
+ * Long strokes above and below: room between the name and the count.
+ * RNF-11: until the handwriting is here the name is in Fraunces 600, which the home page already has. At 400 the browser
+ * downloaded Fraunces 500 only for these two words, ahead of the first photo. Playwrite AR has one weight: without
+ * synthesis it looks the same at 600.
+ */
 .audience-name {
   font-family: var(--ff-editorial);
   font-size: var(--text-2xl);
-  font-weight: 400;
+  font-synthesis: none;
+  font-weight: 600;
   line-height: 1.6;
 }
 

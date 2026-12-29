@@ -35,5 +35,6 @@
 - [x] **T-E6-32** Sin saltos al abrir la portada y los listados (RNF-11, CU-30; pedido el 2026-12-26): lo que va debajo del carrusel espera a saber si hay banner publicado, los productos y el banner se piden antes de que cargue la app, los listados con filtros bajan primero las fotos de sus productos, y las letras del dispositivo ocupan lo mismo que las de la tienda mientras estas llegan.
 - [x] **T-E6-33** Límite del catálogo público de 120 a 600 pedidos por minuto por IP (RNF-22; pedido el 2026-12-28), porque muchos celulares comparten la IP de su operadora. Se cambia con `CATALOG_RATE_LIMIT_PER_MINUTE`. Los demás límites siguen igual.
 - [x] **T-E6-34** Memoria de la API de 704 a 1.536 MB en `deploy/docker-compose.yml` (RNF-21; pedido el 2026-12-28), para el servidor de 8 GB. Falta comprobarla allí después del deploy con `docker stats` (runbook, sección 12).
+- [x] **T-E6-35** La portada deja de bajar Fraunces 500 solo para los dos nombres de "Elegí para quién" (RNF-11; pedido el 2026-12-29): mientras llega Playwrite AR usan el Fraunces 600 que la página ya tiene. Vuelve al tiempo de carga de producción.
 
 **Terminado cuando:** hay acta de aceptación y la tienda recibe compras reales.
