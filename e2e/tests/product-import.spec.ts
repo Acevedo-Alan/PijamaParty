@@ -63,7 +63,7 @@ Pijama sin precio,,,Pijamas,,,,,,\r
   await info.attach('preview at 360 px', { body: await admin.screenshot({ path: info.outputPath('preview-360.png'), fullPage: true }), contentType: 'image/png' });
 
   await admin.getByLabel('Temporada').selectOption('MID_SEASON');
-  await admin.getByLabel('Público').selectOption('WOMEN');
+  await admin.getByLabel('Público').selectOption({ label: 'Adultos' });
   const confirm = admin.getByRole('button', { name: 'Crear 2 productos' });
   expect(Math.round((await confirm.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
   await confirm.click();
@@ -78,6 +78,8 @@ Pijama sin precio,,,Pijamas,,,,,,\r
   const detail = await api.call<StoredProduct>('GET', `/api/admin/catalog/products/${bata?.id ?? ''}`, undefined, 200);
   expect(detail).toMatchObject({
     published: false,
+    // T-E7-156: a product for adults.
+    audience: 'UNISEX',
     description: 'Suave, cómoda.\r\nTalle único.',
     images: [],
     variants: [{ size: 'Único', color: 'Único', priceCents: 2_785_050 }],
