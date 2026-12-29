@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { Badge } from '../../components/ui/Badge.tsx';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { shownTone } from './statusTone.ts';
 import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
@@ -117,12 +120,12 @@ function CouponRow({ coupon, scopeNames, busy, onSaved, onToggleActive, onDelete
   }
 
   return (
-    <li className="admin-card">
+    <li className="admin-card" data-off={coupon.active ? undefined : ''}>
       <div className="admin-card-head">
         <p className="admin-card-title">{coupon.code}</p>
         <p className="admin-card-meta">{discountText(coupon)}</p>
-        {coupon.automatic && <span className="admin-badge published">{messages.automatic}</span>}
-        {!coupon.active && <span className="admin-badge">{messages.inactive}</span>}
+        {coupon.automatic && <Badge tone="accent">{messages.automatic}</Badge>}
+        {!coupon.active && <StatusBadge tone={shownTone(false)}>{messages.inactive}</StatusBadge>}
       </div>
       {coupon.automatic && <p className="admin-card-meta">{scopeText(coupon, scopeNames)}</p>}
       <p className="admin-card-meta">{validityText(coupon)}</p>

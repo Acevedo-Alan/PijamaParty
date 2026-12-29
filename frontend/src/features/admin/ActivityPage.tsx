@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
+import { Badge } from '../../components/ui/Badge.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
 import { FilterBar } from '../../components/ui/FilterBar.tsx';
 import { es } from '../../i18n/es.ts';
@@ -150,7 +151,7 @@ export function ActivityPage() {
               <li key={entry.id} className="admin-card">
                 <div className="admin-card-head">
                   <span className="admin-card-title">{messages.actions[entry.action]}</span>
-                  <span className="admin-badge">{messages.areas[entry.area]}</span>
+                  <Badge>{messages.areas[entry.area]}</Badge>
                 </div>
                 <p className="admin-card-meta">
                   <time dateTime={entry.occurredAt.toISOString()}>{formatDateTime(entry.occurredAt)}</time>

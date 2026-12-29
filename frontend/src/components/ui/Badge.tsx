@@ -13,7 +13,7 @@ export const badgeVariants = cva(
         success: 'bg-success-soft text-success',
         warning: 'bg-warning-soft text-warning',
         danger: 'bg-destructive-soft text-destructive-strong',
-        info: 'bg-info-soft text-info',
+        off: 'bg-off-soft text-off',
       },
     },
     defaultVariants: { tone: 'neutral' },

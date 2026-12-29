@@ -57,6 +57,7 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-47** (UC-07) Stock con una fila por producto y un campo por talle: Tab y Enter para cargar rápido, solo se avisa lo que falta u oculta, filtros fijos con "Ocultos", movimientos en un panel lateral, "Poner todos los talles en…" y el botón de importar CSV apagado ("Próximamente"). Reemplaza las tarjetas y la "Carga rápida" de T-E8-41. Sin cambios de API ni migraciones.
 - [x] **T-E8-48** (UC-06, UC-48) Importador de fotos: ante un 500, 502 o 504 vuelve a enviar sola la foto hasta 3 veces (a los 2, 4 y 8 s). Si a la conversión le falta memoria, la API responde 503 y no "foto ilegible", y el log dice la causa. Sin migraciones.
 - [x] **T-E8-49** (UC-18, UC-34) Pedidos y Clientes: tocar una fila antes de que termine la espera del buscador (0,3 s) abre su ficha y conserva la búsqueda (falla informada el 2026-12-29).
+- [x] **T-E8-50** Pasada de estilo de todo el Backoffice: fondo y tarjetas separados, contornos cálidos, un solo componente de estado (punto y texto, cuatro tonos), Fraunces solo en los títulos, logo con "Admin", chibi en los vacíos y Pedidos con la columna "Destino" y encabezado fijo (pedido del dueño el 2026-12-29). Solo presentación, sin cambios de API ni migraciones.
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

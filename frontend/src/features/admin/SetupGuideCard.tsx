@@ -220,7 +220,7 @@ export function SetupGuideCard({ publishedProducts }: { publishedProducts: numbe
     return (
       <Card aria-labelledby={titleId}>
         <CardContent className="flex flex-row flex-wrap items-center gap-3">
-          <CardTitle id={titleId} className="text-[15px]">
+          <CardTitle id={titleId}>
             {messages.title}
           </CardTitle>
           <p className="m-0 text-sm" role="alert">
@@ -269,7 +269,7 @@ export function SetupGuideCard({ publishedProducts }: { publishedProducts: numbe
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <LazyChibi mood="idle" pose="guide" className="size-10 shrink-0" />
           <div className="flex min-w-48 flex-1 flex-col gap-1.5">
-            <CardTitle id={titleId} className="text-[15px]">
+            <CardTitle id={titleId}>
               {messages.title}
             </CardTitle>
             <div className="flex items-center gap-3">

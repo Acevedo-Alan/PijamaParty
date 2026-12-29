@@ -70,7 +70,8 @@ export function FieldLabel({ className, ...props }: Omit<ComponentProps<'label'>
 /** The control's look (D-E8-12): 44 px tall, a fine border, red when invalid. */
 export const FIELD_CONTROL =
   'min-h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-[15px] text-foreground ' +
-  'aria-invalid:border-destructive';
+  'hover:border-primary-text disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ' +
+  'aria-invalid:border-destructive aria-invalid:bg-destructive-soft';
 
 /** The props that link a control to its label, hint and error; for a control other than {@link FieldInput}. */
 export function useFieldControl(part = 'The control') {

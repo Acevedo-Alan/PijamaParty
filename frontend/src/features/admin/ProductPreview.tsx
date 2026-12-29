@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Badge } from '../../components/ui/Badge.tsx';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ProductBreadcrumbs } from '../catalog/ProductBreadcrumbs.tsx';
 import { ProductCard } from '../catalog/ProductCard.tsx';
 import type { ProductDetail } from '../catalog/productDetailApi.ts';
 import { ProductDetailView } from '../catalog/ProductDetailPage.tsx';
+import { shownTone } from './statusTone.ts';
 import type { Category } from './categoriesApi.ts';
 import { PreviewDialog, PreviewPanel } from './PreviewPanel.tsx';
 import { toPreviewCard, toPreviewDetail } from './toPreviewProduct.ts';
@@ -93,9 +94,7 @@ export function ProductPreview({ editor, categories, mode }: ProductPreviewProps
     frameTitle: messages.productFrame,
     status: (
       <p className="preview-status">
-        <Badge tone={product.published ? 'success' : 'warning'}>
-          {product.published ? messages.published : messages.hidden}
-        </Badge>
+        <StatusBadge tone={shownTone(product.published)}>{product.published ? messages.published : messages.hidden}</StatusBadge>
         <span>
           {product.published ? (unsaved ? messages.publishedUnsaved : messages.publishedSaved) : messages.hiddenNote}
         </span>

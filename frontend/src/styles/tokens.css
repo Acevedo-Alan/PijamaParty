@@ -45,9 +45,30 @@
    * reaches 4.5:1 on its own background (tokens.test.ts). The store does not use them.
    */
   --admin-muted: #fff3ec;
-  --admin-border: #f3e3da;
+  --admin-border: #ecd9d0;
   --admin-side: #fffcf9;
-  --admin-side-line: #f6e8df;
+  --admin-side-line: #ecd9d0;
+  /*
+   * T-E8-50: the back office's page, a shade of sand under its white cards; the edge of what can be pressed or typed
+   * (3:1 or more on the cards and on the page); its quieter ink; and the four states of everything it lists: good
+   * (paid, published), wait (to pay, to prepare, low), bad (sold out, error) and off (expired, hidden).
+   */
+  --admin-page: #f9efe6;
+  --admin-edge: #ad7b78;
+  --admin-ink-soft: #6e5e5a;
+  --admin-card-shadow: 0 1px 2px rgb(74 40 40 / 0.06), 0 4px 14px rgb(74 40 40 / 0.05);
+  --admin-scroll: #dcaeb4;
+  --state-good: #4a5c38;
+  --state-good-bg: #e8efdf;
+  --state-good-dot: #6b8553;
+  --state-wait: #7a4f0c;
+  --state-wait-bg: #fdf0d5;
+  --state-wait-dot: #b8770f;
+  --state-wait-line: #edd3a0;
+  --state-bad-dot: var(--danger);
+  --state-off: #6b5b54;
+  --state-off-bg: #f1e9e2;
+  --state-off-dot: #8f7c73;
   --warning: #6d5615;
   --warning-bg: #fdf6e3;
   --warning-line: #efdca8;

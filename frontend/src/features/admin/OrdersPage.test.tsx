@@ -71,7 +71,9 @@ describe('order list (UC-18, T-E8-46)', () => {
     expect(paid.getByText(es.tracking.statuses.PAID)).toBeInTheDocument();
     expect(paid.getByText('Ana Pérez')).toBeInTheDocument();
     expect(paid.getByText(/44\.500/)).toBeInTheDocument();
-    expect(paid.getByText('15/10/2026 · Rosario')).toBeInTheDocument();
+    expect(paid.getByText('15/10/2026')).toBeInTheDocument();
+    expect(paid.getByText('Rosario, Santa Fe')).toBeInTheDocument();
+    expect(paid.getByText(es.tracking.statuses.PAID)).toHaveAttribute('data-tone', 'good');
     // The list shares the counters' reads: one request per status.
     expect(api.callsTo(ORDERS)).toHaveLength(6);
   });

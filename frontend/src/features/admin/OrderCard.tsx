@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ImageIcon, MessageCircle } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Card, CardTitle } from '../../components/ui/Card.tsx';
 import { cn } from '../../components/ui/cn.ts';
@@ -25,7 +26,7 @@ import {
   type OrderStatus,
   type StatusChange,
 } from './ordersApi.ts';
-import { OrderStatusMark } from './OrderStatusMark.tsx';
+import { ORDER_TONE } from './statusTone.ts';
 import { useLineCovers, useStepDates, type StepDates } from './useOrderDetails.ts';
 
 const messages = esAdmin.orderDetail;
@@ -181,10 +182,10 @@ function Header({ order, heading: Heading, slipState, onChanged }: OrderProps & 
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Heading id={titleId} className="m-0 text-xl! leading-tight font-bold">
+            <Heading id={titleId} className="order-title m-0 leading-tight">
               {messages.title(order.number)}
             </Heading>
-            <OrderStatusMark status={order.status} className="rounded-full bg-muted px-2.5 py-1" />
+            <StatusBadge tone={ORDER_TONE[order.status]}>{es.tracking.statuses[order.status]}</StatusBadge>
           </div>
           <p className="m-0 mt-1 text-[13px] text-muted-foreground">
             {messages.placedAt(formatDateTime(order.createdAt))} ·{' '}
@@ -417,7 +418,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
   return (
     <Card aria-labelledby={titleId} className="gap-2 p-4 [overflow-wrap:anywhere]">
-      <CardTitle id={titleId} className="text-sm">
+      <CardTitle id={titleId}>
         {title}
       </CardTitle>
       {children}

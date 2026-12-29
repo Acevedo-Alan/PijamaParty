@@ -1,8 +1,10 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { REVIEW_TONE } from './statusTone.ts';
 import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
@@ -124,7 +126,7 @@ export function ReviewsPage() {
                     messages.productGone
                   )}
                 </span>
-                <span className="admin-badge">{messages.statuses[review.status]}</span>
+                <StatusBadge tone={REVIEW_TONE[review.status]}>{messages.statuses[review.status]}</StatusBadge>
               </div>
               <p className="admin-card-meta">
                 <span className="admin-review-stars" role="img" aria-label={messages.rating(review.rating)}>

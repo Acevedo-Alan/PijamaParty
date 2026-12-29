@@ -1,11 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
-  Check,
   ChevronRight,
   CircleAlert,
   ClipboardList,
-  History,
   PackageX,
   Plus,
   RefreshCw,
@@ -16,7 +14,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Badge } from '../../components/ui/Badge.tsx';
+import { FIELD_CONTROL } from '../../components/ui/Field.tsx';
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card.tsx';
 import { cn } from '../../components/ui/cn.ts';
@@ -25,6 +25,8 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl.tsx';
 import { Switch } from '../../components/ui/Switch.tsx';
 import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
+import { ORDER_TONE, STOCK_TONE } from './statusTone.ts';
+import { ListEmpty } from './ListEmpty.tsx';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { formatDateTime, formatDayMonth, formatTime, storeDay } from '../../i18n/formatDate.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
@@ -40,7 +42,6 @@ import {
   type SalesPeriod,
 } from './dashboardApi.ts';
 import { fetchOrders } from './ordersApi.ts';
-import { ORDER_STATUS_TONE } from './orderStatusTone.ts';
 import { rise } from './rise.ts';
 import { SalesChart } from './SalesChart.tsx';
 import { SetupGuideCard } from './SetupGuideCard.tsx';
@@ -148,10 +149,10 @@ function Todo({ dashboard, awaiting }: { dashboard: Dashboard; awaiting: Awaitin
         <CardTitle id={titleId}>{messages.todo.title}</CardTitle>
       </CardHeader>
       {waiting.length === 0 ? (
-        <p className="m-0 flex items-center gap-2 text-sm font-semibold text-success">
-          <Check aria-hidden="true" className="size-4" />
-          {messages.todo.nothing}
-        </p>
+        <div className="flex items-center gap-3">
+          <LazyChibi mood="asleep" pose="cart" className="block size-16 shrink-0" />
+          <p className="m-0 text-sm font-semibold">{messages.todo.nothing}</p>
+        </div>
       ) : (
         <CardContent className="grid gap-4 min-[860px]:auto-cols-fr min-[860px]:grid-flow-col">
           {waiting.map(({ level, icon, entries }) => (
@@ -259,7 +260,7 @@ function versusOf(sales: Dashboard['sales']): string {
     : messages.sales.versus[sales.period];
 }
 
-const FIELD = 'min-h-11 rounded-md border border-input bg-card px-3 text-sm text-foreground aria-invalid:border-destructive';
+const FIELD = cn(FIELD_CONTROL, 'w-auto text-sm');
 
 function CustomDates({ draft, onDraft, problem, today }: {
   draft: DatesDraft;
@@ -462,7 +463,7 @@ function RecentOrders({ orders, order }: { orders: Dashboard['recentOrders']; or
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-sm font-semibold tabular-nums">{formatMoney(recent.totalCents)}</span>
-                  <Badge tone={ORDER_STATUS_TONE[recent.status]}>{es.tracking.statuses[recent.status]}</Badge>
+                  <StatusBadge tone={ORDER_TONE[recent.status]}>{es.tracking.statuses[recent.status]}</StatusBadge>
                 </span>
               </li>
             ))}
@@ -474,7 +475,7 @@ function RecentOrders({ orders, order }: { orders: Dashboard['recentOrders']; or
 }
 
 function EmptyText({ children }: { children: string }) {
-  return <p className="m-0 rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">{children}</p>;
+  return <ListEmpty>{children}</ListEmpty>;
 }
 
 function BestSellers({ bestSellers, order }: { bestSellers: Dashboard['bestSellers']; order: number }) {
@@ -545,9 +546,9 @@ function LowStock({ lowStock, order }: { lowStock: Dashboard['lowStock']; order:
                   <span className="truncate text-sm font-semibold">{item.productName}</span>
                   <span className="text-[13px] text-muted-foreground">{`${item.size} · ${item.color}`}</span>
                 </span>
-                <Badge tone={item.available === 0 ? 'danger' : 'warning'}>
+                <StatusBadge tone={STOCK_TONE[item.available === 0 ? 'OUT' : 'LOW']}>
                   {item.available === 0 ? messages.lowStock.soldOut : messages.lowStock.available(item.available)}
-                </Badge>
+                </StatusBadge>
               </li>
             ))}
           </ul>
@@ -625,7 +626,7 @@ function RecentActivity({ activity, today, order }: {
           </div>
         )}
         {activity.data?.length === 0 && (
-          <EmptyState icon={<History />} title={messages.activity.none} />
+          <EmptyState picture={<LazyChibi mood="asleep" pose="cart" className="block size-20" />} title={messages.activity.none} />
         )}
         {activity.data !== undefined && activity.data.length > 0 && (
           <ul className={ROWS}>

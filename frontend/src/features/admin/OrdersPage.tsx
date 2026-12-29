@@ -1,7 +1,9 @@
 import { useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ReceiptText, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { useEffect, type MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { cn } from '../../components/ui/cn.ts';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -18,7 +20,7 @@ import { WORKLOAD_COUNTS_KEY } from './dashboardApi.ts';
 import { listReturn } from './listReturn.ts';
 import { OpenOrder } from './OrderCard.tsx';
 import { fetchOrders, ORDER_STATUSES, type OrderListFilter, type OrderStatus, type OrderSummary } from './ordersApi.ts';
-import { OrderStatusMark } from './OrderStatusMark.tsx';
+import { isClosed, ORDER_TONE } from './statusTone.ts';
 import { defaultView, mergeStatusPages, ORDER_VIEW_NAMES, ORDER_VIEWS, type StatusPage } from './orderViews.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { changedParams } from './searchParams.ts';
@@ -229,6 +231,7 @@ export function OrdersPage() {
         </div>
       </div>
       <ListDetail
+        wideList
         selected={open}
         onClose={close}
         detailLabel={messages.card}
@@ -246,7 +249,9 @@ export function OrdersPage() {
             {orders.isPlaceholderData && items.length === 0 && <ListSkeleton />}
             {orders.isSuccess && !orders.isPlaceholderData && items.length === 0 && <ListEmpty filtered={filtered}>{empty}</ListEmpty>}
             {items.length > 0 && (
-              <ListDetailRows aria-label={messages.title}>
+              <div className="order-table">
+                <OrderHead />
+                <ListDetailRows aria-label={messages.title}>
                 {items.map((order) => (
                   <OrderRow
                     key={order.id}
@@ -256,7 +261,8 @@ export function OrdersPage() {
                     onOpen={search.onOpen}
                   />
                 ))}
-              </ListDetailRows>
+                </ListDetailRows>
+              </div>
             )}
             {orders.isFetchNextPageError && <p role="alert">{esAdmin.loadError}</p>}
             {orders.hasNextPage && !orders.isPlaceholderData && (
@@ -273,7 +279,7 @@ export function OrdersPage() {
         }
         detail={
           open === null ? (
-            <EmptyState icon={<ReceiptText />} title={messages.chooseOne}>
+            <EmptyState picture={<LazyChibi mood="idle" pose="guide" className="block size-20" />} title={messages.chooseOne}>
               {messages.chooseOneHint}
             </EmptyState>
           ) : (
@@ -296,6 +302,23 @@ function sameButSearch(before: readonly unknown[] | undefined, [statuses, from, 
   return before !== undefined && JSON.stringify([before[3], before[5], before[6]]) === JSON.stringify([statuses, from, to]);
 }
 
+/** The names of the columns, in sight while the orders scroll. Each row says its own values, so it is not read. */
+function OrderHead() {
+  const { columns } = messages;
+  return (
+    <div className="order-head" aria-hidden="true">
+      <span className="order-row">
+        <span className="order-number">{columns.number}</span>
+        <span className="order-when">{columns.placed}</span>
+        <span className="order-buyer">{columns.buyer}</span>
+        <span className="order-city">{columns.destination}</span>
+        <span className="order-total">{columns.total}</span>
+        <span className="order-status">{columns.status}</span>
+      </span>
+    </div>
+  );
+}
+
 interface OrderRowProps {
   order: OrderSummary;
   open: boolean;
@@ -304,18 +327,20 @@ interface OrderRowProps {
 }
 
 function OrderRow({ order, open, search, onOpen }: OrderRowProps) {
-  // What ended without a sale steps back; its text keeps a readable contrast.
-  const closed = order.status === 'EXPIRED' || order.status === 'CANCELLED';
   return (
     <ListDetailRow rowKey={order.id} open={open} to={{ search }} onOpen={onOpen}>
-      <span className={cn('grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5', closed && 'text-muted-foreground')}>
-        <span className="font-bold tabular-nums">{messages.number(order.number)}</span>
-        <span className="truncate font-medium">{order.buyerName}</span>
-        <span className="text-right font-bold tabular-nums">{formatMoney(order.totalCents)}</span>
-        <span className="col-span-2 truncate text-[13px] text-muted-foreground">
-          {whenPlaced(order.createdAt)} · {order.city}
-        </span>
-        <OrderStatusMark status={order.status} className="justify-self-end" />
+      {/* What ended without a sale steps back; its text keeps a readable contrast. */}
+      <span className={cn('order-row', isClosed(order.status) && 'text-muted-foreground')}>
+        <span className="order-number">{messages.number(order.number)}</span>{' '}
+        <span className="order-buyer truncate">{order.buyerName}</span>{' '}
+        <span className="order-total">{formatMoney(order.totalCents)}</span>{' '}
+        <span className="order-where">
+          <span className="order-when shrink-0">{whenPlaced(order.createdAt)}</span>{' '}
+          <span className="order-city truncate">{messages.destination(order.city, es.provinces[order.province])}</span>
+        </span>{' '}
+        <StatusBadge tone={ORDER_TONE[order.status]} className="order-status">
+          {es.tracking.statuses[order.status]}
+        </StatusBadge>
       </span>
     </ListDetailRow>
   );

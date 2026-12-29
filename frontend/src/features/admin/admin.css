@@ -1,7 +1,37 @@
 /* Back office (T-E1-12), mobile-first: one column, touch targets of at least 44 px (RNF-26; polished in T-E1-21). */
+/*
+ * T-E8-50: the back office's own planes and edges, for its shared classes, its components and what they open in a
+ * dialog: the sand page under the white cards, the warm edge of the controls and the fine line between rows. The
+ * figures of every list line up (tabular), and the scrollbars are thin and rose.
+ */
+body:has(.admin-shell) {
+  --bg: var(--admin-page);
+  --line: var(--admin-border);
+  --line-strong: var(--admin-edge);
+  --ink-soft: var(--admin-ink-soft);
+  --success: var(--state-good);
+  --success-bg: var(--state-good-bg);
+  --warning: var(--state-wait);
+  --warning-bg: var(--state-wait-bg);
+  --admin-control-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The color is inherited; the width is not, so each box that scrolls asks for it. Never with a "*" after :has(): every
+   change of the page would make the browser look at the styles of all of it again. */
+html:has(.admin-shell) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--admin-scroll) transparent;
+}
+
+:is(.admin-side, .admin-menu-panel, .admin-search-panel, .bulk-result ul),
+.admin-main :is(aside, dialog, textarea, [class*='overflow-']) {
+  scrollbar-width: thin;
+}
+
 .admin-header {
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--admin-border);
 }
 
 .admin-header-inner {
@@ -14,7 +44,23 @@
 }
 
 .admin-brand {
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-brand img {
+  width: auto;
+  height: 40px;
+}
+
+.admin-brand-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--rose-soft);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* E8a navigation: under 860 px "Menú" opens the panel; from 860 px the menu is a side column and the button goes */
@@ -193,8 +239,33 @@
   padding-bottom: 48px;
 }
 
+/* T-E8-50: the shop's serif is only for a page's title and an order's; a short thread is sewn under the page's. */
+.admin-main h1,
+.admin-main .order-title {
+  font-family: var(--ff-editorial);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
 .admin-main h1 {
-  font-size: 24px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.admin-main h1::after {
+  content: '';
+  display: block;
+  width: 56px;
+  margin-top: 6px;
+  border-top: 2px dashed var(--stitch-accent);
+}
+
+.admin-main .order-title {
+  font-size: 22px;
+}
+
+.admin-main h1.order-title {
+  font-size: 26px;
 }
 
 /* UC-47: the title and its "?"; the help card opens under them, over the page, as wide as a phone allows. */
@@ -273,20 +344,24 @@
 }
 
 .admin-lead {
-  font-weight: 600;
+  max-width: 76ch;
+  color: var(--ink-soft);
+  font-size: 14px;
 }
 
 .admin-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
-  background: var(--surface);
+  padding: 20px;
+  border: 1px solid var(--admin-border);
   border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--admin-card-shadow);
 }
 
 .admin-section h2 {
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .admin-form {
@@ -313,8 +388,19 @@
   color: var(--ink);
 }
 
+.field :is(input, select, textarea):hover:not(:disabled) {
+  border-color: var(--accent-text);
+}
+
+.field :is(input, select, textarea):disabled {
+  background: var(--admin-muted);
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
 .field [aria-invalid='true'] {
   border-color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .field-error,
@@ -354,10 +440,20 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: 12px 16px;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--admin-card-shadow);
+}
+
+/* Hidden, inactive: a step back, its text still readable. */
+.admin-card[data-off] :is(.admin-card-title, .product-row-name) {
+  color: var(--ink-soft);
+}
+
+.admin-card[data-off] .product-thumb {
+  opacity: 0.65;
 }
 
 .admin-card-head {
@@ -374,25 +470,6 @@
 .admin-card-meta {
   font-size: 13px;
   color: var(--ink-soft);
-}
-
-.admin-badge {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--peach-soft);
-}
-
-.admin-badge.published {
-  background: var(--rose-soft);
-}
-
-/* UC-29: a withdrawal requested after the 10-day term, for the administrator to decide. */
-.admin-badge.withdrawal-late {
-  color: var(--danger);
-  background: transparent;
-  border: 1px solid var(--danger);
 }
 
 /* UC-25: the moderation tabs, one per review status; the chosen one is pressed. */
@@ -435,6 +512,27 @@
 .inline-form .btn {
   min-height: 44px;
   padding: 8px 16px;
+}
+
+/* The shop's button, at the size, weight and corners of the back office's own (Button.tsx). */
+.admin-main .btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--admin-control-radius);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .admin-main .btn-secondary:hover:not(:disabled) {
+    border-color: var(--accent-text);
+    background: var(--admin-muted);
+  }
+
+  :is(.admin-menu-btn, .admin-search-btn, .admin-header-link):hover {
+    border-color: var(--accent-text);
+    background: var(--admin-muted);
+  }
 }
 
 .btn.icon-text {
@@ -848,7 +946,7 @@
 
 /* UC-39: the top bar's tools on its right; the store link, the name and "Cerrar sesión" wait for the side menu's width */
 .admin-header-tools {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 8px;
   margin-left: auto;
@@ -941,6 +1039,10 @@
 }
 
 @media (min-width: 860px) {
+  .admin-header-tools {
+    display: flex;
+  }
+
   .admin-header-link {
     display: inline-flex;
   }
@@ -1240,12 +1342,135 @@
   gap: 4px 8px;
 }
 
-.admin-badge.missing {
-  background: var(--warning-bg);
-  color: var(--warning);
+/*
+ * UC-18, T-E8-50: the orders as a table once their column has the room, with its header in sight while they scroll; in
+ * less, two lines per order. One markup: only the areas change.
+ */
+.order-table {
+  container-type: inline-size;
+  overflow: clip;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--admin-card-shadow);
 }
 
-.admin-badge.ready {
-  background: var(--success-bg);
-  color: var(--success);
+.order-table > ul {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.order-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'number buyer total'
+    'where where status';
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.order-row > * {
+  min-width: 0;
+}
+
+.order-number {
+  grid-area: number;
+  font-weight: 700;
+}
+
+.order-buyer {
+  grid-area: buyer;
+  font-weight: 500;
+}
+
+.order-when,
+.order-city {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.order-where {
+  display: flex;
+  grid-area: where;
+  gap: 6px;
+}
+
+.order-city::before {
+  content: '· ';
+}
+
+.order-total {
+  grid-area: total;
+  font-weight: 700;
+  text-align: right;
+}
+
+.order-status {
+  grid-area: status;
+  justify-self: end;
+}
+
+.order-head {
+  display: none;
+}
+
+@container (min-width: 620px) {
+  .order-row {
+    grid-template-columns: 52px 88px minmax(0, 1fr) minmax(0, 1.3fr) 100px 124px;
+    grid-template-areas: 'number when buyer city total status';
+    font-size: 14px;
+  }
+
+  .order-where {
+    display: contents;
+  }
+
+  .order-when {
+    grid-area: when;
+  }
+
+  .order-city {
+    grid-area: city;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .order-city::before {
+    content: none;
+  }
+
+  .order-status {
+    justify-self: start;
+  }
+
+  .order-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    padding: 10px 12px 10px 15px;
+    border-bottom: 1px solid var(--admin-border);
+    background: var(--admin-muted);
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .order-head :is(.order-number, .order-buyer, .order-total) {
+    font-weight: inherit;
+  }
+
+  .order-head :is(.order-when, .order-city) {
+    font-size: inherit;
+  }
+}
+
+@media (min-width: 860px) {
+  .order-head {
+    top: calc(var(--admin-header-height) + 1px);
+  }
 }

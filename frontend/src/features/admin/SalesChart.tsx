@@ -1,5 +1,5 @@
-import { ChartNoAxesColumn } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatDayMonth, formatMonthYear } from '../../i18n/formatDate.ts';
@@ -52,7 +52,7 @@ export function SalesChart({ kind, points }: { kind: Chart; points: ChartPoint[]
   return (
     <>
       {empty ? (
-        <EmptyState icon={<ChartNoAxesColumn />} title={messages.empty}>
+        <EmptyState picture={<LazyChibi mood="asleep" pose="cart" className="block size-20" />} title={messages.empty}>
           {messages.emptyHint}
         </EmptyState>
       ) : (

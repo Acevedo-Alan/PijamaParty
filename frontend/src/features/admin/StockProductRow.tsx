@@ -1,5 +1,5 @@
 import { memo, useId, useState, type KeyboardEvent } from 'react';
-import { Badge } from '../../components/ui/Badge.tsx';
+import { StatusBadge, StatusDot } from '../../components/ui/StatusBadge.tsx';
 import { cn } from '../../components/ui/cn.ts';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
@@ -7,6 +7,7 @@ import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../components/ui/Men
 import { useReturnFocus } from '../../components/ui/useReturnFocus.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { displayColor, plainSize } from '../catalog/displayText.ts';
+import { shownTone, STOCK_TONE } from './statusTone.ts';
 import { ProductThumb } from './ProductThumb.tsx';
 import type { StockRow } from './stockApi.ts';
 import { levelOf, rowsOf, unitsOf, variantName, type StockDraft, type StockLevel, type StockProduct } from './stockView.ts';
@@ -109,7 +110,10 @@ const SizeField = memo(function SizeField({ row, name, draft, errorId, threshold
       </span>
       <span id={noteId} className="flex flex-col items-center text-[11px] leading-tight font-semibold">
         {note !== null && (
-          <span className={draft !== undefined ? 'text-primary-text' : level === 'OUT' ? 'text-destructive-strong' : 'text-warning'}>{note}</span>
+          <span className={draft !== undefined ? 'text-primary-text' : level === 'OUT' ? 'text-destructive-strong' : 'text-warning'}>
+            {draft === undefined && <StatusDot tone={STOCK_TONE[level]} className="mr-1 size-1.5" />}
+            {note}
+          </span>
         )}
         {row.reserved > 0 && (
           <span className="font-medium text-muted-foreground" title={messages.held(row.reserved, row.available)}>
@@ -154,7 +158,7 @@ export function StockProductRow({ product, threshold, drafts, errors, busy, edit
         <ProductThumb coverUrl={product.coverUrl} />
       </span>
       <div className="min-w-0">
-        <h2 className="m-0 text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
+        <h2 className={cn('m-0 text-sm leading-snug font-semibold [overflow-wrap:anywhere]', !product.published && 'text-muted-foreground')}>
           {product.name}
         </h2>
         <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
@@ -162,7 +166,7 @@ export function StockProductRow({ product, threshold, drafts, errors, busy, edit
             {messages.units(units)} {messages.unitsWord(units)}
           </span>
           {onlyColor !== null && <span>{messages.onlyColor(onlyColor)}</span>}
-          {!product.published && <Badge>{messages.hidden}</Badge>}
+          {!product.published && <StatusBadge tone={shownTone(false)}>{messages.hidden}</StatusBadge>}
         </p>
       </div>
       <div className="flex min-w-0 flex-col gap-2 max-[859px]:order-last max-[859px]:col-span-3 min-[860px]:items-end">

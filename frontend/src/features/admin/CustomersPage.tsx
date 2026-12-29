@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ArrowLeft, UserRound } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useEffect, type MouseEvent } from 'react';
 import { useSearchParams } from 'react-router';
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
@@ -216,7 +217,7 @@ export function CustomersPage() {
         list={list}
         detail={
           open === null ? (
-            <EmptyState icon={<UserRound />} title={messages.chooseOne}>
+            <EmptyState picture={<LazyChibi mood="idle" pose="guide" className="block size-20" />} title={messages.chooseOne}>
               {messages.chooseOneHint}
             </EmptyState>
           ) : (

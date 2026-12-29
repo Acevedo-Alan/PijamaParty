@@ -19,7 +19,7 @@ export function FilterChip({ pressed, count, className, children, ...props }: Fi
         'transition-colors duration-[var(--dur-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         pressed
           ? 'border-primary bg-accent font-bold text-accent-foreground'
-          : 'border-border bg-card font-medium text-foreground hover:border-input/50 hover:bg-muted',
+          : 'border-input bg-card font-medium text-foreground hover:border-primary-text hover:bg-muted',
         className,
       )}
       {...props}

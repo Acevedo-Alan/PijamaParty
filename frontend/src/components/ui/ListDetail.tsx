@@ -15,6 +15,8 @@ interface ListDetailProps {
   list: ReactNode;
   /** The right side: the open row's card, or an empty state while none is open. */
   detail: ReactNode;
+  /** The list has more columns than its card needs: it takes the wider side while no row is open. */
+  wideList?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ interface ListDetailProps {
  * belongs to the address, so the page passes it in and "Atrás" works by itself. The up and down arrows move between the
  * rows, Enter opens one (each is a link) and Escape closes the card, the focus back on its row.
  */
-export function ListDetail({ selected, onClose, detailLabel, list, detail }: ListDetailProps) {
+export function ListDetail({ selected, onClose, detailLabel, list, detail, wideList = false }: ListDetailProps) {
   const listBox = useRef<HTMLDivElement>(null);
   const detailBox = useRef<HTMLElement>(null);
   const before = useRef(selected);
@@ -73,7 +75,12 @@ export function ListDetail({ selected, onClose, detailLabel, list, detail }: Lis
 
   return (
     <div
-      className="grid items-start gap-4 min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+      className={cn(
+        'grid items-start gap-4',
+        wideList && selected === null
+          ? 'min-[1024px]:grid-cols-[minmax(0,1fr)_208px]'
+          : 'min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
+      )}
       onKeyDown={onKeyDown}
     >
       <div ref={listBox} className={cn('flex min-w-0 flex-col gap-4', selected !== null && 'max-[1023px]:hidden')}>

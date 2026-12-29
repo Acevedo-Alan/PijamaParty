@@ -5,6 +5,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { initials } from '../account/useCustomer.ts';
 import { leaveAnalyticsBehind } from '../analytics/analytics.ts';
+import { StoreLogo } from '../search/StoreLogo.tsx';
 import { NoIndex } from '../seo/NoIndex.tsx';
 import { AdminMenuPanel } from './AdminMenuPanel.tsx';
 import { AdminNav } from './AdminNav.tsx';
@@ -123,7 +124,10 @@ export function AdminLayout() {
       <header className="admin-header">
         <div className="admin-header-inner">
           <AdminMenuPanel {...signOutProps} />
-          <p className="admin-brand">{esAdmin.title}</p>
+          <p className="admin-brand">
+            <StoreLogo />
+            <span className="admin-brand-tag">{esAdmin.brandTag}</span>
+          </p>
           {/* UC-39, T-E8-32: the search where the content starts; the live store and who is signed in on the right.
               "Cerrar sesión" is at the foot of the side menu only, away from "Ver tienda". */}
           <div className="admin-header-search">

@@ -35,6 +35,8 @@ export const esAdmin = {
     hidden: 'oculto',
     groups: { orders: 'Pedidos', products: 'Productos', customers: 'Clientes' },
   },
+  /** Beside the shop's logo in the top bar (T-E8-50). */
+  brandTag: 'Admin',
   skipToContent: 'Ir al contenido',
   /** T-E7-158: under the words of an empty list with filters on. */
   listEmpty: {
@@ -642,6 +644,10 @@ export const esAdmin = {
     card: 'Detalle del pedido',
     chooseOne: 'Elegí un pedido',
     chooseOneHint: 'Acá vas a ver sus productos, el comprador y el envío.',
+    /** The table's header (T-E8-50). */
+    columns: { number: 'Pedido', placed: 'Fecha', buyer: 'Comprador', destination: 'Destino', total: 'Total', status: 'Estado' },
+    /** Where it goes: "Rosario, Santa Fe". */
+    destination: (city: string, province: string) => `${city}, ${province}`,
     back: 'Volver',
     emptyToDo: '¡Todo al día! No hay pedidos para preparar ni para enviar.',
     empty: 'No hay pedidos.',

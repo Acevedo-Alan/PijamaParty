@@ -164,7 +164,7 @@ export function AdminNav({ signingOut, onSignOut, onChoose }: AdminNavProps) {
           {...(onChoose === undefined ? {} : { onChoose })}
         />
       ))}
-      <div className="mt-auto flex flex-col gap-1 border-t border-border pt-3">
+      <div className="mt-auto flex flex-col gap-1 pt-3">
         <ul className="m-0 list-none p-0">
           <li>
             <Link to="/" onClick={onChoose} className={ENTRY}>

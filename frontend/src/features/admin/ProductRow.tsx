@@ -1,9 +1,11 @@
 import { ExternalLink } from 'lucide-react';
 import { memo, useId, useState } from 'react';
 import { Link } from 'react-router';
+import { StatusBadge, StatusDot } from '../../components/ui/StatusBadge.tsx';
 import { Switch } from '../../components/ui/Switch.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
+import { shownTone, STOCK_TONE } from './statusTone.ts';
 import type { ListReturn } from './listReturn.ts';
 import { gapsOf } from './productReadiness.ts';
 import { setPublished, type ProductSummary } from './productsApi.ts';
@@ -18,9 +20,9 @@ const messages = esAdmin.productList;
 function ReadinessBadge({ product }: { product: ProductSummary }) {
   const [first, ...rest] = gapsOf(product);
   if (first !== undefined) {
-    return <span className="admin-badge missing">{esAdmin.productSteps.gap(first, rest.length)}</span>;
+    return <StatusBadge tone="wait">{esAdmin.productSteps.gap(first, rest.length)}</StatusBadge>;
   }
-  return product.published ? null : <span className="admin-badge ready">{messages.ready}</span>;
+  return product.published ? null : <StatusBadge tone="good">{messages.ready}</StatusBadge>;
 }
 
 interface ProductRowProps {
@@ -78,7 +80,10 @@ export const ProductRow = memo(function ProductRow({
   }
 
   return (
-    <li className={selected ? 'admin-card product-row selected' : 'admin-card product-row'}>
+    <li
+      className={selected ? 'admin-card product-row selected' : 'admin-card product-row'}
+      data-off={product.published ? undefined : ''}
+    >
       <label className="product-check">
         <input
           type="checkbox"
@@ -102,12 +107,11 @@ export const ProductRow = memo(function ProductRow({
         {product.fromPriceCents === null ? messages.noPrice : messages.from(formatMoney(product.fromPriceCents))}
       </p>
       <p className={product.availableUnits > 0 ? 'product-row-stock' : 'product-row-stock none'}>
+        {product.availableUnits <= 0 && <StatusDot tone={STOCK_TONE.OUT} className="mr-1.5" />}
         {esAdmin.stockOverview.availableUnits(product.availableUnits)}
       </p>
       <div className="product-badges">
-        <span className={product.published ? 'admin-badge published' : 'admin-badge'}>
-          {product.published ? messages.published : messages.hidden}
-        </span>
+        <StatusBadge tone={shownTone(product.published)}>{product.published ? messages.published : messages.hidden}</StatusBadge>
         <ReadinessBadge product={product} />
       </div>
       <div className="product-row-actions">

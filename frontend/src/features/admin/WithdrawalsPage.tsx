@@ -1,10 +1,12 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { es } from '../../i18n/es.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { WITHDRAWAL_TONE } from './statusTone.ts';
 import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
@@ -108,8 +110,8 @@ export function WithdrawalsPage() {
             <li key={withdrawal.id} className="admin-card">
               <div className="admin-card-head">
                 <span className="admin-card-title">{withdrawal.code}</span>
-                <span className="admin-badge">{messages.statuses[withdrawal.status]}</span>
-                {withdrawal.outOfTerm && <span className="admin-badge withdrawal-late">{messages.outOfTerm}</span>}
+                <StatusBadge tone={WITHDRAWAL_TONE[withdrawal.status]}>{messages.statuses[withdrawal.status]}</StatusBadge>
+                {withdrawal.outOfTerm && <StatusBadge tone="bad">{messages.outOfTerm}</StatusBadge>}
               </div>
               <p className="admin-card-meta">
                 <Link to={`/admin/pedidos/${withdrawal.orderId}`}>{messages.order(withdrawal.orderNumber)}</Link> ·{' '}

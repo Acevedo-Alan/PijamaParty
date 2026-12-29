@@ -98,8 +98,9 @@
   cursor: pointer;
 }
 
-/* On a phone: the cover beside the name, then price and stock, then the state and the switch. */
-.product-row {
+/* On a phone: the cover beside the name, then price and stock, then the state and the switch. With .admin-card in the
+   selector: which of the two sheets loads last depends on the pages opened before (T-E8-50). */
+.admin-card.product-row {
   display: grid;
   grid-template-columns: 44px 56px minmax(0, 1fr) auto;
   grid-template-areas:
@@ -112,7 +113,7 @@
   scroll-margin-top: 80px;
 }
 
-.product-row.selected {
+.admin-card.product-row.selected {
   border-color: var(--accent-text);
   background: var(--accent-soft);
 }
@@ -201,8 +202,8 @@
 }
 
 @media (min-width: 1080px) {
-  .product-row {
-    grid-template-columns: 44px 56px minmax(0, 1fr) 120px 96px 200px 96px;
+  .admin-card.product-row {
+    grid-template-columns: 44px 56px minmax(0, 1fr) 112px 84px 232px 96px;
     grid-template-areas:
       'check thumb main price stock badges actions'
       'error error error error error error error';

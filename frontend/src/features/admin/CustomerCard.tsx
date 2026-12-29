@@ -2,6 +2,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Mail, MessageCircle, ShoppingBag } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card.tsx';
@@ -12,6 +14,7 @@ import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatDate, formatDateTime } from '../../i18n/formatDate.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
+import { ORDER_TONE } from './statusTone.ts';
 import { mailLink, whatsAppLink } from './contactLinks.ts';
 import { CopyButton } from './CopyButton.tsx';
 import { initialsOf } from './customerSegments.ts';
@@ -22,7 +25,6 @@ import {
   type CustomerProfile,
 } from './customersApi.ts';
 import { listReturn, profileReturn, type ProfileReturn } from './listReturn.ts';
-import { ORDER_STATUS_TONE } from './orderStatusTone.ts';
 import { rise } from './rise.ts';
 import { formatNumber } from '../../i18n/formatNumber.ts';
 
@@ -63,7 +65,7 @@ export function CustomerCard({ customerId, listSearch, back }: { customerId: str
       {first?.status === 'notFound' && (
         <>
           <title>{`${esAdmin.customers} | ${esAdmin.title}`}</title>
-          <EmptyState title={messages.notFound} />
+          <EmptyState picture={<LazyChibi mood="puzzled" pose="search" className="block size-20" />} title={messages.notFound} />
         </>
       )}
       {first?.status === 'found' && (
@@ -236,13 +238,13 @@ function Orders({
   return (
     <section aria-labelledby={titleId} className={cn('flex min-w-0 flex-col gap-3', className)} style={style}>
       <div className="flex items-center gap-2">
-        <h2 id={titleId} className="m-0 text-base font-bold">
+        <h2 id={titleId} className="m-0 text-[17px] font-bold">
           {messages.orders}
         </h2>
         <Badge>{formatNumber(customer.orderCount)}</Badge>
       </div>
       {orders.length === 0 ? (
-        <EmptyState title={messages.noOrders}>{messages.noOrdersHint}</EmptyState>
+        <EmptyState picture={<LazyChibi mood="asleep" pose="orders" className="block size-20" />} title={messages.noOrders}>{messages.noOrdersHint}</EmptyState>
       ) : (
         <ul className="m-0 list-none rounded-xl border border-border bg-card px-4 py-0 shadow-card">
           {orders.map((order) => (
@@ -252,7 +254,7 @@ function Orders({
               </Link>
               <span className="text-[13px] text-muted-foreground">{formatDateTime(order.createdAt)}</span>
               <span className="ml-auto flex items-center gap-3">
-                <Badge tone={ORDER_STATUS_TONE[order.status]}>{es.tracking.statuses[order.status]}</Badge>
+                <StatusBadge tone={ORDER_TONE[order.status]}>{es.tracking.statuses[order.status]}</StatusBadge>
                 <span className="font-bold tabular-nums">{formatMoney(order.totalCents)}</span>
               </span>
             </li>

@@ -2,12 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { GripVertical, Image as ImageIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { cn } from '../../components/ui/cn.ts';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
 import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../components/ui/Menu.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { shownTone } from './statusTone.ts';
 import { ListEmpty } from './ListEmpty.tsx';
 import { Switch } from '../../components/ui/Switch.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
@@ -343,7 +345,7 @@ function CategoryRow(props: RowProps) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 text-[13px] text-muted-foreground min-[641px]:shrink-0">
-          {!category.active && <span className="font-semibold text-warning">{messages.hiddenInStore}</span>}
+          {!category.active && <StatusBadge tone={shownTone(false)}>{messages.hiddenInStore}</StatusBadge>}
           {products !== null &&
             (productCount === 0 ? (
               <span className="min-[641px]:w-24 min-[641px]:text-right">{messages.products(0)}</span>

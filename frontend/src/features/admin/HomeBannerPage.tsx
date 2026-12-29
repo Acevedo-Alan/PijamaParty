@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type SubmitEvent } from 'react';
+import { StatusBadge } from '../../components/ui/StatusBadge.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldTextarea } from '../../components/ui/Field.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
+import { shownTone } from './statusTone.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { CharacterBannerView, homeBannerKey } from '../catalog/CharacterBanner.tsx';
 import '../catalog/catalog.css';
@@ -112,9 +114,7 @@ function BannerEditor({ banner, onChanged }: EditorProps) {
   return (
     <>
       <p>
-        <span className={banner.published ? 'admin-badge published' : 'admin-badge'}>
-          {banner.published ? messages.published : messages.hiddenState}
-        </span>
+        <StatusBadge tone={shownTone(banner.published)}>{banner.published ? messages.published : messages.hiddenState}</StatusBadge>
       </p>
       <form className="admin-form" onSubmit={submit}>
         {field('title', messages.title)}

@@ -20,7 +20,7 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
 }
 
 export function CardTitle({ className, ...props }: ComponentProps<'h2'>) {
-  return <h2 className={cn('m-0 text-base font-bold leading-snug text-foreground', className)} {...props} />;
+  return <h2 className={cn('m-0 text-[17px] font-bold leading-snug text-foreground', className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: ComponentProps<'p'>) {
