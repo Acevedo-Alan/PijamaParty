@@ -1,9 +1,9 @@
 import type { components } from '../../api/schema.d.ts';
+import type { Audience } from './audience.ts';
 
 type FilterOptionsResponse = components['schemas']['FilterOptionsResponse'];
 
 export type Season = NonNullable<FilterOptionsResponse['seasons']>[number];
-export type Audience = NonNullable<FilterOptionsResponse['audiences']>[number];
 /** RELEVANCE only applies to a search (UC-26), where it is the default; NEWEST is the default otherwise. */
 export type ProductSort = 'RELEVANCE' | 'NEWEST' | 'PRICE_ASC' | 'PRICE_DESC';
 
@@ -56,7 +56,9 @@ const KEYS = {
 } as const;
 
 const SEASON_SLUGS: Record<Season, string> = { SUMMER: 'verano', MID_SEASON: 'media-estacion', WINTER: 'invierno' };
-const AUDIENCE_SLUGS: Record<Audience, string> = { WOMEN: 'mujer', MEN: 'hombre', UNISEX: 'unisex', KIDS: 'infantil' };
+const AUDIENCE_SLUGS: Record<Audience, string> = { ADULTS: 'adultos', KIDS: 'ninos' };
+/** T-E7-156: the values of links shared before the shop had two audiences. */
+const OLD_AUDIENCE_SLUGS: Record<string, Audience> = { mujer: 'ADULTS', hombre: 'ADULTS', unisex: 'ADULTS', infantil: 'KIDS' };
 /** The one value of `stock` in the URL. */
 const ONLY_IN_STOCK = 'si';
 /** RELEVANCE is never written: it is only ever the default. NEWEST is written in a search, where it is not. */
@@ -75,6 +77,12 @@ function texts(params: URLSearchParams, key: string): string[] {
 function fromSlugs<T extends string>(params: URLSearchParams, key: string, slugs: Record<T, string>): T[] {
   const bySlug = new Map(Object.entries<string>(slugs).map(([value, slug]) => [slug, value as T]));
   return [...new Set(params.getAll(key).flatMap((slug) => bySlug.get(slug) ?? []))];
+}
+
+function audiencesOf(params: URLSearchParams): Audience[] {
+  const bySlug = new Map(Object.entries(OLD_AUDIENCE_SLUGS));
+  Object.entries(AUDIENCE_SLUGS).forEach(([audience, slug]) => bySlug.set(slug, audience as Audience));
+  return [...new Set(params.getAll(KEYS.audiences).flatMap((slug) => bySlug.get(slug) ?? []))];
 }
 
 function pesosToCents(value: string | null): number | undefined {
@@ -115,7 +123,7 @@ export function parseCriteria(params: URLSearchParams): ListingCriteria {
       colors: texts(params, KEYS.colors),
       materials: texts(params, KEYS.materials),
       seasons: fromSlugs(params, KEYS.seasons, SEASON_SLUGS),
-      audiences: fromSlugs(params, KEYS.audiences, AUDIENCE_SLUGS),
+      audiences: audiencesOf(params),
       ...priceRange(params),
       ...(params.get(KEYS.inStock) === ONLY_IN_STOCK ? { inStock: true } : {}),
     },

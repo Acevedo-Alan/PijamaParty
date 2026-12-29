@@ -140,9 +140,8 @@ describe('store navigation (UC-31)', () => {
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([
       ['Todo', '/'],
-      ['Mujer', '/?publico=mujer'],
-      ['Hombre', '/?publico=hombre'],
-      ['Niños', '/?publico=infantil'],
+      ['Adultos', '/adultos'],
+      ['Niños', '/ninos'],
       ['Temporada Verano', '/?temporada=verano'],
     ]);
     expect(headerNav().queryByRole('link', { current: 'page' })).not.toBeInTheDocument();
@@ -159,9 +158,10 @@ describe('store navigation (UC-31)', () => {
 
   it.each([
     ['/', 'Todo'],
-    ['/?publico=mujer&orden=menor-precio', 'Mujer'],
+    ['/adultos?orden=menor-precio', 'Adultos'],
+    ['/ninos/', 'Niños'],
     ['/?temporada=verano', 'Temporada Verano'],
-  ])('given the home page at %s, when the header shows, then "%s" is the current page', (path, current) => {
+  ])('given the page at %s, when the header shows, then "%s" is the current page', (path, current) => {
     stubCatalogApi({ listings: [listed([])] });
     renderRoute(path);
 
@@ -186,7 +186,7 @@ describe('store navigation (UC-31)', () => {
     await screen.findByRole('link', { name: /Pijama rosa/i });
     const heading = screen.getByRole('heading', { name: es.catalog.allTitle });
 
-    await userEvent.click(headerNav().getByRole('link', { name: es.header.audiences.WOMEN }));
+    await userEvent.click(headerNav().getByRole('link', { name: es.header.season }));
 
     expect(scroll.mock.contexts).toContain(heading);
     expect(heading).toHaveFocus();
@@ -220,7 +220,7 @@ describe('phone menu (UC-31)', () => {
       within(menu().getByRole('navigation', { name: es.header.navigation }))
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Todo', 'Mujer', 'Hombre', 'Niños', 'Temporada Verano']);
+    ).toEqual(['Todo', 'Adultos', 'Niños', 'Temporada Verano']);
     const shortcuts = within(await menu().findByRole('region', { name: es.header.shortcuts }));
     expect(shortcuts.getAllByRole('link')[0]).toHaveTextContent(es.account.signInLink);
     expect(shortcuts.getByRole('link', { name: es.account.signInLink })).toHaveAttribute('href', '/cuenta/ingresar');
@@ -262,7 +262,7 @@ describe('phone menu (UC-31)', () => {
     }
     // T-E7-140: what leaves the store says so, with an arrow of its own; the FAQ keeps the chevron.
     expect(cards.map((card) => card.querySelector('.menu-external') !== null)).toEqual([false, true, true]);
-    expect(menu().getByRole('link', { name: es.header.audiences.KIDS }).querySelector('.menu-chevron')).toBeNull();
+    expect(menu().getByRole('link', { name: es.audiences.KIDS }).querySelector('.menu-chevron')).toBeNull();
   });
 
   it('given the menu styles, when read, then the panel is cream, the links are serif in sentence case, the current one has a diamond and a line, and the shortcuts are parted by a filigree (T-E7-109)', () => {
@@ -294,9 +294,9 @@ describe('phone menu (UC-31)', () => {
     const { router } = renderRoute('/buscar');
     await userEvent.click(await menuButton());
 
-    await userEvent.click(menu().getByRole('link', { name: es.header.audiences.KIDS }));
+    await userEvent.click(menu().getByRole('link', { name: es.audiences.KIDS }));
 
-    expect(router.state.location.search).toBe('?publico=infantil');
+    expect(router.state.location.pathname).toBe('/ninos');
     expect(screen.queryByRole('dialog', { name: es.header.menuTitle })).not.toBeInTheDocument();
   });
 

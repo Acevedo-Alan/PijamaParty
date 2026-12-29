@@ -32,6 +32,7 @@ async function openPage(stored: unknown, routes: Record<string, unknown> = {}) {
   const api = stubApi({
     'GET /api/admin/auth/me': signedIn,
     [`GET ${BANNER}`]: answer(200, stored),
+    'GET /api/home/adults-photo': answer(204),
     ...routes,
   });
   renderRoute('/admin/portada');
@@ -152,5 +153,47 @@ describe('character banner in the back office (UC-32)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(esAdmin.photos.problems.UNSUPPORTED_FORMAT);
     expect(preview().getByRole('presentation')).toHaveAttribute('src', '/uploads/b-400.webp');
+  });
+
+  describe('the photo of the "Adultos" card (T-E7-156)', () => {
+    const photo = esAdmin.adultsPhoto;
+    const section = () => within(screen.getByRole('region', { name: photo.title }));
+    const files = [400, 600, 800, 1200].map((width) => ({ width, url: `/uploads/home-adults-1-${String(width)}.webp` }));
+
+    it('given the store\'s own photo, when another is uploaded, then the section shows it', async () => {
+      await openPage(COMPLETE, { 'GET /api/home/adults-photo': [answer(204), answer(200, { files })] });
+      const send = vi.spyOn(uploadTransport, 'send').mockResolvedValue({ status: 204, body: undefined });
+      expect((await section().findByRole('img', { name: photo.alt })).getAttribute('src')).toContain('audience-adults');
+      expect(section().queryByRole('button', { name: photo.restore })).not.toBeInTheDocument();
+
+      await userEvent.upload(section().getByLabelText(photo.replace), jpg());
+
+      expect(await section().findByRole('button', { name: photo.restore })).toBeInTheDocument();
+      expect(section().getByRole('status')).toHaveTextContent(esAdmin.photos.uploaded);
+      expect(section().getByRole('img', { name: photo.alt }).getAttribute('src')).toContain('/uploads/home-adults-1-');
+      expect(send.mock.calls[0]?.[0]).toMatchObject({ url: '/api/admin/home/adults-photo' });
+    });
+
+    it('given a chosen photo, when the store\'s own is asked for, then it comes back', async () => {
+      const api = await openPage(COMPLETE, {
+        'GET /api/home/adults-photo': answer(200, { files }),
+        'DELETE /api/admin/home/adults-photo': answer(204),
+      });
+
+      await userEvent.click(await section().findByRole('button', { name: photo.restore }));
+
+      expect(await section().findByRole('status')).toHaveTextContent(photo.restored);
+      expect(api.callsTo('DELETE /api/admin/home/adults-photo')).toHaveLength(1);
+      expect(section().getByRole('img', { name: photo.alt }).getAttribute('src')).toContain('audience-adults');
+    });
+
+    it('given a file that is not a photo, when uploaded, then the reason shows and the photo stays', async () => {
+      await openPage(COMPLETE);
+      vi.spyOn(uploadTransport, 'send').mockResolvedValue({ status: 422, body: { status: 422, problem: 'UNREADABLE' } });
+
+      await userEvent.upload(section().getByLabelText(photo.replace), jpg());
+
+      expect(await section().findByRole('alert')).toHaveTextContent(esAdmin.photos.problems.UNREADABLE);
+    });
   });
 });

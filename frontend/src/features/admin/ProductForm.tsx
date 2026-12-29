@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from 'react';
 import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
-import type { Audience, Season } from '../catalog/listingCriteria.ts';
+import type { Audience } from '../catalog/audience.ts';
+import type { Season } from '../catalog/listingCriteria.ts';
 import type { Category } from './categoriesApi.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
 import { AUDIENCES, SEASONS } from './productOptions.ts';
@@ -116,7 +117,7 @@ export function ProductFields({ categories, details, invalid, onChange: change }
           >
             {AUDIENCES.map((audience) => (
               <option key={audience} value={audience}>
-                {es.filters.audiences[audience]}
+                {es.audiences[audience]}
               </option>
             ))}
           </select>
@@ -159,7 +160,7 @@ interface ProductFormProps {
 export function ProductForm({ categories, initial, submitLabel, onSubmit }: ProductFormProps) {
   const [details, setDetails] = useState<ProductDetails>(
     () =>
-      initial ?? { categoryId: '', name: '', description: '', material: '', season: 'WINTER', audience: 'WOMEN' },
+      initial ?? { categoryId: '', name: '', description: '', material: '', season: 'WINTER', audience: 'ADULTS' },
   );
   const [invalid, setInvalid] = useState<DetailsField[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);

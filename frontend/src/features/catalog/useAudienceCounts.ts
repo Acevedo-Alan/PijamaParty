@@ -1,8 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
-import type { RefObject } from 'react';
 import { fetchProductPage } from './catalogApi.ts';
-import { NO_FILTERS, type Audience } from './listingCriteria.ts';
-import { useNearScreen } from './useNearScreen.ts';
+import type { Audience } from './audience.ts';
+import { NO_FILTERS } from './listingCriteria.ts';
 
 /**
  * How many products the listing shows for each audience (T-E7-85): the `total` of its first page (D-11), the same
@@ -11,9 +10,8 @@ import { useNearScreen } from './useNearScreen.ts';
  */
 export function useAudienceCounts(
   audiences: readonly Audience[],
-  section: RefObject<HTMLElement | null>,
+  near: boolean,
 ): (number | undefined)[] {
-  const near = useNearScreen(section);
   const results = useQueries({
     queries: audiences.map((audience) => ({
       queryKey: ['catalog', 'audience-count', audience] as const,

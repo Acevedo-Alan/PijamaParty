@@ -11,7 +11,7 @@ import { forgetAllSearches, forgetSearch, readRecentSearches, sameSearch } from 
 import type { Suggestion } from './searchApi.ts';
 import { productPath } from '../catalog/productTransition.ts';
 import { searchPath } from './searchPath.ts';
-import { StoreNavigationLink, useStoreLinks } from './StoreNavigation.tsx';
+import { isWholeShop, StoreNavigationLink, useStoreLinks } from './StoreNavigation.tsx';
 import type { Suggestions } from './useSuggestions.ts';
 import './searchPanel.css';
 
@@ -34,13 +34,10 @@ export interface SearchPanelProps {
   onLeave: (searched?: string) => void;
 }
 
-/** Drawn small beside each link of the store: a bow, a moon, a star and a sun; by its order in the header. */
+/** Drawn small beside each link of the store: a moon, a star and a sun; by its order in the header. */
 const LINK_ICONS: Record<string, ReactNode> = {
-  [es.header.audiences.WOMEN]: (
-    <path d="M12 11.5C9.5 8 5 7 4.5 9.5s0 5.5 1 6 4.5-1.5 6.5-4Zm0 0c2.5-3.5 7-4.5 7.5-2s0 5.5-1 6-4.5-1.5-6.5-4Zm-1 1.5-2 5.5M13 13l2 5.5" />
-  ),
-  [es.header.audiences.MEN]: <path d="M19 14.5A8 8 0 1 1 10 4.8a6.5 6.5 0 0 0 9 9.7Z" />,
-  [es.header.audiences.KIDS]: <path d="m12 4 2.4 5 5.4.7-4 3.8 1 5.4L12 16.300l-4.8 2.6 1-5.4-4-3.8 5.4-.7Z" />,
+  [es.audiences.ADULTS]: <path d="M19 14.5A8 8 0 1 1 10 4.8a6.5 6.5 0 0 0 9 9.7Z" />,
+  [es.audiences.KIDS]: <path d="m12 4 2.4 5 5.4.7-4 3.8 1 5.4L12 16.300l-4.8 2.6 1-5.4-4-3.8 5.4-.7Z" />,
   [es.header.season]: (
     <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2m9-9h-2M5 12H3m15.4-6.4L17 7M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6" />
   ),
@@ -142,7 +139,7 @@ function RecentSearches({ recent, onChange, onLeave }: RecentSearchesProps) {
 
 /** The links of the header (UC-31) but "Todo", so an audience without products does not appear here either. */
 function StoreSections({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
-  const links = useStoreLinks().filter(({ search }) => search !== '');
+  const links = useStoreLinks().filter((link) => !isWholeShop(link));
   return (
     <nav aria-label={messages.sections}>
       <h2>{messages.sections}</h2>

@@ -1,6 +1,7 @@
 import { vi, type MockInstance } from 'vitest';
 import { api } from '../api/client.ts';
 import type { components } from '../api/schema.d.ts';
+import type { Audience } from '../features/catalog/audience.ts';
 
 export type ListItem = components['schemas']['ProductListItemResponse'];
 export type FilterOptionsBody = components['schemas']['FilterOptionsResponse'];
@@ -57,7 +58,7 @@ export function filterOptions(overrides: Partial<FilterOptionsBody> = {}) {
   });
 }
 
-/** The counts of the filters panel (T-E7-128): 9 products, none in size L nor for kids. */
+/** The counts of the filters panel (T-E7-128): 9 products, none in size L nor for kids; 5 for women alone, 1 for men and 3 unisex. */
 export function filterCounts(overrides: Partial<components['schemas']['FilterCountsResponse']> = {}) {
   return answer(200, {
     total: 9,
@@ -69,7 +70,11 @@ export function filterCounts(overrides: Partial<components['schemas']['FilterCou
     colors: [{ value: 'Rosa', products: 5 }],
     materials: [{ value: 'Algodón', products: 9 }],
     seasons: [{ value: 'SUMMER', products: 9 }],
-    audiences: [{ value: 'WOMEN', products: 9 }],
+    audiences: [
+      { value: 'WOMEN', products: 8 },
+      { value: 'MEN', products: 4 },
+      { value: 'UNISEX', products: 3 },
+    ],
     prices: [
       { priceCents: 1_200_000, products: 4 },
       { priceCents: 2_000_000, products: 3 },
@@ -127,7 +132,9 @@ interface CatalogAnswers {
    * The totals of the listings filtered by one audience (T-E7-85, the home's audience counts), by audience: such a
    * listing is then answered with that total instead of taking its turn in `listings`.
    */
-  audienceTotals?: Partial<Record<string, number>>;
+  audienceTotals?: Partial<Record<Audience, number>>;
+  /** Answer of GET /api/home/adults-photo (T-E7-156): the store's own photo unless told otherwise. */
+  adultsPhoto?: unknown;
   /** Answer of GET /api/catalog/categories/cards (T-E7-155): none unless told. */
   cards?: unknown;
 }
@@ -145,12 +152,13 @@ export function stubCatalogApi({
   paymentProviders = MERCADOPAGO_ONLY,
   sizeGuides = answer(200, { items: [] }),
   audienceTotals,
+  adultsPhoto = answer(204),
   cards = categoryCards([]),
 }: CatalogAnswers): MockInstance {
   const queue = [...listings];
   return vi.spyOn(api, 'GET').mockImplementation(withHeader((path: string, init?: { params?: { query?: { q?: string; audience?: string[] } } }) => {
     const audiences = init?.params?.query?.audience;
-    const total = audiences?.length === 1 ? audienceTotals?.[audiences[0] ?? ''] : undefined;
+    const total = audiences === undefined ? undefined : audienceTotals?.[audiences.includes('KIDS') ? 'KIDS' : 'ADULTS'];
     if (path === '/api/catalog/products' && total !== undefined) {
       return Promise.resolve(listed([], false, total));
     }
@@ -170,6 +178,9 @@ export function stubCatalogApi({
     }
     if (path === '/api/cart') {
       return Promise.resolve(cart);
+    }
+    if (path === '/api/home/adults-photo') {
+      return Promise.resolve(adultsPhoto);
     }
     if (path === '/api/home/banner') {
       return Promise.resolve(banner);

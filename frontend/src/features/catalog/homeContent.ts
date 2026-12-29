@@ -1,9 +1,7 @@
+import adults640 from '../../assets/home/audience-adults-640.webp';
+import adults1280 from '../../assets/home/audience-adults-1280.webp';
 import kids640 from '../../assets/home/audience-kids-640.webp';
 import kids1280 from '../../assets/home/audience-kids-1280.webp';
-import men640 from '../../assets/home/audience-men-640.webp';
-import men1280 from '../../assets/home/audience-men-1280.webp';
-import women640 from '../../assets/home/audience-women-640.webp';
-import women1280 from '../../assets/home/audience-women-1280.webp';
 import family640 from '../../assets/home/hero-family-640.webp';
 import family768 from '../../assets/home/hero-family-768.webp';
 import family896 from '../../assets/home/hero-family-896.webp';
@@ -18,7 +16,7 @@ import popcorn896 from '../../assets/home/hero-popcorn-896.webp';
 import popcornWide1280 from '../../assets/home/hero-popcorn-wide-1280.webp';
 import popcornWide1920 from '../../assets/home/hero-popcorn-wide-1920.webp';
 import { es } from '../../i18n/es.ts';
-import type { Audience } from './listingCriteria.ts';
+import type { Audience } from './audience.ts';
 
 /**
  * A photo built into the frontend (D-03): WebP files at 640, 1280 and 1920 px in `src/assets/home/`, imported so
@@ -96,9 +94,11 @@ function audiencePhoto(small: string, large: string): HomePhoto {
   return { src: small, srcSet: `${small} 640w, ${large} 1280w`, alt: '' };
 }
 
-/** "Elegí para quién" (UC-30), in the prototype's order, each with its photo (D-15): one series, the same bedroom. */
+/**
+ * "Elegí para quién" (UC-30), each with its photo (D-15): one series, the same bedroom. The adults' shows a woman and a
+ * man side by side (T-E7-156); the back office can choose another for them (UC-32).
+ */
 export const AUDIENCE_CARDS: readonly AudienceCard[] = [
-  { audience: 'WOMEN', tone: 'rose', photo: audiencePhoto(women640, women1280) },
-  { audience: 'MEN', tone: 'cream', photo: audiencePhoto(men640, men1280) },
+  { audience: 'ADULTS', tone: 'cream', photo: audiencePhoto(adults640, adults1280) },
   { audience: 'KIDS', tone: 'peach', photo: audiencePhoto(kids640, kids1280) },
 ];

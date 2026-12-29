@@ -34,12 +34,14 @@ export type SaveTextsAnswer = { status: 'saved'; banner: AdminBanner } | { statu
 
 export type PublishAnswer = { status: 'published'; banner: AdminBanner } | { status: 'incomplete'; missing: BannerPart[] };
 
-export type PhotoAnswer =
-  | { status: 'uploaded'; banner: AdminBanner }
+/** Why a photo of the home page was not stored. */
+export type PhotoRefusal =
   | { status: 'fileTooLarge' }
   | { status: 'invalid'; problem: PhotoProblem }
   /** 503: other photos are being converted; the same key and bytes can be sent again. */
   | { status: 'busy' };
+
+export type PhotoAnswer = { status: 'uploaded'; banner: AdminBanner } | PhotoRefusal;
 
 function failed(action: string, response: Response): Error {
   return new Error(`${action} failed with status ${String(response.status)}`);
@@ -105,6 +107,12 @@ export async function uploadBannerPhoto(
     idempotencyKey,
     ...(onProgress === undefined ? {} : { onProgress }),
   });
+  const refusal = photoRefusal(status, body);
+  return refusal ?? { status: 'uploaded', banner: toBanner(body as BannerResponse, 'Banner photo upload', new Response(null, { status })) };
+}
+
+/** What an answer to a photo upload refused it for; undefined when it was stored. */
+function photoRefusal(status: number, body: unknown): PhotoRefusal | undefined {
   const response = new Response(null, { status });
   ensureSignedIn(response);
   switch (status) {
@@ -114,7 +122,7 @@ export async function uploadBannerPhoto(
       const problem = problemProperty(body, 'problem');
       const known = PHOTO_PROBLEMS.find((name) => name === problem);
       if (known === undefined) {
-        throw failed('Banner photo upload', response);
+        throw failed('Photo upload', response);
       }
       return { status: 'invalid', problem: known };
     }
@@ -122,8 +130,34 @@ export async function uploadBannerPhoto(
       return { status: 'busy' };
     default:
       if (!response.ok) {
-        throw failed('Banner photo upload', response);
+        throw failed('Photo upload', response);
       }
-      return { status: 'uploaded', banner: toBanner(body as BannerResponse, 'Banner photo upload', response) };
+      return undefined;
+  }
+}
+
+/** T-E7-156: uploads the photo of the "Adultos" card; the same key can be sent again without a duplicate. */
+export async function uploadAdultsPhoto(
+  file: Blob,
+  fileName: string,
+  idempotencyKey: string,
+  onProgress: (sent: number) => void,
+): Promise<{ status: 'uploaded' } | PhotoRefusal> {
+  const { status, body } = await uploadTransport.send({
+    url: '/api/admin/home/adults-photo',
+    file,
+    fileName,
+    idempotencyKey,
+    onProgress,
+  });
+  return photoRefusal(status, body) ?? { status: 'uploaded' };
+}
+
+/** T-E7-156: the "Adultos" card goes back to the store's own photo. */
+export async function restoreAdultsPhoto(): Promise<void> {
+  const { response } = await api.DELETE('/api/admin/home/adults-photo');
+  ensureSignedIn(response);
+  if (!response.ok) {
+    throw failed('Photo restoration', response);
   }
 }

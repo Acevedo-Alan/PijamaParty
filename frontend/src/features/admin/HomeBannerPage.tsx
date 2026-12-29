@@ -6,7 +6,7 @@ import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { CharacterBannerView, homeBannerKey } from '../catalog/CharacterBanner.tsx';
 import '../catalog/catalog.css';
-import { newIdempotencyKey } from './adminSession.ts';
+import { AdultsPhotoEditor } from './AdultsPhotoEditor.tsx';
 import { Feedback, type Notice } from './Feedback.tsx';
 import {
   fetchBanner,
@@ -17,36 +17,16 @@ import {
   type AdminBanner,
   type BannerField,
   type BannerTexts,
-  type PhotoAnswer,
 } from './homeBannerApi.ts';
-import { shrinkPhoto, uploadName } from './shrinkPhoto.ts';
+import { SinglePhotoUpload } from './SinglePhotoUpload.tsx';
 
 const messages = esAdmin.homeBanner;
-const ACCEPTED_TYPES = 'image/jpeg,image/png,image/webp';
 const EMPTY: BannerTexts = { title: '', body: '', linkText: '', linkPath: '' };
 
 const bannerKey = ['admin', 'homeBanner'] as const;
 
 /** The limits of UC-32, so the form never takes more than the server does. */
 const MAX_LENGTH: Record<BannerField, number> = { title: 60, body: 200, linkText: 30, linkPath: 200 };
-
-/**
- * The photo being uploaded. Its key and shrunk bytes are kept, so "Retry" sends exactly the same upload and the
- * server never stores it twice (UC-06).
- */
-interface PendingPhoto {
-  file: File;
-  key: string;
-  bytes: Blob | null;
-  state: 'shrinking' | 'uploading' | 'failed';
-  progress: number;
-  reason?: string;
-}
-
-/** The reason of an answer that will not change by sending the same photo again. */
-function rejection(answer: Extract<PhotoAnswer, { status: 'fileTooLarge' | 'invalid' }>): string {
-  return answer.status === 'fileTooLarge' ? esAdmin.photos.fileTooLarge : esAdmin.photos.problems[answer.problem];
-}
 
 interface EditorProps {
   banner: AdminBanner;
@@ -61,9 +41,6 @@ function BannerEditor({ banner, onChanged }: EditorProps) {
   const [invalid, setInvalid] = useState<BannerField[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
-  const [photo, setPhoto] = useState<PendingPhoto | null>(null);
-  // Picking the same file again needs a fresh input.
-  const [inputVersion, setInputVersion] = useState(0);
 
   function changed(next: AdminBanner) {
     onChanged(next);
@@ -113,41 +90,6 @@ function BannerEditor({ banner, onChanged }: EditorProps) {
     });
   }
 
-  async function send(pending: PendingPhoto, bytes: Blob) {
-    setPhoto({ ...pending, bytes, state: 'uploading', progress: 0 });
-    let answer: PhotoAnswer;
-    try {
-      answer = await uploadBannerPhoto(bytes, uploadName(pending.file, bytes), pending.key, (progress) => {
-        setPhoto((current) => (current?.key === pending.key ? { ...current, progress } : current));
-      });
-    } catch {
-      setPhoto({ ...pending, bytes, state: 'failed', progress: 0, reason: esAdmin.photos.connectionLost });
-      return;
-    }
-    switch (answer.status) {
-      case 'uploaded':
-        setPhoto(null);
-        changed(answer.banner);
-        setNotice({ kind: 'ok', text: esAdmin.photos.uploaded });
-        break;
-      case 'busy':
-        setPhoto({ ...pending, bytes, state: 'failed', progress: 0, reason: esAdmin.photos.busy });
-        break;
-      default:
-        // Sending it again changes nothing: the administrator picks another photo.
-        setPhoto(null);
-        setNotice({ kind: 'error', text: rejection(answer) });
-    }
-  }
-
-  async function pick(file: File) {
-    setNotice(null);
-    setInputVersion((version) => version + 1);
-    const pending: PendingPhoto = { file, key: newIdempotencyKey(), bytes: null, state: 'shrinking', progress: 0 };
-    setPhoto(pending);
-    await send(pending, await shrinkPhoto(file));
-  }
-
   const isInvalid = (field: BannerField) => invalid.includes(field);
   const field = (name: BannerField, label: string, hint?: string) => {
     const props = {
@@ -166,8 +108,6 @@ function BannerEditor({ banner, onChanged }: EditorProps) {
       </Field>
     );
   };
-
-  const uploading = photo !== null && photo.state !== 'failed';
 
   return (
     <>
@@ -190,57 +130,15 @@ function BannerEditor({ banner, onChanged }: EditorProps) {
       <section className="admin-section" aria-labelledby={`${id}-photo`}>
         <h2 id={`${id}-photo`}>{messages.photoTitle}</h2>
         {banner.image === null && <p>{messages.noPhoto}</p>}
-        <Field hint={messages.photoHint}>
-          <FieldLabel>{banner.image === null ? messages.addPhoto : messages.replacePhoto}</FieldLabel>
-          <FieldInput
-            key={inputVersion}
-            name="photo"
-            type="file"
-            accept={ACCEPTED_TYPES}
-            disabled={uploading}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file !== undefined) {
-                void pick(file);
-              }
-            }}
-          />
-        </Field>
-        {photo !== null && (
-          <div className={`upload-row ${photo.state}`}>
-            <div className="upload-head">
-              <span className="upload-name">{photo.file.name}</span>
-              <span className="admin-card-meta">{esAdmin.photos.states[photo.state]}</span>
-            </div>
-            <progress max={1} value={photo.progress} aria-label={esAdmin.photos.progress(photo.file.name)} />
-            {photo.reason !== undefined && (
-              <p className="form-error" role="alert">
-                {photo.reason}
-              </p>
-            )}
-            {photo.state === 'failed' && photo.bytes !== null && (
-              <div className="admin-actions">
-                <Button variant="primary"
-                  onClick={() => {
-                    const { bytes } = photo;
-                    if (bytes !== null) {
-                      void send(photo, bytes);
-                    }
-                  }}
-                >
-                  {esAdmin.photos.retry}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setPhoto(null);
-                  }}
-                >
-                  {esAdmin.photos.dismissShort}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+        <SinglePhotoUpload
+          label={banner.image === null ? messages.addPhoto : messages.replacePhoto}
+          hint={messages.photoHint}
+          send={uploadBannerPhoto}
+          onUploaded={(answer) => {
+            changed(answer.banner);
+          }}
+          onNotice={setNotice}
+        />
       </section>
       <section className="admin-section" aria-labelledby={`${id}-preview`}>
         <h2 id={`${id}-preview`}>{messages.previewTitle}</h2>
@@ -271,7 +169,7 @@ function BannerEditor({ banner, onChanged }: EditorProps) {
   );
 }
 
-/** UC-32 at /admin/portada: the character banner of the home page. */
+/** UC-32 at /admin/portada: the character banner and the photo of the "Adultos" card of the home page. */
 export function HomeBannerPage() {
   const queryClient = useQueryClient();
   const found = useQuery({ queryKey: bannerKey, queryFn: ({ signal }) => fetchBanner(signal) });
@@ -298,6 +196,7 @@ export function HomeBannerPage() {
           }}
         />
       )}
+      <AdultsPhotoEditor />
     </>
   );
 }

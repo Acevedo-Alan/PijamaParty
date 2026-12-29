@@ -172,13 +172,15 @@
 
   /*
    * Typography: two families (T-E7-89). Inter 500-700 for everything functional (D-17; Quicksand before, T-E6-02),
-   * Fraunces 600 for the editorial titles: the store's section titles, the audience cards' names, the account's
+   * Fraunces 600 for the editorial titles: the store's section titles, the account's
    * page titles (T-E7-84, T-E7-89), the hero's, the checkout's and the 404's (T-E7-118). Both self-hosted with @fontsource, never from Google Fonts. Open Sans (the card
    * sizes) and Poppins (the account) left with T-E7-89.
    */
   --ff-display: 'Inter', 'Inter Arial', 'Inter Roboto', sans-serif;
   --ff-body: 'Inter', 'Inter Arial', 'Inter Roboto', sans-serif;
   --ff-editorial: 'Fraunces', 'Fraunces Georgia', 'Fraunces Noto', Georgia, serif;
+  /* T-E7-156: the names on the cards of "Elegí para quién", and nothing else (audienceName.css) */
+  --ff-audience: 'Playwrite AR', var(--ff-editorial);
 
   /*
    * The type scale (T-E7-89): every font size of the store is one of these steps, or a clamp() for a display title.

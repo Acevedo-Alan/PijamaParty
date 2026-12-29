@@ -122,12 +122,12 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(container.querySelector('.empty-state .empty-state-chibi')).not.toBeNull();
   });
 
-  it('given the header\'s "Hombre" and no men\'s products, when the listing shows, then the heading and the message name it, and "Ver todos los productos" clears it (T-E7-76)', async () => {
+  it('given the "Adultos" filter and no products for adults, when the listing shows, then the heading and the message name it, and "Ver todos los productos" clears it (T-E7-76)', async () => {
     stubCatalogApi({ listings: [listed([]), listed([product('rosa')])] });
-    const { router } = renderRoute('/?publico=hombre');
+    const { router } = renderRoute('/?publico=adultos');
 
-    expect(await screen.findByText(es.catalog.noneInLink('Hombre'))).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Hombre' })).toBeInTheDocument();
+    expect(await screen.findByText(es.catalog.noneInLink('Adultos'))).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Adultos' })).toBeInTheDocument();
     expect(screen.getByText(es.catalog.noneInLinkHint)).toBeInTheDocument();
     expect(screen.queryByText(es.catalog.noMatches)).not.toBeInTheDocument();
 
@@ -139,9 +139,9 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(screen.getByRole('combobox', { name: es.sort.label })).toBeInTheDocument();
   });
 
-  it('given "Hombre" and a size chosen together, when the listing shows, then the heading reads "Todos los productos" (T-E7-76)', async () => {
+  it('given "Adultos" and a size chosen together, when the listing shows, then the heading reads "Todos los productos" (T-E7-76)', async () => {
     stubCatalogApi({ listings: [listed([product('rosa')])] });
-    renderRoute('/?publico=hombre&talle=M');
+    renderRoute('/?publico=adultos&talle=M');
 
     await screen.findByRole('link', { name: /Pijama rosa/i });
     expect(screen.getByRole('heading', { level: 2, name: es.catalog.allTitle })).toBeInTheDocument();
@@ -240,7 +240,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
 
   it('given applied filters, when "Clear" and then "Show results" are pressed, then every filter goes', async () => {
     const get = stubCatalogApi({ listings: [listed([product('rosa')])] });
-    const { router } = renderRoute('/?talle=M&publico=mujer&precio-desde=1000&orden=menor-precio');
+    const { router } = renderRoute('/?talle=M&publico=adultos&precio-desde=1000&orden=menor-precio');
 
     const panel = await openFilters();
     await userEvent.click(within(panel).getByRole('button', { name: es.filters.clear }));
@@ -294,7 +294,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(await labels(es.filters.size)).toEqual(['S', 'M', 'L']);
     expect(await labels(es.filters.color)).toEqual(['Rosa', 'Celeste']);
     expect(await labels(es.filters.season)).toEqual(['Verano', 'Invierno']);
-    expect(await labels(es.filters.audience)).toEqual(['Mujer', 'Hombre', 'Infantil']);
+    expect(await labels(es.filters.audience)).toEqual(['Adultos', 'Niños']);
     expect(within(panel).queryByRole('group', { name: es.filters.material })).not.toBeInTheDocument();
     expect(within(panel).queryByRole('group', { name: es.filters.price })).not.toBeInTheDocument();
     const legends = within(panel)
@@ -372,11 +372,11 @@ describe('organized filters panel (changes to UC-02)', { timeout: 30_000 }, () =
 
   it('given applied filters, when one chip is removed, then only that value goes and the sort stays', async () => {
     const get = stubCatalogApi({ listings: [listed([product('rosa')])] });
-    const { router } = renderRoute('/?talle=M&publico=mujer&precio-hasta=20000&orden=menor-precio');
+    const { router } = renderRoute('/?talle=M&publico=adultos&precio-hasta=20000&orden=menor-precio');
 
     const applied = await screen.findByRole('group', { name: es.filters.applied });
     expect(within(applied).getAllByRole('button').map((chip) => chip.textContent)).toEqual([
-      es.filters.audiences.WOMEN,
+      es.audiences.ADULTS,
       es.filters.sizeChip('M'),
       es.filters.priceUpTo(formatMoney(2_000_000)),
       es.filters.clearAll,
@@ -384,9 +384,9 @@ describe('organized filters panel (changes to UC-02)', { timeout: 30_000 }, () =
     await userEvent.click(within(applied).getByRole('button', { name: es.filters.removeChip(es.filters.sizeChip('M')) }));
 
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?publico=mujer&precio-hasta=20000&orden=menor-precio');
+      expect(router.state.location.search).toBe('?publico=adultos&precio-hasta=20000&orden=menor-precio');
     });
-    expect(queriesTo(get, PRODUCTS).at(-1)).toEqual({ audience: ['WOMEN'], maxPrice: 2_000_000, sort: 'PRICE_ASC', page: 0 });
+    expect(queriesTo(get, PRODUCTS).at(-1)).toEqual({ audience: ['WOMEN', 'MEN', 'UNISEX'], maxPrice: 2_000_000, sort: 'PRICE_ASC', page: 0 });
   });
 
   it('given a chip removed, when the chips change, then the focus goes to the next chip, then to the filter bar', async () => {
@@ -472,7 +472,7 @@ describe('filter bar (T-E7-06, changes to UC-02)', () => {
 
   it('given values chosen in two groups, when the bar shows, then each of those buttons says how many', async () => {
     stubCatalogApi({ listings: [listed([product('rosa')])] });
-    renderRoute('/?talle=S&talle=M&publico=mujer');
+    renderRoute('/?talle=S&talle=M&publico=adultos');
 
     await waitFor(() => {
       expect(bar().getByRole('button', { name: 'Talle (2)' })).toBeInTheDocument();

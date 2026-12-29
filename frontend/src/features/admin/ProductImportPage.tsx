@@ -4,7 +4,8 @@ import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { saveFile } from '../account/fileDownload.ts';
-import type { Audience, Season } from '../catalog/listingCriteria.ts';
+import type { Audience } from '../catalog/audience.ts';
+import type { Season } from '../catalog/listingCriteria.ts';
 import { SessionExpiredError } from './adminSession.ts';
 import { DropZone } from './DropZone.tsx';
 import { Feedback } from './Feedback.tsx';
@@ -201,7 +202,7 @@ function ConfirmForm({ products, onConfirm }: { products: NewProduct[]; onConfir
             </option>
             {AUDIENCES.map((value) => (
               <option key={value} value={value}>
-                {es.filters.audiences[value]}
+                {es.audiences[value]}
               </option>
             ))}
           </select>

@@ -2,6 +2,7 @@ import { Fragment, type ReactNode, type RefObject, type SubmitEvent, useEffect, 
 import { flushSync } from 'react-dom';
 import { FloralDivider } from '../../components/FloralDivider.tsx';
 import { es } from '../../i18n/es.ts';
+import type { Audience } from './audience.ts';
 import { ActiveFilters, priceLabel } from './ActiveFilters.tsx';
 import type { FilterOptions } from './catalogApi.ts';
 import { displaySize } from './displayText.ts';
@@ -203,6 +204,8 @@ export interface FilterSheetProps {
   /** The group whose button opened the panel; null from the phone's one button (T-E7-141). */
   openAt: FilterGroup | null;
   category: string | undefined;
+  /** The audience whose page this is: every count is within it. */
+  audience?: Audience | undefined;
   criteria: ListingCriteria;
   searching: boolean;
   options: ReturnType<typeof useFilterOptions>;
@@ -215,6 +218,7 @@ export function FilterSheet({
   dialog,
   openAt,
   category,
+  audience,
   criteria,
   searching,
   options,
@@ -236,7 +240,11 @@ export function FilterSheet({
 
   const typed = fromDraft(draft);
   const drafted = typeof typed === 'string' ? withoutPrices(draft) : typed;
-  const counts = useFilterCounts(category, criteria.text, drafted);
+  const counts = useFilterCounts(
+    category,
+    criteria.text,
+    audience === undefined ? drafted : { ...drafted, audiences: [audience] },
+  );
   // The prices ignore the range, so the count follows the slider without asking the server again.
   const matches =
     counts === undefined ? undefined : countInRange(counts.prices, drafted.minPriceCents, drafted.maxPriceCents);
@@ -412,7 +420,7 @@ function FilterGroups({
         options={options.audiences}
         selected={draft.audiences}
         counts={counts?.audiences}
-        label={(audience) => es.filters.audiences[audience]}
+        label={(audience) => es.audiences[audience]}
         onChange={(audiences) => {
           onChange({ audiences });
         }}

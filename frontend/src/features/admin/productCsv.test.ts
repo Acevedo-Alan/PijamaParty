@@ -59,9 +59,10 @@ describe('CSV of products (UC-49)', () => {
 
   it('given the names the store shows, when sent, then they are the codes of the server whatever their case and accents', () => {
     expect(['Verano', 'MEDIA ESTACION', ' invierno ', '', 'Otoño'].map(seasonCode)).toEqual(['SUMMER', 'MID_SEASON', 'WINTER', '', 'Otoño']);
-    expect(['Mujer', 'hombre', ' UNISEX ', 'Infantil', 'niños', 'Bebés'].map(audienceCode)).toEqual([
-      'WOMEN', 'MEN', 'UNISEX', 'KIDS', 'KIDS', 'Bebés',
-    ]);
+    expect(['Adultos', 'Mujer', 'hombre', ' UNISEX ', 'Unisex Adulto', 'WOMEN'].map(audienceCode)).toEqual(Array(6).fill('UNISEX'));
+    expect(['Niños', 'ninos', 'NIÑO', 'Infantil', 'KIDS'].map(audienceCode)).toEqual(Array(5).fill('KIDS'));
+    // The server refuses the rest (UC-49).
+    expect(['Bebés', ''].map(audienceCode)).toEqual(['Bebés', '']);
   });
 
   it('given a row with a comma without quotes, when read, then only that row is set apart', async () => {

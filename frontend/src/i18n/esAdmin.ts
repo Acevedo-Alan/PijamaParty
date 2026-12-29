@@ -384,7 +384,7 @@ export const esAdmin = {
     body: 'Texto (opcional)',
     linkText: 'Texto del enlace',
     linkPath: 'Destino del enlace',
-    linkPathHint: 'Una página de la tienda, empezando con /. Por ejemplo /categoria/kigurumis o /?publico=infantil.',
+    linkPathHint: 'Una página de la tienda, empezando con /. Por ejemplo /categoria/kigurumis o /ninos.',
     invalid: 'Revisá lo marcado.',
     invalidFields: {
       title: 'El título va de 1 a 60 caracteres.',
@@ -416,6 +416,15 @@ export const esAdmin = {
       `Para publicar falta ${
         missing.length <= 1 ? (missing[0] ?? '') : `${missing.slice(0, -1).join(', ')} y ${missing.at(-1) ?? ''}`
       }.`,
+  },
+  /** UC-32 (T-E7-156): the photo of the "Adultos" card. */
+  adultsPhoto: {
+    title: 'Foto de Adultos',
+    alt: 'La foto que muestra la tarjeta Adultos de la portada',
+    replace: 'Cambiar la foto de Adultos (JPG, PNG o WebP)',
+    hint: 'Va mejor una foto vertical, con las caras en la mitad de arriba: el nombre tapa la parte de abajo.',
+    restore: 'Volver a la foto de la tienda',
+    restored: 'La tarjeta volvió a la foto de la tienda.',
   },
   couponList: {
     title: 'Cupones',
@@ -801,7 +810,7 @@ export const esAdmin = {
       HOME_BANNER_UPDATED: 'Banner de la portada editado',
       HOME_BANNER_PUBLISHED: 'Banner de la portada publicado',
       HOME_BANNER_HIDDEN: 'Banner de la portada ocultado',
-      HOME_BANNER_PHOTO_REPLACED: 'Foto del banner cambiada',
+      HOME_BANNER_PHOTO_REPLACED: 'Foto de la portada cambiada',
       STORE_SETTINGS_CHANGED: 'Datos de la tienda cambiados',
       CUSTOMER_VIEWED: 'Ficha de cliente consultada',
       ADMIN_SIGNED_IN: 'Ingreso al backoffice',
@@ -835,6 +844,7 @@ export const esAdmin = {
       body: 'Texto',
       linkText: 'Texto del enlace',
       linkPath: 'Destino del enlace',
+      adultsPhoto: 'Foto de Adultos',
       quantity: 'Cantidad',
       stock: 'Stock',
       status: 'Estado',
@@ -876,7 +886,9 @@ export const esAdmin = {
       active: { true: 'Sí', false: 'No' },
       restock: { true: 'Sí', false: 'No' },
       season: { SUMMER: 'Verano', MID_SEASON: 'Media estación', WINTER: 'Invierno' },
-      audience: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Unisex', KIDS: 'Infantil' },
+      // T-E7-156: adults are saved as UNISEX; the other two only remain in entries from before.
+      audience: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Adultos', KIDS: 'Niños' },
+      adultsPhoto: { STORE: 'La de la tienda', CHOSEN: 'Foto subida' },
     } as Readonly<Partial<Record<string, Readonly<Partial<Record<string, string>>>>>>,
     /** A value the field did not have before, or no longer has. */
     noValue: '—',
@@ -1269,7 +1281,7 @@ export const esAdmin = {
     steps: [
       'Columnas: nombre, descripcion, precio y categoria. Son opcionales talles, colores, stock, precios_por_talle, material, temporada y publico.',
       'En precios_por_talle va el precio de los talles que no usan el general: "S=28000, M=27500". Con "L=" ese talle queda sin precio y no se vende hasta que se lo pongas.',
-      'Temporada: Verano, Media estación o Invierno. Público: Mujer, Hombre, Unisex o Infantil.',
+      'Temporada: Verano, Media estación o Invierno. Público: Adultos o Niños.',
       'El archivo va separado por comas, en UTF-8, con punto decimal en los precios. Hasta 1000 productos y 5 MB.',
       'Los productos que ya existen no se tocan.',
     ],
@@ -1300,7 +1312,7 @@ export const esAdmin = {
         'Los precios por talle no son válidos: van como "S=28000, M=27500", una vez cada talle, y solo con talles de la fila.',
       INVALID_MATERIAL: 'El material no es válido: hasta 80 caracteres, en una línea.',
       INVALID_SEASON: 'La temporada no es válida: va Verano, Media estación o Invierno.',
-      INVALID_AUDIENCE: 'El público no es válido: va Mujer, Hombre, Unisex o Infantil.',
+      INVALID_AUDIENCE: 'El público no es válido: va Adultos o Niños.',
     },
     misshapen: 'La fila no tiene la misma cantidad de columnas que la primera. Revisá las comas y las comillas.',
     unnamed: (row: number) => `Producto ${String(row)} del archivo`,

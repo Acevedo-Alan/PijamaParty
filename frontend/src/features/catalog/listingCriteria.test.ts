@@ -20,7 +20,7 @@ describe('listing criteria in the URL (UC-02)', () => {
   it('given every filter, when read, then each maps to the API values and prices go from pesos to cents', () => {
     const criteria = parse(
       'talle=M&talle=L&color=Rosa+viejo&material=Algod%C3%B3n&temporada=verano&temporada=media-estacion' +
-        '&publico=infantil&precio-desde=12000&precio-hasta=25000&orden=mayor-precio',
+        '&publico=ninos&precio-desde=12000&precio-hasta=25000&orden=mayor-precio',
     );
 
     expect(criteria).toEqual({
@@ -44,7 +44,7 @@ describe('listing criteria in the URL (UC-02)', () => {
         colors: ['Rosa & blanco'],
         materials: [],
         seasons: ['WINTER'],
-        audiences: ['WOMEN', 'MEN'],
+        audiences: ['ADULTS', 'KIDS'],
         minPriceCents: 0,
       },
       sort: 'PRICE_ASC',
@@ -53,9 +53,18 @@ describe('listing criteria in the URL (UC-02)', () => {
     const query = toSearchParams(criteria);
 
     expect(query.toString()).toBe(
-      'talle=S%2FM&color=Rosa+%26+blanco&temporada=invierno&publico=mujer&publico=hombre&precio-desde=0&orden=menor-precio',
+      'talle=S%2FM&color=Rosa+%26+blanco&temporada=invierno&publico=adultos&publico=ninos&precio-desde=0&orden=menor-precio',
     );
     expect(parseCriteria(query)).toEqual(criteria);
+  });
+
+  it.each([
+    ['publico=mujer', ['ADULTS']],
+    ['publico=hombre&publico=unisex&publico=adultos', ['ADULTS']],
+    ['publico=infantil', ['KIDS']],
+    ['publico=mujer&publico=infantil', ['ADULTS', 'KIDS']],
+  ])('given a link from before the two audiences, %s, when read, then it is the audience it is now (T-E7-156)', (query, audiences) => {
+    expect(parse(query).filters.audiences).toEqual(audiences);
   });
 
   it('given no filters and the newest sort, when written, then the query is empty', () => {

@@ -1,0 +1,32 @@
+/*
+ * T-E7-156: the names on the cards of "Elegí para quién", in Playwrite AR, the school handwriting of Argentina (OFL 1.1,
+ * self-hosted, 22 KB: the letters of Spanish and the space, no digits or signs). To try another letter, change
+ * --ff-audience in tokens.css, the only place that names it.
+ */
+@font-face {
+  font-family: 'Playwrite AR';
+  src: url('../../assets/fonts/playwrite-ar-letters.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+20, U+41-5A, U+61-7A, U+C1, U+C9, U+CD, U+D1, U+D3, U+DA, U+DC, U+E1, U+E9, U+ED, U+F1, U+F3, U+FA, U+FC;
+}
+
+/* Long strokes above and below: room between the name and the count. */
+.audience-name {
+  font-family: var(--ff-editorial);
+  font-size: var(--text-2xl);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* RNF-11: a browser asks for a letter when a text uses it, so the name uses it once it is about to be seen. */
+.in-sight .audience-name {
+  font-family: var(--ff-audience);
+}
+
+@media (min-width: 860px) {
+  .audience-name {
+    font-size: var(--text-3xl);
+  }
+}

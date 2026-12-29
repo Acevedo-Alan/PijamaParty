@@ -23,7 +23,7 @@ import { useFilterCounts } from '../catalog/useFilterCounts.ts';
 import { SearchIcon } from './HeaderSearch.tsx';
 import { useLinkedNetworks, whatsAppIcon } from './socialNetworks.tsx';
 import { StoreLogo } from './StoreLogo.tsx';
-import { StoreNavigationLink, useStoreLinks, type StoreLink } from './StoreNavigation.tsx';
+import { isWholeShop, StoreNavigationLink, useStoreLinks, type StoreLink } from './StoreNavigation.tsx';
 import { useShopCategories } from './useShopCategories.ts';
 
 /** The menu's first level, or "Todo", which slides in over it (T-E7-39). */
@@ -284,7 +284,7 @@ function MenuContents({
   const entrance = useEntranceMotion('left');
   const links = useStoreLinks();
   // "Todo": the link without a filter.
-  const all = links.find((link) => link.search === '');
+  const all = links.find(isWholeShop);
   const hasCategories = (useShopCategories().data ?? []).length > 0;
   const [level, setLevel] = useState<Level>('root');
   const opener = useRef<HTMLButtonElement | null>(null);

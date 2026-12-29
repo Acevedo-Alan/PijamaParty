@@ -4,7 +4,8 @@ import type { components, paths } from '../../api/schema.d.ts';
 import { displayProductName, isSingleValue, isUnspecifiedMaterial } from './displayText.ts';
 import type { PlaceholderDataUrl } from '../../components/BlurredImage.tsx';
 import type { PriceCount } from './priceScale.ts';
-import { defaultSort, type Audience, type ListingCriteria, type ProductFilters, type Season } from './listingCriteria.ts';
+import { AUDIENCES, storedAudiences, toAudience, type Audience, type StoredAudience } from './audience.ts';
+import { defaultSort, type ListingCriteria, type ProductFilters, type Season } from './listingCriteria.ts';
 
 type ListItemResponse = components['schemas']['ProductListItemResponse'];
 /** The placeholder and files of a photo, as the listing and the detail send them. */
@@ -119,7 +120,7 @@ function filterQuery(category: string | undefined, text: string | undefined, fil
     ...(filters.colors.length === 0 ? {} : { color: filters.colors }),
     ...(filters.materials.length === 0 ? {} : { material: filters.materials }),
     ...(filters.seasons.length === 0 ? {} : { season: filters.seasons }),
-    ...(filters.audiences.length === 0 ? {} : { audience: filters.audiences }),
+    ...(filters.audiences.length === 0 ? {} : { audience: storedAudiences(filters.audiences) }),
     ...(filters.minPriceCents === undefined ? {} : { minPrice: filters.minPriceCents }),
     ...(filters.maxPriceCents === undefined ? {} : { maxPrice: filters.maxPriceCents }),
     ...(filters.inStock === true ? { inStock: true } : {}),
@@ -231,7 +232,7 @@ export async function fetchFilterOptions(
       colors: (data.colors ?? []).filter((color) => !isSingleValue(color)),
       materials: (data.materials ?? []).filter((material) => !isUnspecifiedMaterial(material)),
       seasons: data.seasons ?? [],
-      audiences: data.audiences ?? [],
+      audiences: AUDIENCES.filter((audience) => (data.audiences ?? []).some((stored) => toAudience(stored) === audience)),
       priceRange:
         typeof minPriceCents === 'number' && typeof maxPriceCents === 'number'
           ? { minCents: minPriceCents, maxCents: maxPriceCents }
@@ -258,6 +259,17 @@ function toCounts(options: components['schemas']['OptionCountResponse'][] | unde
   return new Map((options ?? []).map(({ value, products }) => [value ?? '', products ?? 0]));
 }
 
+/**
+ * T-E7-156: the server counts a unisex product under women and under men, so the adults are both counts less the
+ * unisex ones.
+ */
+function audienceCounts(options: components['schemas']['OptionCountResponse'][] | undefined): ReadonlyMap<string, number> {
+  const stored = toCounts(options);
+  const of = (audience: StoredAudience) => stored.get(audience) ?? 0;
+  const counts: [Audience, number][] = [['ADULTS', of('WOMEN') + of('MEN') - of('UNISEX')], ['KIDS', of('KIDS')]];
+  return new Map(counts.filter(([, products]) => products > 0));
+}
+
 /** The counts of the whole shop, one category or a search, for some filters. */
 export async function fetchFilterCounts(
   category: string | undefined,
@@ -277,7 +289,7 @@ export async function fetchFilterCounts(
     colors: toCounts(data.colors),
     materials: toCounts(data.materials),
     seasons: toCounts(data.seasons),
-    audiences: toCounts(data.audiences),
+    audiences: audienceCounts(data.audiences),
     prices: (data.prices ?? []).map(({ priceCents, products }) => ({ cents: priceCents ?? 0, products: products ?? 0 })),
   };
 }

@@ -36,7 +36,7 @@ async function fillNewProduct() {
   await userEvent.type(screen.getByLabelText(form.description), 'Pijama largo.');
   await userEvent.type(screen.getByLabelText(form.material), 'Algodón');
   await userEvent.selectOptions(screen.getByLabelText(form.season), es.filters.seasons.SUMMER);
-  await userEvent.selectOptions(screen.getByLabelText(form.audience), es.filters.audiences.KIDS);
+  await userEvent.selectOptions(screen.getByLabelText(form.audience), es.audiences.KIDS);
   await userEvent.selectOptions(screen.getByLabelText(form.category), form.inactiveCategory('Batas'));
 }
 
@@ -343,7 +343,7 @@ describe('product list and creation (UC-06)', () => {
       description: 'Pijama largo.',
       material: 'Algodón',
       season: 'WINTER',
-      audience: 'WOMEN',
+      audience: 'UNISEX',
     });
   });
 

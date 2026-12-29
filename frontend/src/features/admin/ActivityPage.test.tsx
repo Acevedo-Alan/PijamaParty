@@ -120,7 +120,7 @@ describe('the activity log in the back office (UC-37)', () => {
     renderRoute('/admin/actividad');
 
     expect(await screen.findByText('Temporada: Verano → Invierno')).toBeInTheDocument();
-    expect(screen.getByText('Público: Mujer → Infantil')).toBeInTheDocument();
+    expect(screen.getByText('Público: Mujer → Niños')).toBeInTheDocument();
     expect(screen.getByText('Activa: Sí → No')).toBeInTheDocument();
   });
 

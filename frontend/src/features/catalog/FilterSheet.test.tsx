@@ -187,18 +187,18 @@ describe('the counts of the filters panel (T-E7-128)', { timeout: 30_000 }, () =
 describe('the choices of the filters panel (T-E7-128)', { timeout: 30_000 }, () => {
   it('given choices, when their chips are removed or all cleared in the panel, then the options follow and nothing applies yet', async () => {
     const get = stub();
-    const { router } = renderRoute('/?talle=M&publico=mujer&color=Rosa');
+    const { router } = renderRoute('/?talle=M&publico=adultos&color=Rosa');
     const panel = await open(f.size);
     const chips = within(panel).getByRole('group', { name: f.chosenInPanel });
 
     await userEvent.click(within(chips).getByRole('button', { name: f.removeChip(f.sizeChip('M')) }));
     expect(within(panel).getByRole('checkbox', { name: 'M' })).not.toBeChecked();
-    expect(within(panel).getByRole('checkbox', { name: 'Mujer' })).toBeChecked();
+    expect(within(panel).getByRole('checkbox', { name: 'Adultos' })).toBeChecked();
     await userEvent.click(within(chips).getByRole('button', { name: f.clearAll }));
 
     expect(within(panel).queryByRole('group', { name: f.chosenInPanel })).not.toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: f.close })).toHaveFocus();
-    expect(router.state.location.search).toBe('?talle=M&publico=mujer&color=Rosa');
+    expect(router.state.location.search).toBe('?talle=M&publico=adultos&color=Rosa');
     expect(queriesTo(get, PRODUCTS)).toHaveLength(1);
   });
 

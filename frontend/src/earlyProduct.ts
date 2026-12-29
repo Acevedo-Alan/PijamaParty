@@ -67,12 +67,16 @@ export const CARD_PHOTO_SIZES = '(min-width: 980px) 260px, (min-width: 640px) ca
 export const EARLY_CARD_PHOTOS = 2;
 
 /** The values of the address (listingCriteria.ts) as the API names them; the tests compare both readings. */
-const FILTERS: [key: string, name: string, values?: Record<string, string>][] = [
+const ADULTS = ['WOMEN', 'MEN', 'UNISEX'];
+const KIDS = ['KIDS'];
+/** T-E7-156: the pages of the audiences (audience.ts). */
+const AUDIENCE_PAGES: Record<string, string[]> = { adultos: ADULTS, ninos: KIDS };
+const FILTERS: [key: string, name: string, values?: Record<string, string[]>][] = [
   ['talle', 'size'],
   ['color', 'color'],
   ['material', 'material'],
-  ['temporada', 'season', { verano: 'SUMMER', 'media-estacion': 'MID_SEASON', invierno: 'WINTER' }],
-  ['publico', 'audience', { mujer: 'WOMEN', hombre: 'MEN', unisex: 'UNISEX', infantil: 'KIDS' }],
+  ['temporada', 'season', { verano: ['SUMMER'], 'media-estacion': ['MID_SEASON'], invierno: ['WINTER'] }],
+  ['publico', 'audience', { ...AUDIENCE_PAGES, mujer: ADULTS, hombre: ADULTS, unisex: ADULTS, infantil: KIDS }],
 ];
 const SORTS: Record<string, string> = { novedades: 'NEWEST', 'menor-precio': 'PRICE_ASC', 'mayor-precio': 'PRICE_DESC' };
 
@@ -85,7 +89,8 @@ export function earlyListingQuery(pathname: string, search: string): string | un
   const params = new URLSearchParams(search);
   const category = /^\/categoria\/([^/]+)\/?$/.exec(pathname)?.[1];
   const searching = /^\/buscar\/?$/.test(pathname);
-  if (category === undefined && !searching && pathname !== '/') {
+  const audience = AUDIENCE_PAGES[/^\/([a-z]+)\/?$/.exec(pathname)?.[1] ?? ''];
+  if (category === undefined && !searching && audience === undefined && pathname !== '/') {
     return undefined;
   }
   const query = new URLSearchParams();
@@ -100,10 +105,14 @@ export function earlyListingQuery(pathname: string, search: string): string | un
     query.set('category', decodeURIComponent(category));
   }
   for (const [key, name, values] of FILTERS) {
-    for (const value of new Set(params.getAll(key))) {
-      const known = values === undefined ? value : values[value];
-      if (known !== undefined && known !== '') {
-        query.append(name, known);
+    // The page's audience is the only one it lists.
+    const asked =
+      name === 'audience' && audience !== undefined
+        ? audience
+        : params.getAll(key).flatMap((value) => (values === undefined ? value : (values[value] ?? [])));
+    for (const value of new Set(asked)) {
+      if (value !== '') {
+        query.append(name, value);
       }
     }
   }

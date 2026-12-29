@@ -177,13 +177,13 @@ describe('product import (UC-49)', () => {
 
     expect(screen.queryByLabelText(esAdmin.productForm.material)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(esAdmin.productForm.season)).not.toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText(esAdmin.productForm.audience), 'WOMEN');
+    await userEvent.selectOptions(screen.getByLabelText(esAdmin.productForm.audience), 'ADULTS');
     await userEvent.click(button);
     await screen.findByText(messages.progress.done);
 
     expect(api.callsTo(IMPORT).map(({ options }) => options.body)).toEqual([
-      { row: expect.objectContaining({ name: 'Luna', season: 'SUMMER', audience: 'KIDS' }) as unknown, categoryId: 'c-1', audience: 'WOMEN' },
-      { row: expect.objectContaining({ name: 'Sol', season: 'SUMMER', audience: '' }) as unknown, categoryId: 'c-1', audience: 'WOMEN' },
+      { row: expect.objectContaining({ name: 'Luna', season: 'SUMMER', audience: 'KIDS' }) as unknown, categoryId: 'c-1', audience: 'UNISEX' },
+      { row: expect.objectContaining({ name: 'Sol', season: 'SUMMER', audience: '' }) as unknown, categoryId: 'c-1', audience: 'UNISEX' },
     ]);
   });
 

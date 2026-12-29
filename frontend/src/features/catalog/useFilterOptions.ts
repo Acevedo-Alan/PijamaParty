@@ -1,12 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchFilterOptions } from './catalogApi.ts';
-import type { Audience } from './listingCriteria.ts';
+import { fetchFilterOptions, type FilterOptionsAnswer } from './catalogApi.ts';
+import type { Audience } from './audience.ts';
 
-/** The options of the filters panel for the whole shop or one category (UC-02). */
-export function useFilterOptions(category: string | undefined) {
+/** T-E7-156: the page of an audience does not offer to choose another. */
+function withoutAudiences(answer: FilterOptionsAnswer): FilterOptionsAnswer {
+  return answer.status === 'found' ? { ...answer, options: { ...answer.options, audiences: [] } } : answer;
+}
+
+function asAnswered(answer: FilterOptionsAnswer): FilterOptionsAnswer {
+  return answer;
+}
+
+/** The options of the filters panel for the whole shop, one category or one audience's page (UC-02). */
+export function useFilterOptions(category: string | undefined, audience?: Audience) {
   return useQuery({
     queryKey: ['catalog', 'filters', category ?? null],
     queryFn: ({ signal }) => fetchFilterOptions(category, signal),
+    select: audience === undefined ? asAnswered : withoutAudiences,
   });
 }
 

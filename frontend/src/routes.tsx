@@ -16,6 +16,8 @@ import {
   PROFILE_PATH,
 } from './features/account/paths.ts';
 import { CATEGORIES_PATH } from './features/catalog/categoriesPath.ts';
+import { AUDIENCE_PATHS, AUDIENCES } from './features/catalog/audience.ts';
+import { AudiencePage } from './features/catalog/AudiencePage.tsx';
 import { CatalogPage } from './features/catalog/CatalogPage.tsx';
 import { HomePage } from './features/catalog/HomePage.tsx';
 import { ProductDetailPage } from './features/catalog/ProductDetailPage.tsx';
@@ -52,6 +54,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/categoria/:categorySlug', element: <CatalogPage /> },
+      ...AUDIENCES.map((audience) => ({ path: AUDIENCE_PATHS[audience], element: <AudiencePage audience={audience} /> })),
       {
         path: CATEGORIES_PATH,
         lazy: async () => ({ Component: (await import('./features/catalog/CategoriesPage.tsx')).CategoriesPage }),

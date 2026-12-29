@@ -35,7 +35,7 @@ function chips(filters: ProductFilters): Chip[] {
   delete withoutPrice.minPriceCents;
   delete withoutPrice.maxPriceCents;
   return [
-    ...values('audiences', (audience) => es.filters.audiences[audience]),
+    ...values('audiences', (audience) => es.audiences[audience]),
     ...values('sizes', es.filters.sizeChip),
     ...values('colors', (color) => color),
     ...values('materials', (material) => material),

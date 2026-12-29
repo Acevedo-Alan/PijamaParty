@@ -27,7 +27,7 @@ test('a product created in the back office can be bought', async ({ browser, pag
   await admin.getByLabel('Descripción').fill('Pijama de algodón peinado.');
   await admin.getByLabel('Material').fill('Algodón');
   await admin.getByLabel('Temporada').selectOption({ label: 'Invierno' });
-  await admin.getByLabel('Público').selectOption({ label: 'Mujer' });
+  await admin.getByLabel('Público').selectOption({ label: 'Adultos' });
   await admin.getByLabel('Categoría').selectOption({ label: categoryName });
   await admin.getByRole('button', { name: 'Crear producto' }).click();
   await expect(admin.getByRole('heading', { name: productName })).toBeVisible();

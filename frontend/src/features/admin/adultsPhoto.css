@@ -1,0 +1,9 @@
+/* T-E7-156: as the card shows it on a phone */
+.adults-photo {
+  width: 200px;
+  aspect-ratio: 4 / 5;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-m);
+  object-fit: cover;
+  object-position: top;
+}

@@ -43,9 +43,16 @@ function plain(text: string): string {
   return text.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** The names the store shows for seasons and audiences, by how a file may write them. */
+/** The names the store shows for seasons, by how a file may write them. */
 const SEASON_NAMES = codesByName(es.filters.seasons);
-const AUDIENCE_NAMES = codesByName(es.home.audiences, es.filters.audiences);
+/**
+ * T-E7-156: "Adultos" and "Niños", and what the files written before the shop had two audiences say. An adult's product
+ * is saved as UNISEX.
+ */
+const AUDIENCE_NAMES = new Map([
+  ...['adultos', 'adulto', 'mujer', 'hombre', 'unisex', 'unisex adulto', 'women', 'men'].map((name) => [name, 'UNISEX'] as const),
+  ...['ninos', 'nino', 'infantil', 'kids'].map((name) => [name, 'KIDS'] as const),
+]);
 
 function codesByName(...names: Record<string, string>[]): Map<string, string> {
   return new Map(names.flatMap((byCode) => Object.entries(byCode).map(([code, name]) => [plain(name), code] as const)));

@@ -65,21 +65,18 @@ describe('home page (UC-30)', () => {
     expect(hero.querySelector('.hero-copy')?.textContent.startsWith('Pijamas con')).toBe(true);
   });
 
-  it('given "Mujer" in "Elegí para quién", when chosen, then the grid is filtered by audience WOMEN and the URL has publico=mujer, keeping the sort', async () => {
+  it('given "Adultos" in "Elegí para quién", when chosen, then its page opens with every product for adults, keeping the sort (T-E7-156)', async () => {
     const get = stubCatalogApi({ listings: [listed([product('rosa')])] });
-    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
     const { router } = renderRoute('/?orden=menor-precio');
     const audience = await screen.findByRole('region', { name: es.home.audienceTitle });
 
-    await userEvent.click(within(audience).getByRole('link', { name: es.home.audiences.WOMEN }));
+    await userEvent.click(within(audience).getByRole('link', { name: es.audiences.ADULTS }));
 
-    expect(router.state.location.pathname).toBe('/');
-    expect(router.state.location.search).toBe('?publico=mujer&orden=menor-precio');
+    expect(router.state.location.pathname).toBe('/adultos');
+    expect(router.state.location.search).toBe('?orden=menor-precio');
     await screen.findByRole('link', { name: /Pijama rosa/i });
-    expect(queriesTo(get, PRODUCTS).at(-1)).toEqual({ audience: ['WOMEN'], sort: 'PRICE_ASC', page: 0 });
-    // The header's "Mujer" is that same filter, so the heading names it (T-E7-76).
-    expect(scroll.mock.contexts.at(-1)).toBe(listingHeading(es.header.audiences.WOMEN));
-    expect(listingHeading(es.header.audiences.WOMEN)).toHaveFocus();
+    expect(queriesTo(get, PRODUCTS).at(-1)).toEqual({ audience: ['WOMEN', 'MEN', 'UNISEX'], sort: 'PRICE_ASC', page: 0 });
+    expect(screen.getByRole('heading', { level: 1, name: es.audiences.ADULTS })).toBeInTheDocument();
   });
 
   it('given the anchored listing, when its styles are read, then the section keeps as much empty page above the heading as the heading stops below the top, past the 64 px header (T-E7-76)', () => {
@@ -90,34 +87,33 @@ describe('home page (UC-30)', () => {
     expect(Number(step) * 4).toBeGreaterThanOrEqual(Number(margin));
   });
 
-  it('given the three audience cards, when listed, then they open Mujer, Hombre and Niños', async () => {
+  it('given the two audience cards, when listed, then they open the pages of Adultos and Niños (T-E7-156)', async () => {
     stubCatalogApi({ listings: [listed([])] });
 
     renderRoute('/');
 
     const audience = within(await screen.findByRole('region', { name: es.home.audienceTitle }));
-    expect(audience.getAllByRole('link')).toHaveLength(3);
+    expect(audience.getAllByRole('link')).toHaveLength(2);
     for (const [name, href] of [
-      ['Mujer', '/?publico=mujer'],
-      ['Hombre', '/?publico=hombre'],
-      ['Niños', '/?publico=infantil'],
+      ['Adultos', '/adultos'],
+      ['Niños', '/ninos'],
     ] as const) {
       // Named by the audience alone: "Ver colección" and the arrow are hidden from screen readers (T-E7-84).
       expect(audience.getByRole('link', { name })).toHaveAttribute('href', href);
     }
   });
 
-  it('given no published products for men, when the home page shows, then there is no card nor link for them (T-E1-32)', async () => {
-    stubCatalogApi({ listings: [listed([])], filters: filterOptions({ audiences: ['WOMEN', 'KIDS'] }) });
+  it('given no published products for adults, when the home page shows, then there is no card nor link for them (T-E1-32)', async () => {
+    stubCatalogApi({ listings: [listed([])], filters: filterOptions({ audiences: ['KIDS'] }) });
 
     renderRoute('/');
 
     await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'Hombre' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Adultos' })).not.toBeInTheDocument();
     });
     const audience = within(screen.getByRole('region', { name: es.home.audienceTitle }));
-    expect(audience.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/?publico=mujer', '/?publico=infantil']);
-    expect(screen.getAllByRole('link', { name: 'Mujer' }).length).toBeGreaterThan(1);
+    expect(audience.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/ninos']);
+    expect(screen.getAllByRole('link', { name: 'Niños' }).length).toBeGreaterThan(1);
   });
 
   it('given a shop without published products, when the home page shows, then "Elegí para quién" is left out (T-E1-32)', async () => {
@@ -166,32 +162,53 @@ describe('home page (UC-30)', () => {
     const card = (name: string) =>
       within(screen.getByRole('region', { name: es.home.audienceTitle })).getByRole('link', { name });
 
-    it('given 48 products for women, none for men and 7 for kids, when the cards come near the screen, then women and kids say how many, as the description of each link, men say nothing, and each carries an arrow', async () => {
+    it('given 48 products for adults and none for kids, when the cards come near the screen, then the adults say how many, as the description of the link, the kids say nothing, and each carries an arrow', async () => {
       const intersect = stubIntersections();
-      const api = stubCatalogApi({ listings: [listed([])], audienceTotals: { WOMEN: 48, MEN: 0, KIDS: 7 } });
+      const api = stubCatalogApi({ listings: [listed([])], audienceTotals: { ADULTS: 48, KIDS: 0 } });
       renderRoute('/');
       await screen.findByRole('region', { name: es.home.audienceTitle });
 
       // Not asked for before the cards come near the screen: never in the first load (RNF-11).
-      expect(card('Mujer').querySelector('.audience-more')).toHaveTextContent('');
-      expect(card('Mujer')).not.toHaveAttribute('aria-describedby');
+      expect(card('Adultos').querySelector('.audience-more')).toHaveTextContent('');
+      expect(card('Adultos')).not.toHaveAttribute('aria-describedby');
       expect(api.mock.calls.filter(([, init]) => (init as { params?: { query?: { audience?: unknown } } } | undefined)?.params?.query?.audience)).toHaveLength(0);
 
       intersect();
 
       await waitFor(() => {
-        expect(card('Mujer')).toHaveAccessibleDescription('48 productos');
+        expect(card('Adultos')).toHaveAccessibleDescription('48 productos');
       });
-      // None for men: the line stays empty and the link has no description.
-      expect(card('Hombre').querySelector('.audience-more')).toHaveTextContent('');
-      expect(card('Hombre')).not.toHaveAttribute('aria-describedby');
-      expect(card('Niños')).toHaveAccessibleDescription('7 productos');
-      for (const name of ['Mujer', 'Hombre', 'Niños']) {
+      // None for kids: the line stays empty and the link has no description.
+      expect(card('Niños').querySelector('.audience-more')).toHaveTextContent('');
+      expect(card('Niños')).not.toHaveAttribute('aria-describedby');
+      for (const name of ['Adultos', 'Niños']) {
         expect(card(name).querySelector('.audience-arrow')).toHaveAttribute('aria-hidden', 'true');
       }
     });
 
-    it('given the phone\'s sideways row, when it is scrolled to the second card and then to its end, then the indicator follows', () => {
+    it.each([
+      ['none', answer(204), 'audience-adults-640'],
+      ['no answer', answer(503), 'audience-adults-640'],
+      [
+        'one',
+        answer(200, { files: [400, 600, 800, 1200].map((width) => ({ width, url: `/uploads/home-adults-1-${String(width)}.webp` })) }),
+        '/uploads/home-adults-1-',
+      ],
+    ])('given %s chosen in the back office for the adults, when the cards come near the screen, then that is the photo, without showing another first (T-E7-156)', async (_, adultsPhoto, src) => {
+      const intersect = stubIntersections();
+      stubCatalogApi({ listings: [listed([])], adultsPhoto });
+      renderRoute('/');
+      await screen.findByRole('region', { name: es.home.audienceTitle });
+
+      intersect();
+      expect(card('Adultos').querySelector('img')).toBeNull();
+
+      await waitFor(() => {
+        expect(card('Adultos').querySelector('img')?.getAttribute('src')).toContain(src);
+      });
+    });
+
+    it('given the phone\'s sideways row, when it is scrolled to the second card and back, then the indicator follows', () => {
       stubCatalogApi({ listings: [listed([])] });
       renderRoute('/');
       const row = document.querySelector<HTMLElement>('.audience-grid');
@@ -199,32 +216,32 @@ describe('home page (UC-30)', () => {
         throw new Error('No audience row');
       }
       const cards = Array.from(row.children) as HTMLElement[];
-      // jsdom lays nothing out: a 375 px row of 245 px cards 12 px apart, 20 px in.
+      // jsdom lays nothing out: a 375 px row of 300 px cards 12 px apart, 20 px in.
       cards.forEach((item, index) => {
-        Object.defineProperty(item, 'offsetLeft', { value: 20 + index * 257, configurable: true });
+        Object.defineProperty(item, 'offsetLeft', { value: 20 + index * 312, configurable: true });
       });
       Object.defineProperty(row, 'clientWidth', { value: 375, configurable: true });
-      Object.defineProperty(row, 'scrollWidth', { value: 811, configurable: true });
+      Object.defineProperty(row, 'scrollWidth', { value: 652, configurable: true });
       const active = () =>
         Array.from(document.querySelectorAll('.audience-dots span')).findIndex((dot) => dot.classList.contains('active'));
       expect(active()).toBe(0);
 
-      row.scrollLeft = 257;
+      row.scrollLeft = 277;
       fireEvent.scroll(row);
       expect(active()).toBe(1);
 
-      row.scrollLeft = 436;
+      row.scrollLeft = 0;
       fireEvent.scroll(row);
-      expect(active()).toBe(2);
+      expect(active()).toBe(0);
     });
   });
 
-  it('given the audience cards, when their styles are read, then they are 4:5 and slide sideways on phones, three in a row from 700 px (T-E7-84)', () => {
+  it('given the audience cards, when their styles are read, then they are 4:5 and slide sideways on phones, two in a row from 700 px (T-E7-84, T-E7-156)', () => {
     // The phone's rules are the ones outside any media query: not indented.
     expect(/^\.audience-card \{[^}]*aspect-ratio: 4 \/ 5;/m.exec(homeCss)).not.toBeNull();
-    expect(/^\.audience-grid \{[^}]*grid-auto-columns: 70%;[^}]*scroll-snap-type: x mandatory;/m.exec(homeCss)).not.toBeNull();
+    expect(/^\.audience-grid \{[^}]*grid-auto-columns: 80%;[^}]*scroll-snap-type: x mandatory;/m.exec(homeCss)).not.toBeNull();
     expect(
-      /@media \(min-width: 700px\) \{\s*\.audience-grid \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);[^}]*overflow: visible;/.exec(
+      /@media \(min-width: 700px\) \{\s*\.audience-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[^}]*overflow: visible;/.exec(
         homeCss,
       ),
     ).not.toBeNull();

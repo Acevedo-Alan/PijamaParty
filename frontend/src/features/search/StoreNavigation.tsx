@@ -7,7 +7,8 @@ import { useHasProducts } from '../catalog/useFilterOptions.ts';
 
 export interface StoreLink {
   label: string;
-  /** The home page with the link's filter. */
+  /** The page of an audience, or the home page with the link's filter. */
+  pathname: string;
   search: string;
   /** It matches the filters of the home page shown. */
   current: boolean;
@@ -19,16 +20,20 @@ export interface StoreLink {
  */
 export function useStoreLinks(): StoreLink[] {
   const { pathname, search } = useLocation();
-  const shown = pathname === '/' ? filtersQuery(parseCriteria(new URLSearchParams(search)).filters) : null;
+  const page = pathname.replace(/(.)\/$/, '$1');
+  const shown = page === '/' ? filtersQuery(parseCriteria(new URLSearchParams(search)).filters) : null;
   const hasProducts = useHasProducts();
-  return STORE_LINKS.filter(({ filters }) => filters.audiences.every(hasProducts)).map(({ label, filters }) => {
+  return STORE_LINKS.filter(({ filters }) => filters.audiences.every(hasProducts)).map(({ label, filters, page: ownPage }) => {
+    if (ownPage !== undefined) {
+      return { label, pathname: ownPage, search: '', current: ownPage === page };
+    }
     const query = filtersQuery(filters);
-    return { label, search: query, current: query === shown };
+    return { label, pathname: '/', search: query, current: query === shown };
   });
 }
 
 /**
- * One link of the store navigation: it opens the home listing with its filter, and is marked as the current page
+ * One link of the store navigation: it opens its page, or the home listing with its filter, and is marked as the current page
  * when that listing is shown.
  */
 export function StoreNavigationLink({
@@ -43,7 +48,7 @@ export function StoreNavigationLink({
 }) {
   return (
     <Link
-      to={{ pathname: '/', search: link.search }}
+      to={{ pathname: link.pathname, search: link.search }}
       state={link.search === '' ? undefined : SHOW_LISTING}
       aria-current={link.current ? 'page' : undefined}
       onClick={onChoose}
@@ -52,6 +57,11 @@ export function StoreNavigationLink({
       {children}
     </Link>
   );
+}
+
+/** "Todo": the whole shop, without a filter. */
+export function isWholeShop({ pathname, search }: StoreLink): boolean {
+  return pathname === '/' && search === '';
 }
 
 /** The store navigation of the header (UC-31); the phone menu lays out the same links with its entrance. */

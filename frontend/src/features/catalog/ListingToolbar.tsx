@@ -1,4 +1,5 @@
 import { useMediaQuery } from '../../components/useMediaQuery.ts';
+import type { Audience } from './audience.ts';
 import { FilterPanel } from './FilterPanel.tsx';
 import type { ListingCriteria, ProductFilters, ProductSort } from './listingCriteria.ts';
 import { ResultCount } from './ProductListing.tsx';
@@ -10,7 +11,12 @@ import { ViewToggle } from './ViewToggle.tsx';
 
 interface ListingToolbarProps {
   category: string | undefined;
+  /** The audience whose page this is (T-E7-156). */
+  audience?: Audience | undefined;
+  /** What the visitor chose. */
   criteria: ListingCriteria;
+  /** What the listing shows, when the page adds its own audience to the visitor's choices. */
+  listed?: ListingCriteria;
   /** The search page offers relevance first (UC-26). */
   searching?: boolean;
   view: ListingView;
@@ -34,14 +40,16 @@ function useLoadedEmpty(category: string | undefined, criteria: ListingCriteria)
  */
 export function ListingToolbar({
   category,
+  audience,
   criteria,
+  listed = criteria,
   searching = false,
   view,
   onFilters,
   onSort,
   onView,
 }: ListingToolbarProps) {
-  const empty = useLoadedEmpty(category, criteria);
+  const empty = useLoadedEmpty(category, listed);
   const phone = useMediaQuery('(max-width: 859px)');
   const controls = !empty && (
     <>
@@ -53,13 +61,14 @@ export function ListingToolbar({
     <div className="listing-toolbar">
       <FilterPanel
         category={category}
+        audience={audience}
         criteria={criteria}
         searching={searching}
         namedByHeading={!searching && category === undefined && storeLinkLabel(criteria.filters) !== undefined}
         onApply={onFilters}
         phoneControls={phone ? controls : undefined}
       />
-      <ResultCount category={category} criteria={criteria} />
+      <ResultCount category={category} criteria={listed} />
       {!phone && controls}
     </div>
   );

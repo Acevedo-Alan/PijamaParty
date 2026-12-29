@@ -4,6 +4,7 @@ import { useMediaQuery } from '../../components/useMediaQuery.ts';
 import { useVisibleViewport } from '../../components/useVisibleViewport.ts';
 import { es } from '../../i18n/es.ts';
 import { ActiveFilters } from './ActiveFilters.tsx';
+import type { Audience } from './audience.ts';
 import { FilterBar, type FilterGroup } from './FilterBar.tsx';
 import { countFilters, type ListingCriteria, type ProductFilters, type ProductSort } from './listingCriteria.ts';
 import { useFilterOptions } from './useFilterOptions.ts';
@@ -14,6 +15,8 @@ const SIDE_PANEL_QUERY = '(min-width: 700px)';
 
 interface FilterPanelProps {
   category: string | undefined;
+  /** The audience whose page this is (T-E7-156): the panel counts within it and does not offer another. */
+  audience?: Audience | undefined;
   criteria: ListingCriteria;
   /** The search page orders by relevance too (UC-26). */
   searching?: boolean;
@@ -31,6 +34,7 @@ interface FilterPanelProps {
  */
 export function FilterPanel({
   category,
+  audience,
   criteria,
   searching = false,
   onApply,
@@ -42,7 +46,7 @@ export function FilterPanel({
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const fromSide = useMediaQuery(SIDE_PANEL_QUERY);
-  const options = useFilterOptions(category);
+  const options = useFilterOptions(category, audience);
   const { Sheet, load } = useFilterSheet();
   useVisibleViewport(dialog, openAt !== null);
 
@@ -116,6 +120,7 @@ export function FilterPanel({
             dialog={dialog}
             openAt={openAt === 'all' ? null : openAt}
             category={category}
+            audience={audience}
             criteria={criteria}
             searching={searching}
             options={options}

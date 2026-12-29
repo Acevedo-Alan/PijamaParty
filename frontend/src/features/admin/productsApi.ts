@@ -1,7 +1,8 @@
 import { api } from '../../api/client.ts';
 import type { components, paths } from '../../api/schema.d.ts';
 import { toImage, type ListingImage } from '../catalog/catalogApi.ts';
-import type { Audience, Season } from '../catalog/listingCriteria.ts';
+import { savedAudience, toAudience, type Audience } from '../catalog/audience.ts';
+import type { Season } from '../catalog/listingCriteria.ts';
 import { ensureSignedIn, problemProperty, problemText, ServerFailureError } from './adminSession.ts';
 import { uploadTransport } from './uploadTransport.ts';
 
@@ -174,6 +175,11 @@ function toAdminImage({ id, color, sizeTable, ...files }: ImageResponse): AdminI
   return id === undefined || image === null ? [] : [{ id, color: color ?? null, sizeTable: sizeTable === true, image }];
 }
 
+/** The details as the server saves them: an adult's product is for women and men alike (T-E7-156). */
+function toDetailsRequest(details: ProductDetails) {
+  return { ...details, audience: savedAudience(details.audience) };
+}
+
 export function toProduct(data: ProductResponse): AdminProduct {
   const { id, categoryId, name, slug, season, audience } = data;
   if (
@@ -194,7 +200,7 @@ export function toProduct(data: ProductResponse): AdminProduct {
     description: data.description ?? '',
     material: data.material ?? '',
     season,
-    audience,
+    audience: toAudience(audience),
     published: data.published === true,
     sizes: data.sizes ?? [],
     colors: data.colors ?? [],
@@ -329,14 +335,14 @@ function detailsAnswer(data: ProductResponse | undefined, error: unknown, respon
 
 /** A new product is hidden and has no variants (UC-06). */
 export async function createProduct(details: ProductDetails): Promise<SaveDetailsAnswer> {
-  const { data, error, response } = await api.POST('/api/admin/catalog/products', { body: details });
+  const { data, error, response } = await api.POST('/api/admin/catalog/products', { body: toDetailsRequest(details) });
   return detailsAnswer(data, error, response);
 }
 
 export async function updateProduct(id: string, details: ProductDetails): Promise<SaveDetailsAnswer> {
   const { data, error, response } = await api.PUT('/api/admin/catalog/products/{id}', {
     params: { path: { id } },
-    body: details,
+    body: toDetailsRequest(details),
   });
   return detailsAnswer(data, error, response);
 }

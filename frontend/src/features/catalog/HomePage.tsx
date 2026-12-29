@@ -74,7 +74,7 @@ export function HomePage() {
       <HeroCarousel onDiscover={showListing} offScreen={startsAtListing} />
       <CharacterBanner />
       <div className="wrap home-sections">
-        <AudienceCards sort={criteria.sort} onChoose={showListing} />
+        <AudienceCards sort={criteria.sort} />
         <ShopByCategory />
       </div>
       <RecentlyViewed className="wrap" />
@@ -84,7 +84,7 @@ export function HomePage() {
           heading={
             <>
               <h2 className="section-title listing-heading" id="todos-los-productos" ref={listingHeading} tabIndex={-1}>
-                {/* T-E7-76: a header link's filter names the listing ("Hombre"); any other keeps the whole shop's. */}
+                {/* T-E7-76: a header link's filter names the listing ("Adultos"); any other keeps the whole shop's. */}
                 {storeLinkLabel(criteria.filters) ?? es.catalog.allTitle}
               </h2>
               <p className="section-sub">{es.home.listingText}</p>

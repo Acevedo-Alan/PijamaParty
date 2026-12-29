@@ -21,7 +21,7 @@ export const es = {
   skipToContent: 'Ir al contenido',
   /** T-E6-23 (RNF-31.1): the descriptions search engines show; drafted for the owner to review. */
   seo: {
-    homeDescription: 'Pijamas y ropa de dormir para mujer, hombre y niños. Tienda online de Pijama Party Santa Fe.',
+    homeDescription: 'Pijamas y ropa de dormir para adultos y niños. Tienda online de Pijama Party Santa Fe.',
     categoryDescription: (category: string) => `${category}: pijamas y ropa de dormir de Pijama Party Santa Fe.`,
     categoriesDescription: 'Todas las categorías de Pijama Party Santa Fe, con fotos y la cantidad de productos de cada una.',
     faqDescription: 'Costos y plazos de envío, medios de pago y cambios de Pijama Party Santa Fe.',
@@ -83,7 +83,7 @@ export const es = {
     /** T-E7-76: the support line under it. */
     noMatchesHint: 'Probá quitando algún filtro o explorá todo el catálogo.',
     clearFilters: 'Limpiar filtros',
-    /** T-E7-76: a header link's filter ("Hombre") without products: no combination of filters to blame. */
+    /** T-E7-76: a header link's filter ("Adultos") without products: no combination of filters to blame. */
     noneInLink: (link: string) => `Todavía no tenemos productos en ${link}.`,
     noneInLinkHint: 'Mientras tanto, mirá todo lo que hay en la tienda.',
     seeAllProducts: 'Ver todos los productos',
@@ -122,7 +122,19 @@ export const es = {
     allCategoriesOf: 'las categorías',
     /** T-E7-11: below "Todos los productos" on the home page, as in the prototype. */
     listingText: 'Filtrá por talle, color, temporada y más.',
-    audiences: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Unisex', KIDS: 'Niños' },
+  },
+  /** T-E7-156: who the products are for, the same everywhere: menu, cards, filters and back office. */
+  audiences: { ADULTS: 'Adultos', KIDS: 'Niños' },
+  /** T-E7-156: the pages /adultos and /ninos; the link previews say the same (messages.properties). */
+  audiencePages: {
+    ADULTS: {
+      title: 'Pijamas para adultos',
+      description: 'Pijamas y ropa de dormir para adultos, para ellos y para ellas, en Pijama Party Santa Fe.',
+    },
+    KIDS: {
+      title: 'Pijamas para niños',
+      description: 'Pijamas y ropa de dormir para niños, con sus personajes favoritos, en Pijama Party Santa Fe.',
+    },
   },
   /** T-E7-153: the page with every category. */
   categories: {
@@ -164,7 +176,6 @@ export const es = {
     priceRangeError: 'El mínimo no puede ser mayor que el máximo.',
     priceInvalid: 'Ingresá montos en pesos, sin centavos.',
     seasons: { SUMMER: 'Verano', MID_SEASON: 'Media estación', WINTER: 'Invierno' },
-    audiences: { WOMEN: 'Mujer', MEN: 'Hombre', UNISEX: 'Unisex', KIDS: 'Infantil' },
     /** The sizes of the panel, apart by kind when there are several (changes to UC-02). */
     sizeKinds: { letters: 'Letras', numbers: 'Números', other: 'Otros' },
     /** A group's header says what is chosen in it, e.g. "M, L", or "3 elegidos" when that would not fit a phone. */
@@ -665,7 +676,6 @@ export const es = {
       resume: 'Reanudar anuncios',
     },
     all: 'Todo',
-    audiences: { WOMEN: 'Mujer', MEN: 'Hombre', KIDS: 'Niños' },
     /** T-E7-91: the season of the navigation, summer since 2026-12-09 (winter before). */
     season: 'Temporada Verano',
     /** T-E1-38: the same link on the small cards of the search. */

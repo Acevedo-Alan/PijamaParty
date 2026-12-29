@@ -142,7 +142,7 @@ export function ProductListing({
   const steps = listing.data.pages.flatMap((page) => (page.status === 'listed' ? page.items.map((_, step) => step) : []));
   const unknownCategory = listing.data.pages[0]?.status === 'unknownCategory';
   if (products.length === 0 && !unknownCategory && countFilters(criteria.filters) > 0) {
-    // T-E7-76: a header link's filter ("Hombre") was not a combination the visitor made, so it is not blamed on one.
+    // T-E7-76: a header link's filter ("Adultos") was not a combination the visitor made, so it is not blamed on one.
     const link = category === undefined && criteria.text === undefined ? storeLinkLabel(criteria.filters) : undefined;
     return (
       <div className="empty-state">

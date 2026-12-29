@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api/client.ts';
 import { CARD_PHOTO_SIZES, EARLY_CARD_PHOTOS, earlyListingQuery } from '../../earlyProduct.ts';
 import { fetchProductPage, queryText, toQuery } from './catalogApi.ts';
+import { AUDIENCE_PATHS, AUDIENCES } from './audience.ts';
 import { fetchHomeBanner } from './homeBannerApi.ts';
 import { NO_FILTERS, parseCriteria, withoutText } from './listingCriteria.ts';
 import cardSource from './ProductCard.tsx?raw';
@@ -10,6 +11,10 @@ import listingSource from './ProductListing.tsx?raw';
 /** What the app asks for at an address, as its pages do. */
 function appQuery(pathname: string, search: string): string {
   const criteria = parseCriteria(new URLSearchParams(search));
+  const audience = AUDIENCES.find((one) => AUDIENCE_PATHS[one] === pathname);
+  if (audience !== undefined) {
+    criteria.filters.audiences = [audience];
+  }
   const category = /^\/categoria\/(.+)$/.exec(pathname)?.[1];
   return queryText(toQuery(category, pathname === '/buscar' ? criteria : withoutText(criteria), 0));
 }
@@ -19,6 +24,11 @@ describe('the early listing request', () => {
   it.each([
     ['/', '?temporada=verano'],
     ['/', '?talle=10&talle=M&color=Rosa&material=Algod%C3%B3n&publico=mujer&publico=infantil'],
+    ['/', '?publico=adultos&publico=ninos&talle=M'],
+    ['/', '?publico=hombre'],
+    ['/adultos', ''],
+    ['/adultos', '?talle=M&orden=menor-precio'],
+    ['/ninos', '?publico=adultos'],
     ['/', '?orden=menor-precio'],
     ['/', '?precio-desde=1000&precio-hasta=25000&stock=si'],
     ['/categoria/pijamas-de-verano', ''],

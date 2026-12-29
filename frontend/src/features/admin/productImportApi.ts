@@ -1,6 +1,7 @@
 import { api } from '../../api/client.ts';
 import type { components } from '../../api/schema.d.ts';
-import type { Audience, Season } from '../catalog/listingCriteria.ts';
+import { savedAudience, toAudience, type Audience } from '../catalog/audience.ts';
+import type { Season } from '../catalog/listingCriteria.ts';
 import { ensureSignedIn, problemProperty, problemText } from './adminSession.ts';
 import { audienceCode, seasonCode, type CsvProduct } from './productCsv.ts';
 
@@ -111,7 +112,7 @@ export async function previewProductImport(rows: CsvProduct[]): Promise<ProductI
         colors: plan.colors ?? [],
         material: plan.material ?? null,
         season: plan.season ?? null,
-        audience: plan.audience ?? null,
+        audience: plan.audience ? toAudience(plan.audience) : null,
         reviewCategory: plan.reviewCategory === true,
         reviewPrice: plan.reviewPrice === true,
         stockIgnored: plan.stockIgnored === true,
@@ -135,8 +136,14 @@ export type ImportAnswer =
 
 /** UC-49: creates the product of one row; one that exists is left as it is. */
 export async function importProduct(row: CsvProduct, categoryId: string, shared: SharedDetails): Promise<ImportAnswer> {
+  const { audience, ...rest } = shared;
   const { data, error, response } = await api.POST('/api/admin/catalog/product-imports', {
-    body: { row: toRequest(row), categoryId, ...shared },
+    body: {
+      row: toRequest(row),
+      categoryId,
+      ...rest,
+      ...(audience === undefined ? {} : { audience: savedAudience(audience) }),
+    },
   });
   ensureSignedIn(response);
   switch (response.status) {
