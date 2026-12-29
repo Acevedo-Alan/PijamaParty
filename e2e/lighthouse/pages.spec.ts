@@ -145,6 +145,9 @@ test('the build is served Brotli or gzip compressed, and only the home page prel
   expect(html).toMatch(/<link rel="preload" as="image" href="[^"]*hero-family-640[^"]*" imagesrcset="[^"]*hero-family-768[^"]*" imagesizes="100vw" fetchpriority="high" media="\(max-width: 699\.98px\)"/);
   expect(html).toMatch(/<link rel="preload" as="image" [^>]*media="\(min-width: 700px\)"/);
 
+  // T-E6-35: the letter of the title over the photo, and not the other weight.
+  expect(html.match(/<link rel="preload" as="font" [^>]*href="\/assets\/fraunces-latin-[^"]+"/g)).toEqual([expect.stringContaining('fraunces-latin-600-normal')]);
+
   const other = await browser.request.get('/buscar', { headers: { 'Accept-Encoding': 'br' } });
   expect(await other.text()).not.toContain('as="image"');
 

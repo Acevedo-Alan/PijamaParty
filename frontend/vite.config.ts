@@ -42,6 +42,8 @@ const HERO_PHONE_FILES = [
   /^assets\/hero-family-896-[^/]+\.webp$/,
 ];
 const HERO_WIDE_FILES = [/^assets\/hero-family-wide-1280-[^/]+\.webp$/, /^assets\/hero-family-wide-1920-[^/]+\.webp$/];
+/** The letter of the store's titles, the carousel's among them. */
+const TITLE_FONT_FILE = /^assets\/fraunces-latin-600-normal-[\w-]+\.woff2$/;
 
 /**
  * T-E6-28 (RNF-11): the home page's largest paint is the carousel's first photo, which the app asks for only after
@@ -78,7 +80,11 @@ function preloadHeroPhoto(): Plugin {
       const names = Object.keys(bundle);
       const phone = HERO_PHONE_FILES.map((pattern) => bundleFile(names, pattern));
       const wide = HERO_WIDE_FILES.map((pattern) => bundleFile(names, pattern));
-      const tags = `${tag(phone, [640, 768, 896], NARROW_MEDIA)}\n    ${tag(wide, [1280, 1920], WIDE_MEDIA)}\n  `;
+      // T-E6-35: and the letter of the titles over it, which otherwise waits for the script and the styles. Only that one:
+      // with the bolder Inter too the photo arrives no sooner.
+      const title = bundleFile(names, TITLE_FONT_FILE);
+      const font = `<link rel="preload" as="font" type="font/woff2" href="${title}" crossorigin />`;
+      const tags = `${font}\n    ${tag(phone, [640, 768, 896], NARROW_MEDIA)}\n    ${tag(wide, [1280, 1920], WIDE_MEDIA)}\n  `;
       if (!index.source.includes('</head>')) {
         throw new Error('index.html has no </head> to put the preloads before');
       }
@@ -185,8 +191,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), preloadBodyFont(), preloadHeroPhoto(), earlyProduct(), serveUploads()],
   build: {
     // Fonts are always files: the CSP's font-src allows 'self' only (T-E6-03), and a small subset inlined as a data:
-    // URL (a small subset is under the 4 KB default) would be blocked and weigh on the render-blocking CSS.
-    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    // URL (a small subset is under the 4 KB default) would be blocked and weigh on the render-blocking CSS. So is the
+    // logo (T-E6-35): inlined, its smallest size travels in the script of every page, and phones show a larger one.
+    assetsInlineLimit: (file) => (/\.woff2?$|\/brand\/logo-\d+\.webp$/.test(file.replaceAll('\\', '/')) ? false : undefined),
     rolldownOptions: { output: { codeSplitting: { groups: firstLoadChunks() } } },
   },
   server: {
