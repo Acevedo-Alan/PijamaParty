@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, UserRound } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, type MouseEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
@@ -79,6 +79,9 @@ export function CustomersPage() {
     queryFn: ({ pageParam, signal }) => fetchCustomers(filter, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (last, _pages, page) => (last.hasMore ? page + 1 : undefined),
+    // T-E8-49: the rows stay while a search is read, so the one being pressed does not vanish under the finger.
+    placeholderData: (previous, query) =>
+      query?.queryKey[4] === filter.from && query.queryKey[5] === filter.to ? previous : undefined,
     enabled: !invalidPeriod,
   });
   const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = customers;
@@ -168,7 +171,8 @@ export function CustomersPage() {
           </button>
         </div>
       )}
-      {customers.isSuccess && rows.length === 0 && <ListEmpty filtered={filtered}>{filtered ? messages.emptyFiltered : messages.empty}</ListEmpty>}
+      {customers.isPlaceholderData && rows.length === 0 && <ListSkeleton />}
+      {customers.isSuccess && !customers.isPlaceholderData && rows.length === 0 && <ListEmpty filtered={filtered}>{filtered ? messages.emptyFiltered : messages.empty}</ListEmpty>}
       {rows.length > 0 && (
         <ListDetailRows aria-label={messages.title}>
           {rows.map((customer) => (
@@ -176,13 +180,14 @@ export function CustomersPage() {
               key={customer.id}
               customer={customer}
               open={customer.id === open}
-              search={changedParams(params, { [OPEN_PARAM]: customer.id }).toString()}
+              search={changedParams(params, { [SEARCH_PARAM]: search.next, [OPEN_PARAM]: customer.id }).toString()}
+              onOpen={search.onOpen}
             />
           ))}
         </ListDetailRows>
       )}
       {isFetchNextPageError && <p role="alert">{esAdmin.loadError}</p>}
-      {hasNextPage && (pagesRead >= PAGES_READ || isFetchNextPageError) && (
+      {hasNextPage && !customers.isPlaceholderData && (pagesRead >= PAGES_READ || isFetchNextPageError) && (
         <>
           <p className="m-0 text-[13px] text-muted-foreground">{messages.onlyNewest(read.length)}</p>
           <button
@@ -233,9 +238,16 @@ export function CustomersPage() {
   );
 }
 
-function CustomerRow({ customer, open, search }: { customer: CustomerSummary; open: boolean; search: string }) {
+interface CustomerRowProps {
+  customer: CustomerSummary;
+  open: boolean;
+  search: string;
+  onOpen: (event: MouseEvent) => void;
+}
+
+function CustomerRow({ customer, open, search, onOpen }: CustomerRowProps) {
   return (
-    <ListDetailRow rowKey={customer.id} open={open} to={{ search }}>
+    <ListDetailRow rowKey={customer.id} open={open} to={{ search }} onOpen={onOpen}>
       <Initials name={customer.name} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{customer.name}</span>

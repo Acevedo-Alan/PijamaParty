@@ -56,6 +56,7 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-46** (UC-18) Pedidos en pestañas por lo que hay que hacer, con contador, búsqueda y fechas en una línea, y el pedido abierto al lado de la lista: acción principal, "⋯", historial con fechas, productos con foto y datos del comprador para copiar. Solo presentación, sin cambios de API ni migraciones.
 - [x] **T-E8-47** (UC-07) Stock con una fila por producto y un campo por talle: Tab y Enter para cargar rápido, solo se avisa lo que falta u oculta, filtros fijos con "Ocultos", movimientos en un panel lateral, "Poner todos los talles en…" y el botón de importar CSV apagado ("Próximamente"). Reemplaza las tarjetas y la "Carga rápida" de T-E8-41. Sin cambios de API ni migraciones.
 - [x] **T-E8-48** (UC-06, UC-48) Importador de fotos: ante un 500, 502 o 504 vuelve a enviar sola la foto hasta 3 veces (a los 2, 4 y 8 s). Si a la conversión le falta memoria, la API responde 503 y no "foto ilegible", y el log dice la causa. Sin migraciones.
+- [x] **T-E8-49** (UC-18, UC-34) Pedidos y Clientes: tocar una fila antes de que termine la espera del buscador (0,3 s) abre su ficha y conserva la búsqueda (falla informada el 2026-12-29).
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

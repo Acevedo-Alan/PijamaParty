@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ReceiptText, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, type MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { cn } from '../../components/ui/cn.ts';
@@ -117,6 +117,9 @@ export function OrdersPage() {
       const of = last.filter((read) => read.hasMore).map((read) => read.status);
       return of.length === 0 ? undefined : { page: page + 1, of };
     },
+    // T-E8-49: the rows stay while a search is read, so the one being pressed does not vanish under the finger.
+    placeholderData: (previous, query) =>
+      sameButSearch(query?.queryKey, [statuses, filter.from, filter.to]) ? previous : undefined,
     enabled: !invalidPeriod,
   });
   const items = mergeStatusPages(orders.data?.pages.flat() ?? []);
@@ -124,7 +127,7 @@ export function OrdersPage() {
   // T-E8-05: the menu's count of paid orders is read again whenever the list loads from its start, alongside it
   // (T-E8-23: here and not inside the query function, which also runs on every retry). A count already on its way is
   // kept, not sent again. "Show more" adds a page and does not touch the count.
-  const loadedFromStart = orders.data?.pages.length === 1;
+  const loadedFromStart = orders.data?.pages.length === 1 && !orders.isPlaceholderData;
   const loadedAt = orders.dataUpdatedAt;
   useEffect(() => {
     if (loadedFromStart) {
@@ -240,7 +243,8 @@ export function OrdersPage() {
                 </button>
               </div>
             )}
-            {orders.isSuccess && items.length === 0 && <ListEmpty filtered={filtered}>{empty}</ListEmpty>}
+            {orders.isPlaceholderData && items.length === 0 && <ListSkeleton />}
+            {orders.isSuccess && !orders.isPlaceholderData && items.length === 0 && <ListEmpty filtered={filtered}>{empty}</ListEmpty>}
             {items.length > 0 && (
               <ListDetailRows aria-label={messages.title}>
                 {items.map((order) => (
@@ -248,13 +252,14 @@ export function OrdersPage() {
                     key={order.id}
                     order={order}
                     open={order.id === open}
-                    search={changedParams(params, { [OPEN_PARAM]: order.id }).toString()}
+                    search={changedParams(params, { [SEARCH_PARAM]: search.next, [OPEN_PARAM]: order.id }).toString()}
+                    onOpen={search.onOpen}
                   />
                 ))}
               </ListDetailRows>
             )}
             {orders.isFetchNextPageError && <p role="alert">{esAdmin.loadError}</p>}
-            {orders.hasNextPage && (
+            {orders.hasNextPage && !orders.isPlaceholderData && (
               <button
                 type="button"
                 className="btn btn-secondary show-more-btn"
@@ -286,11 +291,23 @@ export function OrdersPage() {
   );
 }
 
-function OrderRow({ order, open, search }: { order: OrderSummary; open: boolean; search: string }) {
+/** Whether a list read before differs only in its search. */
+function sameButSearch(before: readonly unknown[] | undefined, [statuses, from, to]: readonly unknown[]): boolean {
+  return before !== undefined && JSON.stringify([before[3], before[5], before[6]]) === JSON.stringify([statuses, from, to]);
+}
+
+interface OrderRowProps {
+  order: OrderSummary;
+  open: boolean;
+  search: string;
+  onOpen: (event: MouseEvent) => void;
+}
+
+function OrderRow({ order, open, search, onOpen }: OrderRowProps) {
   // What ended without a sale steps back; its text keeps a readable contrast.
   const closed = order.status === 'EXPIRED' || order.status === 'CANCELLED';
   return (
-    <ListDetailRow rowKey={order.id} open={open} to={{ search }}>
+    <ListDetailRow rowKey={order.id} open={open} to={{ search }} onOpen={onOpen}>
       <span className={cn('grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5', closed && 'text-muted-foreground')}>
         <span className="font-bold tabular-nums">{messages.number(order.number)}</span>
         <span className="truncate font-medium">{order.buyerName}</span>

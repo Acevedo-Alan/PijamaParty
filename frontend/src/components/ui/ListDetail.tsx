@@ -109,16 +109,18 @@ interface ListDetailRowProps {
   rowKey: string;
   open: boolean;
   to: ComponentProps<typeof Link>['to'];
+  onOpen?: ComponentProps<typeof Link>['onClick'];
   className?: string;
   children: ReactNode;
 }
 
 /** A row, a link to itself open: the whole of it answers, and it can be opened in another tab. */
-export function ListDetailRow({ rowKey, open, to, className, children }: ListDetailRowProps) {
+export function ListDetailRow({ rowKey, open, to, onOpen, className, children }: ListDetailRowProps) {
   return (
     <li className="border-b border-border last:border-b-0">
       <Link
         to={to}
+        {...(onOpen === undefined ? {} : { onClick: onOpen })}
         preventScrollReset
         data-list-row={rowKey}
         {...(open ? { 'aria-current': true } : {})}

@@ -192,6 +192,21 @@ describe('order list (UC-18, T-E8-46)', () => {
     await router.navigate(-1);
     expect(await screen.findByText(messages.chooseOne)).toBeInTheDocument();
   });
+
+  it.each([0, 150, 290, 300, 310])('given a search being typed, when an order is pressed %i ms later, then it opens and stays open with the search (T-E8-49)', async (ms) => {
+    const { router } = open('/admin/pedidos?vista=hacer', serverWith([row(1002, 'PAID'), row(1001, 'PAID')]));
+    await screen.findByRole('link', { name: /#1002/ });
+
+    await userEvent.type(screen.getByRole('searchbox'), '1002');
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await userEvent.click(await screen.findByRole('link', { name: /#1002/ }));
+
+    await vi.waitFor(() => {
+      expect(new URLSearchParams(router.state.location.search).get('buscar')).toBe('1002');
+    });
+    expect(new URLSearchParams(router.state.location.search).get('pedido')).toBe('o-1002');
+    expect(await screen.findByText(esAdmin.orderDetail.notFound)).toBeInTheDocument();
+  });
 });
 
 describe('the orders of several statuses as one list (T-E8-46)', () => {

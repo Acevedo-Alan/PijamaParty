@@ -62,6 +62,23 @@ describe('customers (UC-34, T-E8-10)', () => {
     expect(filters.queryByRole('button', { name: 'Buscar' })).not.toBeInTheDocument();
   });
 
+  it('given a search being typed, when a customer is pressed before the typing rests, then its card opens and stays, with the search (T-E8-49)', async () => {
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      'GET /api/admin/customers/{id}': answer(404, {}),
+      [CUSTOMERS]: answer(200, { items: [customer('u-1', 'Ana Gómez', 'ana@example.com', 4)], hasMore: false }),
+    });
+    const { router } = renderRoute('/admin/clientes');
+    await screen.findByText('Ana Gómez');
+
+    await userEvent.type(screen.getByLabelText(messages.search), 'ana');
+    await userEvent.click(screen.getByRole('link', { name: /Ana Gómez/ }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    const address = new URLSearchParams(router.state.location.search);
+    expect([address.get('buscar'), address.get('cliente')]).toEqual(['ana', 'u-1']);
+  });
+
   it('given dates in the address, when the list opens, then they are asked for and nothing matching says so', async () => {
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
