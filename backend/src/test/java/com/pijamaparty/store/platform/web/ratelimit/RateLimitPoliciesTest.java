@@ -149,7 +149,8 @@ class RateLimitPoliciesTest {
 
         // 600 per minute gives back 10 tokens a second, so more requests than elsewhere may pass before the limit shows.
         assertLimited(firstOfNextRequests(600, () -> get("/api/catalog/filters", "198.51.100.10")));
-        for (String path : List.of("/api/catalog/filters", "/api/home/banner", "/api/store/contact")) {
+        for (String path : List.of("/api/catalog/filters", "/api/home/banner", "/api/home/adults-photo",
+            "/api/store/contact")) {
             assertThat(get(path, "198.51.100.11").getStatusCode().is2xxSuccessful()).as(path).isTrue();
         }
 

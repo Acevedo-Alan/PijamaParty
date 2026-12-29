@@ -1,18 +1,24 @@
 package com.pijamaparty.store.catalog.adapter.out.image;
 
+import com.pijamaparty.store.catalog.application.AdultsPhotoKey;
+import com.pijamaparty.store.catalog.application.AdultsPhotos;
 import com.pijamaparty.store.catalog.application.ImageProcessor;
 import com.pijamaparty.store.catalog.application.ImageStore;
 import com.pijamaparty.store.catalog.domain.ProductImage;
 import com.pijamaparty.store.catalog.domain.StorageKey;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +32,7 @@ import org.springframework.stereotype.Component;
  * the capability to skip file permissions, so every file is readable by all.
  */
 @Component
-class FileSystemImageStore implements ImageStore {
+class FileSystemImageStore implements ImageStore, AdultsPhotos {
 
     private static final Logger log = LoggerFactory.getLogger(FileSystemImageStore.class);
 
@@ -70,6 +76,31 @@ class FileSystemImageStore implements ImageStore {
     @Override
     public void delete(StorageKey key) {
         ProductImage.WIDTHS.forEach(width -> deleteQuietly(directory.resolve(key.fileName(width))));
+    }
+
+    /**
+     * By the file of the widest rendition, which is written last, so a photo still being saved does not show. The time is
+     * the file's own, which a restored backup keeps.
+     */
+    @Override
+    public List<StorageKey> newestFirst() {
+        String suffix = "-" + ProductImage.WIDTHS.getLast() + ".webp";
+        if (Files.notExists(directory)) {
+            return List.of();
+        }
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, AdultsPhotoKey.PREFIX + "*" + suffix)) {
+            Map<StorageKey, FileTime> found = new HashMap<>();
+            for (Path file : files) {
+                String name = file.getFileName().toString();
+                found.put(new StorageKey(name.substring(0, name.length() - suffix.length())), Files.getLastModifiedTime(file));
+            }
+            return found.entrySet().stream()
+                .sorted(Map.Entry.<StorageKey, FileTime>comparingByValue().reversed())
+                .map(Map.Entry::getKey)
+                .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Windows (development only) has no POSIX permissions. */

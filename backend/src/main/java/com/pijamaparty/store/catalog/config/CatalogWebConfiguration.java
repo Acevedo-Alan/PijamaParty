@@ -8,9 +8,10 @@ import org.springframework.http.HttpMethod;
 @Configuration(proxyBeanMethods = false)
 class CatalogWebConfiguration {
 
-    /** UC-01 to UC-03: anyone can read the public catalog, and the home page's banner (UC-32). */
+    /** UC-01 to UC-03: anyone can read the public catalog, and the home page's banner and photo (UC-32). */
     @Bean
     HttpAuthorizationRules catalogAuthorizationRules() {
-        return registry -> registry.requestMatchers(HttpMethod.GET, "/api/catalog/**", "/api/home/banner").permitAll();
+        return registry -> registry.requestMatchers(HttpMethod.GET, "/api/catalog/**", "/api/home/banner",
+            "/api/home/adults-photo").permitAll();
     }
 }

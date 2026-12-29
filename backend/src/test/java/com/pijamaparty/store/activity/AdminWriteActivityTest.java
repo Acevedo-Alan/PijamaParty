@@ -93,6 +93,8 @@ class AdminWriteActivityTest {
         Map.entry("POST /api/admin/home/banner/publish", new Records(ActivityAction.HOME_BANNER_PUBLISHED)),
         Map.entry("POST /api/admin/home/banner/hide", new Records(ActivityAction.HOME_BANNER_HIDDEN)),
         Map.entry("POST /api/admin/home/banner/photo", new Records(ActivityAction.HOME_BANNER_PHOTO_REPLACED)),
+        Map.entry("POST /api/admin/home/adults-photo", new Records(ActivityAction.HOME_BANNER_PHOTO_REPLACED)),
+        Map.entry("DELETE /api/admin/home/adults-photo", new Records(ActivityAction.HOME_BANNER_PHOTO_REPLACED)),
         // UC-07.
         Map.entry("POST /api/admin/stock-adjustments", new Records(ActivityAction.STOCK_ADJUSTED)),
         // UC-18 and UC-29.

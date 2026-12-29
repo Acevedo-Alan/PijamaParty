@@ -275,7 +275,7 @@ store:
       # UC-01 to UC-03, UC-26, the home page's banner (UC-32) and the store's contact data (UC-36): generous, many
       # shoppers share a mobile-data IP and a whole home page takes 8 of these requests (T-E6-33)
       - name: catalog
-        paths: [/api/catalog/**, /api/home/banner, /api/store/contact]
+        paths: [/api/catalog/**, /api/home/banner, /api/home/adults-photo, /api/store/contact]
         methods: [GET]
         keys: [ip]
         capacity: ${CATALOG_RATE_LIMIT_PER_MINUTE:600}
