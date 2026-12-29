@@ -398,7 +398,9 @@ export const es = {
       available === 1 ? 'Es la última que queda.' : `Llegaste al máximo: quedan ${String(available)}.`,
     remove: 'Quitar',
     removeLabel: (name: string) => `Quitar ${name} del carrito`,
-    changeError: 'No pudimos cambiar el carrito. Probá de nuevo.',
+    /** The notices of a request that failed, with "Reintentar". */
+    changeFailed: (name: string) => `No pudimos cambiar la cantidad de ${name}.`,
+    removeFailed: (name: string) => `No pudimos sacar ${name} del carrito.`,
     /** An UNAVAILABLE item: sold out or no longer sold; it is not bought. */
     soldOut: 'Sin stock',
     /** An INSUFFICIENT_STOCK item, after "Solo quedan N". */
@@ -425,14 +427,17 @@ export const es = {
     /** The free-shipping bar (E7), with the missing amount already formatted, e.g. "$ 25.001". */
     freeShippingMissing: (missing: string) => `Te faltan ${missing} para envío gratis`,
     freeShippingReached: '¡Tenés envío gratis!',
-    /** The notice after adding from the product page (E7). */
+    /** What screen readers hear when an add opens the panel (E7, T-E7-157). */
     addedNotice: 'Agregado al carrito',
+    /** The notice of an add that leaves the panel closed. */
+    addedProduct: (name: string) => `Agregaste ${name} al carrito`,
+    seeCart: 'Ver carrito',
     /** T-E7-93: the notice after removing an item, with the button that puts it back. */
-    removedNotice: (name: string) => `Quitaste ${name}`,
+    removedNotice: (name: string) => `Sacaste ${name} del carrito`,
     undoRemove: 'Deshacer',
     undoRemoveLabel: (name: string) => `Volver a agregar ${name}`,
-    undoNoStock: 'No pudimos volver a agregarlo: ya no hay stock.',
-    undoFailed: 'No pudimos volver a agregarlo. Probá de nuevo.',
+    undoNoStock: (name: string) => `Ya no queda stock de ${name}.`,
+    undoFailed: (name: string) => `No pudimos volver a agregar ${name}.`,
     couponCode: 'Código de cupón',
     couponPlaceholder: 'Ej. VERANO10…',
     applyCoupon: 'Aplicar',
@@ -1667,7 +1672,6 @@ export const es = {
    * screen readers never read them.
    */
   kaomoji: {
-    added: '(｡•ᴗ•｡)♡',
     freeShipping: '＼(^o^)／',
     emptyCart: '(－ω－) zzZ',
     noResults: '(・・?)',

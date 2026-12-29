@@ -5,7 +5,8 @@ import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { ArrowIcon, PadlockIcon } from '../../components/LineIcons.tsx';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
-import { Toast } from '../../components/motion/Toast.tsx';
+import { ToastStack } from '../../components/motion/Toast.tsx';
+import { useToasts } from '../../components/motion/ToastContext.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
@@ -40,11 +41,8 @@ function statusNote(item: CartItem): string | null {
   }
 }
 
-/** The answer to the last change of an item: how many are left after a 409, or a request that failed. */
+/** The answer to the last change of an item: how many are left after a 409. A request that failed is a notice (T-E7-157). */
 function ChangeProblem({ item, change }: { item: CartItem; change: ReturnType<typeof useChangeItem> }) {
-  if (change.isError) {
-    return es.cart.changeError;
-  }
   // When the item cannot be bought any more its status says why.
   if (change.data?.status === 'insufficientStock' && item.status === 'AVAILABLE') {
     return es.product.onlyLeft(change.data.available);
@@ -60,30 +58,52 @@ function ChangeProblem({ item, change }: { item: CartItem; change: ReturnType<ty
 function useItemQuantity(item: CartItem, name: string, onRemoved: (removal: Removal) => void) {
   const change = useChangeItem(item.id);
   const pending = useIsMutating({ mutationKey: [...CART_CHANGE_KEY, item.id] }) > 0;
+  const { show } = useToasts();
   const [target, setTarget] = useState<number | null>(null);
   const shown = pending && target !== null ? target : item.quantity;
+  const failed = (text: string, again: () => void) => {
+    show({ kind: 'error', text, action: { label: es.cart.retry, onPress: again } });
+  };
+  /** Shows and sends a quantity of 1 or more. */
+  const set = (quantity: number) => {
+    setTarget(quantity);
+    change.mutate(
+      { quantity },
+      {
+        onError: () => {
+          failed(es.cart.changeFailed(name), () => {
+            set(quantity);
+          });
+        },
+      },
+    );
+  };
+  const send = (withDelete: boolean) => {
+    setTarget(null);
+    // The promise, not mutate's callbacks: the item unmounts once the cart without it arrives (T-E7-93).
+    change
+      .mutateAsync(withDelete ? null : { quantity: 0 })
+      .then((answer) => {
+        if (answer.status === 'changed') {
+          const image = item.product?.image ?? undefined;
+          onRemoved({ variantId: item.variantId, quantity: item.quantity, name, image });
+        }
+      })
+      .catch(() => {
+        failed(es.cart.removeFailed(name), () => {
+          send(withDelete);
+        });
+      });
+  };
   return {
     change,
     pending,
     shown,
-    /** Shows and sends a quantity of 1 or more. */
-    set(quantity: number) {
-      setTarget(quantity);
-      change.mutate({ quantity });
-    },
+    set,
     /** Removes the item ("−" at 1, "Quitar"), waiting for the server as before; not while a change is queued. */
     remove(withDelete: boolean) {
       if (!pending) {
-        setTarget(null);
-        // The promise, not mutate's callbacks: the item unmounts once the cart without it arrives (T-E7-93).
-        change
-          .mutateAsync(withDelete ? null : { quantity: 0 })
-          .then((answer) => {
-            if (answer.status === 'changed') {
-              onRemoved({ variantId: item.variantId, quantity: item.quantity, name });
-            }
-          })
-          .catch(() => undefined);
+        send(withDelete);
       }
     },
   };
@@ -159,18 +179,30 @@ function QuantityControl({ item, name, quantity }: { item: CartItem; name: strin
 
 function Item({
   item,
+  justAdded,
   onFollowLink,
   onRemoved,
 }: {
   item: CartItem;
+  /** The add that opened the panel: the line lights up for a moment (T-E7-157). */
+  justAdded: boolean;
   onFollowLink: () => void;
   onRemoved: (removal: Removal) => void;
 }) {
   const { product } = item;
   const note = statusNote(item);
   const quantity = useItemQuantity(item, product?.name ?? es.cart.unknownProduct, onRemoved);
+  const line = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (justAdded) {
+      line.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [justAdded]);
   return (
-    <li className={item.status === 'UNAVAILABLE' ? 'cart-item unavailable' : 'cart-item'}>
+    <li
+      ref={line}
+      className={`cart-item${item.status === 'UNAVAILABLE' ? ' unavailable' : ''}${justAdded ? ' just-added' : ''}`}
+    >
       {product?.image != null ? (
         <BlurredImage
           src={product.image.src}
@@ -380,115 +412,59 @@ function Totals({ cart, changing }: { cart: Cart; changing: boolean }) {
   );
 }
 
-/** How long the "Agregado al carrito" notice stays (E7). */
-const NOTICE_MS = 4000;
-
-/** T-E7-93: how long "Quitaste …" with "Deshacer" stays, held while the pointer or the focus is on it. */
-export const UNDO_MS = 8000;
-
 /** An item the server just removed: what "Deshacer" puts back. */
 interface Removal {
   variantId: string;
   quantity: number;
   name: string;
+  image: { src: string; srcSet: string } | undefined;
 }
 
 /**
- * T-E7-93: "Quitaste {product}" with "Deshacer", in the header's notice. It goes after 8 s (the time held while the
- * pointer rests on it or the focus is in it), when the item is put back, or with the panel. "Deshacer" adds the same
- * variant and quantity again; a refusal says why and the notice keeps its time.
+ * T-E7-93, T-E7-157: "Sacaste {product} del carrito" with "Deshacer", which adds the same variant and quantity again;
+ * a refusal says why and a failure offers to try again. Put back with the panel already closed, a notice says so.
  */
-function RemovalNotice({ removal, onDone }: { removal: Removal; onDone: () => void }) {
-  const restore = useRestoreItem();
-  const [held, setHeld] = useState(false);
-  const outcome = restore.data?.status;
-
+function useRemovalNotice(panelOpen: boolean, openPanel: () => void) {
+  const { show } = useToasts();
+  const { mutateAsync: restore } = useRestoreItem();
+  const latest = useRef({ panelOpen, openPanel });
   useEffect(() => {
-    if (held) {
-      return;
-    }
-    const timer = setTimeout(onDone, UNDO_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [held, onDone]);
-
-  useEffect(() => {
-    if (outcome === 'added') {
-      onDone();
-    }
-  }, [outcome, onDone]);
-
-  const problem =
-    restore.isError ? es.cart.undoFailed : outcome !== undefined && outcome !== 'added' ? es.cart.undoNoStock : null;
-
-  return (
-    <span
-      className="toast-removal"
-      onPointerEnter={() => {
-        setHeld(true);
-      }}
-      onPointerLeave={() => {
-        setHeld(false);
-      }}
-      onFocus={() => {
-        setHeld(true);
-      }}
-      onBlur={(event) => {
-        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
-          setHeld(false);
-        }
-      }}
-    >
-      <span className="toast-removal-text">{problem ?? es.cart.removedNotice(removal.name)}</span>
-      {problem === null && (
-        <button
-          type="button"
-          className="toast-undo"
-          aria-label={es.cart.undoRemoveLabel(removal.name)}
-          disabled={restore.isPending}
-          onClick={() => {
-            restore.mutate({ variantId: removal.variantId, quantity: removal.quantity });
-          }}
-        >
-          {es.cart.undoRemove}
-        </button>
-      )}
-    </span>
+    latest.current = { panelOpen, openPanel };
+  }, [panelOpen, openPanel]);
+  return useCallback(
+    (removal: Removal) => {
+      const { variantId, quantity, name, image } = removal;
+      const undo = () => {
+        restore({ variantId, quantity })
+          .then((answer) => {
+            if (answer.status !== 'added') {
+              show({ kind: 'info', text: es.cart.undoNoStock(name) });
+            } else if (!latest.current.panelOpen) {
+              show({
+                kind: 'added',
+                text: es.cart.addedProduct(name),
+                ...(image === undefined ? {} : { image }),
+                action: {
+                  label: es.cart.seeCart,
+                  onPress: () => {
+                    latest.current.openPanel();
+                  },
+                },
+              });
+            }
+          })
+          .catch(() => {
+            show({ kind: 'error', text: es.cart.undoFailed(name), action: { label: es.cart.retry, onPress: undo } });
+          });
+      };
+      show({
+        kind: 'removed',
+        text: es.cart.removedNotice(name),
+        action: { label: es.cart.undoRemove, accessibleName: es.cart.undoRemoveLabel(name), onPress: undo },
+      });
+    },
+    [show, restore],
   );
-}
-
-/**
- * UC-08 (E7): whether "Agregado al carrito" shows. Each add from the product page shows it for 4 s again; closing the
- * panel or removing an item (T-E7-93: its notice takes the place, and must not give it back) hides it.
- */
-function useAddedNotice(added: number, panelOpen: boolean): { shown: boolean; hide: () => void } {
-  const [shown, setShown] = useState(false);
-  // From zero, not from the adds so far: the panel loads on its first opening (CartPanelOnDemand), after the add that opened it.
-  const [seenAdds, setSeenAdds] = useState(0);
-  if (added !== seenAdds) {
-    setSeenAdds(added);
-    setShown(true);
-  } else if (shown && !panelOpen) {
-    setShown(false);
-  }
-
-  useEffect(() => {
-    if (!shown) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      setShown(false);
-    }, NOTICE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [shown, seenAdds]);
-
-  const hide = useCallback(() => {
-    setShown(false);
-  }, []);
-  return { shown, hide };
 }
 
 /**
@@ -503,25 +479,8 @@ export function CartPanel() {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const addedNotice = useAddedNotice(panel.added, panel.isOpen);
-  const noticeShown = addedNotice.shown;
-  const hideAdded = addedNotice.hide;
   const changing = useIsMutating({ mutationKey: CART_CHANGE_KEY }) > 0;
-  // T-E7-93: the last removal, offered back; each one a new notice (its key), gone with the panel.
-  const [removal, setRemoval] = useState<(Removal & { key: number }) | null>(null);
-  if (removal !== null && !panel.isOpen) {
-    setRemoval(null);
-  }
-  const onRemoved = useCallback(
-    (removed: Removal) => {
-      hideAdded();
-      setRemoval((previous) => ({ ...removed, key: (previous?.key ?? 0) + 1 }));
-    },
-    [hideAdded],
-  );
-  const endRemoval = useCallback(() => {
-    setRemoval(null);
-  }, []);
+  const onRemoved = useRemovalNotice(panel.isOpen, panel.open);
 
   // A removed item takes its focused button with it: the focus goes to the close button, not out of the dialog.
   const itemCount = cart.data?.items.length;
@@ -565,16 +524,17 @@ export function CartPanel() {
             </svg>
           </button>
         </header>
-        {/* Inside the panel, over its title (cart.css): the modal dialog leaves the page inert. T-E7-87: no "×" of its
-            own, so the header keeps a single close button; it leaves by itself or with the panel. */}
-        <Toast open={noticeShown || removal !== null}>
-          {/* T-E7-93: a removal takes the notice's place, "Agregado" included. */}
-          {removal === null ? (
-            <span data-kaomoji={es.kaomoji.added}>{es.cart.addedNotice}</span>
-          ) : (
-            <RemovalNotice key={removal.key} removal={removal} onDone={endRemoval} />
-          )}
-        </Toast>
+        {/* T-E7-157: the panel itself confirms an add; screen readers hear it. */}
+        <p className="visually-hidden" aria-live="polite">
+          {panel.justAdded === null ? null : es.cart.addedNotice}
+        </p>
+        {/* Right after the header for the keyboard, at the bottom of the panel for the eye (cart.css): the modal dialog
+            leaves the page inert. */}
+        <ToastStack
+          onFocusLost={() => {
+            closeButton.current?.focus();
+          }}
+        />
         {cart.isPending && <NightLoader className="cart-body">{es.cart.loading}</NightLoader>}
         {cart.isError && (
           <div className="cart-body" role="alert">
@@ -610,7 +570,13 @@ export function CartPanel() {
           <>
             <ul className="cart-body cart-items">
               {cart.data.items.map((item) => (
-                <Item key={item.id} item={item} onFollowLink={panel.close} onRemoved={onRemoved} />
+                <Item
+                  key={item.id}
+                  item={item}
+                  justAdded={item.variantId === panel.justAdded}
+                  onFollowLink={panel.close}
+                  onRemoved={onRemoved}
+                />
               ))}
             </ul>
             <footer className="cart-foot">

@@ -331,26 +331,52 @@
   border-radius: 999px;
 }
 
-/* E7: "Agregado al carrito" drops into the header over the title, up to the close button, as tall as the header's
-   buttons, so the items keep their place and the added product stays in sight on a phone. */
+/* T-E7-157: the notices sit at the bottom of the panel, in its flow, so they cover neither its header nor its button. */
 .cart-panel-inner {
   position: relative;
 }
 
 .cart-panel .toast-region {
-  position: absolute;
-  top: 27px;
-  left: 27px;
-  right: 76px;
-  z-index: 1;
-  padding: 0;
-  pointer-events: none;
+  order: 1;
+  flex: none;
 }
 
 .cart-panel .toast {
-  margin-top: 0;
-  padding: 0 0 0 var(--space-4);
-  pointer-events: auto;
+  margin: 0 var(--space-3) var(--space-3);
+}
+
+/* The line just added lights up for a moment: the panel opening by itself is the confirmation. */
+.cart-item.just-added {
+  position: relative;
+}
+
+.cart-item.just-added::before {
+  content: '';
+  position: absolute;
+  inset: 4px -8px 8px;
+  z-index: -1;
+  border-radius: var(--radius-s);
+  outline: 1px dashed var(--stitch-accent);
+  outline-offset: -4px;
+  background: var(--rose-soft);
+  opacity: 0;
+  animation: just-added 2.4s var(--ease-standard) 200ms;
+}
+
+.cart-item.just-added:last-child::before {
+  bottom: -8px;
+}
+
+@keyframes just-added {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  15%,
+  55% {
+    opacity: 1;
+  }
 }
 
 /* T-E7-90: while a quantity change is on its way, the totals are the server's last ones: faded, back at once when it
@@ -361,36 +387,6 @@
 
 .cart-totals[data-pending] {
   opacity: 0.5;
-}
-
-/* T-E7-93: "Quitaste {product}" and "Deshacer" on the dark notice: the name cut with an ellipsis, the button a white
-   underlined word with its 44 px target (the notice is as tall as the header's buttons). */
-.toast-removal {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.toast-removal-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.toast-undo {
-  flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-1);
-  color: var(--on-accent);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.cart-panel .toast p {
-  min-width: 0;
 }
 
 /*

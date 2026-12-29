@@ -15,7 +15,6 @@ import {
   withHeader,
 } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
-import { UNDO_MS } from './CartPanel.tsx';
 import baseCss from '../../styles/base.css?raw';
 
 /** The product page of the pink M pijama (3 in stock), with this cart in the header. */
@@ -362,26 +361,6 @@ describe('cart side panel changes (UC-09)', () => {
       expect(within(panel()).queryByText(es.cart.addedNotice)).not.toBeInTheDocument();
     });
 
-    it('given an add from the product page, when the item is removed and put back within 4 s, then "Agregado al carrito" does not come back', async () => {
-      stubStore();
-      stubAdd(cart([cartItem()]));
-      renderRoute('/producto/luna');
-      await addPinkM();
-      expect(await within(await screen.findByRole('dialog', { name: es.cart.title })).findByText(es.cart.addedNotice))
-        .toBeInTheDocument();
-      vi.spyOn(api, 'DELETE').mockResolvedValue(cart([]));
-
-      await userEvent.click(within(panel()).getByRole('button', { name: es.cart.removeLabel('Pijama Luna') }));
-      expect(await within(panel()).findByText(es.cart.removedNotice('Pijama Luna'))).toBeInTheDocument();
-      await userEvent.click(undo());
-
-      expect(await within(panel()).findByRole('link', { name: 'Pijama Luna' })).toBeInTheDocument();
-      await waitFor(() => {
-        expect(notice()).not.toBeInTheDocument();
-      });
-      expect(within(panel()).queryByText(es.cart.addedNotice)).not.toBeInTheDocument();
-    });
-
     it('given "−" at 1, when it removes the item, then the notice offers it back too', async () => {
       await openWith(cart([cartItem({ quantity: 1 })]));
       vi.spyOn(api, 'PATCH').mockResolvedValue(cart([]));
@@ -392,25 +371,26 @@ describe('cart side panel changes (UC-09)', () => {
       expect(undo()).toBeInTheDocument();
     });
 
-    it('given the removal notice, when 8 seconds pass, then it goes; while the pointer rests on it, then it stays', async () => {
+    it('given the removal notice, when it shows, then it is after the header in the page and has no close button (T-E7-157)', async () => {
       await removeTwoUnits();
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-      const toast = notice()?.closest<HTMLElement>('.toast-removal');
+      const region = notice()?.closest('.toast-region');
 
-      fireEvent.pointerEnter(toast as HTMLElement);
-      act(() => {
-        vi.advanceTimersByTime(UNDO_MS + 1000);
-      });
-      expect(notice()).toBeInTheDocument();
-      fireEvent.pointerLeave(toast as HTMLElement);
-      act(() => {
-        vi.advanceTimersByTime(UNDO_MS);
-      });
+      expect(region).toHaveAttribute('aria-live', 'polite');
+      expect(within(region as HTMLElement).getAllByRole('button')).toHaveLength(1);
+      expect(within(panel()).getAllByRole('button', { name: /cerrar/i })).toHaveLength(1);
+    });
 
-      await waitFor(() => {
-        expect(notice()).not.toBeInTheDocument();
-      });
-      vi.useRealTimers();
+    it('given a lost connection, when "Deshacer" fails, then an error offers to try again, which puts it back (T-E7-157)', async () => {
+      await removeTwoUnits();
+      const post = vi.spyOn(api, 'POST').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await userEvent.click(undo());
+      expect(await within(panel()).findByText(es.cart.undoFailed('Pijama Luna'))).toBeInTheDocument();
+      post.mockResolvedValue(cart([cartItem({ quantity: 2 })]));
+
+      await userEvent.click(within(panel()).getByRole('button', { name: es.cart.retry }));
+
+      expect(await within(panel()).findByRole('link', { name: 'Pijama Luna' })).toBeInTheDocument();
+      expect(post).toHaveBeenCalledTimes(2);
     });
 
     it('given the stock gone, when "Deshacer" is pressed, then the notice says it could not put it back', async () => {
@@ -419,31 +399,41 @@ describe('cart side panel changes (UC-09)', () => {
 
       await userEvent.click(undo());
 
-      expect(await within(panel()).findByText(es.cart.undoNoStock)).toBeInTheDocument();
+      expect(await within(panel()).findByText(es.cart.undoNoStock('Pijama Luna'))).toBeInTheDocument();
       expect(within(panel()).queryByRole('button', { name: es.cart.undoRemoveLabel('Pijama Luna') })).not.toBeInTheDocument();
     });
 
-    it('given the removal notice, when the panel closes, then it goes with it', async () => {
+    it('given the removal notice, when the panel closes, then the page still offers it back and, once put back, says so with the way to the cart (T-E7-157)', async () => {
       await removeTwoUnits();
+      vi.spyOn(api, 'POST').mockResolvedValue(cart([cartItem({ quantity: 2 })]));
 
       await userEvent.click(within(panel()).getByRole('button', { name: es.cart.close }));
       await waitFor(() => {
         expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
       });
-      await userEvent.click(screen.getByRole('button', { name: /^Carrito/ }));
+      await userEvent.click(screen.getByRole('button', { name: es.cart.undoRemoveLabel('Pijama Luna') }));
+      expect(await screen.findByText(es.cart.addedProduct('Pijama Luna'))).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: es.cart.seeCart }));
 
       expect(await screen.findByRole('dialog', { name: es.cart.title })).toBeInTheDocument();
-      expect(notice()).not.toBeInTheDocument();
+      expect(screen.queryByText(es.cart.addedProduct('Pijama Luna'))).not.toBeInTheDocument();
     });
   });
 
-  it('given a failed request, when an item is changed, then the panel asks to try again', async () => {
+  it('given a failed request, when an item is changed or removed, then a notice offers to try again (T-E7-157)', async () => {
     await openWith(cart([cartItem()]));
-    vi.spyOn(api, 'PATCH').mockRejectedValue(new TypeError('Failed to fetch'));
+    const patch = vi.spyOn(api, 'PATCH').mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.spyOn(api, 'DELETE').mockRejectedValue(new TypeError('Failed to fetch'));
 
     await userEvent.click(within(panel()).getByRole('button', { name: es.cart.increase('Pijama Luna') }));
+    const failed = await within(panel()).findByText(es.cart.changeFailed('Pijama Luna'));
+    await userEvent.click(within(failed.parentElement as HTMLElement).getByRole('button', { name: es.cart.retry }));
+    await waitFor(() => {
+      expect(patch).toHaveBeenCalledTimes(2);
+    });
 
-    expect(await within(panel()).findByText(es.cart.changeError)).toHaveAttribute('role', 'alert');
+    await userEvent.click(within(panel()).getByRole('button', { name: es.cart.removeLabel('Pijama Luna') }));
+    expect(await within(panel()).findByText(es.cart.removeFailed('Pijama Luna'))).toBeInTheDocument();
   });
 
   it('given an item at its stock, when the cart shows, then "+" is off and says why; with stock left it says nothing (T-E7-133)', async () => {
@@ -801,24 +791,26 @@ describe('cart side panel free shipping and notice (UC-08, E7)', () => {
     expect(within(panel()).queryByText(/para envío gratis/)).not.toBeInTheDocument();
   });
 
-  it('given a product added from the product page, when the API answers 200, then "Agregado al carrito" shows over the header, whose only close button is the panel\'s (T-E7-87)', async () => {
+  it('given a product added from the product page, when the panel opens by itself, then no notice shows: its line lights up, and not on the next opening (T-E7-157)', async () => {
     stubStore();
-    stubAdd(cart([cartItem()]));
+    stubAdd(cart([cartItem(), cartItem({ id: 'item-2', variantId: 'other' })]));
     renderRoute('/producto/luna');
 
     await addPinkM();
 
-    const notice = await within(await screen.findByRole('dialog', { name: es.cart.title }))
-      .findByText(es.cart.addedNotice);
-    const region = notice.closest<HTMLElement>('[role="status"]');
-    expect(region).not.toBeNull();
-    // Laid over the panel's header, out of the flow, so the items keep their place and the added one stays in sight.
-    expect(region?.previousElementSibling).toHaveClass('cart-head');
-    expect(getComputedStyle(region as HTMLElement).position).toBe('absolute');
-    // T-E7-87: a single "×" in the header, the panel's.
-    expect(within(region as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
-    expect(within(panel()).getAllByRole('button', { name: /cerrar/i })).toHaveLength(1);
-    expect(within(panel()).getByRole('button', { name: es.cart.close })).toBeInTheDocument();
+    const opened = await screen.findByRole('dialog', { name: es.cart.title });
+    const lines = await within(opened).findAllByRole('listitem');
+    expect(lines.map((line) => line.classList.contains('just-added'))).toEqual([true, false]);
+    // Only for screen readers.
+    expect(within(opened).getByText(es.cart.addedNotice)).toHaveClass('visually-hidden');
+    expect(document.querySelector('.toast')).toBeNull();
+
+    await userEvent.click(within(opened).getByRole('button', { name: es.cart.close }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
+    });
+    await userEvent.click(screen.getByRole('button', { name: /^Carrito/ }));
+    expect(within(await screen.findByRole('dialog', { name: es.cart.title })).getAllByRole('listitem')[0]).not.toHaveClass('just-added');
   });
 
   describe('swipe to close (T-E7-90)', () => {
@@ -910,27 +902,6 @@ describe('cart side panel free shipping and notice (UC-08, E7)', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: es.cart.title })).not.toBeInTheDocument();
     });
-  });
-
-  it('given the "Agregado al carrito" notice, when 4 s pass, then it closes by itself', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    stubStore();
-    stubAdd(cart([cartItem()]));
-    renderRoute('/producto/luna');
-
-    await addPinkM();
-    // The panel opens once the add's minimum wait (PROGRESS_MIN_MS) is over.
-    const opened = await screen.findByRole('dialog', { name: es.cart.title });
-    expect(await within(opened).findByText(es.cart.addedNotice)).toBeInTheDocument();
-
-    act(() => {
-      vi.advanceTimersByTime(3900);
-    });
-    expect(within(panel()).getByText(es.cart.addedNotice)).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(within(panel()).queryByText(es.cart.addedNotice)).not.toBeInTheDocument();
   });
 
   it('given a rejected add, when the API answers 409, then no notice shows', async () => {

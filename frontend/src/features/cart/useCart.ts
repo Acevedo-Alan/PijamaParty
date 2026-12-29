@@ -36,10 +36,10 @@ export function useAddToCart() {
   return useMutation({
     mutationFn: ({ variantId, quantity }: { variantId: string; quantity: number }) =>
       addToCart(variantId, quantity),
-    onSuccess: (answer) => {
+    onSuccess: (answer, { variantId }) => {
       if (answer.status === 'added') {
         showChangedCart(queryClient, answer.cart);
-        panel.showAdded();
+        panel.showAdded(variantId);
       }
     },
   });

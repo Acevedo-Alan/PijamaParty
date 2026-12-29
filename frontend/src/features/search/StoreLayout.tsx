@@ -3,6 +3,7 @@ import { NavigationType, Outlet, useLocation, useNavigationType } from 'react-ro
 import { es } from '../../i18n/es.ts';
 import { focusPage } from '../../components/focusPage.ts';
 import { PageEntrance } from '../../components/motion/PageEntrance.tsx';
+import { ToastProvider } from '../../components/motion/ToastContext.tsx';
 import { Analytics } from '../analytics/ConsentBanner.tsx';
 import { AccountDeletedNotice } from '../account/AccountDeletedNotice.tsx';
 import { SessionCard } from '../account/SessionCard.tsx';
@@ -11,6 +12,7 @@ import { WelcomeProvider } from '../account/welcome.tsx';
 import { isAccountAreaPath } from '../account/AccountLink.tsx';
 import { CartPanelOnDemand } from '../cart/CartPanelOnDemand.tsx';
 import { CartPanelProvider } from '../cart/CartPanelContext.tsx';
+import { StoreToasts } from '../cart/StoreToasts.tsx';
 import { useCartOfOtherTabs } from '../cart/otherTabs.ts';
 import { WhatsAppButton } from '../help/WhatsAppButton.tsx';
 import { NoIndex } from '../seo/NoIndex.tsx';
@@ -93,6 +95,7 @@ export function StoreLayout() {
   useCartOfOtherTabs();
   return (
     <CartPanelProvider>
+      <ToastProvider>
       {/* T-E7-66: every "Salir" of the header, the phone menu and the account area goes through it. */}
       <SignOutProvider>
         {/* T-E7-72: the welcome once the customer signs in. */}
@@ -112,8 +115,10 @@ export function StoreLayout() {
           <SiteFooter />
           <WhatsAppButton />
           <CartPanelOnDemand />
+          <StoreToasts />
         </WelcomeProvider>
       </SignOutProvider>
+      </ToastProvider>
     </CartPanelProvider>
   );
 }

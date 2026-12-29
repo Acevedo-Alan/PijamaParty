@@ -1,20 +1,152 @@
-/* A notice in the flow of its container, across its width; the cart panel lays it over its header (E7) */
-.toast-region {
-  padding: 0 var(--space-5);
-}
-
+/* T-E7-157: a notice is a small cream card with the panel's stitched edge, at the bottom of the panel or of the page. */
 .toast {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 44px;
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-accent);
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  outline: 1px dashed var(--stitch-accent);
+  outline-offset: -5px;
+  background: var(--bg);
+  color: var(--ink);
   font-size: var(--text-md);
-  font-weight: 600;
   box-shadow: var(--shadow-toast);
+  touch-action: pan-y;
+}
+
+/* The icon is drawn with thread too. */
+.toast-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toast.removed .toast-icon {
+  stroke-dasharray: 2.4 2.2;
+}
+
+.toast.error .toast-icon {
+  stroke: var(--danger);
+}
+
+.toast-photo {
+  flex: none;
+  width: 40px;
+  height: 50px;
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--space-2);
+  object-fit: cover;
+}
+
+/* The product's name is never cut. */
+.toast-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* A long name: two lines across the card, and the button under them. */
+.toast.long {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.toast.long .toast-text {
+  flex-basis: calc(100% - 60px);
+}
+
+.toast.long .toast-action {
+  margin: 0 0 var(--space-1) auto;
+}
+
+/* 36 px to the eye, 44 px to the finger. */
+.toast-action {
+  position: relative;
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--accent-text);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toast-action::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+@media (hover: hover) {
+  .toast-action:hover {
+    background: var(--rose-soft);
+  }
+}
+
+/* The time left as a line of stitches pulled out to the left: it slides under its own window, so no stitch shrinks. */
+.toast-thread {
+  position: absolute;
+  inset: auto var(--space-4) 7px;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.toast-thread span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 7px, transparent 7px 11px);
+  animation: toast-thread var(--toast-ms) linear forwards;
+}
+
+.toast[data-held] .toast-thread span {
+  animation-play-state: paused;
+}
+
+@keyframes toast-thread {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-thread {
+    display: none;
+  }
+}
+
+/* On the page: at the bottom, on a phone clear of the WhatsApp button and of the product's buy bar. */
+.toast-region.on-page {
+  position: fixed;
+  inset: auto var(--space-4) calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 47;
+  display: grid;
+  gap: var(--space-2);
+  max-width: 420px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.toast-region.on-page .toast {
+  pointer-events: auto;
+}
+
+@media (max-width: 859px) {
+  .toast-region.on-page {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
 }

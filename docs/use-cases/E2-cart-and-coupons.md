@@ -39,7 +39,7 @@ In this stage the cart **does not reserve stock**; the reservation happens when 
 - The quantity in the cart would exceed the available stock: rejected, telling how many are left.
 
 **Business rules**
-- No toast: the button's own confirmation and the open panel are the confirmation (the panel's "Agregado al carrito" notice is E7's, see its "Changes to UC-08").
+- No toast: the button's own confirmation and the open panel are the confirmation (the added line lights up in it, T-E7-157, see E7's "Changes to UC-08").
 - The quantity in the cart can never exceed the available stock (on hand − reserved).
 
 **Acceptance criteria**

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { m, type Transition } from 'motion/react';
 import { useState, type ReactNode } from 'react';
@@ -8,7 +8,8 @@ import { Collapsible } from '../Collapsible.tsx';
 import { MotionProvider, useMotionReady } from './MotionProvider.tsx';
 import { PanelDialog } from './PanelDialog.tsx';
 import { staggered, useEntranceMotion } from './useActionMotion.ts';
-import { Toast } from './Toast.tsx';
+import { TOAST_MS, ToastStack } from './Toast.tsx';
+import { ToastProvider, useToasts } from './ToastContext.tsx';
 
 function ReadyMark() {
   return useMotionReady() ? <span data-testid="motion-ready" /> : null;
@@ -62,28 +63,36 @@ function Panel({ from = 'right', onClosed }: { from?: 'left' | 'right'; onClosed
   );
 }
 
-/** A notice opened by a button, as after an action: by then Motion has loaded. */
-function Notice() {
-  const [open, setOpen] = useState(false);
+const undo = vi.fn();
+
+function ShowNotice({ kind = 'removed' }: { kind?: 'removed' | 'info' }) {
+  const { show } = useToasts();
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Mostrar
-      </button>
-      <Toast open={open}>Agregado al carrito</Toast>
-    </>
+    <button
+      type="button"
+      onClick={() => {
+        show({ kind, text: 'Sacaste Pijama Luna del carrito', ...(kind === 'info' ? {} : { action: { label: 'Deshacer', onPress: undo } }) });
+      }}
+    >
+      Mostrar
+    </button>
+  );
+}
+
+/** A notice opened by a button, as after an action: by then Motion has loaded. */
+function Notice({ kind }: { kind?: 'removed' | 'info' }) {
+  return (
+    <ToastProvider>
+      <ShowNotice {...(kind === undefined ? {} : { kind })} />
+      <ToastStack />
+    </ToastProvider>
   );
 }
 
 // fireEvent, not userEvent: the styles are read in the same tick, before Motion's first frame moves them.
 const showNotice = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Mostrar' }));
-  return screen.getByText('Agregado al carrito').parentElement;
+  return screen.getByText('Sacaste Pijama Luna del carrito').parentElement;
 };
 
 const openPanel = () => {
@@ -187,20 +196,83 @@ describe('notice (E7 motion)', () => {
     forgetMotionPreference();
   });
 
-  it('given an open notice, when shown, then screen readers get it and it has no button of its own (T-E7-87)', () => {
-    render(<Toast open>Agregado al carrito</Toast>);
+  it('given a notice with an action, when shown, then screen readers get it and its only button is the action, which also closes it (T-E7-157)', async () => {
+    undo.mockClear();
+    render(<Notice />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Agregado al carrito');
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    const notice = showNotice();
+
+    expect(notice?.parentElement).toHaveAttribute('aria-live', 'polite');
+    expect(within(notice as HTMLElement).getAllByRole('button')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(undo).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(notice).not.toBeInTheDocument();
+    });
   });
 
-  it('given motion allowed, when the notice appears, then it drops in from above', async () => {
+  it('given a notice, when its time passes, then it leaves; resting the pointer on it stops the time and does not start it over (T-E7-157)', () => {
+    vi.useFakeTimers();
+    render(<Notice />);
+    const notice = showNotice() as HTMLElement;
+    const pass = (ms: number) => {
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    };
+
+    pass(TOAST_MS - 1000);
+    fireEvent.pointerEnter(notice);
+    expect(notice).toHaveAttribute('data-held');
+    pass(TOAST_MS * 2);
+    expect(notice).toBeInTheDocument();
+    fireEvent.pointerLeave(notice);
+    pass(900);
+    expect(notice).toBeInTheDocument();
+    pass(200);
+    vi.useRealTimers();
+
+    return waitFor(() => {
+      expect(notice).not.toBeInTheDocument();
+    });
+  });
+
+  it('given a notice, when Escape is pressed on it or a finger swipes it sideways, then it leaves; a small drag brings it back (T-E7-157)', async () => {
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    render(<Notice />);
+    fireEvent.keyDown(within(showNotice() as HTMLElement).getByRole('button'), { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByText('Sacaste Pijama Luna del carrito')).not.toBeInTheDocument();
+    });
+
+    const notice = showNotice() as HTMLElement;
+    const drag = (dx: number) => {
+      const touch = { pointerId: 3, pointerType: 'touch', isPrimary: true };
+      fireEvent.pointerDown(notice, { ...touch, clientX: 100 });
+      fireEvent.pointerMove(notice, { ...touch, clientX: 100 + dx });
+      fireEvent.pointerUp(notice, { ...touch, clientX: 100 + dx });
+    };
+    drag(12);
+    expect(notice.style.translate).toBe('');
+    drag(140);
+    await waitFor(() => {
+      expect(notice).not.toBeInTheDocument();
+    });
+  });
+
+  it('given a notice without an action, when shown, then it has no countdown (T-E7-157)', () => {
+    render(<Notice kind="info" />);
+
+    expect(showNotice()?.querySelector('.toast-thread')).toBeNull();
+  });
+
+  it('given motion allowed, when the notice appears, then it comes up from below', async () => {
     preferReducedMotion(false);
     await renderAnimated(<Notice />);
 
     const notice = showNotice();
 
-    expect(notice?.style.transform).toBe('translateY(-12px)');
+    expect(notice?.style.transform).toBe('translateY(28px)');
     expect(notice?.style.opacity).toBe('0');
   });
 
@@ -214,12 +286,10 @@ describe('notice (E7 motion)', () => {
     expect(notice?.style.opacity).toBe('0');
   });
 
-  it('given a closed notice, when the page shows, then the status region waits empty', () => {
-    render(
-      <Toast open={false}>Agregado al carrito</Toast>,
-    );
+  it('given no notice, when the page shows, then its region waits empty', () => {
+    render(<Notice />);
 
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(document.querySelector('.toast-region')).toBeEmptyDOMElement();
   });
 });
 

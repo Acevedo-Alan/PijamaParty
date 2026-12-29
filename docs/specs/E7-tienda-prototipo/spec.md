@@ -101,7 +101,6 @@ La chibi le dio a la tienda una voz de pijamada japonesa; estos tres toques la l
 
   | Texto | Kaomoji |
   |---|---|
-  | "Agregado al carrito" (el aviso) | `(｡•ᴗ•｡)♡` |
   | "¡Tenés envío gratis!" | `＼(^o^)／` |
   | "Tu carrito está vacío." | `(－ω－) zzZ` |
   | La búsqueda sin resultados | `(・・?)` |
@@ -389,7 +388,7 @@ La cuenta conserva sus páginas y su comportamiento y cambia su aspecto, siguien
 
 **Reglas nuevas**
 - Con umbral de envío gratis, una barra muestra cuánto falta ("Te faltan $X para envío gratis") o "¡Tenés envío gratis!". Se calcula sobre el subtotal con descuento que manda el servidor. El costo final lo sigue decidiendo el checkout (CU-12).
-- Al agregar desde la ficha, un aviso breve dice "Agregado al carrito".
+- **Avisos (T-E7-157, pedido el 2026-12-28):** tarjeta crema con borde cosido, abajo del panel del carrito (o de la página, si está cerrado), sin tapar la cabecera ni "Iniciar compra". Dura 6 segundos (los errores, 10), con un hilo que se acorta; se pausa con el mouse o el foco. Al quitar: "Sacaste {producto} del carrito" con "Deshacer". Si falla la conexión: "Reintentar". Al agregar desde la ficha se abre el panel y no hay aviso: se resalta un momento la línea agregada.
 - Vacío, el panel muestra arriba la chibi de la cuenta dormida, abrazando una almohada (T-E7-48), sobre "Tu carrito está vacío.", y "Empezar a comprar" es un botón bordado como "Descubrí la colección", en el rosa de la tienda y centrado (T-E7-59): sin relleno, con un borde rosa fino y la costura por dentro, en mayúsculas espaciadas y con una flecha; con mouse, al pasar se rellena de rosa y el texto pasa a blanco. Como solo cierra el panel, queda más liviano que los productos de "Lo más nuevo". Debajo queda reservado el lugar de "Productos sugeridos", que llega en una tarea futura; mientras tanto no muestra nada.
 
 **Criterios de aceptación**
