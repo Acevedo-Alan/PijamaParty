@@ -41,6 +41,8 @@ test('the administrator replaces the photo of the "Adultos" card and goes back t
     .setInputFiles({ name: 'adultos.png', mimeType: 'image/png', buffer: photoPng(7, 600, 750) });
   await expect(section.getByRole('button', { name: 'Volver a la foto de la tienda' })).toBeVisible();
 
+  // The preview has no /uploads: Caddy serves them. A photo that cannot load gives way to the store's own.
+  await page.route('**/uploads/**', (route) => route.fulfill({ contentType: 'image/png', body: photoPng(7, 600, 750) }));
   await page.goto('/');
   // The photo is asked for when the section comes near the screen.
   await link.scrollIntoViewIfNeeded();

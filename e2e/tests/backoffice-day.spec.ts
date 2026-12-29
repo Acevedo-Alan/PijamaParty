@@ -51,6 +51,8 @@ test('a day in the back office: summary, order, packing slip, customer, stock, s
   await admin.goto('/admin/pedidos');
   const orderSearch = admin.getByRole('search', { name: 'Buscar pedidos' });
   await orderSearch.getByLabel('Buscar').fill(String(orderNumber));
+  // The list follows the typing after a rest; a row opened before that would close with it.
+  await expect(admin).toHaveURL(/buscar=/);
   // It opens beside the list (T-E8-46).
   await admin.getByRole('link', { name: orderLink }).click();
   await expect(admin.getByRole('heading', { level: 2, name: `Pedido ${orderLink}` })).toBeVisible();
