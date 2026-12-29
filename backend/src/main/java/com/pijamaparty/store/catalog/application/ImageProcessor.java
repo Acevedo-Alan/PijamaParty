@@ -12,7 +12,11 @@ import java.util.List;
  */
 public interface ImageProcessor {
 
-    /** {@code content} is a JPG, PNG or WebP by its first bytes ({@code ImageFormat}). */
+    /**
+     * {@code content} is a JPG, PNG or WebP by its first bytes ({@code ImageFormat}). When the server has no room to
+     * convert it now (no free slot, not enough memory) it throws {@link java.util.concurrent.RejectedExecutionException},
+     * which the API answers with {@code 503} (RNF-21): the photo may be fine, so it is never {@code Unreadable}.
+     */
     Result process(byte[] content);
 
     sealed interface Result {

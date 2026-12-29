@@ -13,6 +13,14 @@ export class SessionExpiredError extends Error {
   }
 }
 
+/** The server failed on its side (500, 502, 504): the same request may work a moment later. */
+export class ServerFailureError extends Error {
+  constructor(status: number) {
+    super(`The server failed with status ${String(status)}`);
+    this.name = 'ServerFailureError';
+  }
+}
+
 export function onSessionExpired(listener: Listener): () => void {
   listeners.add(listener);
   return () => {

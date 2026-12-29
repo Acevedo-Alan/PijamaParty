@@ -348,6 +348,7 @@
   - `ImageProcessor` is implemented with the libvips command line (`vipsheader`, `vips thumbnail`), installed in the API image and run as a separate process with a timeout and `VIPS_BLOCK_UNTRUSTED`. A crash or a decompression bomb stays outside the JVM and its 768 MB heap. Without libvips on the developer's machine, the adapter's contract test is skipped; CI always runs it.
   - The domain detects the format from the first bytes (`ImageFormat`), before anything reaches libvips.
   - At most 2 conversions run at a time (T-E1-14, RNF-21): a decorator of `ImageProcessor` around the libvips adapter holds a semaphore of 2 permits (`store.images.conversions`). Another upload waits up to 10 s for a permit, then answers `503` with `Retry-After` (RNF-21) without converting anything; the back office keeps its `Idempotency-Key`, so "Retry" never duplicates the photo. The permit is released however the conversion ends.
+  - A conversion that runs out of memory (killed by the kernel, or libvips cannot allocate) says nothing about the photo: it answers `503` as a full queue does, never `422` (T-E8-48). On Linux each libvips process asks the kernel to be killed before the JVM. Every failed step logs its command, exit code and what libvips wrote (300 characters, no temporary path); one that takes over 30 s is logged and answers `500`.
   - The conversion runs outside the database transaction, so it never holds a pooled connection. The upload first checks the product, the key, the photo limit and the color (read only), then converts and writes the files, and then, in one transaction, locks the product, checks again and inserts the row. When the row is not inserted, the files are removed.
   - Deleting removes the row, and after the commit the files. A file that cannot be removed is logged (storage key only) and left behind.
   - `product_image` (V7): `variant_id` is replaced by `color` (text, optional), plus `upload_key` (UUID) and `content_sha256` (bytea), unique on `(product_id, upload_key)`.
@@ -430,7 +431,7 @@
 - `POST /api/admin/catalog/photo-imports/preview {folders: [{name, photoKeys}]}` → `200` `{folders: [{name, outcome, product, toUpload, alreadyUploaded, beyondLimit}], productsWithoutPhotos}`; `outcome` is `MATCHED`, `UNKNOWN_PRODUCT` or `REPEATED_PRODUCT`. A `POST` because of the length of the list: it stores nothing. `400` over 1000 folders or 1000 photos in one.
 - The `Idempotency-Key` of an imported photo is made from its CRC-32 and size, so importing the same file again finds the stored one. A `KEY_REUSED` answer (the same original shrunk by another browser) also means it is already there.
 - The zip reader (`photoZip.ts`) reads the central directory and then one photo at a time through `Blob.slice` and `DecompressionStream`, so the whole zip is never in memory. Zip64 is not needed under 2 GB and is refused.
-- A `503` is retried up to 3 times, 3 s apart, before the photo counts as failed.
+- A `503` is retried up to 3 times, 3 s apart, before the photo counts as failed. A `500`, `502` or `504` too, after 2, 4 and 8 s (T-E8-48); the 3 retries are shared by all of them, always with the same `Idempotency-Key`. No other answer is retried by itself, nor is a lost connection. A photo that still fails can be sent again by hand.
 
 ---
 
