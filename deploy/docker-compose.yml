@@ -1,4 +1,4 @@
-# Production (T-E0-06): caddy, api, db and a one-shot migrate step, on the single 2 GB server. From the repository
+# Production (T-E0-06): caddy, api, db and a one-shot migrate step, on the single server. From the repository
 # root, with deploy/secrets/ filled (see deploy/secrets/README.md) and DOMAIN in .env:
 #   docker compose -f deploy/docker-compose.yml --env-file .env up -d --build --wait
 # builds the images where it runs (a PC, a test). On the server nothing is built: deploy/ship.sh, on the owner's PC, builds
@@ -12,8 +12,9 @@ x-db-connection: &db-connection
   DB_PORT: "5432"
   DB_NAME: ${DB_NAME:-pijamaparty}
 
-# Memory (2 GB server, 2 vCPU): the limits below add up to 1,648 MB, leaving the rest for the system, Docker and the page cache.
-#   caddy 96 + api 704 + db 400 + migrate 256 (one shot, at deploy) + the backup's restic 192 (deploy/backup/lib.sh) = 1,648 MB.
+# Memory (8 GB server, 2 vCPU; T-E6-34): the limits below add up to 2,480 MB, leaving the rest for the system, Docker and the page cache.
+#   caddy 96 + api 1536 + db 400 + migrate 256 (one shot, at deploy) + the backup's restic 192 (deploy/backup/lib.sh) = 2,480 MB.
+# They do not fit a 2 GB server: there the API goes back to 704 MB and its old flags (runbook, section 12).
 # mem_limit is the container's hard cap; memswap_limit equal to it forbids swap, so a container over its limit is OOM-killed and restarted
 # (restart: unless-stopped) instead of dragging the whole server into swap.
 
@@ -73,17 +74,17 @@ services:
     build:
       context: ../backend
     restart: unless-stopped
-    mem_limit: 704m
-    memswap_limit: 704m
+    mem_limit: 1536m
+    memswap_limit: 1536m
     cap_drop: [ALL]
     # No ports: only Caddy reaches the API (RNF-22).
     environment:
       <<: *db-connection
       SPRING_PROFILES_ACTIVE: prod
-      # RNF-21 on the 2 GB server: heap, class metadata, code cache and thread stacks all bounded, so the JVM's total stays
-      # near 580 MB and the rest of the 704 MB is for the libvips processes (2 conversions at a time, one thread each).
+      # RNF-21, T-E6-34: heap, class metadata, code cache and thread stacks all bounded, so the JVM's total stays near 1 GB and
+      # the rest of the 1,536 MB is for the libvips processes: 2 conversions at a time, one thread each, up to 204 MB each.
       JAVA_TOOL_OPTIONS: >-
-        -Xms96m -Xmx256m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=40m -Xss512k
+        -Xms256m -Xmx512m -XX:+UseSerialGC -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -Xss512k
         -XX:MaxDirectMemorySize=96m -Djdk.nio.maxCachedBufferSize=262144 -XX:+ExitOnOutOfMemoryError -Duser.timezone=America/Argentina/Buenos_Aires
       VIPS_CONCURRENCY: "1"
       DB_APP_USER: tienda_app

@@ -11,7 +11,7 @@ repository root on the server, with `deploy/secrets/` filled (see `deploy/secret
 
 ## 1. The stack
 
-One server (2 GB RAM, 2 vCPU; section 12), four containers (`deploy/docker-compose.yml`):
+One server (8 GB RAM, 2 vCPU; section 12), four containers (`deploy/docker-compose.yml`):
 
 | Service | What it does | Notes |
 |---|---|---|
@@ -232,9 +232,32 @@ Both restores turn maintenance mode on and leave it on: look at the store, then 
 Not covered by the backup: `.env`, `deploy/secrets/` (keep your own copy), the Caddy certificates (Caddy asks for new
 ones) and the pre-deploy dumps.
 
-## 12. Running on a 2 GB, 2 vCPU server
+## 12. Memory of the containers
 
-`deploy/docker-compose.yml` is sized for it (T-E6-14, measured locally on 2026-12-17 with `e2e/load-limits/run.sh`): the
+### The API on the 8 GB server (T-E6-34)
+
+Since 2026-12-28 the `api` container has 1,536 MB (before, 704): `-Xms256m -Xmx512m`, Metaspace 192 MB, code cache 64 MB;
+the rest of the flags did not change. Why: libvips takes up to 204 MB for a 50-megapixel progressive JPEG or interlaced
+PNG (measured on 2026-12-28 with the API image), so two at once need about 408 MB, and 704 MB left them about 124. With
+everything running the limits add up to 2,480 MB. The change reaches the server with the next deploy, never by itself.
+
+Check it after that deploy:
+
+1. `docker stats --no-stream`: `pijamaparty-api-1` must say `/ 1.5GiB` in MEM USAGE / LIMIT. Idle, expect between 300 and
+   700 MB; the heap grows with use and that is not a leak.
+2. While photos are being imported, `docker stats` (without `--no-stream`) on that container: under 1.3 GB is fine.
+3. The peak since it started, which `docker stats` does not keep (bytes):
+   `$COMPOSE exec api cat /sys/fs/cgroup/memory.peak`.
+4. Nothing was killed: `$COMPOSE exec api cat /sys/fs/cgroup/memory.events` must say `oom_kill 0`, and
+   `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' pijamaparty-api-1` must say `0 false`.
+5. `free -m` on the server: more than 4 GB in `available`.
+
+If the API is killed or stays over 1.3 GB, look in `$COMPOSE logs api` for `Image conversion` and `OutOfMemoryError`. To go
+back, put the old values (table below) in `deploy/docker-compose.yml` and `$COMPOSE up -d api`.
+
+### The first sizing, for a 2 GB, 2 vCPU server
+
+The limits of T-E6-14 (the API's are now the ones above; measured locally on 2026-12-17 with `e2e/load-limits/run.sh`). The
 containers cannot use swap (`memswap_limit` equals `mem_limit`), so one that goes over its limit is killed and restarted
 alone instead of dragging the server down.
 

@@ -35,6 +35,7 @@ Los valores numéricos son un punto de partida para un servidor de 4 GB y menos 
 - Si la API no responde a tiempo, la página muestra su mensaje de error con "Reintentar" en lugar de quedar cargando. Una consulta vencida no se repite sola. Reintentar la confirmación usa la misma clave y no duplica el pedido.
 - Presupuesto aproximado de memoria en 4 GB: sistema operativo y Caddy ~0,6 GB, JVM ~1,1 GB, PostgreSQL ~1 GB, margen ~1,3 GB.
 - En un servidor de 2 GB y 2 vCPU (T-E6-14, 2026-12-17) los contenedores tienen tope duro de memoria que suma 1,7 GB como máximo y no usan swap: API 704 MB (`-Xmx256m`), PostgreSQL 400 MB (`shared_buffers` de 128 MB), Caddy 96 MB. Medido con la prueba de carga completa, sin cortes por memoria. Las imágenes no se compilan en ese servidor. Detalle y cifras en `docs/operations/RUNBOOK.md`, sección 12.
+- Desde T-E6-34 (2026-12-28), en el servidor de 8 GB, la API tiene 1.536 MB (`-Xmx512m`) para que entren dos conversiones de las fotos más pesadas a la vez; los topes suman 2,5 GB.
 
 ## RNF-22 Rate limiting
 
