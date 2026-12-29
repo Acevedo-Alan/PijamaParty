@@ -273,15 +273,15 @@ store:
         capacity: 10
         period: 1m
       # UC-01 to UC-03, UC-26, the home page's banner (UC-32) and the store's contact data (UC-36): generous, many
-      # shoppers share a mobile-data IP
+      # shoppers share a mobile-data IP and a whole home page takes 8 of these requests (T-E6-33)
       - name: catalog
         paths: [/api/catalog/**, /api/home/banner, /api/store/contact]
         methods: [GET]
         keys: [ip]
-        capacity: 120
+        capacity: ${CATALOG_RATE_LIMIT_PER_MINUTE:600}
         period: 1m
       # RNF-31.6 (T-E5-12): the shipping costs and payment methods that the FAQ, the product page and the checkout
-      # read, as generous as the catalog
+      # read
       - name: purchase-info
         paths: [/api/shipping/rates, /api/checkout/payment-providers]
         methods: [GET]

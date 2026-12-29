@@ -31,12 +31,14 @@ export const options: Options = {
  * more: as RateLimitPoliciesTest does, the 429 may come up to this many requests past the capacity.
  */
 const REFILL_SLACK = 10;
+/** The catalog gives back 10 a second (T-E6-33), so many more pass while its 600 are sent. */
+const CATALOG_REFILL_SLACK = 300;
 
-/** Sends the request until the first 429, at most capacity + REFILL_SLACK + 1 times, and checks that 429. */
-function overTheLimit(route: string, capacity: number, send: () => Answer): void {
+/** Sends the request until the first 429, at most capacity + slack + 1 times, and checks that 429. */
+function overTheLimit(route: string, capacity: number, send: () => Answer, slack = REFILL_SLACK): void {
   let passed = 0;
   let refusal: Answer | undefined;
-  for (let attempt = 0; attempt <= capacity + REFILL_SLACK; attempt++) {
+  for (let attempt = 0; attempt <= capacity + slack; attempt++) {
     const answer = send();
     if (answer.status === 429) {
       refusal = answer;
@@ -72,9 +74,9 @@ export default function limits(): void {
   overTheLimit('payment-retry', 5, () => shopper.post(`/api/orders/${token}/retry-payment`, {}));
   overTheLimit('order-tracking', 30, () => shopper.get(`/api/orders/${token}`));
 
-  // Search (search + IP, 60 a minute), then the catalog (IP, 120 a minute), then the shipping costs (IP, 120).
+  // Search (search + IP, 60 a minute), then the catalog (IP, 600 a minute), then the shipping costs (IP, 120).
   overTheLimit('search', 60, () => shopper.get('/api/catalog/suggestions?q=pijama'));
-  overTheLimit('catalog', 120, () => shopper.get('/api/catalog/categories'));
+  overTheLimit('catalog', 600, () => shopper.get('/api/catalog/categories'), CATALOG_REFILL_SLACK);
   overTheLimit('purchase-info', 120, () => shopper.get('/api/shipping/rates'));
 
   // Sign-in (IP, 5 a minute), with a wrong password; the account is never told apart (RNF-29.5).

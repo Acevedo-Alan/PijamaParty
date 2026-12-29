@@ -153,6 +153,8 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
 
 ## 9. Disk and capacity
 
+- Shoppers behind one shared IP answered with `429` on the catalog: raise `CATALOG_RATE_LIMIT_PER_MINUTE` in `.env` (600 by
+  default, T-E6-33) and `$COMPOSE up -d api`. It counts only the public catalog reads; the other limits are in `application.yml`.
 - `docker system df` shows the space used by images, containers and volumes; `docker image prune` removes unused
   images after several deploys. Do not prune volumes.
 - The database is tuned for the 2 GB server (`max_connections=30`, `shared_buffers=128MB`, 400 MB container limit; section 12). At fewer than 20 orders a

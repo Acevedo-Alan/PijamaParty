@@ -141,14 +141,24 @@ class RateLimitPoliciesTest {
     }
 
     @Test
-    void givenOneHundredTwentyCatalogRequestsInAMinuteFromOneIp_whenMoreArrive_thenTheyGet429() {
-        for (int i = 0; i < 120; i++) {
+    void givenSixHundredCatalogRequestsInAMinuteFromOneIp_whenMoreArrive_thenTheyGet429AndAnotherIpIsServed() {
+        for (int i = 0; i < 600; i++) {
             assertThat(get("/api/catalog/products/no-such-product", "198.51.100.10").getStatusCode())
-                .isEqualTo(HttpStatus.NOT_FOUND);
+                .as("request %d", i + 1).isEqualTo(HttpStatus.NOT_FOUND);
         }
 
-        assertLimited(firstOfNextRequests(() -> get("/api/catalog/filters", "198.51.100.10")));
-        assertThat(get("/api/catalog/filters", "198.51.100.11").getStatusCode()).isEqualTo(HttpStatus.OK);
+        // 600 per minute gives back 10 tokens a second, so more requests than elsewhere may pass before the limit shows.
+        assertLimited(firstOfNextRequests(600, () -> get("/api/catalog/filters", "198.51.100.10")));
+        for (String path : List.of("/api/catalog/filters", "/api/home/banner", "/api/store/contact")) {
+            assertThat(get(path, "198.51.100.11").getStatusCode().is2xxSuccessful()).as(path).isTrue();
+        }
+
+        // T-E6-33: a generous catalog leaves the sign-in as strict as before, for a visitor who only browsed too.
+        for (int i = 1; i <= 5; i++) {
+            assertThat(signIn(CUSTOMER_LOGIN, "198.51.100.11", "browser" + i + "@example.com").getStatusCode())
+                .as("attempt %d", i).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+        assertLimited(signIn(CUSTOMER_LOGIN, "198.51.100.11", "browser6@example.com"));
     }
 
     @Test
@@ -295,8 +305,12 @@ class RateLimitPoliciesTest {
      * requests above give back a few tokens while they run. The limit must show within a handful more.
      */
     private static ResponseEntity<String> firstOfNextRequests(Supplier<ResponseEntity<String>> request) {
+        return firstOfNextRequests(10, request);
+    }
+
+    private static ResponseEntity<String> firstOfNextRequests(int atMost, Supplier<ResponseEntity<String>> request) {
         ResponseEntity<String> response = request.get();
-        for (int i = 0; i < 10 && response.getStatusCode() != HttpStatus.TOO_MANY_REQUESTS; i++) {
+        for (int i = 0; i < atMost && response.getStatusCode() != HttpStatus.TOO_MANY_REQUESTS; i++) {
             response = request.get();
         }
         return response;

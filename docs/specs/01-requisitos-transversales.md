@@ -54,7 +54,7 @@ Implementado en la aplicación con Bucket4j en memoria. Los contadores se reinic
 | Reintentar el pago desde el enlace de seguimiento | Pedido + IP | 5 por minuto |
 | Corregir el email de un pedido | Pedido + IP | 3 por hora |
 | Modificar carrito | IP | 60 por minuto |
-| Catálogo | IP | 120 por minuto |
+| Catálogo (también el banner de la portada y los datos de contacto) | IP | 600 por minuto (`CATALOG_RATE_LIMIT_PER_MINUTE`) |
 | Costos de envío y medios de pago (preguntas frecuentes y ficha, RNF-31.6) | IP | 120 por minuto |
 | Búsqueda y sugerencias | IP | 60 por minuto |
 | Backoffice autenticado | Usuario | 300 por minuto |

@@ -88,6 +88,8 @@ services:
       VIPS_CONCURRENCY: "1"
       DB_APP_USER: tienda_app
       TRUSTED_PROXY_REGEX: 172\.30\.0\.10
+      # T-E6-33: public catalog reads per minute and IP (RNF-22)
+      CATALOG_RATE_LIMIT_PER_MINUTE: ${CATALOG_RATE_LIMIT_PER_MINUTE:-600}
       # UC-04: the first administrator, created at startup only when none exists (password: Docker secret below)
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_NAME: ${ADMIN_NAME:?set ADMIN_NAME in .env}
