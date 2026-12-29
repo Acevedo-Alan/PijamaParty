@@ -257,7 +257,9 @@ describe('product edit (UC-06)', () => {
     const publish = await screen.findByRole('button', { name: edit.publish });
     await userEvent.click(publish);
     await answerDialog(question, esAdmin.cancel, role);
-    expect(publish).toHaveFocus();
+    await vi.waitFor(() => {
+      expect(publish).toHaveFocus();
+    });
     expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
 
     await userEvent.click(publish);

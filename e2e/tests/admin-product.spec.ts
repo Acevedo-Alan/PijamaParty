@@ -43,6 +43,17 @@ test('a product created in the back office can be bought', async ({ browser, pag
     await price.press('Enter');
     await expect(price).toHaveValue(/15\.?000/);
 
+    if (color === 'Rosa') {
+      // T-E8-54: with a price and no stock it asks; Escape publishes nothing and gives the focus back.
+      const publish = admin.getByRole('button', { name: 'Publicar' });
+      await publish.click();
+      const question = admin.getByRole('dialog', { name: 'Este producto no tiene stock' });
+      await expect(question.getByRole('link', { name: 'Cargar stock' })).toBeFocused();
+      await admin.keyboard.press('Escape');
+      await expect(question).toBeHidden();
+      await expect(publish).toBeFocused();
+    }
+
     await admin.getByRole('link', { name: `Stock de M, ${color}` }).click();
     await admin.getByLabel('Cantidad (positiva suma, negativa resta)').fill('3');
     await admin.getByRole('button', { name: 'Guardar ajuste' }).click();
