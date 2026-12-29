@@ -416,12 +416,26 @@ class CatalogApiTest {
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andExpect(content().string(containsString(meta("og:type", "website"))))
             .andExpect(content().string(containsString(meta("og:title", "Pijama Party Santa Fe"))))
-            .andExpect(content().string(containsString(meta("og:description", "Pijamas y ropa de dormir para mujer, "
-                + "hombre y niños. Tienda online de Pijama Party Santa Fe."))))
+            .andExpect(content().string(containsString(meta("og:description", "Pijamas y ropa de dormir para "
+                + "adultos y niños. Tienda online de Pijama Party Santa Fe."))))
             .andExpect(content().string(containsString(meta("og:url", STOREFRONT + "/"))))
             .andExpect(content().string(containsString(meta("og:image", STOREFRONT + "/preview-home.jpg"))))
             .andExpect(content().string(containsString(
                 "<meta name=\"twitter:card\" content=\"summary_large_image\">")));
+    }
+
+    @Test
+    void givenAnAudiencesPage_whenItsPreviewIsRequested_thenItHasItsNameAndUrlAndAnyOtherIsTheStores404() throws Exception {
+        for (var audience : java.util.Map.of("adultos", "Pijamas para adultos", "ninos", "Pijamas para niños").entrySet()) {
+            mvc.perform(get("/api/catalog/audiences/" + audience.getKey() + "/preview"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                    meta("og:title", audience.getValue() + " | Pijama Party Santa Fe"))))
+                .andExpect(content().string(containsString(meta("og:url", STOREFRONT + "/" + audience.getKey()))));
+        }
+        mvc.perform(get("/api/catalog/audiences/mujer/preview"))
+            .andExpect(status().isNotFound())
+            .andExpect(content().string(containsString(meta("og:url", STOREFRONT + "/"))));
     }
 
     @Test
@@ -477,6 +491,8 @@ class CatalogApiTest {
                 <?xml version="1.0" encoding="UTF-8"?>
                 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
                 <url><loc>%1$s/</loc></url>
+                <url><loc>%1$s/adultos</loc></url>
+                <url><loc>%1$s/ninos</loc></url>
                 <url><loc>%1$s/preguntas-frecuentes</loc></url>
                 <url><loc>%1$s/como-comprar</loc></url>
                 <url><loc>%1$s/cambios-y-devoluciones</loc></url>

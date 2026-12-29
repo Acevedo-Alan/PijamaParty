@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * T-E6-31 (RNF-31.2): the link previews of the home page and of the categories, for the bots of T-E6-07. Reads a
+ * T-E6-31 (RNF-31.2): the link previews of the home page, of the audiences (T-E7-156) and of the categories, for the bots of T-E6-07. Reads a
  * category through UC-01, so its preview shows what a visitor finds in it.
  */
 @RestController
@@ -70,6 +70,26 @@ class StorePreviewController {
                 .map(category -> page.answer(HttpStatus.OK, preview(category)))
                 .orElseGet(() -> page.store(HttpStatus.NOT_FOUND));
         };
+    }
+
+    @GetMapping(value = "/audiences/{slug}/preview", produces = MediaType.TEXT_HTML_VALUE)
+    @Operation(summary = "The link preview of an audience's page, for the bots of WhatsApp, Facebook, Instagram, X and "
+        + "Telegram", description = "Caddy sends those bots here from /adultos and /ninos.")
+    @ApiResponse(responseCode = "200", description = "The preview",
+        content = @Content(mediaType = "text/html", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "404", description = "Not adultos nor ninos: the store's own preview",
+        content = @Content(mediaType = "text/html", schema = @Schema(type = "string")))
+    ResponseEntity<String> audience(@PathVariable @Size(max = SLACK * Slug.MAX_LENGTH) String slug) {
+        return AudiencePage.of(slug)
+            .map(audience -> page.answer(HttpStatus.OK, preview(audience)))
+            .orElseGet(() -> page.store(HttpStatus.NOT_FOUND));
+    }
+
+    private Preview preview(AudiencePage audience) {
+        String name = page.message(audience.nameKey());
+        return new Preview("website", page.message("catalog.preview.title", name), page.message(audience.descriptionKey()),
+            audience.path(), Optional.of(page.homePhoto()), name, List.of(), page.message("catalog.preview.store-link"),
+            Map.of());
     }
 
     private Preview preview(ShopCategory category) {

@@ -100,6 +100,34 @@ www.{$DOMAIN} {
 		file_server
 	}
 
+	# T-E7-156: the shop has two audiences, each with its page. The addresses of the old ones keep working and keep the rest
+	# of their query (filters, utm_*). Temporary (302) until the new pages are settled; then "permanent". An address with
+	# old audiences of both pages stays: the home page shows both. Tested by e2e/lighthouse/audiences.spec.ts.
+	@oldAdults expression `
+		({http.request.uri.path}.matches("^/(mujer|hombre|unisex)/?$")) ||
+		({http.request.uri.path} == "/" && {http.request.uri.query}.matches("(^|&)publico=(mujer|hombre|unisex)(&|$)")
+			&& !{http.request.uri.query}.matches("(^|&)publico=(infantil|ninos)(&|$)"))
+	`
+	@oldKids expression `
+		({http.request.uri.path}.matches("^/infantil/?$")) ||
+		({http.request.uri.path} == "/" && {http.request.uri.query}.matches("(^|&)publico=infantil(&|$)")
+			&& !{http.request.uri.query}.matches("(^|&)publico=(mujer|hombre|unisex|adultos)(&|$)"))
+	`
+	handle @oldAdults {
+		route {
+			uri query -publico
+			rewrite * /adultos?{query}
+			redir * {uri} 302
+		}
+	}
+	handle @oldKids {
+		route {
+			uri query -publico
+			rewrite * /ninos?{query}
+			redir * {uri} 302
+		}
+	}
+
 	# T-E6-07 (RNF-31.2): WhatsApp, Facebook, Instagram, X and Telegram build a shared product's preview without running
 	# JavaScript, so only their bots get the API's preview page of /producto/{slug}. Instagram's previews come from
 	# facebookexternalhit; the in-app browsers of Instagram and Facebook (Instagram, FBAN, FBAV) get the store as usual.
@@ -119,10 +147,21 @@ www.{$DOMAIN} {
 		path_regexp categoryPreview ^/categoria/([a-z0-9]+(?:-[a-z0-9]+)*)/?$
 		header_regexp bot User-Agent (?i)(facebookexternalhit|facebookcatalog|whatsapp|twitterbot|telegrambot)
 	}
+	# T-E7-156: and for the pages of the audiences.
+	@audiencePreview {
+		path_regexp audiencePreview ^/(adultos|ninos)/?$
+		header_regexp bot User-Agent (?i)(facebookexternalhit|facebookcatalog|whatsapp|twitterbot|telegrambot)
+	}
+	@audiencePage path /adultos /adultos/ /ninos /ninos/
+	header @audiencePage Vary User-Agent
 	header / Vary User-Agent
 	header /categoria/* Vary User-Agent
 	handle @homePreview {
 		rewrite * /api/catalog/preview
+		import api
+	}
+	handle @audiencePreview {
+		rewrite * /api/catalog/audiences/{re.audiencePreview.1}/preview
 		import api
 	}
 	handle @categoryPreview {
