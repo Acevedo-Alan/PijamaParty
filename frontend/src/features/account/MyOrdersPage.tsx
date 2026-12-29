@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Foldout } from '../../components/Foldout.tsx';
-import { NightLoader } from '../../components/NightLoader.tsx';
+import { LoadingRows } from '../../components/LoadingRows.tsx';
 import { es } from '../../i18n/es.ts';
 import { AccountEmpty } from './AccountEmpty.tsx';
 import type { OrderGroup } from '../orders/orderState.ts';
@@ -58,7 +58,7 @@ export function MyOrdersPage() {
       <title>{`${messages.title} | ${es.store.name}`}</title>
       <h1>{messages.title}</h1>
       <span className="filigree" aria-hidden="true" />
-      {orders.isPending && <NightLoader>{messages.loading}</NightLoader>}
+      {orders.isPending && <LoadingRows>{messages.loading}</LoadingRows>}
       {orders.isError && list === undefined && (
         <div className="address-load-error" role="alert">
           <p>{messages.loadError}</p>

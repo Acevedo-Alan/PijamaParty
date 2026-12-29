@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { AlertBox } from '../../components/AlertBox.tsx';
 import { FloralDivider } from '../../components/FloralDivider.tsx';
-import { NightLoader } from '../../components/NightLoader.tsx';
+import { LoadingRows } from '../../components/LoadingRows.tsx';
 import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
 import { es } from '../../i18n/es.ts';
@@ -411,7 +411,7 @@ export function OrderTrackingPage() {
 
   return (
     <main className="wrap tracking">
-      {tracked.isPending && <NightLoader className="tracking-note">{es.tracking.loading}</NightLoader>}
+      {tracked.isPending && <LoadingRows>{es.tracking.loading}</LoadingRows>}
       {tracked.isError && (
         <div className="empty-state" role="alert">
           <p>{es.tracking.loadError}</p>

@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
 import { FilterBar, FilterBarActions, FilterBarMore } from '../../components/ui/FilterBar.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import type { BulkAction, BulkResult } from './bulkProducts.ts';
@@ -308,7 +309,7 @@ export function ProductsPage() {
           </button>
         </div>
       )}
-      {products.isSuccess && !waiting && rows.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
+      {products.isSuccess && !waiting && rows.length === 0 && <ListEmpty filtered={filtered}>{filtered ? messages.emptyFiltered : messages.empty}</ListEmpty>}
       {!waiting && shown.length > 0 && (
         <>
           <div className="product-select-all">

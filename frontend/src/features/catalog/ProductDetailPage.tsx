@@ -136,7 +136,7 @@ function missingGroups({ size, color }: Selection): PickGroup[] {
   return [...(size === null ? ['size' as const] : []), ...(color === null ? ['color' as const] : [])];
 }
 
-/** How long the add button says "¡Listo! En tu bolsa" after a successful add (E7 motion). */
+/** How long the add button says "¡Agregado!" after a successful add (E7 motion). */
 const ADDED_FOR_MS = 1500;
 
 function Price({ price }: { price: { cents: number; from: boolean } }) {

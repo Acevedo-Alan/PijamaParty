@@ -5,7 +5,7 @@ import { AlertBox } from '../../components/AlertBox.tsx';
 import { ButtonProgress, type ProgressState } from '../../components/ButtonProgress.tsx';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { ArrowIcon, PadlockIcon, WarningIcon } from '../../components/LineIcons.tsx';
-import { NightLoader } from '../../components/NightLoader.tsx';
+import { LoadingRows } from '../../components/LoadingRows.tsx';
 import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
 import { StoreSelect } from '../../components/StoreSelect.tsx';
@@ -1082,7 +1082,7 @@ export function CheckoutPage() {
       </Link>
       <h1>{es.checkout.title}</h1>
       {cart.isPending && (
-        <NightLoader className="checkout-note">{es.checkout.loading}</NightLoader>
+        <LoadingRows>{es.checkout.loading}</LoadingRows>
       )}
       {cart.isError && (
         <div className="empty-state" role="alert">

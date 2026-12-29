@@ -5,6 +5,7 @@ import { es } from '../../i18n/es.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { formatDateTime } from '../../i18n/formatDate.ts';
@@ -99,7 +100,7 @@ export function WithdrawalsPage() {
         </div>
       )}
       {withdrawals.isSuccess && items.length === 0 && (
-        <p>{status === null ? messages.empty : messages.emptyInStatus}</p>
+        <ListEmpty>{status === null ? messages.empty : messages.emptyInStatus}</ListEmpty>
       )}
       {items.length > 0 && (
         <ul className="admin-list">

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { formatDateTime } from '../../i18n/formatDate.ts';
@@ -110,7 +111,7 @@ export function ReviewsPage() {
           </Button>
         </div>
       )}
-      {reviews.isSuccess && items.length === 0 && <p>{messages.empty[status]}</p>}
+      {reviews.isSuccess && items.length === 0 && <ListEmpty>{messages.empty[status]}</ListEmpty>}
       {items.length > 0 && (
         <ul className="admin-list">
           {items.map((review) => (

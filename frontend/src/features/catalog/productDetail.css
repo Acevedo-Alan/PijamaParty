@@ -345,7 +345,7 @@
 .add-cart {
   position: relative;
   display: grid;
-  /* T-E7-126: the wider "¡Listo! En tu bolsa" does not push the first face off the middle. */
+  /* T-E7-126: the wider "¡Agregado!" does not push the first face off the middle. */
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   overflow: hidden;

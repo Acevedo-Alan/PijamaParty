@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Button } from '../../components/ui/Button.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { formatMoney } from '../../i18n/formatMoney.ts';
@@ -214,7 +215,7 @@ export function CouponsPage() {
           </Button>
         </div>
       )}
-      {coupons.data?.length === 0 && <p>{messages.empty}</p>}
+      {coupons.data?.length === 0 && <ListEmpty>{messages.empty}</ListEmpty>}
       {coupons.data !== undefined && coupons.data.length > 0 && (
         <ul className="admin-list">
           {coupons.data.map((coupon) => (

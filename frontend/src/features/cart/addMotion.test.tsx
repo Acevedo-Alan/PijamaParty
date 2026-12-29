@@ -34,7 +34,7 @@ describe('add to cart motion (E7, D-16)', () => {
     forgetMotionPreference();
   });
 
-  it('given a product added from the product page, when the API answers 200, then the cart icon bumps once and the button says "¡Listo! En tu bolsa"', async () => {
+  it('given a product added from the product page, when the API answers 200, then the cart icon bumps once and the button says "¡Agregado!"', async () => {
     preferReducedMotion(false);
     stubStore();
     vi.spyOn(api, 'POST').mockResolvedValue(cart([cartItem()]));

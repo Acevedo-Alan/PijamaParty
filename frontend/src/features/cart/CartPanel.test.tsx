@@ -172,7 +172,7 @@ describe('cart side panel (UC-08)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('given a cart still loading, when the panel opens, then the sleepy moon is before "Cargando carrito…" and only the text is read (T-E7-54)', async () => {
+  it('given a cart still loading, when the panel opens, then the places of its lines show and only "Cargando carrito…" is read (T-E7-158)', async () => {
     vi.spyOn(api, 'GET').mockImplementation(withHeader((path: string) =>
       path === '/api/cart' ? new Promise<never>(() => undefined) : Promise.resolve(detailOrNoReviews(path))));
     renderRoute('/producto/luna');
@@ -182,7 +182,11 @@ describe('cart side panel (UC-08)', () => {
     const status = within(await screen.findByRole('dialog', { name: es.cart.title })).getByText(es.cart.loading);
     expect(status).toHaveAttribute('role', 'status');
     expect(status).toHaveTextContent(new RegExp(`^${es.cart.loading}$`));
-    expect(status.querySelector('.night-loader-moon')).toHaveAttribute('aria-hidden', 'true');
+    const rows = status.closest('.loading-rows')?.querySelectorAll('.loading-row') ?? [];
+    expect(rows).toHaveLength(3);
+    rows.forEach((row) => {
+      expect(row).toHaveAttribute('aria-hidden', 'true');
+    });
   });
 
   it('given an empty cart, when the panel opens, then its text carries the sleepy kaomoji outside what is read (T-E7-52)', async () => {

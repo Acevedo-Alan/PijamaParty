@@ -8,6 +8,7 @@ import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/
 import { FilterChip } from '../../components/ui/FilterChip.tsx';
 import { ListDetail, ListDetailRow, ListDetailRows } from '../../components/ui/ListDetail.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatDate } from '../../i18n/formatDate.ts';
 import { CustomerCard, Initials } from './CustomerCard.tsx';
@@ -167,7 +168,7 @@ export function CustomersPage() {
           </button>
         </div>
       )}
-      {customers.isSuccess && rows.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
+      {customers.isSuccess && rows.length === 0 && <ListEmpty filtered={filtered}>{filtered ? messages.emptyFiltered : messages.empty}</ListEmpty>}
       {rows.length > 0 && (
         <ListDetailRows aria-label={messages.title}>
           {rows.map((customer) => (

@@ -9,6 +9,7 @@ import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
 import { FilterChip } from '../../components/ui/FilterChip.tsx';
 import { ListDetail, ListDetailRow, ListDetailRows } from '../../components/ui/ListDetail.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
@@ -239,7 +240,7 @@ export function OrdersPage() {
                 </button>
               </div>
             )}
-            {orders.isSuccess && items.length === 0 && <p>{empty}</p>}
+            {orders.isSuccess && items.length === 0 && <ListEmpty filtered={filtered}>{empty}</ListEmpty>}
             {items.length > 0 && (
               <ListDetailRows aria-label={messages.title}>
                 {items.map((order) => (

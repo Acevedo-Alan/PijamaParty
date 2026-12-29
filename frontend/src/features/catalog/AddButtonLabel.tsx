@@ -25,7 +25,7 @@ export function addButtonState(add: {
 
 /**
  * The inside of the add button: two faces, one over the other. The first ("bag, Agregar al carrito, subtotal") slides
- * up and away when the add is done, and the second (a tick drawn stroke by stroke and "¡Listo! En tu bolsa") comes up
+ * up and away when the add is done, and the second (a tick drawn stroke by stroke and "¡Agregado!") comes up
  * from below with a springy ease; the CSS of `.add-cart` does the moving. Only the face that shows is read by screen
  * readers, so the button's name is always what it says.
  */

@@ -1,0 +1,46 @@
+/* T-E7-158: placeholders of a list while it loads. Only transform moves (D-16); still under reduced motion. */
+.loading-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.loading-bone {
+  position: relative;
+  display: block;
+  height: 16px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--line);
+}
+
+.loading-bone.photo {
+  grid-row: 1 / span 3;
+  height: 90px;
+}
+
+.loading-bone.short {
+  width: 55%;
+}
+
+.loading-bone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.55) 50%, transparent 100%);
+  transform: translateX(-100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-bone::after {
+    animation: loading-light 1.6s var(--ease-standard) infinite;
+  }
+}
+
+@keyframes loading-light {
+  to {
+    transform: translateX(100%);
+  }
+}

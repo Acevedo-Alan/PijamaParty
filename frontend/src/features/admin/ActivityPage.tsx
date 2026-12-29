@@ -4,6 +4,7 @@ import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/
 import { FilterBar } from '../../components/ui/FilterBar.tsx';
 import { es } from '../../i18n/es.ts';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { formatDateTime } from '../../i18n/formatDate.ts';
@@ -139,7 +140,7 @@ export function ActivityPage() {
           </button>
         </div>
       )}
-      {activity.isSuccess && items.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
+      {activity.isSuccess && items.length === 0 && <ListEmpty filtered={filtered}>{filtered ? messages.emptyFiltered : messages.empty}</ListEmpty>}
       {items.length > 0 && (
         <ul className="admin-list">
           {items.map((entry) => {

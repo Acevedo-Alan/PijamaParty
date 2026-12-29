@@ -7,7 +7,7 @@ import { ArrowIcon, PadlockIcon } from '../../components/LineIcons.tsx';
 import { PanelDialog } from '../../components/motion/PanelDialog.tsx';
 import { ToastStack } from '../../components/motion/Toast.tsx';
 import { useToasts } from '../../components/motion/ToastContext.tsx';
-import { NightLoader } from '../../components/NightLoader.tsx';
+import { LoadingRows } from '../../components/LoadingRows.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMissing, formatPrice } from '../../i18n/formatMoney.ts';
 import { displayColor } from '../catalog/displayText.ts';
@@ -535,7 +535,7 @@ export function CartPanel() {
             closeButton.current?.focus();
           }}
         />
-        {cart.isPending && <NightLoader className="cart-body">{es.cart.loading}</NightLoader>}
+        {cart.isPending && <LoadingRows className="cart-body">{es.cart.loading}</LoadingRows>}
         {cart.isError && (
           <div className="cart-body" role="alert">
             <p>{es.cart.loadError}</p>

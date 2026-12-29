@@ -31,6 +31,19 @@ function gridClass(view: ListingView): string {
   return view === 'list' ? 'product-grid list-view' : 'product-grid';
 }
 
+/** The next page's places while it loads, under the products there are (T-E7-158). */
+const NEXT_CARDS = 4;
+
+function SkeletonCard() {
+  return (
+    <li className="skeleton-card" aria-hidden="true">
+      <div className="skeleton-ph" />
+      <div className="skeleton-text" />
+      <div className="skeleton-text short" />
+    </li>
+  );
+}
+
 function Skeleton({ view }: { view: ListingView }) {
   return (
     <>
@@ -39,11 +52,7 @@ function Skeleton({ view }: { view: ListingView }) {
       </p>
       <ul className={gridClass(view)} aria-hidden="true">
         {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-          <li key={index} className="skeleton-card">
-            <div className="skeleton-ph" />
-            <div className="skeleton-text" />
-            <div className="skeleton-text short" />
-          </li>
+          <SkeletonCard key={index} />
         ))}
       </ul>
     </>
@@ -163,11 +172,15 @@ export function ProductListing({
   if (products.length === 0) {
     return category === undefined ? (
       <div className="empty-state">
+        <LazyChibi mood="asleep" pose="cart" className="empty-state-chibi" />
         <p>{es.catalog.emptyShop}</p>
+        <p className="empty-state-hint">{es.catalog.emptyShopHint}</p>
       </div>
     ) : (
       <div className="empty-state">
+        <LazyChibi mood="puzzled" pose="search" className="empty-state-chibi" />
         <p>{es.catalog.emptyCategory}</p>
+        <p className="empty-state-hint">{es.catalog.noneInLinkHint}</p>
         <Link to="/">{es.catalog.seeAll}</Link>
       </div>
     );
@@ -186,6 +199,7 @@ export function ProductListing({
             />
           </m.li>
         ))}
+        {listing.isFetchingNextPage && Array.from({ length: NEXT_CARDS }, (_, index) => <SkeletonCard key={`next-${String(index)}`} />)}
       </ul>
       {listing.hasNextPage && (
         <ShowMore

@@ -1,3 +1,4 @@
+import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { es } from '../../i18n/es.ts';
 import { PageMeta } from '../seo/PageMeta.tsx';
 import { CategoryCards } from './CategoryCards.tsx';
@@ -24,7 +25,9 @@ export function CategoriesPage() {
         </div>
       ) : cards?.length === 0 ? (
         <div className="empty-state">
+          <LazyChibi mood="asleep" pose="cart" className="empty-state-chibi" />
           <p>{es.catalog.emptyShop}</p>
+          <p className="empty-state-hint">{es.catalog.emptyShopHint}</p>
         </div>
       ) : (
         <CategoryCards cards={cards} placeholders={PLACEHOLDERS} />

@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldSelect } from '../../components/ui/Field.tsx';
 import { FilterChip } from '../../components/ui/FilterChip.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { listReturn, STOCK_LIST } from './listReturn.ts';
 import { MovementsDrawer } from './MovementsDrawer.tsx';
@@ -227,7 +228,7 @@ export function StockOverviewPage() {
           </button>
         </div>
       )}
-      {stock.isSuccess && shown.length === 0 && <p>{filtered ? messages.emptyFiltered : messages.empty}</p>}
+      {stock.isSuccess && shown.length === 0 && <ListEmpty filtered={filtered}>{filtered ? messages.emptyFiltered : messages.empty}</ListEmpty>}
       {inPage.length > 0 && (
         <ul data-stock-list="" className="m-0 list-none rounded-lg border border-border bg-card p-0 shadow-card">
           {inPage.map((product) => (

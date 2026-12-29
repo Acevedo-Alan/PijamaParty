@@ -36,6 +36,10 @@ export const esAdmin = {
     groups: { orders: 'Pedidos', products: 'Productos', customers: 'Clientes' },
   },
   skipToContent: 'Ir al contenido',
+  /** T-E7-158: under the words of an empty list with filters on. */
+  listEmpty: {
+    filteredHint: 'Probá con otra búsqueda o sacá algún filtro.',
+  },
   summary: 'Resumen',
   /** UC-33: the summary the back office opens on. */
   dashboard: {

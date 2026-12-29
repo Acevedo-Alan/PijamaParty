@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
 import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../components/ui/Menu.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
+import { ListEmpty } from './ListEmpty.tsx';
 import { Switch } from '../../components/ui/Switch.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
@@ -152,7 +153,7 @@ export function CategoriesPage() {
           <Button onClick={() => void categories.refetch()}>{esAdmin.retry}</Button>
         </div>
       )}
-      {categories.data?.length === 0 && <p>{messages.empty}</p>}
+      {categories.data?.length === 0 && <ListEmpty>{messages.empty}</ListEmpty>}
       {list.length > 0 && (
         <ol
           ref={listBox}

@@ -491,23 +491,6 @@
   stroke-linejoin: round;
 }
 
-/* A quarter of a ring that turns while the next page loads */
-.show-more-icon.spinning circle {
-  stroke-dasharray: 11 44;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .show-more-icon.spinning svg {
-    animation: show-more-spin 0.8s linear infinite;
-  }
-}
-
-@keyframes show-more-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .show-more-error {
   font-size: var(--text-md);
   color: var(--danger);
