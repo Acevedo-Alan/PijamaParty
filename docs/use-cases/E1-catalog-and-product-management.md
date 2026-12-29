@@ -56,7 +56,7 @@
 
 **Main flow**
 1. The visitor opens the filters (a sliding panel on mobile).
-2. Chooses values for price range, size, color, material, season (`SUMMER`, `MID_SEASON`, `WINTER`) and audience (`WOMEN`, `MEN`, `UNISEX`, `KIDS`).
+2. Chooses values for price range, size, color, material, season (`SUMMER`, `MID_SEASON`, `WINTER`) and audience (adults or kids).
 3. The system updates the grid and the URL with the applied filters.
 4. The visitor can sort by price (ascending or descending) or by newest.
 
@@ -71,7 +71,8 @@
 - Sizes, colors and materials match the exact text, except the single value "Único", which any spelling ("Unico", "ÚNICO") matches (T-E1-31). At most 20 values per filter.
 - The material "Sin especificar", what the import gives a product without one (UC-49), is not offered as a filter nor shown on the product page until the product has a real one (T-E7-115).
 - The color "Único" says nothing to a buyer, so it is never shown: not in the color filter, the cards, the cart, the checkout or the order emails, which name the size alone. Only the display changes: orders and products keep the stored color (T-E1-34).
-- A unisex product is for women and men alike (T-E1-32): the filters `WOMEN` and `MEN` show it too, and the options offer both when there is one. `UNISEX` alone shows only those.
+- The store has two audiences, "Adultos" and "Niños" (T-E7-156, asked by the owner on 2026-12-28). The database keeps its four values: a product for adults is saved as `UNISEX`, and the older `WOMEN` and `MEN` are adults too. The storefront filters adults by `WOMEN`, `MEN` and `UNISEX` together, and counts them as women plus men minus unisex, since the server counts a unisex product under both.
+- In the API, a unisex product is for women and men alike (T-E1-32): the filters `WOMEN` and `MEN` show it too, and the options offer both when there is one. `UNISEX` alone shows only those.
 - The store links to an audience (header, footer, phone menu, "Elegí para quién") only when it has published products (T-E1-32); while that is not known, all of them show. The options of the filters panel come from the listed products, as always.
 - Sort: `NEWEST` (default), `PRICE_ASC` or `PRICE_DESC` on the "from" price; ties go newest first.
 - The sort key comes from an enum, never from raw request text.
@@ -83,7 +84,8 @@
 - Given the filters size M and season summer, when applied, then only products with an M variant in stock and season summer appear.
 - Given an applied filter, when the URL is shared, then whoever opens it sees the same filters.
 - Given a unisex product, when the listing is filtered by `WOMEN` or by `MEN`, then it appears in both (T-E1-32).
-- Given no published product for men, when the store is opened, then neither the navigation nor "Elegí para quién" offers "Hombre" (T-E1-32).
+- Given no published product for adults, when the store is opened, then neither the navigation nor "Elegí para quién" offers "Adultos" (T-E1-32).
+- Given a product saved as women's, another as men's and another as unisex, when the store is filtered by "Adultos", then the three appear once each (T-E7-156).
 - Given filters with no matches, when applied, then a message and a "clear filters" option are shown.
 - Given the panel's choices, when they change, then the button says how many products they show and each option how many it would, before anything is applied (T-E7-128).
 - Given a sold-out product, when "Solo con stock" is applied, then it does not appear (T-E7-128).
@@ -461,7 +463,7 @@
 - Texts are stored as they come, only trimmed at both ends. Nothing is shortened: a name or description over its limit (UC-06) is a problem of the row.
 - The price has a decimal point and at most two decimals, within the limits of UC-06, and is given to every variant of a size that `precios_por_talle` does not name. A price that is not a multiple of ARS 100 is imported and marked to review; the preview opens that list, with each price, so it is read before confirming (T-E8-42).
 - `precios_por_talle` is `size=price` between commas, such as `S=28000, M=27500, L=`: the price of every variant of that size (each variant has its own price, UC-06). Nothing after the equals sign leaves the size without a price, so it is not sold until the administrator gives it one. A size that is not of the row, or named twice, or a price that is not valid is a problem of the row. The products whose sizes do not all have the same price are listed with them, in the preview and the report.
-- `material`, `temporada` and `publico` of a row win over the ones given for the file. `temporada` and `publico` are the names the store shows ("Verano", "Media estación", "Invierno"; "Mujer", "Hombre", "Unisex", "Infantil" or "Niños"), whatever their case and accents; any other text is a problem of the row.
+- `material`, `temporada` and `publico` of a row win over the ones given for the file. `temporada` and `publico` are the names the store shows ("Verano", "Media estación", "Invierno"; "Adultos" or "Niños"), whatever their case and accents; for the files written before T-E7-156, "Mujer", "Hombre", "Unisex" and "Unisex adulto" mean adults and "Infantil" means kids; any other text is a problem of the row.
 - `talles` and `colores` are separated by commas and generate the variants as in UC-06. An empty one becomes the single value "Único", so a product without sizes or colors has one variant, which keeps its price. Any spelling of it is stored as "Único", here and in UC-06 (T-E1-31; V49 changed the variants already stored, except where a product would end with the same variant twice; the orders already placed keep their text). The color cannot be left out: every variant has one (UC-06), so the product page hides it instead (UC-03).
 - A category is the stored one whose name gives the same slug, active or not; otherwise it is created with the exact name. A name that ends in a note such as "(revisar adulto/infantil)" means the category without the note, and its products are listed to classify by hand.
 - A product, its variants and their price are created together or not at all, so importing again never meets a half-created product. Each one leaves one activity entry.
@@ -476,7 +478,7 @@
 - Given a category "Pijamas (revisar adulto/infantil)" and a stored "Pijamas", when imported, then the products go to "Pijamas" and are listed to classify.
 - Given a row with sizes S, M and L, price 28000 and `S=27500, L=`, when imported, then S costs 27500, M 28000 and L has no price; the preview and the report list the three.
 - Given `precios_por_talle` with a size the row does not have, when previewed, then the row is listed with that reason.
-- Given a row with `temporada` "Verano" and no `publico`, when imported with "Mujer" and "Invierno" for the file, then the product is of summer and for women; given a file whose rows bring the three, then none is asked.
+- Given a row with `temporada` "Verano" and no `publico`, when imported with "Adultos" and "Invierno" for the file, then the product is of summer and for adults; given a file whose rows bring the three, then none is asked.
 - Given a price of 27850.50, when imported, then it is stored exactly and marked to review.
 - Given a file already imported, when imported again, then nothing is created.
 - Given a visitor, a customer or an administrator who has not completed the second factor, when the preview or the creation is asked for, then it is refused.

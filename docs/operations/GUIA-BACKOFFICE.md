@@ -91,7 +91,7 @@ En la computadora, a la derecha tenés siempre a la vista la **Vista previa** y 
 **Vista previa.** Muestra el producto como lo vería un cliente, con lo que estás escribiendo aunque no lo hayas guardado. Elegí **Ficha** o **Tarjeta** (como sale en el listado) y **Celular** o **Escritorio**; el botón de las flechas la abre en grande. Arriba dice si el producto está **Publicado** u **Oculto**: si está oculto, los clientes todavía no lo ven, aunque la previa lo muestre. Los enlaces y **Agregar** no hacen nada ahí. No muestra la marca **Nuevo**, los talles que escribiste y todavía no generaste, ni las fotos hasta que terminan de subir.
 
 **Cargar un producto nuevo:** necesitás tener al menos una categoría (sección 8).
-1. **Nuevo producto**: completá **Nombre**, **Descripción**, **Material**, **Temporada**, **Público** y **Categoría**, y tocá **Crear producto**. Un producto **Unisex** aparece en Mujer y en Hombre.
+1. **Nuevo producto**: completá **Nombre**, **Descripción**, **Material**, **Temporada**, **Público** y **Categoría**, y tocá **Crear producto**. El público es **Adultos** o **Niños**.
 2. En **Talles y colores**, escribí los **Talles** y los **Colores** separados por coma (por ejemplo `S, M, L`) y tocá **Generar variantes**: se crea una variante por cada combinación.
 3. En **Precio y stock**, a cada variante ponele su **Precio** y tocá **Guardar cambios** (guarda todos juntos) o **Guardar precio** en esa fila. Una variante sin precio no se puede vender. Con **Stock** cargás sus unidades (sección 9).
 4. En **Fotos**, tocá **Agregar fotos** (JPG, PNG o WebP; hasta 8 por producto, de hasta 10 MB cada una). Podés elegir varias o sacarlas con la cámara. Si una foto es de un color en particular, elegí ese color en **Color de las fotos**; si es de todo el producto, dejá **Todo el producto**. Ordenalas con las flechas (o arrastrando, en la computadora).
@@ -104,7 +104,7 @@ Si algo falla al subir una foto, tocá **Reintentar**: la foto no se duplica. En
 1. Prepará un archivo `.csv` en UTF-8, separado por comas, con las columnas `nombre`, `descripcion`, `precio` y `categoria`. El precio va con punto decimal y sin separador de miles. Son opcionales:
    - `talles`, `colores` y `stock`.
    - `precios_por_talle`, si no todos los talles valen lo mismo: `S=28000, M=27500`. Los que no nombres usan el `precio` general. Con `L=` ese talle queda sin precio y no se vende hasta que se lo pongas en la ficha.
-   - `material`, `temporada` (Verano, Media estación o Invierno) y `publico` (Mujer, Hombre, Unisex o Infantil).
+   - `material`, `temporada` (Verano, Media estación o Invierno) y `publico` (Adultos o Niños). Los archivos anteriores con Mujer, Hombre o Unisex entran como Adultos.
 2. Elegí el archivo y revisá la **vista previa**: productos y categorías nuevos, los que ya existen (no se tocan), las filas con problemas y los productos con precios distintos por talle.
 3. Si te los pide, elegí el material, la temporada y el público de los productos que no los traen en el archivo, y tocá **Crear productos**. Dejá la página abierta hasta que termine.
 4. Descargá el **reporte** y el **listado de carpetas**, que trae los nombres que usa **Importar fotos**.
@@ -154,7 +154,7 @@ En la lista ves cuántos usos lleva cada cupón. **Desactivar** lo apaga sin bor
 
 **Reseñas.** Las opiniones de los clientes esperan tu aprobación. En **Pendientes**, leé cada una y tocá **Aprobar** (se publica en la ficha del producto) o **Rechazar**. **Eliminar** la borra para siempre.
 
-**Portada.** El banner de personajes de la página de inicio: **Título**, **Texto** opcional, **Texto del enlace** y **Destino del enlace** (una página de la tienda que empieza con `/`, por ejemplo `/categoria/kigurumis`), más la **Foto**. Mirá la **Vista previa**, tocá **Guardar** y después **Publicar**; **Ocultar** lo saca sin borrarlo. Se publica lo que está guardado: guardá antes de publicar.
+**Portada.** Más abajo, **Foto de Adultos** cambia la foto de esa tarjeta de la página de inicio; va mejor una vertical, con las caras en la mitad de arriba, y **Volver a la foto de la tienda** deja la original. Arriba, el banner de personajes de la página de inicio: **Título**, **Texto** opcional, **Texto del enlace** y **Destino del enlace** (una página de la tienda que empieza con `/`, por ejemplo `/categoria/kigurumis`), más la **Foto**. Mirá la **Vista previa**, tocá **Guardar** y después **Publicar**; **Ocultar** lo saca sin borrarlo. Se publica lo que está guardado: guardá antes de publicar.
 
 ## 11. Tienda: envíos y datos
 
