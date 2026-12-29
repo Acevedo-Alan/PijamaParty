@@ -134,7 +134,7 @@ test('every new back-office screen works at 360 px', async ({ browser, page }, i
   // The menu panel, opened from its button (T-E8-05).
   await admin.goto('/admin');
   await admin.getByRole('button', { name: 'Menú' }).click();
-  await expect(admin.getByRole('dialog').getByRole('navigation', { name: 'Secciones del backoffice' })).toBeVisible();
+  await expect(admin.getByRole('dialog').getByRole('navigation', { name: 'Secciones del panel' })).toBeVisible();
   await walk(admin, info, 'menu');
 
   await context.close();

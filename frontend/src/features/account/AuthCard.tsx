@@ -51,7 +51,7 @@ interface AuthCardProps {
   title: string;
   /** The browser tab's title, when it is not the page's title and the store's name: the back office's (T-E8-51). */
   tabTitle?: string | undefined;
-  /** A short line above the title, e.g. the back office's "Backoffice · Paso 1 de 2" (UC-04). */
+  /** A short line above the title, e.g. the back office's "Panel · Paso 1 de 2" (UC-04). */
   eyebrow?: string | undefined;
   intro?: string | undefined;
   /** The page's request, which the chibi waits for, is sad about or celebrates (T-E7-47). */

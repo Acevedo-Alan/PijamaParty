@@ -59,6 +59,7 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-49** (UC-18, UC-34) Pedidos y Clientes: tocar una fila antes de que termine la espera del buscador (0,3 s) abre su ficha y conserva la búsqueda (falla informada el 2026-12-29).
 - [x] **T-E8-50** Pasada de estilo de todo el Backoffice: fondo y tarjetas separados, contornos cálidos, un solo componente de estado (punto y texto, cuatro tonos), Fraunces solo en los títulos, logo con "Admin", chibi en los vacíos y Pedidos con la columna "Destino" y encabezado fijo (pedido del dueño el 2026-12-29). Solo presentación, sin cambios de API ni migraciones.
 - [x] **T-E8-51** Un solo nombre, "Admin", en la barra, el menú del celular y las pestañas del navegador ("Pedidos · Admin"; pedido del dueño el 2026-12-29).
+- [x] **T-E8-52** Los textos del Backoffice dicen "panel" ("Ingresar al panel", "Buscar en el panel"; pedido del dueño el 2026-12-29).
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

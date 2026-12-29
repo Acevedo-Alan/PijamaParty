@@ -11,7 +11,7 @@ type ProductGapName = keyof typeof GAP_NAMES;
 export const esAdmin = {
   /** The name of the back office: beside the shop's logo, in the phone's menu and in every tab, "Pedidos · Admin". */
   title: 'Admin',
-  nav: 'Secciones del backoffice',
+  nav: 'Secciones del panel',
   /** E8a navigation: the menu's groups, and its button and panel under 860 px. */
   navGroups: { sales: 'Ventas', catalog: 'Catálogo', marketing: 'Marketing', store: 'Tienda' },
   /** Who is signed in, at the bottom of the menu (D-E8-12), when the session has no name. */
@@ -25,7 +25,7 @@ export const esAdmin = {
     open: 'Buscar en todo',
     shortcut: 'Ctrl K',
     shortcutMac: '⌘ K',
-    title: 'Buscar en el backoffice',
+    title: 'Buscar en el panel',
     label: 'Buscar pedidos, productos y clientes',
     placeholder: 'Pedido, producto o cliente…',
     hint: 'Escribí un número de pedido, un producto o el nombre o email de un cliente.',
@@ -267,7 +267,7 @@ export const esAdmin = {
     body: 'Esta sección es solo para la administración de la tienda.',
   },
   signIn: {
-    title: 'Ingresar al backoffice',
+    title: 'Ingresar al panel',
     email: 'Email',
     password: 'Contraseña',
     submit: 'Ingresar',
@@ -280,8 +280,8 @@ export const esAdmin = {
     failed: 'No pudimos ingresar. Probá de nuevo en unos segundos.',
     codeTitle: 'Verificación en dos pasos',
     /** Above the title: where the owner is and which step of the sign-in it is. */
-    step: (step: number, of: number) => `Backoffice · Paso ${String(step)} de ${String(of)}`,
-    lastStep: 'Backoffice · Último paso',
+    step: (step: number, of: number) => `Panel · Paso ${String(step)} de ${String(of)}`,
+    lastStep: 'Panel · Último paso',
     back: 'Usar otra cuenta',
     codeLabel: 'Código de verificación',
     codeHint: 'Abrí la app de autenticación y escribí los 6 números.',
@@ -295,7 +295,7 @@ export const esAdmin = {
     expiredStep: 'Pasaron más de 5 minutos. Ingresá la contraseña de nuevo.',
     enrollTitle: 'Activá la verificación en dos pasos',
     enrollIntro:
-      'Para proteger los datos de la tienda, el backoffice pide además un código de una app de autenticación (Google Authenticator, Microsoft Authenticator u otra). Escaneá el código QR con la app o escribí la clave a mano.',
+      'Para proteger los datos de la tienda, el panel pide además un código de una app de autenticación (Google Authenticator, Microsoft Authenticator u otra). Escaneá el código QR con la app o escribí la clave a mano.',
     loadingEnrollment: 'Preparando…',
     qrAlt: 'Código QR para la app de autenticación',
     secretLabel: 'Clave para escribir a mano',
@@ -308,7 +308,7 @@ export const esAdmin = {
     download: 'Descargar los códigos',
     recoveryFileName: 'pijama-party-codigos-de-recuperacion.txt',
     saved: 'Guardé los códigos en un lugar seguro',
-    continue: 'Entrar al backoffice',
+    continue: 'Entrar al panel',
   },
   categoryList: {
     title: 'Categorías',
@@ -528,7 +528,7 @@ export const esAdmin = {
   /** UC-36 (T-E8-04): the store's contact data, networks, header strip and low-stock threshold. */
   /** UC-04 (T-E1-25): the administrator changes its password. */
   securityPage: {
-    intro: 'La contraseña con la que entrás a este backoffice.',
+    intro: 'La contraseña con la que entrás a este panel.',
     passwordTitle: 'Cambiar contraseña',
     labels: {
       current: 'Contraseña actual',
@@ -822,10 +822,10 @@ export const esAdmin = {
       HOME_BANNER_PHOTO_REPLACED: 'Foto de la portada cambiada',
       STORE_SETTINGS_CHANGED: 'Datos de la tienda cambiados',
       CUSTOMER_VIEWED: 'Ficha de cliente consultada',
-      ADMIN_SIGNED_IN: 'Ingreso al backoffice',
+      ADMIN_SIGNED_IN: 'Ingreso al panel',
       SECOND_FACTOR_ENROLLED: 'Segundo factor configurado',
       RECOVERY_CODE_USED: 'Código de recuperación usado',
-      ADMIN_PASSWORD_CHANGED: 'Contraseña del backoffice cambiada',
+      ADMIN_PASSWORD_CHANGED: 'Contraseña del panel cambiada',
     },
     /** What an entry without a label of its own is about, so it still links to its section. */
     subjects: {

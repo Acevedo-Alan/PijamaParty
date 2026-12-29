@@ -31,7 +31,7 @@ setup('the administrator signs in to the back office', async ({ page }) => {
     await page.getByLabel('Código que muestra la app').fill(totpCode(secret, new Date()));
     await page.getByRole('button', { name: 'Activar' }).click();
     await page.getByRole('checkbox', { name: 'Guardé los códigos en un lugar seguro' }).check();
-    await page.getByRole('button', { name: 'Entrar al backoffice' }).click();
+    await page.getByRole('button', { name: 'Entrar al panel' }).click();
   } else {
     if (!existsSync(ADMIN_TOTP_SECRET)) {
       throw new Error(`The backend has an enrolled administrator but ${ADMIN_TOTP_SECRET} is missing: restart it`);
@@ -41,6 +41,6 @@ setup('the administrator signs in to the back office', async ({ page }) => {
     await page.getByRole('button', { name: 'Verificar' }).click();
   }
 
-  await expect(page.getByRole('navigation', { name: 'Secciones del backoffice' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Secciones del panel' })).toBeVisible();
   await page.context().storageState({ path: ADMIN_STORAGE_STATE });
 });
