@@ -8,7 +8,7 @@
   --card-stitch: 4px;
   --card-pad: 12px;
   --card-name-line: 18px;
-  --card-name-lines: 3;
+  --card-name-lines: 2;
   --card-price-line: 20px;
 }
 
@@ -84,9 +84,9 @@
   border-radius: var(--radius-s);
 }
 
-/* T-E7-130: a photo taller than 3:4 loses more from its foot than from its top, where faces and hoods are. */
-.card.framed :is(.ph img, .card-second-photo) {
-  object-position: center 40%;
+/* T-E7-159: every photo of a grid is 4:5, cut evenly at its edges and never stretched. */
+.product-grid:not(.list-view) :is(.card .ph, .skeleton-ph) {
+  aspect-ratio: 4 / 5;
 }
 
 .card.framed .card-media,
@@ -107,8 +107,8 @@
 }
 
 /*
- * T-E7-130: the name in the middle of the room of its longest: two lines, or three on a phone, where it is never cut.
- * So a name of one line and one of three have the same rhythm, and the price is always as far under it.
+ * T-E7-130, T-E7-159: the name in the middle of the room of two lines; on a phone a third one makes its row taller and
+ * is never cut. The price sits at the card's bottom, so the prices of a row line up.
  */
 .card.framed .card-title {
   display: grid;
@@ -158,6 +158,19 @@
     padding-inline: calc(var(--space-1) + 12px);
     font-size: var(--text-2xs);
     letter-spacing: 0;
+  }
+
+  /* T-E7-159: long sizes ("Infantil/Adulto") take the fleurons' room, and a second line before being cut. */
+  .card.framed .card-sizes[data-long] {
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-m);
+    text-align: center;
+    white-space: normal;
+  }
+
+  .card.framed .card-sizes[data-long]::before,
+  .card.framed .card-sizes[data-long]::after {
+    content: none;
   }
 
   .card.framed .card-sizes::before {

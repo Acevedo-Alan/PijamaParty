@@ -1,5 +1,5 @@
 import { es } from '../../i18n/es.ts';
-import { formatMoney } from '../../i18n/formatMoney.ts';
+import { formatPrice } from '../../i18n/formatMoney.ts';
 import { whatsAppUrl } from '../help/storeContact.ts';
 import { WHATSAPP_REPLY_TIME_SHOWN } from '../help/whatsAppReplyTime.ts';
 import { WhatsAppGlyph } from '../help/WhatsAppGlyph.tsx';
@@ -32,7 +32,7 @@ export function ProductWhatsApp({ name, slug, size, color, priceCents }: Product
     // Its room while the number loads, so what follows does not move (T-E7-135).
     return pending ? <div className="pdp-whatsapp waiting" aria-hidden="true" /> : null;
   }
-  const message = es.product.whatsAppAskMessage(name, size, color, formatMoney(priceCents), productLink(slug));
+  const message = es.product.whatsAppAskMessage(name, size, color, formatPrice(priceCents), productLink(slug));
   return (
     <a
       className="pdp-whatsapp"

@@ -825,26 +825,15 @@
   align-items: center;
 }
 
-/* T-E7-108: the sort is a pill of the filter buttons' height, type and edge; the chevron is drawn, with room before the
-   curve. */
-.sort select {
-  appearance: none;
-  min-height: 44px;
-  padding: 0 var(--space-10) 0 var(--space-4);
-  border: 1px solid var(--plaque-edge);
-  border-radius: 999px;
-  background: var(--surface) url('../../assets/ornaments/select-chevron.svg') right var(--space-4) center / 16px 16px
-    no-repeat;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
+/* T-E7-108, T-E7-159: the sort is a pill of the filter buttons' height, type and edge. */
+.sort .store-select {
+  width: 100%;
 }
 
-/* T-E7-91: a field of 16 px does not make iOS zoom in when it is tapped; the other browsers keep the buttons' size. */
-@supports (-webkit-touch-callout: none) {
-  .sort select {
-    font-size: var(--text-base);
-  }
+.sort .store-select-field {
+  min-height: 44px;
+  border-color: var(--plaque-edge);
+  font-size: var(--text-sm);
 }
 
 .icon-btn {
@@ -1297,10 +1286,6 @@
     top: 0;
   }
 
-  .listing-bar .sort select {
-    width: 100%;
-  }
-
   .listing-toolbar > .active-filters {
     padding: var(--space-3) 0 0;
   }
@@ -1334,4 +1319,69 @@
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
+}
+
+/* T-E7-159: from 860 px the filters, the sort and the view also stay on the screen, under the header's pill. */
+@media (min-width: 860px) {
+  .listing-toolbar {
+    position: sticky;
+    top: 64px;
+    z-index: 20;
+    margin-inline: calc(var(--space-2) * -1);
+    padding-inline: var(--space-2);
+    background: var(--bg);
+  }
+
+  .catalog .card {
+    scroll-margin-top: 188px;
+  }
+}
+
+/* "Volver arriba", over the WhatsApp button and never over an open panel. */
+.back-to-top {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--plaque-edge);
+  border-radius: 50%;
+  outline: 1px dashed var(--stitch-accent);
+  outline-offset: -5px;
+  background: var(--bg);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-toast);
+}
+
+.back-to-top[hidden] {
+  display: none;
+}
+
+.back-to-top:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.back-to-top svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body:has(dialog[open], .consent) .back-to-top {
+  visibility: hidden;
+}
+
+@media (min-width: 860px) {
+  .back-to-top {
+    right: calc(22px + env(safe-area-inset-right, 0px));
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
 }

@@ -6,6 +6,7 @@ import { es } from '../../i18n/es.ts';
 import { answer, NO_CART, withHeader } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import type { SavedAddress } from './addressBookApi.ts';
+import { chooseOption } from '../../test/storeSelect.ts';
 
 const messages = es.account.addresses;
 const fields = es.checkout.fields;
@@ -51,7 +52,7 @@ async function fillAddress(street = 'San Martín', number = '1234', city = 'Sant
   await userEvent.type(screen.getByLabelText(fields.street), street);
   await userEvent.type(screen.getByLabelText(fields.number), number);
   await userEvent.type(screen.getByLabelText(fields.city), city);
-  await userEvent.selectOptions(screen.getByLabelText(fields.province), 'SANTA_FE');
+  await chooseOption(screen.getByLabelText(fields.province), es.provinces.SANTA_FE);
   await userEvent.type(screen.getByLabelText(fields.postalCode), postalCode);
 }
 

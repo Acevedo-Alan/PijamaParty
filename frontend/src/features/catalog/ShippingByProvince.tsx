@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
+import { StoreSelect } from '../../components/StoreSelect.tsx';
 import { es } from '../../i18n/es.ts';
-import { formatMoney } from '../../i18n/formatMoney.ts';
+import { formatPrice } from '../../i18n/formatMoney.ts';
 import type { Province } from '../help/shippingRatesApi.ts';
 import { whatsAppUrl } from '../help/storeContact.ts';
 import { useShippingRates } from '../help/useShippingRates.ts';
@@ -23,22 +24,14 @@ export function ShippingByProvince() {
   return (
     <div className="shipping-estimator">
       <label htmlFor={selectId}>{es.product.shipping}</label>
-      <select
+      <StoreSelect
         id={selectId}
-        name="province"
-        autoComplete="off"
+        title={es.product.shipping}
+        placeholder={es.product.chooseProvince}
+        options={PROVINCES.map((code) => ({ value: code, label: es.provinces[code] }))}
         value={province}
-        onChange={(event) => {
-          setProvince(event.target.value as Province | '');
-        }}
-      >
-        <option value="">{es.product.chooseProvince}</option>
-        {PROVINCES.map((code) => (
-          <option key={code} value={code}>
-            {es.provinces[code]}
-          </option>
-        ))}
-      </select>
+        onChange={setProvince}
+      />
       <p className="shipping-result" aria-live="polite">
         {province !== '' &&
           (rates.isPending ? (
@@ -48,7 +41,7 @@ export function ShippingByProvince() {
           ) : zone.costCents === 0 ? (
             es.product.freeShippingTo(es.provinces[province])
           ) : (
-            es.product.shippingTo(es.provinces[province], formatMoney(zone.costCents))
+            es.product.shippingTo(es.provinces[province], formatPrice(zone.costCents))
           ))}
       </p>
     </div>

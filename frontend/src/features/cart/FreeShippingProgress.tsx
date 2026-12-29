@@ -2,7 +2,7 @@ import { m } from 'motion/react';
 import { useState } from 'react';
 import { useActionMotion } from '../../components/motion/useActionMotion.ts';
 import { es } from '../../i18n/es.ts';
-import { formatMoney } from '../../i18n/formatMoney.ts';
+import { formatMissing } from '../../i18n/formatMoney.ts';
 import { duration, ease } from '../../styles/motion.ts';
 import { useShippingRates } from '../help/useShippingRates.ts';
 
@@ -40,7 +40,7 @@ export function FreeShippingProgress({ totalCents }: { totalCents: number }) {
         initial={pops ? motion.initial : false}
         data-kaomoji={reached ? es.kaomoji.freeShipping : undefined}
       >
-        {reached ? es.cart.freeShippingReached : es.cart.freeShippingMissing(formatMoney(missing))}
+        {reached ? es.cart.freeShippingReached : es.cart.freeShippingMissing(formatMissing(missing))}
       </m.p>
       <div className="ship-bar" aria-hidden="true">
         <span style={{ transform: `scaleX(${String(filled)})` }} />

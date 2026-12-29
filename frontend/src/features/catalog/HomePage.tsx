@@ -77,7 +77,6 @@ export function HomePage() {
         <AudienceCards sort={criteria.sort} />
         <ShopByCategory />
       </div>
-      <RecentlyViewed className="wrap" />
       <section className="wrap catalog" aria-labelledby="todos-los-productos">
         <CatalogListing
           photosBelowFold={!startsAtListing}
@@ -98,6 +97,8 @@ export function HomePage() {
       </div>
       <BenefitsBar />
       <ContactSection />
+      {/* T-E7-159: the shop first; what the visitor already saw, last. */}
+      <RecentlyViewed className="wrap" />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { StoreSelect } from '../../components/StoreSelect.tsx';
 import { es } from '../../i18n/es.ts';
 import type { ProductSort } from './listingCriteria.ts';
 
@@ -27,22 +28,13 @@ export function SortSelect({ value, onChange, searching = false }: SortSelectPro
       <label htmlFor={id} className="visually-hidden">
         {es.sort.label}
       </label>
-      <select
+      <StoreSelect
         id={id}
+        title={es.sort.label}
+        options={sorts.map((sort) => ({ value: sort, label: es.sort[sort] }))}
         value={value}
-        onChange={(event) => {
-          const sort = sorts.find((option) => option === event.target.value);
-          if (sort !== undefined) {
-            onChange(sort);
-          }
-        }}
-      >
-        {sorts.map((sort) => (
-          <option key={sort} value={sort}>
-            {es.sort[sort]}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+      />
     </div>
   );
 }

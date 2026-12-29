@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es.ts';
 import { listed, product, queriesTo, shopCategories, stubCatalogApi } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
+import { chooseOption } from '../../test/storeSelect.ts';
 
 const PRODUCTS = '/api/catalog/products';
 
@@ -20,7 +21,7 @@ describe('search results page (UC-26)', () => {
     expect(await screen.findByRole('link', { name: /Pijama luna/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(es.search.resultsFor('pijama de algodón'));
     expect(queriesTo(get, PRODUCTS)).toEqual([{ q: 'pijama de algodón', page: 0 }]);
-    expect(screen.getByRole('combobox', { name: es.sort.label })).toHaveValue('RELEVANCE');
+    expect(screen.getByRole('combobox', { name: es.sort.label })).toHaveTextContent(es.sort.RELEVANCE);
     expect(screen.getByText('pijama de algodón', { selector: '.search-field span' })).toBeInTheDocument();
   });
 
@@ -29,7 +30,7 @@ describe('search results page (UC-26)', () => {
     const { router } = renderRoute('/buscar?q=pijama');
     await screen.findByRole('link', { name: /Pijama luna/i });
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: es.sort.label }), 'NEWEST');
+    await chooseOption(screen.getByRole('combobox', { name: es.sort.label }), es.sort.NEWEST);
     await userEvent.click(screen.getByRole('button', { name: /^Talle/ }));
     const panel = screen.getByRole('dialog', { name: es.filters.title });
     const sizes = await within(panel).findByRole('group', { name: es.filters.size });

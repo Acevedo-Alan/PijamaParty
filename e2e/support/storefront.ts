@@ -84,7 +84,10 @@ export async function fillCheckout(page: Page, buyer: Buyer): Promise<void> {
   await page.getByLabel('Calle').fill(buyer.street);
   await page.getByLabel('Número').fill(buyer.number);
   await page.getByLabel('Ciudad').fill(buyer.city);
-  await page.getByLabel('Provincia').selectOption({ label: buyer.province });
+  await page.getByRole('combobox', { name: 'Provincia' }).click();
+  await page.getByRole('option', { name: buyer.province, exact: true }).click();
+  // On a phone the options are a modal sheet: what is typed before it closes is lost, as with the cart's panel.
+  await expect(page.getByRole('listbox', { name: 'Provincia' })).toBeHidden();
   await page.getByLabel('Código postal').fill(buyer.postalCode);
   // The step goes on only once the server quoted the shipping of the province; until then the button does nothing.
   await expect(async () => {

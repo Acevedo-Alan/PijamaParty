@@ -6,6 +6,7 @@ import { staggered, useEntranceMotion } from '../../components/motion/useActionM
 import { es } from '../../i18n/es.ts';
 import { listId, trackItemList } from '../analytics/catalogEvents.ts';
 import { countFilters, type ListingCriteria } from './listingCriteria.ts';
+import { BackToTop } from './BackToTop.tsx';
 import { ShowMore } from './ShowMore.tsx';
 import { storeLinkLabel } from './storeLinks.ts';
 import { ProductCard, type CardPhotoPriority } from './ProductCard.tsx';
@@ -195,6 +196,7 @@ export function ProductListing({
           onMore={loadMore}
         />
       )}
+      <BackToTop />
     </>
   );
 }

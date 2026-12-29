@@ -10,6 +10,7 @@ import { renderRoute } from '../../test/renderRoute.tsx';
 import { forgetAccount } from '../account/forgetAccount.ts';
 import { goToPayment } from '../orders/redirect.ts';
 import { keptTrackingToken } from './trackingTokenStore.ts';
+import { chooseOption } from '../../test/storeSelect.ts';
 
 vi.mock('../orders/redirect.ts', () => ({ goToPayment: vi.fn() }));
 
@@ -95,8 +96,8 @@ async function fillShipping(overrides: Partial<Record<string, string>> = {}) {
   }
 }
 
-async function chooseProvince(province: string) {
-  await userEvent.selectOptions(field(es.checkout.fields.province), province);
+async function chooseProvince(province: keyof typeof es.provinces) {
+  await chooseOption(field(es.checkout.fields.province), es.provinces[province]);
 }
 
 const summary = () => within(screen.getByRole('complementary', { name: es.checkout.summaryTitle }));
@@ -931,7 +932,7 @@ describe('checkout with prefilled data (UC-21, T-E4-06)', { timeout: 30_000 }, (
     await userEvent.click(addressChoice(es.checkout.otherAddress));
 
     expect(field(es.checkout.fields.street)).toHaveValue('');
-    expect(field(es.checkout.fields.province)).toHaveValue('');
+    expect(field(es.checkout.fields.province)).toHaveTextContent(es.checkout.chooseProvince);
     expect(screen.getByLabelText(es.checkout.saveAddress)).not.toBeChecked();
     await userEvent.type(field(es.checkout.fields.nationalId), '30123456');
     await userEvent.type(field(es.checkout.fields.street), 'Rivadavia');
@@ -1090,7 +1091,7 @@ describe('checkout steps in the history and draft in the tab (T-E3-38)', { timeo
 
     expect(await screen.findByLabelText(es.checkout.fields.email)).toHaveValue('ana@example.com');
     expect(field(es.checkout.fields.street)).toHaveValue('San Martín');
-    expect(field(es.checkout.fields.province)).toHaveValue('SANTA_FE');
+    expect(field(es.checkout.fields.province)).toHaveTextContent(es.provinces.SANTA_FE);
     expect(field(es.checkout.fields.nationalId)).toHaveValue('');
     await waitFor(() => {
       expect(router.state.location.state).toBeNull();

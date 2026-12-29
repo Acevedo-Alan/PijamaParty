@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { es } from '../../i18n/es.ts';
-import { formatMoney } from '../../i18n/formatMoney.ts';
+import { formatPrice } from '../../i18n/formatMoney.ts';
 import { searchText } from '../catalog/listingCriteria.ts';
 import { newestPageQuery } from '../catalog/newestPage.ts';
 import { POPULAR_SEARCHES } from './popularSearches.ts';
@@ -195,7 +195,7 @@ function NewestRow({ onLeave }: Pick<SearchPanelProps, 'onLeave'>) {
               <span className="search-newest-name">{item.name}</span>
               <span className="search-newest-price">
                 {item.priceVaries && <small>{es.catalog.fromPrice} </small>}
-                {formatMoney(item.fromPriceCents)}
+                {formatPrice(item.fromPriceCents)}
               </span>
             </Link>
           </li>
@@ -227,7 +227,7 @@ function FoundProduct({ item }: { item: Suggestion }) {
       <span className="search-name">{item.name}</span>
       <span className="search-price">
         {item.priceVaries && <small>{es.catalog.fromPrice} </small>}
-        {formatMoney(item.fromPriceCents)}
+        {formatPrice(item.fromPriceCents)}
       </span>
       {item.soldOut && <span className="search-sold-out">{messages.soldOut}</span>}
     </>

@@ -12,6 +12,7 @@ import { CONFIRMING_EVERY_MS } from '../orders/useTrackedOrder.ts';
 import { loadAnalytics, resetAnalyticsForTests } from './analytics.ts';
 import { trackPurchase } from './checkoutEvents.ts';
 import { saveConsent } from './consent.ts';
+import { chooseOption } from '../../test/storeSelect.ts';
 
 type TrackedOrderResponse = components['schemas']['TrackedOrderResponse'];
 type OrderStatus = NonNullable<TrackedOrderResponse['status']>;
@@ -84,7 +85,7 @@ async function goToPaymentStep() {
   for (const [label, value] of Object.entries(values)) {
     await userEvent.type(screen.getByLabelText(label), value);
   }
-  await userEvent.selectOptions(screen.getByLabelText(es.checkout.fields.province), 'SANTA_FE');
+  await chooseOption(screen.getByLabelText(es.checkout.fields.province), es.provinces.SANTA_FE);
   const summary = within(screen.getByRole('complementary', { name: es.checkout.summaryTitle }));
   await waitFor(() => {
     expect(summary.getByText(es.checkout.total).nextElementSibling).toHaveTextContent(/^\$\s54\.500$/);

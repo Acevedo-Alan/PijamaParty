@@ -73,6 +73,7 @@ export const es = {
       `Mostrando ${formatNumber(seen)} de ${formatNumber(total)}`,
     loading: 'Cargando productos…',
     loadingMore: 'Cargando…',
+    backToTop: 'Volver arriba',
     emptyShop: 'Todavía no hay productos.',
     emptyCategory: 'No hay productos en esta categoría.',
     seeAll: 'Ver todo el catálogo',
@@ -762,6 +763,10 @@ export const es = {
     whatsAppButton: 'Escribinos por WhatsApp',
     /** WCAG 3.2.5: the link opens WhatsApp in a new tab, and says so. */
     whatsAppButtonLabel: 'Escribinos por WhatsApp (se abre en una pestaña nueva)',
+  },
+  /** The store's own select (T-E7-159). */
+  select: {
+    close: 'Cerrar',
   },
   sort: {
     label: 'Ordenar por',

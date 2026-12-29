@@ -823,8 +823,7 @@ body:has(.auth-page) {
   font-weight: 500;
 }
 
-.address-field input,
-.address-field select {
+.address-field input {
   width: 100%;
   min-height: 46px;
   padding: var(--space-3) var(--space-3);
@@ -833,13 +832,11 @@ body:has(.auth-page) {
   font-size: var(--text-base); /* 16px keeps iOS from zooming into the field */
 }
 
-.address-field input:focus,
-.address-field select:focus {
+.address-field input:focus {
   border-color: var(--accent);
 }
 
-.address-field.error input,
-.address-field.error select {
+.address-field.error input {
   border-color: var(--danger);
 }
 

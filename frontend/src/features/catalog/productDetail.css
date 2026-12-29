@@ -1733,23 +1733,6 @@
   color: var(--ink);
 }
 
-/* T-E7-102: the browser's arrow gives way to the store's own chevron, 20 px from the curve; the edge is a warm sand
-   that keeps 3.4:1 on --bg and 3.6:1 on --surface (WCAG 1.4.11), where --line-strong was a cold gray. */
-.shipping-estimator select {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-12) 0 var(--space-5);
-  border: 1px solid #9d8269;
-  border-radius: var(--radius-pill);
-  appearance: none;
-  background: var(--surface) url('../../assets/ornaments/select-chevron.svg') right var(--space-5) center / 20px 20px
-    no-repeat;
-  font: inherit;
-  font-size: var(--text-base);
-  color: var(--ink);
-  text-overflow: ellipsis;
-}
-
 .shipping-result {
   grid-column: 1 / -1;
   min-height: 1.5em;

@@ -9,7 +9,7 @@ import { ToastStack } from '../../components/motion/Toast.tsx';
 import { useToasts } from '../../components/motion/ToastContext.tsx';
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { es } from '../../i18n/es.ts';
-import { formatMoney } from '../../i18n/formatMoney.ts';
+import { formatMissing, formatPrice } from '../../i18n/formatMoney.ts';
 import { displayColor } from '../catalog/displayText.ts';
 import { sizeText } from '../catalog/sizeText.ts';
 import { NewestProducts } from '../catalog/NewestProducts.tsx';
@@ -226,14 +226,14 @@ function Item({
           </>
         )}
         {item.status === 'AVAILABLE' && quantity.shown > 1 && item.previousUnitPriceCents === null && (
-          <p className="cart-item-meta">{es.cart.each(formatMoney(item.unitPriceCents))}</p>
+          <p className="cart-item-meta">{es.cart.each(formatPrice(item.unitPriceCents))}</p>
         )}
         {item.previousUnitPriceCents !== null && (
           <p className="cart-item-meta cart-price-change">
             <span className="visually-hidden">{es.cart.previousPrice}: </span>
-            <del>{formatMoney(item.previousUnitPriceCents)}</del>{' '}
+            <del>{formatPrice(item.previousUnitPriceCents)}</del>{' '}
             <span className="visually-hidden">{es.cart.currentPrice}: </span>
-            {formatMoney(item.unitPriceCents)}
+            {formatPrice(item.unitPriceCents)}
           </p>
         )}
         {note !== null && <p className="cart-item-note">{note}</p>}
@@ -242,7 +242,7 @@ function Item({
       {/* Only AVAILABLE items count in the subtotal, so only they show a line amount. T-E7-90: for the quantity shown,
           display only (R-01): the totals wait for the server's answer. */}
       {item.status === 'AVAILABLE' && (
-        <p className="cart-item-price">{formatMoney(item.unitPriceCents * quantity.shown)}</p>
+        <p className="cart-item-price">{formatPrice(item.unitPriceCents * quantity.shown)}</p>
       )}
     </li>
   );
@@ -274,7 +274,7 @@ function PriceChangeNotice() {
 /** Why a coupon does not discount (UC-10): a refused code, or the status of the applied one. */
 function couponReason(reason: CouponRefusal, missingCents: number): string {
   return reason === 'BELOW_MINIMUM'
-    ? es.cart.couponBelowMinimum(formatMoney(missingCents))
+    ? es.cart.couponBelowMinimum(formatMissing(missingCents))
     : es.cart.couponRefused[reason];
 }
 
@@ -390,14 +390,14 @@ function Totals({ cart, changing }: { cart: Cart; changing: boolean }) {
     <dl className="cart-totals" aria-busy={changing} data-pending={changing ? '' : undefined}>
       <div className="cart-row">
         <dt>{es.cart.subtotal}</dt>
-        <dd>{formatMoney(cart.subtotalCents)}</dd>
+        <dd>{formatPrice(cart.subtotalCents)}</dd>
       </div>
       {cart.discountCents > 0 && (
         <div className="cart-row">
           <dt>
             {cart.appliedDiscount === null ? es.cart.discount : es.cart.discountWith(cart.appliedDiscount.code)}
           </dt>
-          <dd>−{formatMoney(cart.discountCents)}</dd>
+          <dd>−{formatPrice(cart.discountCents)}</dd>
         </div>
       )}
       <div className="cart-row">
@@ -406,7 +406,7 @@ function Totals({ cart, changing }: { cart: Cart; changing: boolean }) {
       </div>
       <div className="cart-row total">
         <dt>{es.cart.total}</dt>
-        <dd>{formatMoney(cart.totalCents)}</dd>
+        <dd>{formatPrice(cart.totalCents)}</dd>
       </div>
     </dl>
   );
@@ -585,7 +585,7 @@ export function CartPanel() {
               <CouponField cart={cart.data} />
               <Totals cart={cart.data} changing={changing} />
               <p className="visually-hidden" aria-live="polite">
-                {changing ? null : es.cart.totalNow(formatMoney(cart.data.totalCents))}
+                {changing ? null : es.cart.totalNow(formatPrice(cart.data.totalCents))}
               </p>
               <button
                 type="button"

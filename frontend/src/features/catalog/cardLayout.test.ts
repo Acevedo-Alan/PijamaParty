@@ -35,8 +35,8 @@ describe('the embroidered card (T-E7-129)', () => {
     expect(transitions).toEqual(['opacity var(--dur-base) var(--ease-out)', 'none']);
   });
 
-  it('given a short name, when shown, then it keeps the room of two lines, three on a phone, and its placeholder is as tall', () => {
-    expect(styles).toMatch(/--card-name-lines: 3;[\s\S]*@media \(min-width: 640px\)[\s\S]*--card-name-lines: 2;/);
+  it('given a short name, when shown, then it keeps the room of two lines, and its placeholder is as tall', () => {
+    expect(styles).toMatch(/--card-name-lines: 2;/);
     expect(styles).toMatch(/\.card\.framed \.card-title \{[^}]*min-height: calc\(var\(--card-name-line\) \* var\(--card-name-lines\)\);/);
     expect(styles).toMatch(/\.skeleton-text \{\s*height: calc\(var\(--card-name-line\) \* var\(--card-name-lines\)\);/);
   });

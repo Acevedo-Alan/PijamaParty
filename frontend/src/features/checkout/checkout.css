@@ -181,8 +181,7 @@
   font-weight: 500;
 }
 
-.checkout-field input,
-.checkout-field select {
+.checkout-field input {
   width: 100%;
   min-height: 46px;
   padding: var(--space-3) var(--space-3);
@@ -191,13 +190,11 @@
   font-size: var(--text-base); /* 16px keeps iOS from zooming into the field */
 }
 
-.checkout-field input:focus,
-.checkout-field select:focus {
+.checkout-field input:focus {
   border-color: var(--accent);
 }
 
-.checkout-field.error input,
-.checkout-field.error select {
+.checkout-field.error input {
   border-color: var(--danger);
 }
 
@@ -721,8 +718,7 @@
   pointer-events: none;
 }
 
-.checkout-field input,
-.checkout-field select {
+.checkout-field :is(input, .store-select-field) {
   border-color: var(--field-edge);
   border-radius: var(--radius-pill);
   /* Clear of the header and of a phone's bar when it takes the focus. */
@@ -740,10 +736,6 @@
 .checkout-field input::placeholder {
   color: var(--ink-soft);
   opacity: 1;
-}
-
-.checkout-field select {
-  padding-left: var(--space-4);
 }
 
 .checkout-field-error {

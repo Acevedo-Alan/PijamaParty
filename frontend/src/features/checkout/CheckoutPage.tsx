@@ -8,6 +8,7 @@ import { ArrowIcon, PadlockIcon, WarningIcon } from '../../components/LineIcons.
 import { NightLoader } from '../../components/NightLoader.tsx';
 import { OrnateCard } from '../../components/OrnateCard.tsx';
 import { capitalizeWords } from '../../i18n/capitalizeWords.ts';
+import { StoreSelect } from '../../components/StoreSelect.tsx';
 import { es } from '../../i18n/es.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { ADDRESSES_KEY, fetchAddresses, type SavedAddress } from '../account/addressBookApi.ts';
@@ -520,8 +521,7 @@ function CheckoutWizard({ cart, steps, onLeave }: { cart: Cart; steps: CheckoutS
     setFocusTarget({ kind: 'field', field: 'email' });
   }
 
-  function changeProvince(event: ChangeEvent<HTMLSelectElement>) {
-    const { value } = event.target;
+  function changeProvince(value: string) {
     returnTo(1);
     setForm((current) => ({ ...current, province: isProvince(value) ? value : '' }));
     setInvalid((current) => current.filter((each) => each !== 'province'));
@@ -804,23 +804,18 @@ function CheckoutWizard({ cart, steps, onLeave }: { cart: Cart; steps: CheckoutS
                       <Field field="city" {...fieldProps} autoComplete="address-level2" maxLength={80} />
                       <div className={provinceInvalid || noShipping ? 'checkout-field error' : 'checkout-field'}>
                       <label htmlFor={provinceId}>{es.checkout.fields.province}</label>
-                      <select
+                      <StoreSelect
                         id={provinceId}
-                        name="province"
+                        title={es.checkout.fields.province}
+                        placeholder={es.checkout.chooseProvince}
+                        options={PROVINCES.map((province) => ({ value: province, label: es.provinces[province] }))}
                         value={form.province}
-                        autoComplete="address-level1"
                         required
-                        aria-invalid={provinceInvalid || noShipping}
-                        aria-describedby={`${provinceId}-status`}
+                        invalid={provinceInvalid || noShipping}
+                        describedBy={`${provinceId}-status`}
+                        autofill={{ name: 'province', token: 'address-level1' }}
                         onChange={changeProvince}
-                      >
-                        <option value="">{es.checkout.chooseProvince}</option>
-                        {PROVINCES.map((province) => (
-                          <option key={province} value={province}>
-                            {es.provinces[province]}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       <p id={`${provinceId}-status`} className="checkout-field-error" aria-live="polite">
                         {(provinceInvalid || noShipping) && <WarningIcon />}
                         {provinceInvalid ? es.checkout.errors.province : noShipping ? es.checkout.noShipping : null}

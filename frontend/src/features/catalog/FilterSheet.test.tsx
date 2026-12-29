@@ -217,7 +217,7 @@ describe('the choices of the filters panel (T-E7-128)', { timeout: 30_000 }, () 
     });
     expect(router.state.location.search).toBe('?stock=si&orden=menor-precio');
     expect(screen.getByRole('button', { name: f.removeChip(f.inStockChip) })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: es.sort.label })).toHaveValue('PRICE_ASC');
+    expect(screen.getByRole('combobox', { name: es.sort.label })).toHaveTextContent(es.sort.PRICE_ASC);
   });
 
   it('given colors the store knows, when the group opens, then each has its circle beside its name; a design has only its name', async () => {

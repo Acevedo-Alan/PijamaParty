@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { useLocation } from 'react-router';
+import { StoreSelect } from '../../components/StoreSelect.tsx';
 import { es } from '../../i18n/es.ts';
 import { PROVINCES } from '../checkout/checkoutForm.ts';
 import { AccountEmpty } from './AccountEmpty.tsx';
@@ -451,25 +452,20 @@ function AddressEditor({ titleId, editing, canChoosePrimary, onCancel, onDone, o
       </div>
       <div className={provinceInvalid ? 'address-field error' : 'address-field'}>
         <label htmlFor={provinceId}>{es.checkout.fields.province}</label>
-        <select
+        <StoreSelect
           id={provinceId}
-          name="province"
+          title={es.checkout.fields.province}
+          placeholder={es.checkout.chooseProvince}
+          options={PROVINCES.map((province) => ({ value: province, label: es.provinces[province] }))}
           value={form.province}
-          autoComplete="address-level1"
           required
-          aria-invalid={provinceInvalid}
-          aria-describedby={provinceInvalid ? `${provinceId}-error` : undefined}
-          onChange={(event) => {
-            change('province', event.target.value);
+          invalid={provinceInvalid}
+          describedBy={provinceInvalid ? `${provinceId}-error` : undefined}
+          autofill={{ name: 'province', token: 'address-level1' }}
+          onChange={(province) => {
+            change('province', province);
           }}
-        >
-          <option value="">{es.checkout.chooseProvince}</option>
-          {PROVINCES.map((province) => (
-            <option key={province} value={province}>
-              {es.provinces[province]}
-            </option>
-          ))}
-        </select>
+        />
         {provinceInvalid && (
           <p id={`${provinceId}-error`} className="address-field-error">
             {es.checkout.errors.province}

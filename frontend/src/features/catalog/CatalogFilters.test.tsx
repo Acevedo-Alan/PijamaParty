@@ -7,6 +7,7 @@ import { formatMoney } from '../../i18n/formatMoney.ts';
 import { filterOptions, listed, product, queriesTo, stubCatalogApi } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import catalogCss from './catalog.css?raw';
+import { chooseOption } from '../../test/storeSelect.ts';
 
 const PRODUCTS = '/api/catalog/products';
 
@@ -84,7 +85,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(queriesTo(get, PRODUCTS)).toEqual([
       { category: 'pijamas', size: ['M'], color: ['Rosa'], season: ['SUMMER'], maxPrice: 2_000_000, sort: 'PRICE_ASC', page: 0 },
     ]);
-    expect(screen.getByRole('combobox', { name: es.sort.label })).toHaveValue('PRICE_ASC');
+    expect(screen.getByRole('combobox', { name: es.sort.label })).toHaveTextContent(es.sort.PRICE_ASC);
     const panel = await openFilters();
     expect(within(await group(panel, es.filters.size)).getByRole('checkbox', { name: 'M' })).toBeChecked();
     expect(within(await group(panel, es.filters.size)).getByRole('checkbox', { name: 'S' })).not.toBeChecked();
@@ -154,8 +155,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     expect(chip).toContain('min-height: 32px;');
     expect(chip).toContain('font-size: var(--text-xs);');
     // T-E7-116: 44 px, a comfortable touch target. T-E7-108: the sort has the filter buttons' height, type and edge; only iOS keeps the 16 px of T-E7-91, so it does not zoom in.
-    expect(catalogCss).toMatch(/\.sort select \{[^}]*min-height: 44px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;[^}]*font-size: var\(--text-sm\);/);
-    expect(catalogCss).toMatch(/@supports \(-webkit-touch-callout: none\) \{\s*\.sort select \{\s*font-size: var\(--text-base\);/);
+    expect(catalogCss).toMatch(/\.sort \.store-select-field \{[^}]*min-height: 44px;[^}]*border-color: var\(--plaque-edge\);[^}]*font-size: var\(--text-sm\);/);
     expect(chip).toContain('background: var(--rose-soft);');
     expect(/\.filter-btn \{[^}]*min-height: 44px;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*border-radius: 999px;/.test(catalogCss)).toBe(true);
     expect(catalogCss).toMatch(/\.empty-state \.btn \{\s*border-radius: var\(--radius-pill\);/);
@@ -177,7 +177,7 @@ describe('catalog filters and sort (UC-02)', { timeout: 30_000 }, () => {
     const { router } = renderRoute('/?talle=M');
     await screen.findByRole('link', { name: /Pijama rosa/i });
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: es.sort.label }), es.sort.PRICE_DESC);
+    await chooseOption(screen.getByRole('combobox', { name: es.sort.label }), es.sort.PRICE_DESC);
 
     await waitFor(() => {
       expect(queriesTo(get, PRODUCTS)).toEqual([

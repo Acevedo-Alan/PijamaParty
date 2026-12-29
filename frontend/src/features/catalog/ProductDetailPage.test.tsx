@@ -27,6 +27,7 @@ import { clearStoreContact, setStoreContact } from '../../test/storeContact.ts';
 import helpCss from '../help/help.css?raw';
 import catalogCss from './catalog.css?raw';
 import productDetailCss from './productDetail.css?raw';
+import { chooseOption } from '../../test/storeSelect.ts';
 
 /** The listing of UC-01, which "Completá tu look" reads (D-08). */
 const LISTING_PATH = '/api/catalog/products';
@@ -1000,13 +1001,13 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
     renderRoute('/producto/luna');
     const province = await screen.findByRole('combobox', { name: es.product.shipping });
 
-    await userEvent.selectOptions(province, 'CORDOBA');
+    await chooseOption(province, es.provinces.CORDOBA);
     expect(screen.getByText(es.product.shippingTo('Córdoba', shown(650_000)))).toBeInTheDocument();
 
-    await userEvent.selectOptions(province, 'SANTA_FE');
+    await chooseOption(province, es.provinces.SANTA_FE);
     expect(screen.getByText(es.product.freeShippingTo('Santa Fe'))).toBeInTheDocument();
 
-    await userEvent.selectOptions(province, 'JUJUY');
+    await chooseOption(province, es.provinces.JUJUY);
     expect(screen.getByText(`${es.product.noShippingCost}.`)).toBeInTheDocument();
   });
 
@@ -1016,7 +1017,7 @@ describe('product page as in the prototype (E7, changes to UC-03)', () => {
 
     renderRoute('/producto/luna');
 
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: es.product.shipping }), 'JUJUY');
+    await chooseOption(await screen.findByRole('combobox', { name: es.product.shipping }), es.provinces.JUJUY);
     const ask = await screen.findByRole('link', { name: es.product.askShippingCost });
     expect(ask).toHaveAttribute('href', expect.stringContaining('5493425550000'));
     expect(ask.closest('[aria-live]')).toHaveTextContent(`${es.product.noShippingCost}, ${es.product.askShippingCost}.`);
@@ -1152,7 +1153,6 @@ describe('"Completá tu look" on the product page (E7, D-08)', () => {
     expect(province.closest('details')).toBeNull();
     expect(productDetailCss).toMatch(/\.shipping-estimator \{[^}]*border: 1px solid var\(--line\);[^}]*background: var\(--bg\);/);
     expect(productDetailCss).not.toMatch(/\.shipping-estimator(::before| label::after)/);
-    expect(productDetailCss).toMatch(/\.shipping-estimator select \{[^}]*min-height: 48px;[^}]*border-radius: var\(--radius-pill\);/);
     // No floral divider beside the photos.
     expect(container.querySelector('.floral-divider')).toBeNull();
     // "Compartir" in the title row.
