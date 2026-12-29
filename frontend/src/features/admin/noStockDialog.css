@@ -1,0 +1,77 @@
+/* T-E8-54: the store's own card over the page: cream, a soft bordó edge and, inside it, a line of stitches. */
+.no-stock-dialog {
+  width: min(27rem, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid var(--plaque-edge);
+  border-radius: var(--radius-m);
+  outline: 1px dashed var(--stitch-accent);
+  outline-offset: -7px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: var(--shadow-toast);
+}
+
+.no-stock-dialog::backdrop {
+  background: rgb(74 58 58 / 0.4);
+}
+
+.no-stock-chibi {
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 8px;
+}
+
+.no-stock-dialog h2 {
+  margin: 0 0 8px;
+  font-family: var(--ff-editorial);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.no-stock-dialog p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.no-stock-dialog p + p {
+  margin-top: 8px;
+}
+
+.no-stock-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+@media (min-width: 480px) {
+  .no-stock-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .no-stock-actions > :last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .no-stock-dialog {
+    animation: no-stock-in var(--dur-base) var(--ease-out);
+  }
+}
+
+@keyframes no-stock-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

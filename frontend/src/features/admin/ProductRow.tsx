@@ -3,7 +3,6 @@ import { memo, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { StatusBadge, StatusDot } from '../../components/ui/StatusBadge.tsx';
 import { Switch } from '../../components/ui/Switch.tsx';
-import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { shownTone, STOCK_TONE } from './statusTone.ts';
@@ -11,6 +10,7 @@ import type { ListReturn } from './listReturn.ts';
 import { gapsOf } from './productReadiness.ts';
 import { setPublished, type ProductSummary } from './productsApi.ts';
 import { ProductThumb } from './ProductThumb.tsx';
+import { usePublishQuestion } from './usePublishQuestion.tsx';
 
 const messages = esAdmin.productList;
 
@@ -51,12 +51,11 @@ export const ProductRow = memo(function ProductRow({
   const errorId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { ask, dialog } = useConfirm();
+  const { askOne, dialog } = usePublishQuestion();
 
   async function toggle(published: boolean) {
-    const question = published ? esAdmin.productEdit.confirmPublish(!product.inStock, product.photoCount === 0) : null;
-    // Without a price the server refuses it: its reason, not a question about photos.
-    if (question !== null && product.priced && !(await ask(question))) {
+    // Without a price the server refuses it: its reason, not a question about stock or photos.
+    if (published && product.priced && !(await askOne(product))) {
       return;
     }
     setSaving(true);

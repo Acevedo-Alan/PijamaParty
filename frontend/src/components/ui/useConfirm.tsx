@@ -1,5 +1,6 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { useAsked } from './useAsked.ts';
 
 export interface Question {
   title: string;
@@ -14,20 +15,7 @@ export interface Question {
  * stop asking and from then on answers "no" by itself. `ask` resolves to whether it was accepted; render `dialog`.
  */
 export function useConfirm() {
-  const [asked, setAsked] = useState<{ question: Question; answer: (accepted: boolean) => void } | null>(null);
-  const ask = useCallback(
-    (question: Question) =>
-      new Promise<boolean>((resolve) => {
-        setAsked({
-          question,
-          answer: (accepted) => {
-            setAsked(null);
-            resolve(accepted);
-          },
-        });
-      }),
-    [],
-  );
+  const { asked, ask } = useAsked<Question>();
   const dialog = asked !== null && (
     <ConfirmDialog
       title={asked.question.title}

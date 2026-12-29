@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '../../i18n/es.ts';
@@ -10,6 +10,7 @@ import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.productList;
 const form = esAdmin.productForm;
+const noStock = esAdmin.noStock;
 const categories = answer(200, [category('c-1', 'Pijamas'), category('c-2', 'Batas', false)]);
 
 function summary(id: string, name: string, published: boolean, variantCount: number) {
@@ -304,6 +305,43 @@ describe('product list and creation (UC-06)', () => {
 
     await answerDialog('Este producto no tiene fotos', esAdmin.cancel);
     expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
+  });
+
+  it('given a product without stock, when its switch is pressed, then the dialog starts on "Cargar stock", Escape changes nothing, and it leads to its stock (T-E8-54)', async () => {
+    const api = open([complete('p-1', 'Pijama Luna', { inStock: false, availableUnits: 0, photoCount: 0 })], { 'GET /api/admin/stock': answer(200, { items: [], hasMore: false }) });
+    const toggle = await screen.findByRole('switch', { name: messages.publishedSwitch('Pijama Luna') });
+
+    await userEvent.click(toggle);
+    const dialog = await screen.findByRole('dialog', { name: noStock.title });
+    expect(dialog).toHaveAccessibleDescription(`${noStock.text} ${noStock.noPhotosEither}`);
+    const load = within(dialog).getByRole('link', { name: noStock.loadStock });
+    expect(load).toHaveFocus();
+    expect(load).toHaveAttribute('href', '/admin/stock?buscar=Pijama+Luna');
+    // jsdom sends no `cancel` on Escape; browsers do.
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+    expect(toggle).not.toBeChecked();
+    expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
+  });
+
+  it('given two of three ticked without stock, when published together, then the dialog says how many and "Publicar igual" publishes the hidden ones (T-E8-54)', async () => {
+    const out = { inStock: false, availableUnits: 0 };
+    const api = open(
+      [complete('p-1', 'Pijama Luna', out), complete('p-2', 'Bata', out), complete('p-3', 'Medias', { published: true })],
+      { 'POST /api/admin/catalog/products/{id}/publish': answer(200, adminProduct({ published: true })) },
+    );
+    await userEvent.click(await screen.findByRole('checkbox', { name: messages.selectPage }));
+    await userEvent.click(screen.getByRole('button', { name: messages.bulk.publish }));
+
+    const dialog = await screen.findByRole('dialog', { name: '2 de los 3 productos que elegiste no tienen stock' });
+    expect(dialog).toHaveAccessibleDescription(`${noStock.textMany} ${noStock.already(1)}`);
+    expect(within(dialog).getByRole('link', { name: noStock.loadStock })).toHaveAttribute('href', '/admin/stock?filtro=OUT');
+    await answerDialog('2 de los 3 productos que elegiste no tienen stock', noStock.publishAnyway, 'dialog');
+
+    expect(await screen.findByText(messages.bulk.done.publish(2))).toBeInTheDocument();
+    expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(2);
   });
 
   it('given three ticked, when published together, then it asks first, says how many were and which was not and why, which stays ticked (T-E8-40)', async () => {

@@ -8,6 +8,19 @@ import { formatNumber } from './formatNumber.ts';
 const GAP_NAMES = { variants: 'talles', price: 'precio', stock: 'stock', photos: 'fotos' };
 type ProductGapName = keyof typeof GAP_NAMES;
 
+interface OtherGaps {
+  noPrice: number;
+  noPhotos: number;
+}
+
+/** What else the products about to be published lack. */
+function alsoLacking({ noPrice, noPhotos }: OtherGaps): string[] {
+  return [
+    ...(noPrice > 0 ? [`Sin precio, no se van a poder publicar: ${formatNumber(noPrice)}.`] : []),
+    ...(noPhotos > 0 ? [`Sin fotos: ${formatNumber(noPhotos)}.`] : []),
+  ];
+}
+
 export const esAdmin = {
   /** The name of the back office: beside the shop's logo, in the phone's menu and in every tab, "Pedidos · Admin". */
   title: 'Admin',
@@ -1100,18 +1113,13 @@ export const esAdmin = {
       hide: 'Ocultar',
       category: 'Cambiar categoría',
       clear: 'Quitar selección',
-      confirmPublish: (count: number, lacks: { noPrice: number; noStock: number; noPhotos: number }) => ({
+      confirmPublish: (count: number, lacks: OtherGaps) => ({
         title: count === 1 ? '¿Publicar 1 producto?' : `¿Publicar ${formatNumber(count)} productos?`,
-        text: [
-          lacks.noPrice > 0 ? `Sin precio, no se van a poder publicar: ${formatNumber(lacks.noPrice)}.` : null,
-          lacks.noStock > 0 ? `Sin stock: ${formatNumber(lacks.noStock)}.` : null,
-          lacks.noPhotos > 0 ? `Sin fotos: ${formatNumber(lacks.noPhotos)}.` : null,
-        ]
-          .filter((line) => line !== null)
-          .join(' '),
+        text: alsoLacking(lacks).join(' '),
         confirm: 'Publicar',
         cancel: 'Cancelar',
       }),
+      alsoLacking,
       confirmHide: (count: number) =>
         count === 1
           ? { title: '¿Ocultar 1 producto?', text: 'Deja de verse en la tienda.', confirm: 'Ocultar', cancel: 'Cancelar' }
@@ -1202,6 +1210,26 @@ export const esAdmin = {
     gapLink: (gap: ProductGapName, more: number) =>
       more === 0 ? `Falta: ${GAP_NAMES[gap]} →` : `Falta: ${GAP_NAMES[gap]} (+${String(more)} más) →`,
   },
+  /** T-E8-54: before publishing something without stock. */
+  noStock: {
+    title: 'Este producto no tiene stock',
+    text: 'Si lo publicás, se va a ver en la tienda como agotado y nadie va a poder comprarlo hasta que cargues stock.',
+    titleMany: (lacking: number, chosen: number) =>
+      `${formatNumber(lacking)} de los ${formatNumber(chosen)} productos que elegiste no ${lacking === 1 ? 'tiene' : 'tienen'} stock`,
+    textMany:
+      'Si los publicás, se van a ver en la tienda como agotados y nadie va a poder comprarlos hasta que cargues stock.',
+    noPhotosEither: 'Tampoco tiene fotos.',
+    already: (count: number) =>
+      count === 1 ? '1 de los que elegiste ya está publicado.' : `${formatNumber(count)} de los que elegiste ya están publicados.`,
+    loadStock: 'Cargar stock',
+    publishAnyway: 'Publicar igual',
+    noPhotos: {
+      title: 'Este producto no tiene fotos',
+      text: '¿Querés publicarlo igual?',
+      confirm: 'Publicar igual',
+      cancel: 'Cancelar',
+    },
+  },
   productEdit: {
     backToList: 'Volver a productos',
     notFound: 'No encontramos este producto.',
@@ -1231,14 +1259,6 @@ export const esAdmin = {
       price: 'Ponerle precio a una variante activa',
       stock: 'Cargar stock',
       photos: 'Agregar fotos',
-    },
-    /** Null when there is nothing to warn about. */
-    confirmPublish: (noStock: boolean, noPhotos: boolean) => {
-      if (!noStock && !noPhotos) {
-        return null;
-      }
-      const missing = noStock && noPhotos ? 'stock ni fotos' : noStock ? 'stock' : 'fotos';
-      return { title: `Este producto no tiene ${missing}`, text: '¿Querés publicarlo igual?', confirm: 'Publicar igual', cancel: 'Cancelar' };
     },
     needsPricedVariant: 'Para publicarlo, necesita al menos una variante activa con precio.',
   },

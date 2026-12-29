@@ -241,10 +241,10 @@ describe('product edit (UC-06)', () => {
   });
 
   it.each([
-    ['stock nor photos', false, [], 'Este producto no tiene stock ni fotos'],
-    ['photos', true, [], 'Este producto no tiene fotos'],
-    ['stock', false, [photo('i-1')], 'Este producto no tiene stock'],
-  ])('given a product without %s, when published, then it asks first and only goes on when accepted', async (_case, inStock, images, question) => {
+    ['stock nor photos', false, [], esAdmin.noStock.title, 'dialog'],
+    ['photos', true, [], esAdmin.noStock.noPhotos.title, 'alertdialog'],
+    ['stock', false, [photo('i-1')], esAdmin.noStock.title, 'dialog'],
+  ])('given a product without %s, when published, then it asks first and only goes on when accepted', async (_case, inStock, images, question, role) => {
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
@@ -256,12 +256,12 @@ describe('product edit (UC-06)', () => {
 
     const publish = await screen.findByRole('button', { name: edit.publish });
     await userEvent.click(publish);
-    await answerDialog(question, esAdmin.cancel);
+    await answerDialog(question, esAdmin.cancel, role);
     expect(publish).toHaveFocus();
     expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
 
     await userEvent.click(publish);
-    await answerDialog(question, 'Publicar igual');
+    await answerDialog(question, esAdmin.noStock.publishAnyway, role);
     expect(await screen.findByText(edit.published)).toBeInTheDocument();
   });
 

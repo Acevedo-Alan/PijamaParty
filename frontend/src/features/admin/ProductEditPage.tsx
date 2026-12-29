@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { useMediaQuery } from '../../components/useMediaQuery.ts';
-import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
 import { useBackToList } from './listReturn.ts';
@@ -16,6 +15,7 @@ import { GapLink, ProductSteps } from './ProductSteps.tsx';
 import { useAdminProduct, useCheckInStock, useInStock, useStoreProduct } from './useAdminProduct.ts';
 import { useCategories } from './useCategories.ts';
 import { useProductEditor, type ProductEditor } from './useProductEditor.ts';
+import { usePublishQuestion } from './usePublishQuestion.tsx';
 import { useUnsavedWarning } from './useUnsavedWarning.tsx';
 import { PricesSection, VariantsSection } from './VariantsSection.tsx';
 import './productEdit.css';
@@ -66,7 +66,7 @@ function DetailsSection({ editor, categories }: { editor: ProductEditor; categor
 function usePublishing(product: AdminProduct) {
   const store = useStoreProduct();
   const checkInStock = useCheckInStock();
-  const { ask, dialog } = useConfirm();
+  const { askOne, dialog } = usePublishQuestion();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   // T-E8-39: published on this visit, which the chibi celebrates; not on opening one already published.
@@ -80,11 +80,8 @@ function usePublishing(product: AdminProduct) {
     setNotice(null);
     try {
       if (!product.published) {
-        const question = messages.confirmPublish(
-          (await checkInStock(product)) === false,
-          product.images.length === 0,
-        );
-        if (question !== null && !(await ask(question))) {
+        const inStock = (await checkInStock(product)) !== false;
+        if (!(await askOne({ name: product.name, inStock, photoCount: product.images.length }))) {
           return;
         }
       }
