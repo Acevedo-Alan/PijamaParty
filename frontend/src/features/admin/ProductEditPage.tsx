@@ -425,7 +425,7 @@ export function ProductEditPage() {
       {product.data?.status === 'notFound' && <h1>{messages.notFound}</h1>}
       {product.data?.status === 'found' && (
         <>
-          <title>{`${product.data.product.name} | ${esAdmin.title}`}</title>
+          <title>{`${product.data.product.name} · ${esAdmin.title}`}</title>
           <h1>{product.data.product.name}</h1>
           <ProductWorkspace key={product.data.product.id} product={product.data.product} categories={categories} />
         </>

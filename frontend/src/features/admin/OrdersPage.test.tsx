@@ -63,6 +63,7 @@ describe('order list (UC-18, T-E8-46)', () => {
 
     const { viewNames } = messages;
     expect(await tab(viewNames.hacer, 3)).toHaveAttribute('aria-current', 'page');
+    expect(document.title).toBe('Pedidos · Admin');
     expect(await tab(viewNames.enviados, 1)).toBeInTheDocument();
     expect(await tab(viewNames.pendientes, 1)).toBeInTheDocument();
     expect(await tab(viewNames.cerrados, 2)).toBeInTheDocument();

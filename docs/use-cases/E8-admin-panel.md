@@ -417,7 +417,7 @@ Presentation only: the statuses, their transitions, the stock, the emails and ev
 Presentation only, in every screen:
 - A state is always a dot and its name, in one of four tones that mean the same everywhere (`StatusBadge`, `statusTone.ts`): good (paid, shipped, delivered, published, approved, resolved), wait (awaiting payment, preparing, low stock, something missing, pending), bad (sold out, out of term, an error) and off (expired, cancelled, hidden, inactive, rejected). What is off steps back in its list.
 - The list of orders shows where each one goes, city and province. When it has the room it is a table whose header stays in sight; in less, two lines per order.
-- The shop's serif is only for the title of a page and of an order. The top bar shows the shop's logo and "Admin".
+- The shop's serif is only for the title of a page and of an order. The top bar shows the shop's logo and "Admin", the name also of the phone's menu and of every browser tab, "Pedidos · Admin" (T-E8-51).
 - Empty lists, "all done" and "choose one" show the small chibi with a short message.
 
 ---

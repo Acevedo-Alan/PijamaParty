@@ -49,6 +49,8 @@ function moodOf(outcome: AuthOutcome, errorSeen: boolean, focus: FocusKind, pass
 
 interface AuthCardProps {
   title: string;
+  /** The browser tab's title, when it is not the page's title and the store's name: the back office's (T-E8-51). */
+  tabTitle?: string | undefined;
   /** A short line above the title, e.g. the back office's "Backoffice · Paso 1 de 2" (UC-04). */
   eyebrow?: string | undefined;
   intro?: string | undefined;
@@ -66,7 +68,7 @@ interface AuthCardProps {
  * until a field is typed in again. T-E7-125: the card is the store's ornate sheet, with the floral divider under the
  * title, over a faint damask with a few stars (account.css).
  */
-export function AuthCard({ title, eyebrow, intro, outcome, pose, children }: AuthCardProps) {
+export function AuthCard({ title, tabTitle, eyebrow, intro, outcome, pose, children }: AuthCardProps) {
   const [focus, setFocus] = useState<FocusKind>('none');
   const [passwordShown, setPasswordShown] = useState(false);
   const [errorSeen, setErrorSeen] = useState(false);
@@ -92,7 +94,7 @@ export function AuthCard({ title, eyebrow, intro, outcome, pose, children }: Aut
         }
       }}
     >
-      <title>{`${title} | ${es.store.name}`}</title>
+      <title>{tabTitle ?? `${title} | ${es.store.name}`}</title>
       <AuthChibi mood={moodOf(outcome, errorSeen, focus, passwordShown)} pose={pose} />
       <div className="wrap auth-panel">
         <OrnateCard className="auth-card">

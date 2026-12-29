@@ -126,7 +126,7 @@ export function AdminLayout() {
           <AdminMenuPanel {...signOutProps} />
           <p className="admin-brand">
             <StoreLogo />
-            <span className="admin-brand-tag">{esAdmin.brandTag}</span>
+            <span className="admin-brand-tag">{esAdmin.title}</span>
           </p>
           {/* UC-39, T-E8-32: the search where the content starts; the live store and who is signed in on the right.
               "Cerrar sesión" is at the foot of the side menu only, away from "Ver tienda". */}

@@ -209,7 +209,7 @@ export function CustomersPage() {
   };
   return (
     <>
-      {open === null && <title>{`${messages.title} | ${esAdmin.title}`}</title>}
+      {open === null && <title>{`${messages.title} · ${esAdmin.title}`}</title>}
       <ListDetail
         selected={open}
         onClose={close}

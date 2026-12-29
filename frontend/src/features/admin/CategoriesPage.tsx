@@ -135,7 +135,7 @@ export function CategoriesPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <ScreenTitle screen="categories">{messages.title}</ScreenTitle>
       <NewCategory
         busy={change.isPending}

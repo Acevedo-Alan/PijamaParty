@@ -154,7 +154,7 @@ export function OrdersPage() {
 
   return (
     <>
-      {open === null && <title>{`${messages.title} | ${esAdmin.title}`}</title>}
+      {open === null && <title>{`${messages.title} · ${esAdmin.title}`}</title>}
       {/* On a phone the open order has the whole screen. */}
       <div className={cn('flex flex-col gap-4', open !== null && 'max-[1023px]:hidden')}>
         <div className="admin-title-row">

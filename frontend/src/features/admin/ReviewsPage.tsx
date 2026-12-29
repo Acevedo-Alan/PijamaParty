@@ -81,7 +81,7 @@ export function ReviewsPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="reviews">{messages.title}</ScreenTitle>
       </div>

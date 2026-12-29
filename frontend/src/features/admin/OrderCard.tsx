@@ -101,7 +101,7 @@ function alertText(alert: OrderAlert, order: AdminOrder): string {
 function OrderView({ order, heading, slipState, onChanged }: OrderProps & Pick<OpenOrderProps, 'heading' | 'slipState'>) {
   return (
     <div className="@container flex min-w-0 flex-col gap-3">
-      <title>{`${messages.title(order.number)} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title(order.number)} · ${esAdmin.title}`}</title>
       <Header order={order} heading={heading} slipState={slipState} onChanged={onChanged} />
       {order.alerts.map((alert) => (
         <p key={alert} className="order-alert" role="alert">

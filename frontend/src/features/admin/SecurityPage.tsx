@@ -161,7 +161,7 @@ function PasswordForm() {
 export function SecurityPage() {
   return (
     <>
-      <title>{`${esAdmin.security} | ${esAdmin.title}`}</title>
+      <title>{`${esAdmin.security} · ${esAdmin.title}`}</title>
       <div className="flex flex-col gap-1">
         <ScreenTitle screen="security">{esAdmin.security}</ScreenTitle>
         <p className="m-0 text-sm text-muted-foreground">{messages.intro}</p>

@@ -79,7 +79,7 @@ export function ActivityPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="activity">{messages.title}</ScreenTitle>
       </div>

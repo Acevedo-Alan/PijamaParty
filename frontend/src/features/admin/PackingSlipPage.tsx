@@ -99,7 +99,7 @@ export function PackingSlipPage() {
 
   return (
     <>
-      {found !== null && <title>{`${messages.title(found.number)} | ${esAdmin.title}`}</title>}
+      {found !== null && <title>{`${messages.title(found.number)} · ${esAdmin.title}`}</title>}
       <div className="packing-slip-actions">
         <Link to={`/admin/pedidos/${orderId}`} state={listState} className="back-link">
           {messages.backToOrder}

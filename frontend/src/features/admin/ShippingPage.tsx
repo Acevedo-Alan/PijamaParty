@@ -223,7 +223,7 @@ export function ShippingPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <ScreenTitle screen="shipping">{messages.title}</ScreenTitle>
       {shipping.isPending && <p role="status">{esAdmin.loading}</p>}
       {shipping.isError && (

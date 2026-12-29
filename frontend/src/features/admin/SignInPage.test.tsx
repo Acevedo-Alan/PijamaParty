@@ -244,6 +244,7 @@ describe('back-office sign-in (UC-04)', () => {
     await userEvent.click(await screen.findByRole('button', { name: messages.back }));
 
     expect(screen.getByRole('heading', { level: 1, name: messages.title })).toBeInTheDocument();
+    expect(document.title).toBe('Ingresar · Admin');
     expect(screen.getByLabelText(messages.password)).toHaveValue('');
   });
 });

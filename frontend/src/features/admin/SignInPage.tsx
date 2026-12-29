@@ -421,6 +421,7 @@ export function SignInPage() {
   return (
     <AuthCard
       title={TITLES[step.name]}
+      tabTitle={`${step.name === 'password' ? messages.submit : TITLES[step.name]} · ${esAdmin.title}`}
       eyebrow={EYEBROWS[step.name]}
       outcome={outcome}
       pose={step.name === 'password' ? 'signIn' : 'reset'}

@@ -147,7 +147,7 @@ export function ProductsPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="products">{messages.title}</ScreenTitle>
         <div className="admin-actions">

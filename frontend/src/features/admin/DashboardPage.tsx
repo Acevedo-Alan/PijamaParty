@@ -777,7 +777,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <ScreenTitle screen="summary">{messages.title}</ScreenTitle>

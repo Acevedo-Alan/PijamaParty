@@ -68,7 +68,7 @@ export function WithdrawalsPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="withdrawals">{messages.title}</ScreenTitle>
       </div>

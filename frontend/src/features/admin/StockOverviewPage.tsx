@@ -152,7 +152,7 @@ export function StockOverviewPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="stock">{messages.title}</ScreenTitle>
         {/* Not `disabled`: it can be reached and says why it does nothing. */}

@@ -197,7 +197,7 @@ export function CouponsPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <ScreenTitle screen="coupons">{messages.title}</ScreenTitle>
       <section className="admin-section" aria-labelledby={newTitleId}>
         <h2 id={newTitleId}>{messages.newCoupon}</h2>

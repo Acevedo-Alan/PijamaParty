@@ -266,7 +266,7 @@ export function ProductImportPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <Link to={back.to} className="back-link">
         {esAdmin.productEdit.backToList}
       </Link>

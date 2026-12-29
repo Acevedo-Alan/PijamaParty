@@ -344,7 +344,7 @@ export function SizeGuidePage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <Link to="/admin/categorias" className="back-link">
         {messages.back}
       </Link>

@@ -279,7 +279,7 @@ export function StoreSettingsPage() {
 
   return (
     <>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="flex flex-col gap-1">
         <ScreenTitle screen="storeSettings">{messages.title}</ScreenTitle>
         <p className="m-0 text-sm text-muted-foreground">{messages.intro}</p>

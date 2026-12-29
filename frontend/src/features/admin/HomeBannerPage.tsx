@@ -176,7 +176,7 @@ export function HomeBannerPage() {
 
   return (
     <>
-      <title>{`${messages.pageTitle} | ${esAdmin.title}`}</title>
+      <title>{`${messages.pageTitle} · ${esAdmin.title}`}</title>
       <ScreenTitle screen="home">{messages.pageTitle}</ScreenTitle>
       <p className="field-hint">{messages.intro}</p>
       {found.isPending && <p role="status">{esAdmin.loading}</p>}

@@ -26,7 +26,7 @@ export function NewProductPage() {
 
   return (
     <>
-      <title>{`${messages.newTitle} | ${esAdmin.title}`}</title>
+      <title>{`${messages.newTitle} · ${esAdmin.title}`}</title>
       <Link to={back.to} className="back-link">
         {esAdmin.productEdit.backToList}
       </Link>

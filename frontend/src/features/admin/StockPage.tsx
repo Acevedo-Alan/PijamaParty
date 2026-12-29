@@ -173,7 +173,7 @@ export function StockPage() {
       <Link to={back.to} className="back-link">
         {back.label}
       </Link>
-      <title>{`${messages.title} | ${esAdmin.title}`}</title>
+      <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <h1>{messages.title}</h1>
       {product.data?.status === 'found' && variant !== undefined && (
         <p className="admin-lead">

@@ -9,7 +9,8 @@ const GAP_NAMES = { variants: 'talles', price: 'precio', stock: 'stock', photos:
 type ProductGapName = keyof typeof GAP_NAMES;
 
 export const esAdmin = {
-  title: 'Backoffice',
+  /** The name of the back office: beside the shop's logo, in the phone's menu and in every tab, "Pedidos · Admin". */
+  title: 'Admin',
   nav: 'Secciones del backoffice',
   /** E8a navigation: the menu's groups, and its button and panel under 860 px. */
   navGroups: { sales: 'Ventas', catalog: 'Catálogo', marketing: 'Marketing', store: 'Tienda' },
@@ -35,8 +36,6 @@ export const esAdmin = {
     hidden: 'oculto',
     groups: { orders: 'Pedidos', products: 'Productos', customers: 'Clientes' },
   },
-  /** Beside the shop's logo in the top bar (T-E8-50). */
-  brandTag: 'Admin',
   skipToContent: 'Ir al contenido',
   /** T-E7-158: under the words of an empty list with filters on. */
   listEmpty: {

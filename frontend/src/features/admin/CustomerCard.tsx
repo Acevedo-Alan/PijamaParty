@@ -64,7 +64,7 @@ export function CustomerCard({ customerId, listSearch, back }: { customerId: str
       )}
       {first?.status === 'notFound' && (
         <>
-          <title>{`${esAdmin.customers} | ${esAdmin.title}`}</title>
+          <title>{`${esAdmin.customers} · ${esAdmin.title}`}</title>
           <EmptyState picture={<LazyChibi mood="puzzled" pose="search" className="block size-20" />} title={messages.notFound} />
         </>
       )}
@@ -102,7 +102,7 @@ function ProfileView({ customer, orders, listSearch, children }: ProfileViewProp
   const whatsApp = customer.phone === null ? null : whatsAppLink(customer.phone, messages.whatsAppText);
   return (
     <>
-      <title>{`${customer.name} | ${esAdmin.title}`}</title>
+      <title>{`${customer.name} · ${esAdmin.title}`}</title>
       <Card aria-label={customer.name}>
         <div className="flex min-w-0 items-center gap-3">
           <Initials name={customer.name} className="size-12 text-base" />
