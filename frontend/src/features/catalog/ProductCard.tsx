@@ -2,7 +2,7 @@ import { memo, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Link, useViewTransitionState } from 'react-router';
 import { BlurredImage } from '../../components/BlurredImage.tsx';
 import { es } from '../../i18n/es.ts';
-import { formatPrice } from '../../i18n/formatMoney.ts';
+import { formatMoney } from '../../i18n/formatMoney.ts';
 import type { ListedProduct } from './catalogApi.ts';
 import { CardSizes } from './CardSizes.tsx';
 import { ColorSwatches } from './ColorSwatches.tsx';
@@ -189,7 +189,7 @@ function CardBody({
       {/* UC-01: "Desde" only when its variants have more than one price. */}
       <p className="price">
         {priceVaries && <span className="price-from">{es.catalog.fromPrice}&nbsp;</span>}
-        {formatPrice(fromPriceCents)}
+        {formatMoney(fromPriceCents)}
       </p>
     </Link>
   );

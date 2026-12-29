@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { StoreSelect } from '../../components/StoreSelect.tsx';
 import { es } from '../../i18n/es.ts';
-import { formatPrice } from '../../i18n/formatMoney.ts';
+import { formatMoney } from '../../i18n/formatMoney.ts';
 import type { Province } from '../help/shippingRatesApi.ts';
 import { whatsAppUrl } from '../help/storeContact.ts';
 import { useShippingRates } from '../help/useShippingRates.ts';
@@ -41,7 +41,7 @@ export function ShippingByProvince() {
           ) : zone.costCents === 0 ? (
             es.product.freeShippingTo(es.provinces[province])
           ) : (
-            es.product.shippingTo(es.provinces[province], formatPrice(zone.costCents))
+            es.product.shippingTo(es.provinces[province], formatMoney(zone.costCents))
           ))}
       </p>
     </div>

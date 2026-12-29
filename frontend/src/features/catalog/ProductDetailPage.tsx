@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { useParams, useViewTransitionState } from 'react-router';
 import { Filigree, OrnateCard } from '../../components/OrnateCard.tsx';
 import { es } from '../../i18n/es.ts';
-import { formatPrice } from '../../i18n/formatMoney.ts';
+import { formatMoney } from '../../i18n/formatMoney.ts';
 import { trackAddToCart } from '../analytics/cartEvents.ts';
 import { trackItemView } from '../analytics/catalogEvents.ts';
 import type { AddAnswer } from '../cart/cartApi.ts';
@@ -143,7 +143,7 @@ function Price({ price }: { price: { cents: number; from: boolean } }) {
   return (
     <p className="pdp-price">
       {price.from && `${es.product.fromPrice}\u00a0`}
-      {formatPrice(price.cents)}
+      {formatMoney(price.cents)}
     </p>
   );
 }
@@ -283,7 +283,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
     onClick: addPicked,
   } as const;
   // The subtotal of the units picked, shown once a variant is chosen (display only: the cart prices every add).
-  const total = variant === undefined ? undefined : formatPrice(variant.priceCents * units);
+  const total = variant === undefined ? undefined : formatMoney(variant.priceCents * units);
   const addLabel = <AddButtonLabel state={addState} total={total} />;
   // With one unit left there is nothing to choose: the button takes the whole row.
   const lastUnit = variant?.available === 1;

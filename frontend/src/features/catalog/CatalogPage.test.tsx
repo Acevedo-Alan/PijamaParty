@@ -216,6 +216,14 @@ describe('catalog grid (UC-01)', () => {
     expect(listing().getByText(es.sort.label)).toHaveClass('visually-hidden');
   });
 
+  it('given a price with cents, when its card shows, then it is the exact amount that is charged (T-E7-161)', async () => {
+    stubCatalogApi({ listings: [listed([product('con-centavos', { fromPriceCents: 1_028_342 })])] });
+
+    renderRoute('/');
+
+    expect(await screen.findByRole('link', { name: /con-centavos/i })).toHaveTextContent(/\$\s10\.283,42/);
+  });
+
   it('given one match, when the listing opens, then it reads "1 producto"', async () => {
     stubCatalogApi({ listings: [listed([product('solo')])] });
 
