@@ -3,6 +3,7 @@ import { useId, useState, type SubmitEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button.tsx';
 import { Field, FieldInput, FieldLabel, FieldTextarea } from '../../components/ui/Field.tsx';
+import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
 import {
@@ -82,6 +83,7 @@ function SizeGuideForm({ categoryId, guide, onChanged }: FormProps) {
   const [draft, setDraft] = useState(() => toDraft(guide));
   const [invalid, setInvalid] = useState<SizeGuideField[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const { ask, dialog } = useConfirm();
   const [busy, setBusy] = useState(false);
   const { columns, rows, note } = draft;
 
@@ -135,7 +137,7 @@ function SizeGuideForm({ categoryId, guide, onChanged }: FormProps) {
   }
 
   async function remove() {
-    if (!window.confirm(messages.confirmDelete)) {
+    if (!(await ask({ title: messages.confirmDelete, text: messages.confirmDeleteHint, confirm: messages.delete, cancel: esAdmin.cancel, danger: true }))) {
       return;
     }
     setNotice(null);
@@ -166,6 +168,7 @@ function SizeGuideForm({ categoryId, guide, onChanged }: FormProps) {
 
   return (
     <form className="admin-form" onSubmit={(event) => void submit(event)}>
+      {dialog}
       <p className="field-hint">{messages.hint}</p>
       <fieldset className="admin-section size-guide-fieldset" {...errorOf('columns')}>
         <legend>{messages.columnsTitle}</legend>

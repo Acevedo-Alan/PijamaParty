@@ -4,7 +4,6 @@ import { cn } from '../../components/ui/cn.ts';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
 import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../components/ui/Menu.tsx';
-import { useReturnFocus } from '../../components/ui/useReturnFocus.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { displayColor, plainSize } from '../catalog/displayText.ts';
 import { shownTone, STOCK_TONE } from './statusTone.ts';
@@ -235,7 +234,6 @@ export function StockProductRow({ product, threshold, drafts, errors, busy, edit
 function SetAllDialog({ name, count, onApply, onCancel }: { name: string; count: number; onApply: (text: string) => void; onCancel: () => void }) {
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
-  useReturnFocus();
   const units = unitsOf(text);
 
   function apply() {

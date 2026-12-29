@@ -5,6 +5,7 @@ import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { category, coupon, problem, signedIn, stubApi } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
+import { answerDialog } from '../../test/answerDialog.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.couponList;
@@ -159,7 +160,6 @@ describe('coupon management (UC-11)', () => {
   });
 
   it('given a coupon with recorded uses, when deletion is attempted, then only deactivating it is offered', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/coupons': listed,
@@ -169,18 +169,19 @@ describe('coupon management (UC-11)', () => {
 
     await userEvent.click((await findRow('VERANO10')).getByRole('button', { name: messages.delete }));
 
-    expect(confirm).toHaveBeenCalledWith(messages.confirmDelete('VERANO10'));
+    await answerDialog(messages.confirmDelete('VERANO10'), messages.delete);
     expect(await screen.findByText(messages.hasUses)).toHaveAttribute('role', 'alert');
     expect(rowOf('VERANO10').getByRole('button', { name: messages.deactivate })).toBeEnabled();
   });
 
   it('given a confirmation refused, when deleting, then nothing is sent', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     const api = stubApi({ 'GET /api/admin/auth/me': signedIn, 'GET /api/admin/coupons': listed });
     renderRoute('/admin/cupones');
 
     await userEvent.click((await findRow('VERANO10')).getByRole('button', { name: messages.delete }));
+    await answerDialog(messages.confirmDelete('VERANO10'), esAdmin.cancel);
 
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(api.callsTo('DELETE /api/admin/coupons/{id}')).toHaveLength(0);
   });
 

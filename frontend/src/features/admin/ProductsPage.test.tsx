@@ -5,6 +5,7 @@ import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { adminProduct, category, problem, signedIn, stubApi } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
+import { answerDialog } from '../../test/answerDialog.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.productList;
@@ -297,17 +298,15 @@ describe('product list and creation (UC-06)', () => {
   });
 
   it('given a product without photos, when its switch is pressed, then it asks as its page does and "no" changes nothing (T-E8-40)', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const api = open([complete('p-1', 'Pijama Luna', { photoCount: 0 })]);
 
     await userEvent.click(await screen.findByRole('switch', { name: messages.publishedSwitch('Pijama Luna') }));
 
-    expect(confirm).toHaveBeenCalledWith(esAdmin.productEdit.confirmPublish(false, true));
+    await answerDialog('Este producto no tiene fotos', esAdmin.cancel);
     expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
   });
 
   it('given three ticked, when published together, then it asks first, says how many were and which was not and why, which stays ticked (T-E8-40)', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const api = open(
       [complete('p-1', 'Pijama Luna'), complete('p-2', 'Bata', { priced: false }), complete('p-3', 'Medias', { published: true })],
       { 'POST /api/admin/catalog/products/{id}/publish': [answer(200, adminProduct({ published: true })), problem(409)] },
@@ -318,7 +317,8 @@ describe('product list and creation (UC-06)', () => {
 
     await userEvent.click(bar.getByRole('button', { name: messages.bulk.publish }));
 
-    expect(confirm).toHaveBeenCalledWith(messages.bulk.confirmPublish(2, { noPrice: 1, noStock: 0, noPhotos: 0 }));
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription('Sin precio, no se van a poder publicar: 1.');
+    await answerDialog('¿Publicar 2 productos?', messages.bulk.publish);
     expect(await screen.findByText(messages.bulk.done.publish(1))).toBeInTheDocument();
     expect(screen.getByText(`: ${messages.bulk.reasons.needsPrice}`)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: messages.select('Bata') })).toBeChecked();
@@ -327,13 +327,13 @@ describe('product list and creation (UC-06)', () => {
   });
 
   it('given one ticked, when moved to a category, then its other details go back as they were (T-E8-40)', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const api = open([complete('p-1', 'Pijama Luna')], {
       'GET /api/admin/catalog/products/{id}': answer(200, adminProduct()),
       'PUT /api/admin/catalog/products/{id}': answer(200, adminProduct({ categoryId: 'c-2' })),
     });
     await userEvent.click(await screen.findByRole('checkbox', { name: messages.select('Pijama Luna') }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: messages.bulk.category }), 'c-2');
+    await answerDialog('¿Pasar 1 producto a "Batas"?', messages.bulk.category);
 
     expect(await screen.findByText(messages.bulk.done.category(1))).toBeInTheDocument();
     expect(await screen.findByText(`Batas · ${messages.variants(2)}`)).toBeInTheDocument();

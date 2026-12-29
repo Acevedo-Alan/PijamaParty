@@ -260,6 +260,10 @@ export const esAdmin = {
   showMore: 'Ver más',
   save: 'Guardar',
   cancel: 'Cancelar',
+  /** T-E8-53: what every question before deleting adds. */
+  noUndo: 'No se puede deshacer.',
+  /** T-E8-53: before leaving a screen with something unsaved or on its way; the screen adds what would be lost. */
+  leave: { title: '¿Salir igual?', confirm: 'Salir', cancel: 'Quedarme' },
   saved: 'Cambios guardados.',
   saving: 'Guardando…',
   accessDenied: {
@@ -333,7 +337,6 @@ export const esAdmin = {
     delete: 'Eliminar',
     keptByProducts: (count: number) => (count === 1 ? 'Tiene 1 producto, desactivala' : `Tiene ${formatNumber(count)} productos, desactivala`),
     confirmDelete: (name: string) => `¿Eliminar la categoría ${name}?`,
-    confirmDeleteHint: 'No se puede deshacer.',
     slugUsed: (slug: string) => `Ya hay una categoría con ese nombre (dirección /categoria/${slug}).`,
     invalidName: 'El nombre tiene que tener letras o números y hasta 80 caracteres.',
     hasProducts: 'La categoría tiene productos, así que no se puede eliminar. Podés desactivarla.',
@@ -371,7 +374,8 @@ export const esAdmin = {
     note: 'Nota (opcional)',
     noteHint: 'Por ejemplo, cómo tomarse las medidas.',
     delete: 'Eliminar guía',
-    confirmDelete: '¿Eliminar la guía de talles? Los productos de la categoría dejan de mostrarla.',
+    confirmDelete: '¿Eliminar la guía de talles?',
+    confirmDeleteHint: 'Los productos de la categoría dejan de mostrarla.',
     deleted: 'Guía eliminada.',
     invalid: 'Revisá lo marcado.',
     invalidColumns: 'Entre 1 y 6 columnas con nombres distintos, de hasta 30 caracteres.',
@@ -464,7 +468,7 @@ export const esAdmin = {
     deactivate: 'Desactivar',
     activate: 'Activar',
     delete: 'Eliminar',
-    confirmDelete: (code: string) => `¿Eliminar el cupón ${code}? No se puede deshacer.`,
+    confirmDelete: (code: string) => `¿Eliminar el cupón ${code}?`,
     hasUses: 'El cupón ya se usó, así que no se puede eliminar. Podés desactivarlo.',
     notFound: 'El cupón ya no existe.',
   },
@@ -626,7 +630,7 @@ export const esAdmin = {
     invalid: 'Revisá los datos marcados.',
     changed: 'Alguien guardó los datos desde otra pestaña. Cargamos los datos actuales: revisá y volvé a guardar.',
     previewTitle: 'Así se ve la franja',
-    unsavedChanges: 'Hay cambios sin guardar en los datos de la tienda. ¿Salir igual?',
+    unsavedChanges: 'Hay cambios sin guardar en los datos de la tienda.',
   },
   orderList: {
     title: 'Pedidos',
@@ -923,7 +927,7 @@ export const esAdmin = {
     approve: 'Aprobar',
     reject: 'Rechazar',
     delete: 'Eliminar',
-    confirmDelete: (authorName: string) => `¿Eliminar la reseña de ${authorName}? No se puede deshacer.`,
+    confirmDelete: (authorName: string) => `¿Eliminar la reseña de ${authorName}?`,
     approved: (authorName: string) => `Reseña de ${authorName} aprobada.`,
     rejected: (authorName: string) => `Reseña de ${authorName} rechazada.`,
     deleted: (authorName: string) => `Reseña de ${authorName} eliminada.`,
@@ -1096,21 +1100,27 @@ export const esAdmin = {
       hide: 'Ocultar',
       category: 'Cambiar categoría',
       clear: 'Quitar selección',
-      confirmPublish: (count: number, lacks: { noPrice: number; noStock: number; noPhotos: number }) =>
-        [
-          count === 1 ? '¿Publicar 1 producto?' : `¿Publicar ${formatNumber(count)} productos?`,
+      confirmPublish: (count: number, lacks: { noPrice: number; noStock: number; noPhotos: number }) => ({
+        title: count === 1 ? '¿Publicar 1 producto?' : `¿Publicar ${formatNumber(count)} productos?`,
+        text: [
           lacks.noPrice > 0 ? `Sin precio, no se van a poder publicar: ${formatNumber(lacks.noPrice)}.` : null,
           lacks.noStock > 0 ? `Sin stock: ${formatNumber(lacks.noStock)}.` : null,
           lacks.noPhotos > 0 ? `Sin fotos: ${formatNumber(lacks.noPhotos)}.` : null,
         ]
           .filter((line) => line !== null)
-          .join('\n'),
+          .join(' '),
+        confirm: 'Publicar',
+        cancel: 'Cancelar',
+      }),
       confirmHide: (count: number) =>
         count === 1
-          ? '¿Ocultar 1 producto? Deja de verse en la tienda.'
-          : `¿Ocultar ${formatNumber(count)} productos? Dejan de verse en la tienda.`,
-      confirmCategory: (count: number, name: string) =>
-        count === 1 ? `¿Pasar 1 producto a "${name}"?` : `¿Pasar ${formatNumber(count)} productos a "${name}"?`,
+          ? { title: '¿Ocultar 1 producto?', text: 'Deja de verse en la tienda.', confirm: 'Ocultar', cancel: 'Cancelar' }
+          : { title: `¿Ocultar ${formatNumber(count)} productos?`, text: 'Dejan de verse en la tienda.', confirm: 'Ocultar', cancel: 'Cancelar' },
+      confirmCategory: (count: number, name: string) => ({
+        title: count === 1 ? `¿Pasar 1 producto a "${name}"?` : `¿Pasar ${formatNumber(count)} productos a "${name}"?`,
+        confirm: 'Cambiar categoría',
+        cancel: 'Cancelar',
+      }),
       done: {
         publish: (count: number) => (count === 1 ? 'Se publicó 1 producto.' : `Se publicaron ${formatNumber(count)} productos.`),
         hide: (count: number) => (count === 1 ? 'Se ocultó 1 producto.' : `Se ocultaron ${formatNumber(count)} productos.`),
@@ -1200,7 +1210,7 @@ export const esAdmin = {
     saveChanges: 'Guardar cambios',
     allSaved: 'Guardado',
     pricesPending: 'Algunos precios no se guardaron. Revisalos en “Precio y stock”.',
-    unsavedQuestion: 'Hay cambios sin guardar en este producto. ¿Salir igual?',
+    unsavedChanges: 'Hay cambios sin guardar en este producto.',
     saveFirst: 'Guardá los cambios antes de publicar.',
     state: 'Publicar',
     published: 'Publicado: se ve en la tienda.',
@@ -1228,7 +1238,7 @@ export const esAdmin = {
         return null;
       }
       const missing = noStock && noPhotos ? 'stock ni fotos' : noStock ? 'stock' : 'fotos';
-      return `Este producto no tiene ${missing}, ¿publicar igual?`;
+      return { title: `Este producto no tiene ${missing}`, text: '¿Querés publicarlo igual?', confirm: 'Publicar igual', cancel: 'Cancelar' };
     },
     needsPricedVariant: 'Para publicarlo, necesita al menos una variante activa con precio.',
   },
@@ -1381,7 +1391,7 @@ export const esAdmin = {
     results: { created: 'Creado', skipped: 'Omitido', problem: 'Con problemas', notCreated: 'No se creó' },
     reportColumns: ['producto_numero', 'nombre', 'slug', 'categoria', 'resultado', 'revisar', 'detalle', 'precios_por_talle'],
     folderColumns: ['carpeta_slug', 'nombre_exacto'],
-    leave: 'Se están creando productos. Si salís, los que faltan no se crean. ¿Salir igual?',
+    leave: 'Se están creando productos. Si salís, los que faltan no se crean.',
   },
   photoImport: {
     title: 'Importar fotos',
@@ -1448,7 +1458,7 @@ export const esAdmin = {
     count: (uploaded: number, total: number) => `${String(uploaded)} de ${String(total)} subidas`,
     now: (product: string, photo: string) => `Subiendo ${product}, ${photo}`,
     zipGone: 'No pudimos leer el .zip. Si lo moviste o lo cambiaste, elegilo de nuevo.',
-    leave: 'Se están subiendo fotos. Si salís, las que faltan no se suben. ¿Salir igual?',
+    leave: 'Se están subiendo fotos. Si salís, las que faltan no se suben.',
   },
   photos: {
     title: 'Fotos',
@@ -1461,7 +1471,8 @@ export const esAdmin = {
     moveUp: (position: number) => `Subir foto ${String(position)}`,
     moveDown: (position: number) => `Bajar foto ${String(position)}`,
     delete: (position: number) => `Eliminar foto ${String(position)}`,
-    confirmDelete: (position: number) => `¿Eliminar la foto ${String(position)}? No se puede deshacer.`,
+    confirmDelete: (position: number) => `¿Eliminar la foto ${String(position)}?`,
+    deleteConfirm: 'Eliminar',
     file: 'Agregar fotos (JPG, PNG o WebP)',
     fileHint: 'Podés elegir varias o sacarlas con la cámara. Se achican en el teléfono antes de subirse.',
     color: 'Color de las fotos',
@@ -1614,7 +1625,7 @@ export const esAdmin = {
         : `${formatNumber(count)} talles no se pudieron guardar. Están marcados con el motivo.`,
     connectionLost: 'Se cortó la conexión. Volvé a guardar: el cambio no se va a duplicar.',
     /** Leaving the screen with something not saved yet. */
-    unsavedChanges: 'Hay cambios sin guardar en el stock. ¿Salir igual?',
+    unsavedChanges: 'Hay cambios sin guardar en el stock.',
   },
   /** UC-47 (T-E8-31): the "?" after each screen's title, with the chibi and two or three lines on the screen. */
   screenHelp: {

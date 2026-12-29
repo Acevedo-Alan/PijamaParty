@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { shownTone } from './statusTone.ts';
 import { ListEmpty } from './ListEmpty.tsx';
+import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { formatMoney } from '../../i18n/formatMoney.ts';
@@ -172,6 +173,7 @@ export function CouponsPage() {
         };
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<Notice | null>(null);
+  const { ask, dialog } = useConfirm();
   const newTitleId = useId();
 
   function reload() {
@@ -195,8 +197,15 @@ export function CouponsPage() {
     change.mutate(action);
   }
 
+  async function remove({ id, code }: Coupon) {
+    if (await ask({ title: messages.confirmDelete(code), text: esAdmin.noUndo, confirm: messages.delete, cancel: esAdmin.cancel, danger: true })) {
+      run(async () => deleteProblem(await deleteCoupon(id)));
+    }
+  }
+
   return (
     <>
+      {dialog}
       <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <ScreenTitle screen="coupons">{messages.title}</ScreenTitle>
       <section className="admin-section" aria-labelledby={newTitleId}>
@@ -235,9 +244,7 @@ export function CouponsPage() {
                 run(async () => ((await setCouponActive(coupon.id, !coupon.active)) ? null : messages.notFound));
               }}
               onDelete={() => {
-                if (window.confirm(messages.confirmDelete(coupon.code))) {
-                  run(async () => deleteProblem(await deleteCoupon(coupon.id)));
-                }
+                void remove(coupon);
               }}
             />
           ))}

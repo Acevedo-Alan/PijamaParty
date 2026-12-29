@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
 import { useMediaQuery } from '../../components/useMediaQuery.ts';
+import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { Feedback, type Notice } from './Feedback.tsx';
 import { useBackToList } from './listReturn.ts';
@@ -15,7 +16,7 @@ import { GapLink, ProductSteps } from './ProductSteps.tsx';
 import { useAdminProduct, useCheckInStock, useInStock, useStoreProduct } from './useAdminProduct.ts';
 import { useCategories } from './useCategories.ts';
 import { useProductEditor, type ProductEditor } from './useProductEditor.ts';
-import { useUnsavedWarning } from './useUnsavedWarning.ts';
+import { useUnsavedWarning } from './useUnsavedWarning.tsx';
 import { PricesSection, VariantsSection } from './VariantsSection.tsx';
 import './productEdit.css';
 
@@ -65,6 +66,7 @@ function DetailsSection({ editor, categories }: { editor: ProductEditor; categor
 function usePublishing(product: AdminProduct) {
   const store = useStoreProduct();
   const checkInStock = useCheckInStock();
+  const { ask, dialog } = useConfirm();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   // T-E8-39: published on this visit, which the chibi celebrates; not on opening one already published.
@@ -82,7 +84,7 @@ function usePublishing(product: AdminProduct) {
           (await checkInStock(product)) === false,
           product.images.length === 0,
         );
-        if (question !== null && !window.confirm(question)) {
+        if (question !== null && !(await ask(question))) {
           return;
         }
       }
@@ -106,7 +108,7 @@ function usePublishing(product: AdminProduct) {
     }
   }
 
-  return { notice, busy, toggle, celebrating: justPublished && product.published };
+  return { notice, busy, toggle, dialog, celebrating: justPublished && product.published };
 }
 
 type Publishing = ReturnType<typeof usePublishing>;
@@ -356,11 +358,13 @@ function ProductWorkspace({ product, categories }: { product: AdminProduct; cate
   const [previewing, setPreviewing] = useState(false);
   const lockId = useId();
   const gaps = gapsOf(preparationOf(product, useInStock(product)));
-  useUnsavedWarning(editor.unsaved, messages.unsavedQuestion, editor.inFlight);
+  const leaving = useUnsavedWarning(editor.unsaved, messages.unsavedChanges, editor.inFlight);
   const card = { editor, gaps, publishing, lockId };
 
   return (
     <>
+      {leaving}
+      {publishing.dialog}
       <ProductSteps gaps={gaps} published={product.published} />
       <div className="product-columns">
         <div className="product-main">

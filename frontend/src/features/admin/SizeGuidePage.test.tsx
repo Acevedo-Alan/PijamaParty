@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { problem, signedIn, stubApi } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
+import { answerDialog } from '../../test/answerDialog.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.sizeGuidePage;
@@ -104,10 +105,10 @@ describe('size guide of a category (RNF-31.5)', () => {
   });
 
   it('given a guide, when the administrator deletes it after confirming, then the form starts empty', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const api = await openPage(WOMEN);
 
     await userEvent.click(screen.getByRole('button', { name: messages.delete }));
+    await answerDialog(messages.confirmDelete, messages.delete);
 
     expect(await screen.findByRole('status')).toHaveTextContent(messages.deleted);
     expect(api.callsTo(`DELETE ${GUIDE}`)).toHaveLength(1);

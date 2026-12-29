@@ -5,6 +5,7 @@ import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { connectionLost, problem, signedIn, stubApi } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
+import { answerDialog } from '../../test/answerDialog.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.storeSettingsPage;
@@ -163,7 +164,6 @@ describe('store settings (UC-36)', () => {
   });
 
   it('given a field edited and not saved, when another screen opens, then it asks first; once saved, it does not', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/shipping/rates': rates,
@@ -175,17 +175,15 @@ describe('store settings (UC-36)', () => {
 
     void router.navigate('/admin/actividad');
 
-    await vi.waitFor(() => {
-      expect(confirm).toHaveBeenCalledWith(messages.unsavedChanges);
-    });
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(messages.unsavedChanges);
+    await answerDialog(esAdmin.leave.title, esAdmin.leave.cancel);
     expect(router.state.location.pathname).toBe('/admin/datos-de-la-tienda');
 
-    confirm.mockClear();
     await userEvent.click(screen.getByRole('button', { name: esAdmin.save }));
     expect(await screen.findByRole('status')).toHaveTextContent(esAdmin.saved);
     await router.navigate('/admin/actividad');
 
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe('/admin/actividad');
     });

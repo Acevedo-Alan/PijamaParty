@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { LazyChibi } from '../../components/chibi/LazyChibi.tsx';
+import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { newIdempotencyKey } from './adminSession.ts';
 import { DropZone } from './DropZone.tsx';
@@ -62,6 +63,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
   const current = useRef<UploadRow[]>([]);
   const draining = useRef(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const { ask, dialog } = useConfirm();
   const [saving, setSaving] = useState(false);
   const [dragged, setDragged] = useState<number | null>(null);
 
@@ -195,8 +197,8 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
     });
   }
 
-  function remove(imageId: string, position: number) {
-    if (!window.confirm(messages.confirmDelete(position))) {
+  async function remove(imageId: string, position: number) {
+    if (!(await ask({ title: messages.confirmDelete(position), text: esAdmin.noUndo, confirm: messages.deleteConfirm, cancel: esAdmin.cancel, danger: true }))) {
       return;
     }
     void run(async () => {
@@ -219,6 +221,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
       <h2 id={titleId} tabIndex={-1}>
         {messages.title}
       </h2>
+      {dialog}
       {product.images.length === 0 ? (
         <div className="photo-empty">
           <LazyChibi mood="puzzled" pose="search" className="chibi-empty-figure" />
@@ -302,7 +305,7 @@ export function PhotosSection({ product }: { product: AdminProduct }) {
                       aria-label={messages.delete(position)}
                       disabled={saving}
                       onClick={() => {
-                        remove(id, position);
+                        void remove(id, position);
                       }}
                     >
                       {esAdmin.categoryList.delete}

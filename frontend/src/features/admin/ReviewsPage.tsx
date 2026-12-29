@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { ListSkeleton } from '../../components/ui/Skeleton.tsx';
 import { REVIEW_TONE } from './statusTone.ts';
 import { ListEmpty } from './ListEmpty.tsx';
+import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { ScreenTitle } from './ScreenTitle.tsx';
 import { formatDateTime } from '../../i18n/formatDate.ts';
@@ -37,6 +38,7 @@ export function ReviewsPage() {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [notice, setNotice] = useState<Notice | null>(null);
+  const { ask, dialog } = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const status = statusOf(params);
   const reviews = useInfiniteQuery({
@@ -69,8 +71,8 @@ export function ReviewsPage() {
     );
   }
 
-  function remove(review: ModeratedReview) {
-    if (window.confirm(messages.confirmDelete(review.authorName))) {
+  async function remove(review: ModeratedReview) {
+    if (await ask({ title: messages.confirmDelete(review.authorName), text: esAdmin.noUndo, confirm: messages.delete, cancel: esAdmin.cancel, danger: true })) {
       void run(
         review,
         async () => (await deleteReview(review.id)).status === 'deleted',
@@ -81,6 +83,7 @@ export function ReviewsPage() {
 
   return (
     <>
+      {dialog}
       <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="reviews">{messages.title}</ScreenTitle>
@@ -159,7 +162,7 @@ export function ReviewsPage() {
                 <Button variant="danger"
                   disabled={busy !== null}
                   onClick={() => {
-                    remove(review);
+                    void remove(review);
                   }}
                 >
                   {messages.delete}

@@ -5,6 +5,7 @@ import type { components } from '../../api/schema.d.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { problem, signedIn, stubApi } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
+import { answerDialog } from '../../test/answerDialog.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 type Row = components['schemas']['ModeratedReviewResponse'];
@@ -151,7 +152,6 @@ describe('review moderation in the back office (UC-25)', () => {
   });
 
   it('given a review, when deleted after confirming, then it is sent and confirmed', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
       [LIST]: answer(200, { items: [row('Ana')], hasMore: false }),
@@ -162,7 +162,7 @@ describe('review moderation in the back office (UC-25)', () => {
 
     await userEvent.click(card('Ana').getByRole('button', { name: messages.delete }));
 
-    expect(confirm).toHaveBeenCalledWith(messages.confirmDelete('Ana'));
+    await answerDialog(messages.confirmDelete('Ana'), messages.delete);
     expect(await screen.findByRole('status')).toHaveTextContent(messages.deleted('Ana'));
     expect(api.callsTo(DELETE)[0]?.options.params?.path).toEqual({
       id: 'r-Ana',
@@ -170,7 +170,6 @@ describe('review moderation in the back office (UC-25)', () => {
   });
 
   it('given a confirmation refused, when deleting, then nothing is sent', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
       [LIST]: answer(200, { items: [row('Ana')], hasMore: false }),
@@ -179,6 +178,7 @@ describe('review moderation in the back office (UC-25)', () => {
     await screen.findByText(/^Ana · enviada el/);
 
     await userEvent.click(card('Ana').getByRole('button', { name: messages.delete }));
+    await answerDialog(messages.confirmDelete('Ana'), esAdmin.cancel);
 
     expect(api.callsTo(DELETE)).toHaveLength(0);
   });

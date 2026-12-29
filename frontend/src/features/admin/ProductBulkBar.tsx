@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useConfirm, type Question } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { applyToProducts, isAffected, type BulkAction, type BulkResult } from './bulkProducts.ts';
 import type { Category } from './categoriesApi.ts';
@@ -14,7 +15,7 @@ interface ProductBulkBarProps {
 }
 
 /** What the administrator confirms first: how many change, and what is worth knowing before publishing (UC-06). */
-function questionOf(action: BulkAction, products: ProductSummary[], categoryName: string): string {
+function questionOf(action: BulkAction, products: ProductSummary[], categoryName: string): Question {
   switch (action.kind) {
     case 'publish':
       return messages.confirmPublish(products.length, {
@@ -33,13 +34,14 @@ function questionOf(action: BulkAction, products: ProductSummary[], categoryName
 export function ProductBulkBar({ selected, categories, onDone, onClear }: ProductBulkBarProps) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [nothing, setNothing] = useState(false);
+  const { ask, dialog } = useConfirm();
   const busy = progress !== null;
 
   async function run(action: BulkAction) {
     const affected = selected.filter((product) => isAffected(product, action));
     setNothing(affected.length === 0);
     const category = action.kind === 'category' ? categories.find(({ id }) => id === action.categoryId) : undefined;
-    if (affected.length === 0 || !window.confirm(questionOf(action, affected, category?.name ?? ''))) {
+    if (affected.length === 0 || !(await ask(questionOf(action, affected, category?.name ?? '')))) {
       return;
     }
     setProgress({ done: 0, total: affected.length });
@@ -52,6 +54,7 @@ export function ProductBulkBar({ selected, categories, onDone, onClear }: Produc
 
   return (
     <section className="bulk-bar" aria-label={messages.label}>
+      {dialog}
       <p className="bulk-count" role="status">
         {progress !== null
           ? messages.progress(progress.done, progress.total)

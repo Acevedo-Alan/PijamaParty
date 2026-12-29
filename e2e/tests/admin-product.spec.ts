@@ -52,11 +52,11 @@ test('a product created in the back office can be bought', async ({ browser, pag
 
   // T-E1-30: with stock and prices the step is unlocked; without photos it asks first.
   await expect(admin.getByRole('link', { name: 'Falta: fotos →' })).toBeVisible();
-  admin.once('dialog', (dialog) => {
-    expect(dialog.message()).toBe('Este producto no tiene fotos, ¿publicar igual?');
-    void dialog.accept();
-  });
   await admin.getByRole('button', { name: 'Publicar' }).click();
+  await admin
+    .getByRole('alertdialog', { name: 'Este producto no tiene fotos' })
+    .getByRole('button', { name: 'Publicar igual' })
+    .click();
   await expect(admin.getByText('Publicado: se ve en la tienda.')).toBeVisible();
 
   const detail = await (await AdminApi.open(context)).call<ProductForSale>(

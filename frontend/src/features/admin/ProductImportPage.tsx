@@ -17,7 +17,7 @@ import { previewProductImport, type NewProduct, type ProductImportPreview, type 
 import { AUDIENCES, SEASONS } from './productOptions.ts';
 import { importReport, photoFolders, reviewNotes, sizePricesText } from './productImportReport.ts';
 import { useProductImport } from './useProductImport.ts';
-import { useUnsavedWarning } from './useUnsavedWarning.ts';
+import { useUnsavedWarning } from './useUnsavedWarning.tsx';
 
 const messages = esAdmin.productImport;
 /** A longer list of new products starts folded, so what needs a look stays in sight. */
@@ -228,7 +228,7 @@ export function ProductImportPage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   // Only the last file picked is shown.
   const picked = useRef(0);
-  useUnsavedWarning(queue.running, messages.leave);
+  const leaving = useUnsavedWarning(queue.running, messages.leave);
 
   const { items, running } = queue;
   const started = items.length > 0;
@@ -266,6 +266,7 @@ export function ProductImportPage() {
 
   return (
     <>
+      {leaving}
       <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <Link to={back.to} className="back-link">
         {esAdmin.productEdit.backToList}

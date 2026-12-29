@@ -419,6 +419,7 @@ Presentation only, in every screen:
 - The list of orders shows where each one goes, city and province. When it has the room it is a table whose header stays in sight; in less, two lines per order.
 - The shop's serif is only for the title of a page and of an order. The top bar shows the shop's logo and "Admin", the name also of the phone's menu and of every browser tab, "Pedidos · Admin" (T-E8-51); its own texts call it "panel", "Ingresar al panel" (T-E8-52).
 - Empty lists, "all done" and "choose one" show the small chibi with a short message.
+- Every question (before deleting, publishing, hiding, changing the category of several products or leaving something unsaved) is the panel's own dialog (T-E8-53), never the browser's: the browser offers to stop asking and from then on answers "no" in silence. Only reloading or closing the tab with something unsaved shows the browser's question, which no page can replace.
 
 ---
 

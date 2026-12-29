@@ -10,7 +10,7 @@ import { useBackToList } from './listReturn.ts';
 import { previewPhotoImport, type PhotoImportPreview } from './photoImportApi.ts';
 import { readPhotoZip, type RefusedFile } from './photoZip.ts';
 import { usePhotoImport } from './usePhotoImport.ts';
-import { useUnsavedWarning } from './useUnsavedWarning.ts';
+import { useUnsavedWarning } from './useUnsavedWarning.tsx';
 
 const messages = esAdmin.photoImport;
 
@@ -103,7 +103,7 @@ export function PhotoImportPage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   // Only the last zip picked is shown.
   const picked = useRef(0);
-  useUnsavedWarning(upload.running, messages.leave);
+  const leaving = useUnsavedWarning(upload.running, messages.leave);
 
   const { items, running } = upload;
   const started = items.length > 0;
@@ -143,6 +143,7 @@ export function PhotoImportPage() {
 
   return (
     <>
+      {leaving}
       <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <Link to={back.to} className="back-link">
         {esAdmin.productEdit.backToList}

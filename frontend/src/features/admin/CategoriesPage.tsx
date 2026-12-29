@@ -212,7 +212,7 @@ export function CategoriesPage() {
             void runAndTell(async () => deleteProblem(await deleteCategory(deleting.id)));
           }}
         >
-          {messages.confirmDeleteHint}
+          {esAdmin.noUndo}
         </ConfirmDialog>
       )}
     </>

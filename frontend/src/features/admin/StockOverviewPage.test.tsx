@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { category, connectionLost, problem, signedIn, stubApi } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
+import { answerDialog } from '../../test/answerDialog.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 
 const messages = esAdmin.stockOverview;
@@ -227,19 +228,19 @@ describe('Stock screen (UC-07, T-E8-09, T-E8-41)', () => {
   });
 
   it('given something typed, when the filter changes, then it stays without asking; leaving the screen asks', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { router } = open([row('M', 0)]);
     await set(LUNA_M, '7');
 
     await userEvent.click(screen.getByRole('button', { name: chip(messages.levels.LOW, 0) }));
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByText(messages.pending(1))).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: chip(messages.levels.OUT, 1) }));
     expect(await field(LUNA_M)).toHaveValue('7');
 
     await userEvent.click(screen.getByRole('button', { name: messages.moreOf('Pijama Luna') }));
     await userEvent.click(screen.getByRole('menuitem', { name: messages.viewProduct }));
-    expect(confirm).toHaveBeenCalledWith(messages.unsavedChanges);
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(messages.unsavedChanges);
+    await answerDialog(esAdmin.leave.title, esAdmin.leave.cancel);
     expect(router.state.location.pathname).toBe('/admin/stock');
   });
 
@@ -346,7 +347,6 @@ describe('one row per product (UC-07, T-E8-47)', () => {
   });
 
   it('given "Movimientos", when opened with something not saved, then the panel shows each size\'s history without leaving the screen', async () => {
-    const confirm = vi.spyOn(window, 'confirm');
     const movement = (note: string) => ({ id: note, type: 'ADJUSTMENT', quantity: 2, note, userName: 'Admin', createdAt: '2026-10-13T18:00:00Z' });
     const { api } = open(items, {
       [HISTORY]: [
@@ -367,7 +367,7 @@ describe('one row per product (UC-07, T-E8-47)', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(await field(LUNA_M)).toHaveValue('7');
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('given hidden products, when "Ocultos" is pressed, then only they show, and pressing it again shows all', async () => {

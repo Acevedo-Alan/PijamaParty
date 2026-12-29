@@ -18,7 +18,7 @@ import { isListed, matches, productsOf, STOCK_LIST_FILTERS, STOCK_PRODUCTS_PER_P
 import { fetchStoreSettings } from './storeSettingsApi.ts';
 import { useCategories } from './useCategories.ts';
 import { STOCK_KEY, useStockEditor, type StockEditor, type StockSaved } from './useStockEditor.ts';
-import { useUnsavedWarning } from './useUnsavedWarning.ts';
+import { useUnsavedWarning } from './useUnsavedWarning.tsx';
 import './productList.css';
 import './stockOverview.css';
 
@@ -97,7 +97,7 @@ export function StockOverviewPage() {
   // The variant's own page returns here with the same filters.
   const opened = useMemo(() => listReturn(listSearch, STOCK_LIST), [listSearch]);
   const editor = useStockEditor();
-  useUnsavedWarning(editor.pending.length > 0, messages.unsavedChanges, editor.progress !== null, 'page');
+  const leaving = useUnsavedWarning(editor.pending.length > 0, messages.unsavedChanges, editor.progress !== null, 'page');
   const [history, setHistory] = useState<StockProduct | null>(null);
   const [result, setResult] = useState<StockSaved | null>(null);
   const level = STOCK_LIST_FILTERS.find((value) => value === params.get(FILTER_PARAM)) ?? null;
@@ -152,6 +152,7 @@ export function StockOverviewPage() {
 
   return (
     <>
+      {leaving}
       <title>{`${messages.title} · ${esAdmin.title}`}</title>
       <div className="admin-title-row">
         <ScreenTitle screen="stock">{messages.title}</ScreenTitle>

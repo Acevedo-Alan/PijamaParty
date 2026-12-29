@@ -60,11 +60,12 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-50** Pasada de estilo de todo el Backoffice: fondo y tarjetas separados, contornos cálidos, un solo componente de estado (punto y texto, cuatro tonos), Fraunces solo en los títulos, logo con "Admin", chibi en los vacíos y Pedidos con la columna "Destino" y encabezado fijo (pedido del dueño el 2026-12-29). Solo presentación, sin cambios de API ni migraciones.
 - [x] **T-E8-51** Un solo nombre, "Admin", en la barra, el menú del celular y las pestañas del navegador ("Pedidos · Admin"; pedido del dueño el 2026-12-29).
 - [x] **T-E8-52** Los textos del Backoffice dicen "panel" ("Ingresar al panel", "Buscar en el panel"; pedido del dueño el 2026-12-29).
+- [x] **T-E8-53** (UC-39) Las preguntas del panel usan el diálogo propio y no el del navegador, que ofrece "No permitir que pregunte nuevamente" y después responde que no en silencio. ESLint rechaza `confirm`, `alert` y `prompt` (pedido del dueño el 2026-12-29).
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).
 - Búsqueda con "Aplicar" mientras estado y fechas se aplican al instante, en Pedidos, Clientes y Actividad (hallazgo 20; CU-18, CU-34, CU-37).
-- Confirmación propia con deshacer en vez de `window.confirm` al borrar categorías, cupones, reseñas, fotos y guías de talles (hallazgo 22; como el deshacer de Stock, T-E8-09).
+- Deshacer al borrar categorías, cupones, reseñas, fotos y guías de talles (hallazgo 22; como el deshacer de Stock, T-E8-09).
 - Búsqueda en el servidor para el selector de productos de los cupones, en lugar de leer hasta 100 páginas en fila (hallazgo 23; cambia la API).
 
 **Orden:** T-E8-01 primero, porque todo lo que escribe registra actividad. Después T-E8-02 y T-E8-03 (los casos que ya existen) y T-E8-04 (el umbral lo leen T-E8-08, T-E8-09 y T-E8-12). T-E8-15, T-E8-16, T-E8-17 y T-E8-18, en ese orden, van antes de T-E8-05: las pantallas nuevas se hacen con los componentes compartidos y la dirección aprobada. T-E8-05 va antes de las pantallas nuevas, que se suman al menú. T-E8-09 va antes de T-E8-12 (el resumen usa `LowStockVariants`), y T-E8-10 antes de T-E8-11 y T-E8-12 (los conteos de clientes necesitan V44). T-E8-06 y T-E8-07 no dependen de nada más que de T-E8-01. **Cambio del 2026-10-31:** el dueño pidió el resumen primero, así que T-E8-12 y T-E8-13 van antes de T-E8-04, T-E8-09 y T-E8-10: el umbral es el valor por defecto (3) hasta T-E8-04, `LowStockVariants` se escribe en T-E8-12 y T-E8-09 lo reutiliza, y los totales de clientes se suman con T-E8-10 (CU-33, notas de diseño).

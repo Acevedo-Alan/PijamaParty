@@ -20,7 +20,7 @@ import {
   type StoreSettings,
 } from './storeSettingsApi.ts';
 import { StoreDataPreview } from './StoreDataPreview.tsx';
-import { useUnsavedWarning } from './useUnsavedWarning.ts';
+import { useUnsavedWarning } from './useUnsavedWarning.tsx';
 
 const messages = esAdmin.storeSettingsPage;
 
@@ -103,7 +103,7 @@ function SettingsEditor({ settings, onChanged }: EditorProps) {
   const twoColumns = useMediaQuery(TWO_COLUMNS);
   const [previewing, setPreviewing] = useState(false);
   const unsaved = (Object.keys(draft) as SettingsField[]).some((name) => draft[name] !== saved[name]);
-  useUnsavedWarning(unsaved, messages.unsavedChanges);
+  const leaving = useUnsavedWarning(unsaved, messages.unsavedChanges);
 
   function changed(next: StoreSettings) {
     setDraft(draftOf(next));
@@ -184,6 +184,7 @@ function SettingsEditor({ settings, onChanged }: EditorProps) {
 
   return (
     <div className="settings-columns">
+    {leaving}
     {/* The server checks every rule (UC-36) and names each field it refuses; the browser's own checks would not. */}
     <form ref={form} className="flex min-w-0 max-w-2xl flex-col gap-4" noValidate onSubmit={submit}>
       <Card aria-labelledby={`${id}-contact`}>

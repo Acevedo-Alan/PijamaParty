@@ -3,6 +3,7 @@ import { memo, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { StatusBadge, StatusDot } from '../../components/ui/StatusBadge.tsx';
 import { Switch } from '../../components/ui/Switch.tsx';
+import { useConfirm } from '../../components/ui/useConfirm.tsx';
 import { esAdmin } from '../../i18n/esAdmin.ts';
 import { formatMoney } from '../../i18n/formatMoney.ts';
 import { shownTone, STOCK_TONE } from './statusTone.ts';
@@ -50,11 +51,12 @@ export const ProductRow = memo(function ProductRow({
   const errorId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { ask, dialog } = useConfirm();
 
   async function toggle(published: boolean) {
     const question = published ? esAdmin.productEdit.confirmPublish(!product.inStock, product.photoCount === 0) : null;
     // Without a price the server refuses it: its reason, not a question about photos.
-    if (question !== null && product.priced && !window.confirm(question)) {
+    if (question !== null && product.priced && !(await ask(question))) {
       return;
     }
     setSaving(true);
@@ -137,6 +139,7 @@ export const ProductRow = memo(function ProductRow({
           />
         </label>
       </div>
+      {dialog}
       {error !== null && (
         <p id={errorId} className="form-error product-row-error" role="alert">
           {error}

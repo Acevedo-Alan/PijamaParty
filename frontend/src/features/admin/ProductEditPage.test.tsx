@@ -13,6 +13,7 @@ import {
   variant,
 } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
+import { answerDialog } from '../../test/answerDialog.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
 import { uploadTransport, type UploadReply } from './uploadTransport.ts';
 
@@ -109,7 +110,6 @@ describe('product edit (UC-06)', () => {
     ['is saved, then it goes on without asking', true],
     ['is refused, then it asks before losing it', false],
   ])('given a price on its way, when its stock is opened and the price %s', async (_case, saved) => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const product = adminProduct({ sizes: ['M'], colors: ['Rosa'], variants: [variant('M', 'Rosa')] });
     let reply: (value: unknown) => void = () => undefined;
     stubApi({
@@ -125,7 +125,7 @@ describe('product edit (UC-06)', () => {
 
     await userEvent.type(await screen.findByLabelText(variants.priceLabel('M', 'Rosa')), '15000{Enter}');
     await userEvent.click(screen.getByRole('link', { name: variants.stockLink('M', 'Rosa') }));
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/admin/productos/p-1');
 
     reply(saved ? answer(200, { ...product, variants: [variant('M', 'Rosa', 1_500_000)] }) : problem(404));
@@ -134,11 +134,10 @@ describe('product edit (UC-06)', () => {
       await waitFor(() => {
         expect(router.state.location.pathname).toBe('/admin/productos/p-1/variantes/v-M-Rosa/stock');
       });
-      expect(confirm).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     } else {
-      await waitFor(() => {
-        expect(confirm).toHaveBeenCalledExactlyOnceWith(edit.unsavedQuestion);
-      });
+      expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(edit.unsavedChanges);
+      await answerDialog(esAdmin.leave.title, esAdmin.leave.cancel);
       expect(router.state.location.pathname).toBe('/admin/productos/p-1');
     }
   });
@@ -242,11 +241,10 @@ describe('product edit (UC-06)', () => {
   });
 
   it.each([
-    ['stock nor photos', false, [], 'Este producto no tiene stock ni fotos, ¿publicar igual?'],
-    ['photos', true, [], 'Este producto no tiene fotos, ¿publicar igual?'],
-    ['stock', false, [photo('i-1')], 'Este producto no tiene stock, ¿publicar igual?'],
+    ['stock nor photos', false, [], 'Este producto no tiene stock ni fotos'],
+    ['photos', true, [], 'Este producto no tiene fotos'],
+    ['stock', false, [photo('i-1')], 'Este producto no tiene stock'],
   ])('given a product without %s, when published, then it asks first and only goes on when accepted', async (_case, inStock, images, question) => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
@@ -258,12 +256,12 @@ describe('product edit (UC-06)', () => {
 
     const publish = await screen.findByRole('button', { name: edit.publish });
     await userEvent.click(publish);
-    await vi.waitFor(() => {
-      expect(confirm).toHaveBeenCalledWith(question);
-    });
+    await answerDialog(question, esAdmin.cancel);
+    expect(publish).toHaveFocus();
     expect(api.callsTo('POST /api/admin/catalog/products/{id}/publish')).toHaveLength(0);
 
     await userEvent.click(publish);
+    await answerDialog(question, 'Publicar igual');
     expect(await screen.findByText(edit.published)).toBeInTheDocument();
   });
 
@@ -325,7 +323,6 @@ describe('product edit (UC-06)', () => {
 
   it('given a complete hidden product, when published, then it shows as published with a link to the store', async () => {
     const complete = { ...sellable, images: [photo('i-1')] };
-    const confirm = vi.spyOn(window, 'confirm');
     stubApi({
       'GET /api/admin/catalog/products': row(true),
       'GET /api/admin/auth/me': signedIn,
@@ -338,7 +335,7 @@ describe('product edit (UC-06)', () => {
     await userEvent.click(await screen.findByRole('button', { name: edit.publish }));
 
     expect(await screen.findByText(edit.published)).toBeInTheDocument();
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: edit.hide })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: edit.viewInStore })).toHaveAttribute('href', '/producto/pijama-luna');
   });
@@ -615,7 +612,6 @@ describe('product photos (UC-06)', () => {
   });
 
   it('given a photo, when deleted after confirming, then it leaves the product', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const api = stubApi({
       'GET /api/admin/auth/me': signedIn,
       'GET /api/admin/catalog/categories': categories,
@@ -628,6 +624,7 @@ describe('product photos (UC-06)', () => {
     renderRoute('/admin/productos/p-1');
 
     await userEvent.click(await screen.findByRole('button', { name: photos.delete(1) }));
+    await answerDialog(photos.confirmDelete(1), photos.deleteConfirm);
 
     expect(await screen.findByRole('img', { name: photos.alt(1, 'Rosa') })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: photos.alt(2, 'Rosa') })).not.toBeInTheDocument();
