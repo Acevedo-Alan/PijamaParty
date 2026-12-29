@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { esAdmin } from '../../i18n/esAdmin.ts';
-import { SessionExpiredError } from './adminSession.ts';
+import { ServerFailureError, SessionExpiredError } from './adminSession.ts';
 
 /** UC-48, UC-49: a busy server (503) is asked again this many times before the item counts as failed. */
-const BUSY_RETRIES = 3;
+const RETRIES = 3;
 const BUSY_WAIT_MS = 3000;
+/** UC-48 (T-E8-48): the wait after a first failure of the server (500, 502, 504); each next one is twice as long. */
+const FAILURE_WAIT_MS = 2000;
 /** This many items in a row that cannot be sent pause the import: the connection is down, not the items. */
 const MAX_FAILURES_IN_A_ROW = 3;
 
@@ -30,18 +32,30 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-/** Sends again while the server says it is busy; null when it still is. */
+/**
+ * Sends again while the server says it is busy (503) or fails (500, 502, 504: a `ServerFailureError`), at most 3 more
+ * times in all. Null when it is still busy; the last failure is thrown. Any other answer or error ends it at once.
+ */
 export async function whileBusy<A extends { status: string }>(send: () => Promise<A>): Promise<Exclude<A, { status: 'busy' }> | null> {
-  for (let attempt = 0; attempt <= BUSY_RETRIES; attempt++) {
-    if (attempt > 0) {
-      await wait(BUSY_WAIT_MS);
+  for (let retriesLeft = RETRIES, failureWait = FAILURE_WAIT_MS; ; retriesLeft--) {
+    let pause = BUSY_WAIT_MS;
+    try {
+      const answer = await send();
+      if (answer.status !== 'busy') {
+        return answer as Exclude<A, { status: 'busy' }>;
+      }
+      if (retriesLeft === 0) {
+        return null;
+      }
+    } catch (error) {
+      if (!(error instanceof ServerFailureError) || retriesLeft === 0) {
+        throw error;
+      }
+      pause = failureWait;
+      failureWait *= 2;
     }
-    const answer = await send();
-    if (answer.status !== 'busy') {
-      return answer as Exclude<A, { status: 'busy' }>;
-    }
+    await wait(pause);
   }
-  return null;
 }
 
 /** Sends the items of an import one after the other; one that fails never stops the others (UC-48, UC-49). */
@@ -93,7 +107,8 @@ export function useImportQueue<T, R = never>(
             patch({ state: 'waiting' });
             return;
           }
-          outcome = { state: 'failed', reason: esAdmin.importQueue.notSent };
+          const { serverFailed, notSent } = esAdmin.importQueue;
+          outcome = { state: 'failed', reason: error instanceof ServerFailureError ? serverFailed : notSent };
         }
         patch(outcome);
         failures = outcome.state === 'failed' ? failures + 1 : 0;

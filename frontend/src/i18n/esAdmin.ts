@@ -1260,6 +1260,7 @@ export const esAdmin = {
   importQueue: {
     busy: 'El servidor está ocupado.',
     notSent: 'No se pudo enviar. Revisá la conexión.',
+    serverFailed: 'El servidor falló varias veces. Probá de nuevo en unos minutos.',
   },
   /** UC-49: products from a CSV. */
   productImport: {

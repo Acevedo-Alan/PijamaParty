@@ -168,6 +168,59 @@ describe('photo import (UC-48)', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  /** Skips the waits before sending again and says how long they were. */
+  function skipWaits(): number[] {
+    const later = globalThis.setTimeout;
+    const waits: number[] = [];
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => {
+      const isWait = ms !== undefined && [2000, 3000, 4000, 8000].includes(ms);
+      if (isWait) {
+        waits.push(ms);
+      }
+      return later(run, isWait ? 0 : ms);
+    }) as typeof setTimeout);
+    return waits;
+  }
+
+  it.each([500, 502, 504])('given a server that fails once with %i, when importing, then the same photo is sent again by itself', async (status) => {
+    const waits = skipWaits();
+    givenZip([photo('1.jpg')]);
+    givenPlan(['1.jpg']);
+    const send = vi.spyOn(uploadTransport, 'send').mockResolvedValueOnce({ status, body: {} }).mockResolvedValue(created);
+    await pickZip();
+    await userEvent.click(await screen.findByRole('button', { name: messages.confirm(1) }));
+
+    expect(await screen.findByText(messages.progress.done)).toBeInTheDocument();
+    expect(send.mock.calls.map(([request]) => request.idempotencyKey)).toEqual(['key-1.jpg', 'key-1.jpg']);
+    expect(waits).toContain(2000);
+  });
+
+  it('given a server that keeps failing, when importing, then it is asked 4 times, each wait twice as long, and the photo can be sent again by hand', async () => {
+    const waits = skipWaits();
+    givenZip([photo('1.jpg')]);
+    givenPlan(['1.jpg']);
+    const send = vi.spyOn(uploadTransport, 'send').mockResolvedValue({ status: 500, body: {} });
+    await pickZip();
+    await userEvent.click(await screen.findByRole('button', { name: messages.confirm(1) }));
+
+    expect(await screen.findByText(new RegExp(esAdmin.importQueue.serverFailed))).toBeInTheDocument();
+    expect(send).toHaveBeenCalledTimes(4);
+    expect(waits.filter((ms) => ms !== 3000)).toEqual([2000, 4000, 8000]);
+  });
+
+  it.each([422, 501])('given a %i, when importing, then the photo is not sent again by itself', async (status) => {
+    givenZip([photo('1.jpg')]);
+    givenPlan(['1.jpg']);
+    const send = vi.spyOn(uploadTransport, 'send').mockResolvedValue({ status, body: { problem: 'UNREADABLE' } });
+    await pickZip();
+    await userEvent.click(await screen.findByRole('button', { name: messages.confirm(1) }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: messages.progress.stop })).not.toBeInTheDocument();
+    });
+    expect(send).toHaveBeenCalledOnce();
+  });
+
   it('given an import running, when stopped, then the photo in flight ends and the rest wait', async () => {
     givenZip(names.map((name) => photo(name)));
     givenPlan(names);

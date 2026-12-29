@@ -2,7 +2,7 @@ import { api } from '../../api/client.ts';
 import type { components, paths } from '../../api/schema.d.ts';
 import { toImage, type ListingImage } from '../catalog/catalogApi.ts';
 import type { Audience, Season } from '../catalog/listingCriteria.ts';
-import { ensureSignedIn, problemProperty, problemText } from './adminSession.ts';
+import { ensureSignedIn, problemProperty, problemText, ServerFailureError } from './adminSession.ts';
 import { uploadTransport } from './uploadTransport.ts';
 
 type ProductResponse = components['schemas']['ProductResponse'];
@@ -454,6 +454,10 @@ export async function uploadImage(
     }
     case 503:
       return { status: 'busy' };
+    case 500:
+    case 502:
+    case 504:
+      throw new ServerFailureError(status);
     default:
       if (!response.ok) {
         throw failed('Photo upload', response);
