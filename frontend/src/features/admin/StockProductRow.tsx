@@ -6,7 +6,7 @@ import { Field, FieldInput, FieldLabel } from '../../components/ui/Field.tsx';
 import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../components/ui/Menu.tsx';
 import { useReturnFocus } from '../../components/ui/useReturnFocus.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
-import { displayColor, displaySize } from '../catalog/displayText.ts';
+import { displayColor, plainSize } from '../catalog/displayText.ts';
 import { ProductThumb } from './ProductThumb.tsx';
 import type { StockRow } from './stockApi.ts';
 import { levelOf, rowsOf, unitsOf, variantName, type StockDraft, type StockLevel, type StockProduct } from './stockView.ts';
@@ -69,7 +69,7 @@ const SizeField = memo(function SizeField({ row, name, draft, errorId, threshold
     <li className="flex w-[68px] flex-col items-center justify-end gap-0.5 max-[639px]:w-14" data-level={level}>
       <span aria-hidden="true" className="max-w-full text-center text-xs leading-tight font-semibold [overflow-wrap:anywhere] text-muted-foreground">
         {/* "Infantil/Adulto" breaks after its slash. */}
-        {displaySize(row.size).replaceAll('/', '/\u200b')}
+        {plainSize(row.size).replaceAll('/', '/\u200b')}
       </span>
       <span
         className={cn(
@@ -85,7 +85,7 @@ const SizeField = memo(function SizeField({ row, name, draft, errorId, threshold
           aria-label={name}
           aria-invalid={errorId !== undefined || undefined}
           aria-describedby={errorId ?? noteId}
-          data-size={displaySize(row.size)}
+          data-size={plainSize(row.size)}
           value={text}
           disabled={busy}
           className="w-full min-w-0 flex-1 border-0 bg-transparent p-0 text-center text-base font-bold text-foreground tabular-nums outline-none"

@@ -283,7 +283,7 @@ describe('product detail (UC-03)', () => {
     ['Único', 'Talle único'],
     ['unico', 'Talle único'],
     ['2', 'Talle 2'],
-    ['Infantil/Adulto', 'Talle único · Infantil/Adulto'],
+    ['Infantil/Adulto', 'Talle único · Chicos y grandes'],
   ])('given the only size %s with stock, when the product page opens, then it is the label "%s", not a button, and it is what is added (T-E7-126)', async (size, label) => {
     stubDetail(answer(200, productDetail({ sizes: [size], colors: ['Rosa'], variants: [detailVariant(size, 'Rosa', 9)] })));
     const post = vi.spyOn(api, 'POST').mockResolvedValue(answer(200, { items: [] }));

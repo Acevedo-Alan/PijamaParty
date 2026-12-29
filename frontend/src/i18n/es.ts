@@ -74,6 +74,8 @@ export const es = {
     loading: 'Cargando productos…',
     loadingMore: 'Cargando…',
     backToTop: 'Volver arriba',
+    /** The size "Infantil/Adulto" (T-E7-160). */
+    wholeFamilySize: 'Chicos y grandes',
     emptyShop: 'Todavía no hay productos.',
     emptyShopHint: 'Volvé en un ratito: estamos preparando los pijamas.',
     emptyCategory: 'No hay productos en esta categoría.',

@@ -10,18 +10,18 @@ export function sizeParts(size: string): { label: string; value: string | null }
     return { label: es.product.oneSize(null), value: null };
   }
   return FITS_ALL.test(size.trim())
-    ? { label: es.product.oneSize(null), value: size.trim() }
+    ? { label: es.product.oneSize(null), value: displaySize(size.trim()) }
     : { label: es.catalog.sizeLabel, value: displaySize(size) };
 }
 
 /**
  * T-E7-139: a size as the shopper reads it, the same in the product's label, its fixed bar, the cart and the checkout:
- * "Talle único", "Talle único · Infantil/Adulto" or "Talle M". It reads the size alone, since a cart's item does not
+ * "Talle único", "Talle único · Chicos y grandes" or "Talle M". It reads the size alone, since a cart's item does not
  * know the other sizes of its product.
  */
 export function sizeText(size: string): string {
   if (isSingleValue(size)) {
     return es.product.oneSize(null);
   }
-  return FITS_ALL.test(size.trim()) ? es.product.oneSize(size.trim()) : es.product.sizeNamed(displaySize(size));
+  return FITS_ALL.test(size.trim()) ? es.product.oneSize(displaySize(size.trim())) : es.product.sizeNamed(displaySize(size));
 }

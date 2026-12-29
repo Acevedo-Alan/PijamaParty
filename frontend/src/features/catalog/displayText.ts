@@ -1,3 +1,5 @@
+import { es } from '../../i18n/es.ts';
+
 /**
  * T-E7-71: the catalog's names and sizes read alike however they were typed in the back office. Only the text the
  * shopper reads changes; the values sent to the server (a size in the filter's URL, the variant picked) stay as stored.
@@ -62,8 +64,19 @@ export function displayColor(color: string): string | null {
   return isSingleValue(color) ? null : color;
 }
 
-/** "Unico" in any case reads "Único"; a letter size ("s", "xl") is in capitals; any other stays as stored. */
+/** The size of the import that fits children and adults alike. */
+const WHOLE_FAMILY = /^infantil\s*\/\s*adulto$/i;
+
+/** A size as the shopper reads it: "Infantil/Adulto" is "Chicos y grandes" (T-E7-160); the rest, by its name. */
 export function displaySize(size: string): string {
+  return WHOLE_FAMILY.test(size.trim()) ? es.catalog.wholeFamilySize : plainSize(size);
+}
+
+/**
+ * The name of a size, also in the back office: "Unico" in any case reads "Único"; a letter size ("s", "xl") is in
+ * capitals; any other stays as stored.
+ */
+export function plainSize(size: string): string {
   const key = size.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
   if (isSingleValue(size)) {
     return 'Único';

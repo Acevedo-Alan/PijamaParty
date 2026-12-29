@@ -1,4 +1,4 @@
-import { displayColor, displaySize, isSingleValue } from '../catalog/displayText.ts';
+import { displayColor, plainSize, isSingleValue } from '../catalog/displayText.ts';
 import { sortBySize } from '../catalog/sizeGroups.ts';
 import { parseQuantity } from './adminInput.ts';
 import type { StockRow } from './stockApi.ts';
@@ -90,7 +90,7 @@ export function matches(product: StockProduct, search: string): boolean {
 
 /** "Talle 4", or "Único" alone. */
 export function sizeName(size: string): string {
-  return isSingleValue(size) ? displaySize(size) : `Talle ${displaySize(size)}`;
+  return isSingleValue(size) ? plainSize(size) : `Talle ${plainSize(size)}`;
 }
 
 /** The size and, when it tells it apart from another, the color: "Talle 4, Rosa". */

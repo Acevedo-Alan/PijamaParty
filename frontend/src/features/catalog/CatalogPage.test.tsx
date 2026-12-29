@@ -487,7 +487,7 @@ describe('catalog grid (UC-01)', () => {
     expect(short).not.toHaveAttribute('data-long');
     expect(long).toHaveAttribute('data-long');
     // Screen readers still hear "Talles: …" whole.
-    expect(long?.querySelector('.visually-hidden')).toHaveTextContent(es.catalog.lastSize('Infantil/Adulto'));
+    expect(long?.querySelector('.visually-hidden')).toHaveTextContent(es.catalog.lastSize(es.catalog.wholeFamilySize));
     // Mounted half over the photo: the row rises half its height; a plaque of cream, a thin bordó edge and fleurons.
     expect(catalogCss).toMatch(/\.card-meta \{[^}]*justify-content: center;[^}]*margin-top: calc\(var\(--space-3\) \* -1\);/);
     expect(catalogCss).toMatch(/\.card \.card-sizes \{[^}]*max-width: 92%;[^}]*border: 1px solid var\(--plaque-edge\);[^}]*background: var\(--bg\);/);

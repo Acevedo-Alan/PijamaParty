@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayProductName, displaySize } from './displayText.ts';
+import { displayProductName, displaySize, plainSize } from './displayText.ts';
 
 describe('the names and sizes the store shows (T-E7-71)', () => {
   it.each([
@@ -37,6 +37,7 @@ describe('the names and sizes the store shows (T-E7-71)', () => {
     expect(displaySize('xl')).toBe('XL');
     expect(displaySize('xxxl')).toBe('XXXL');
     expect(displaySize('12')).toBe('12');
-    expect(displaySize('Infantil/Adulto')).toBe('Infantil/Adulto');
+    expect(displaySize('infantil / Adulto')).toBe('Chicos y grandes');
+    expect(plainSize('Infantil/Adulto')).toBe('Infantil/Adulto');
   });
 });
