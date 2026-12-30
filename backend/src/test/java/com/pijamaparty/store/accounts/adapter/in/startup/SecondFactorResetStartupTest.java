@@ -1,6 +1,7 @@
 package com.pijamaparty.store.accounts.adapter.in.startup;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.pijamaparty.store.TestcontainersConfiguration;
 import com.pijamaparty.store.accounts.application.ResetAdministratorSecondFactor;
@@ -63,6 +64,13 @@ class SecondFactorResetStartupTest {
         new SecondFactorResetRunner(reset, true, "second@example.com").run(null);
         assertThat(withSecondFactor()).containsExactly("owner@example.com");
         assertThat(owner.queryForObject("select count(*) from admin_recovery_code", Integer.class)).isOne();
+
+        // Whatever goes wrong, such as a row changed by hand that the API cannot read, it starts and deletes nothing.
+        owner.update("update app_user set failed_login_attempts = 5 where email = 'second@example.com'");
+        assertThatCode(() -> new SecondFactorResetRunner(reset, true, "owner@example.com").run(null))
+            .doesNotThrowAnyException();
+        assertThat(output).contains("the reset of the second factor failed").doesNotContain("owner@example.com");
+        assertThat(withSecondFactor()).containsExactly("owner@example.com");
     }
 
     private List<String> withSecondFactor() {

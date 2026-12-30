@@ -38,6 +38,15 @@ class SecondFactorResetRunner implements ApplicationRunner {
         if (!requested) {
             return;
         }
+        try {
+            resetAndLog();
+        } catch (RuntimeException e) {
+            // The store sells without this; the transaction of the reset was rolled back.
+            log.error("ADMIN_RESET_SECOND_FACTOR is set but the reset of the second factor failed: nothing was reset.", e);
+        }
+    }
+
+    private void resetAndLog() {
         switch (CurrentActor.callAsSystem(() -> reset.execute(email))) {
             case ResetAdministratorSecondFactor.Result.Reset done -> log.warn(
                 "The administrator's second factor was reset (ADMIN_RESET_SECOND_FACTOR); the next sign-in enrolls "
