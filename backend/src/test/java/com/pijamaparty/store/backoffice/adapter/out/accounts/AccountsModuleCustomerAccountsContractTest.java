@@ -32,8 +32,11 @@ class AccountsModuleCustomerAccountsContractTest
         "{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private static final String INSERT_USER = """
         insert into app_user (id, email, email_verified, password_hash, name, role, phone, failed_login_attempts,
-                              created_at, updated_at)
-        values (?, ?, true, ?, ?, ?, ?, 0, ?, ?)
+                              created_at, updated_at, admin_state, admin_slot)
+        select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+        from (values (?::uuid, ?::text, true, ?::text, ?::text, ?::text, ?::text, 0, ?::timestamptz, ?::timestamptz))
+            v (id, email, email_verified, password_hash, name, role, phone, failed_login_attempts, created_at,
+               updated_at)
         """;
     private static final String INSERT_ADDRESS = """
         insert into address (id, user_id, street, street_number, floor, apartment, city, province, postal_code,

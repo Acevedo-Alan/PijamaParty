@@ -49,8 +49,11 @@ class JdbcCustomerPagesContractTest extends CustomerPagesContractTest<JdbcCustom
     protected void givenUser(UUID id, String name, String email, String role, Instant registeredAt) {
         owner.update("""
             insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                                  created_at, updated_at)
-            values (?, ?, true, ?, ?, ?, 0, ?, ?)
+                                  created_at, updated_at, admin_state, admin_slot)
+            select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+            from (values (?::uuid, ?::text, true, ?::text, ?::text, ?::text, 0, ?::timestamptz, ?::timestamptz))
+                v (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at,
+                   updated_at)
             """, id, email, PASSWORD_HASH, name, role, Timestamp.from(registeredAt), Timestamp.from(registeredAt));
     }
 

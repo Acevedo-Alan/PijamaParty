@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -32,8 +33,9 @@ class ActivityServicesTest {
 
     private final InMemoryActivityStore store = new InMemoryActivityStore();
     private final Clock clock = Clock.fixed(NOW, ARGENTINA);
+    private final InMemoryAdministratorNames names = new InMemoryAdministratorNames();
     private final ActivityLogService log = new ActivityLogService(store, () -> NEXT_ID, clock);
-    private final ListActivityService list = new ListActivityService(store, clock);
+    private final ListActivityService list = new ListActivityService(store, names, clock);
     private final PurgeOldActivityService purge = new PurgeOldActivityService(store, clock);
 
     // --- Recording ---
@@ -110,6 +112,24 @@ class ActivityServicesTest {
         assertThat(listed.entries()).containsExactly(lastMinuteOfOct15, firstMinuteOfOct1);
         assertThat(listed.entries()).doesNotContain(lastMinuteOfSept30, firstMinuteOfOct16, couponOnOct10);
         assertThat(listed.hasMore()).isFalse();
+    }
+
+    /** UC-37 (T-E8-57): the name is read with the entry, so the old ones carry it too without being touched. */
+    @Test
+    void givenEntriesOfTwoAdministrators_whenListed_thenEachHasTheNameOfWhoDidItAndOfWhoItWasAbout() {
+        UserId second = UserId.of(UUID.randomUUID());
+        UserId unknown = UserId.of(UUID.randomUUID());
+        names.add(ADMIN_ID, "Dueña");
+        names.add(second, "Socia");
+        store.save(new RecordedActivity(UUID.randomUUID(), NOW, new ActivityEntry(second, ActivityAction.PRODUCT_CREATED,
+            ActivitySubject.of(SubjectType.PRODUCT, UUID.randomUUID(), "Pijama"))));
+        store.save(new RecordedActivity(UUID.randomUUID(), NOW, new ActivityEntry(ADMIN_ID,
+            ActivityAction.ADMINISTRATOR_DISABLED, ActivitySubject.of(SubjectType.ADMINISTRATOR, unknown.value()))));
+
+        var listed = (ListActivity.Result.Listed) list.execute(
+            query(ADMIN, Optional.empty(), Optional.empty(), Optional.empty(), 0));
+
+        assertThat(listed.administrators()).containsOnly(Map.entry(ADMIN_ID, "Dueña"), Map.entry(second, "Socia"));
     }
 
     @Test

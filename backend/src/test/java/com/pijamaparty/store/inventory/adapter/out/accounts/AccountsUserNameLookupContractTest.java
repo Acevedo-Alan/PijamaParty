@@ -29,9 +29,12 @@ class AccountsUserNameLookupContractTest
     extends UserNameLookupContractTest<AccountsUserNameLookupContractTest.AsAdministrator> {
 
     private static final String INSERT_USER = """
-        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                              created_at, updated_at)
-        values (?, ?, true, '{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', ?, ?, 0, now(), now())
+        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at,
+                              updated_at, admin_state, admin_slot)
+        select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+        from (values (?::uuid, ?::text, true, '{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                      ?::text, ?::text, 0, now(), now()))
+            v (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at, updated_at)
         """;
 
     private static final UserId ADMIN = UserId.of(UUID.randomUUID());

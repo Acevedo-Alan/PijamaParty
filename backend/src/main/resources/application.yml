@@ -84,6 +84,8 @@ store:
     second-factor-key: ${SECOND_FACTOR_KEY:}
     # T-E1-16: true for one start after losing the phone and the recovery codes: deletes the second factor.
     reset-second-factor: ${ADMIN_RESET_SECOND_FACTOR:false}
+    # T-E8-56: whose, needed with more than one administrator; without it nothing is deleted then.
+    reset-second-factor-email: ${ADMIN_RESET_SECOND_FACTOR_EMAIL:}
   accounts:
     oauth2:
       # T-E4-14 (UC-27): sign-in with Google and Facebook. A provider is off while its client id is empty (its button is
@@ -235,6 +237,22 @@ store:
         methods: [PUT]
         keys: [user]
         capacity: 5
+        period: 15m
+      # UC-51 (T-E8-56): accepting the invitation of an administrator per IP. Its own bucket, so opening a link never
+      # uses up the attempts to sign in, nor the other way round
+      - name: admin-invitation
+        paths: [/api/admin/auth/invitation]
+        methods: [POST]
+        keys: [ip]
+        capacity: 10
+        period: 15m
+      # UC-51 (T-E8-56): inviting, resending, cancelling and disabling per user, in one bucket, for the guesses of the
+      # password and the code a stolen session could make
+      - name: admin-administrators
+        paths: [/api/admin/administrators, /api/admin/administrators/**]
+        methods: [POST]
+        keys: [user]
+        capacity: 10
         period: 15m
       # UC-19 (T-E4-10): registrations and password recoveries per IP, in one bucket; each one may send an email. The
       # email given for a provider account without one (UC-27, T-E4-14) may send one too

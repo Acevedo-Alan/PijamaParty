@@ -60,13 +60,13 @@ public abstract class UserStoreContractTest<T extends LoadUser & SaveUser> exten
         subject.save(saved);
         persistAndForget();
 
-        User loaded = subject.findAdministrator().orElseThrow();
+        User loaded = subject.findActiveAdministrators().getFirst();
         assertThat(loaded).usingRecursiveComparison().isEqualTo(saved);
         assertThat(loaded.secondFactor()).map(SecondFactor::lastStep).contains(57_000_000L);
     }
 
     @Test
-    void givenNoAdministrator_whenFindingIt_thenThereIsNone() {
-        assertThat(subject.findAdministrator()).isEmpty();
+    void givenNoAdministrator_whenFindingTheActiveOnes_thenThereIsNone() {
+        assertThat(subject.findActiveAdministrators()).isEmpty();
     }
 }

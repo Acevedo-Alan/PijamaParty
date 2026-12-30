@@ -1,7 +1,9 @@
 package com.pijamaparty.store.accounts.application;
 
+import com.pijamaparty.store.accounts.domain.Email;
 import com.pijamaparty.store.accounts.domain.User;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,12 +27,26 @@ class ResetAdministratorSecondFactorService implements ResetAdministratorSecondF
 
     @Override
     @Transactional
-    public Result execute() {
-        Optional<User> administrator = loadUser.findAdministrator();
-        if (administrator.isEmpty() || administrator.get().secondFactor().isEmpty()) {
+    public Result execute(String email) {
+        List<User> administrators = loadUser.findActiveAdministrators();
+        if (email != null && !email.isBlank()) {
+            Optional<Email> wanted = Email.parse(email);
+            return administrators.stream()
+                .filter(user -> wanted.equals(Optional.of(user.email())))
+                .findFirst()
+                .map(this::reset)
+                .orElseGet(Result.UnknownAdministrator::new);
+        }
+        if (administrators.size() > 1) {
+            return new Result.EmailNeeded();
+        }
+        return administrators.stream().findFirst().map(this::reset).orElseGet(Result.NothingToReset::new);
+    }
+
+    private Result reset(User user) {
+        if (user.secondFactor().isEmpty()) {
             return new Result.NothingToReset();
         }
-        User user = administrator.get();
         user.resetSecondFactor(clock.instant());
         saveUser.save(user);
         recoveryCodes.deleteAll(user.id());

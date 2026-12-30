@@ -1,6 +1,6 @@
 package com.pijamaparty.store.accounts.application;
 
-import com.pijamaparty.store.accounts.domain.UserRole;
+import com.pijamaparty.store.accounts.domain.User;
 import com.pijamaparty.store.platform.domain.Actor;
 import com.pijamaparty.store.platform.domain.Role;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ class GetCurrentAdministratorService implements GetCurrentAdministrator {
         }
         return actor.userId()
             .flatMap(users::findById)
-            .filter(user -> user.role() == UserRole.ADMIN)
+            .filter(User::isActiveAdministrator)
             .<Result>map(user -> new Result.Found(AdministratorView.of(user)))
             .orElseGet(Result.NotSignedIn::new);
     }

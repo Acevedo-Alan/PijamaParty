@@ -50,8 +50,11 @@ class JdbcCustomerCountsContractTest
         UUID id = UUID.randomUUID();
         owner.update("""
             insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                                  created_at, updated_at)
-            values (?, ?, true, ?, 'Cliente', ?, 0, ?, ?)
+                                  created_at, updated_at, admin_state, admin_slot)
+            select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+            from (values (?::uuid, ?::text, true, ?::text, 'Cliente', ?::text, 0, ?::timestamptz, ?::timestamptz))
+                v (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at,
+                   updated_at)
             """, id, id + "@example.com", PASSWORD_HASH, role, Timestamp.from(registeredAt),
             Timestamp.from(registeredAt));
     }

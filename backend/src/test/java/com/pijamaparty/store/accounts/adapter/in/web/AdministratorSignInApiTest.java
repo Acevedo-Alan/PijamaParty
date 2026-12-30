@@ -81,11 +81,11 @@ class AdministratorSignInApiTest {
     }
 
     @Test
-    void givenTheDeploymentSettings_whenTheBackendStarted_thenTheSingleAdministratorExistsWithAHashedPassword() {
-        var admin = owner.queryForMap("select email, name, role, password_hash from app_user");
+    void givenTheDeploymentSettings_whenTheBackendStarted_thenTheInitialAdministratorExistsWithAHashedPassword() {
+        var admin = owner.queryForMap("select email, name, role, password_hash, admin_state, admin_slot from app_user");
 
         assertThat(admin).containsEntry("email", "owner@example.com").containsEntry("name", "Dueña")
-            .containsEntry("role", "ADMIN");
+            .containsEntry("role", "ADMIN").containsEntry("admin_state", "ACTIVE").containsEntry("admin_slot", 1);
         assertThat((String) admin.get("password_hash")).startsWith("{bcrypt}$2").doesNotContain(PASSWORD);
     }
 
@@ -274,7 +274,7 @@ class AdministratorSignInApiTest {
     void givenALostPhoneAndLostCodes_whenTheSecondFactorIsReset_thenTheNextSignInEnrollsAgain() {
         enrolled();
 
-        assertThat(CurrentActor.callAsSystem(reset::execute))
+        assertThat(CurrentActor.callAsSystem(() -> reset.execute("")))
             .isEqualTo(new ResetAdministratorSecondFactor.Result.Reset());
 
         var browser = new Browser(http);

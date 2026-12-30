@@ -1,5 +1,6 @@
 package com.pijamaparty.store.accounts.adapter.out.persistence;
 
+import com.pijamaparty.store.accounts.domain.AdministratorState;
 import com.pijamaparty.store.accounts.domain.Email;
 import com.pijamaparty.store.accounts.domain.EncryptedSecret;
 import com.pijamaparty.store.accounts.domain.PasswordHash;
@@ -21,6 +22,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "app_user")
 class UserEntity {
+
+    private static final Short INITIAL_ADMINISTRATOR_SLOT = 1;
 
     @Id
     private UUID id;
@@ -58,6 +61,15 @@ class UserEntity {
     @Column(name = "totp_last_step")
     private Long totpLastStep;
 
+    /** V51; null for a customer. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "admin_state")
+    private AdministratorState adminState;
+
+    /** V51: only the initial administrator is inserted here, in place 1; UC-51 moves it in SQL, never this entity. */
+    @Column(name = "admin_slot", updatable = false)
+    private Short adminSlot;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -76,6 +88,8 @@ class UserEntity {
         entity.name = user.name();
         entity.phone = user.phone().orElse(null);
         entity.role = user.role();
+        entity.adminState = user.administratorState().orElse(null);
+        entity.adminSlot = user.isActiveAdministrator() ? INITIAL_ADMINISTRATOR_SLOT : null;
         entity.createdAt = user.createdAt();
         entity.copySignInStateFrom(user);
         return entity;
@@ -103,6 +117,6 @@ class UserEntity {
             passwordHash == null ? null : new PasswordHash(passwordHash), name, phone, role, failedLoginAttempts,
             lockedUntil, totpSecret == null ? null
                 : new SecondFactor(new EncryptedSecret(totpSecret), totpEnabledAt, totpLastStep),
-            createdAt, updatedAt);
+            adminState, createdAt, updatedAt);
     }
 }

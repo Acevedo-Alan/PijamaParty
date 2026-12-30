@@ -3,7 +3,6 @@ package com.pijamaparty.store.accounts.application;
 import com.pijamaparty.store.accounts.domain.SecondFactorCode;
 import com.pijamaparty.store.accounts.domain.TotpSecret;
 import com.pijamaparty.store.accounts.domain.User;
-import com.pijamaparty.store.accounts.domain.UserRole;
 import com.pijamaparty.store.activity.api.ActivityAction;
 import java.time.Clock;
 import java.time.Instant;
@@ -50,7 +49,7 @@ class ConfirmSecondFactorEnrollmentService implements ConfirmSecondFactorEnrollm
     private Result confirm(Optional<User> current, Command command, TotpSecret secret,
                            Optional<SecondFactorCode> code) {
         Instant now = clock.instant();
-        Optional<User> administrator = current.filter(user -> user.role() == UserRole.ADMIN);
+        Optional<User> administrator = current.filter(User::isActiveAdministrator);
         if (administrator.isEmpty()) {
             return new Result.NotPending();
         }

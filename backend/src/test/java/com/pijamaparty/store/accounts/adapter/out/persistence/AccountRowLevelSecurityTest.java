@@ -60,9 +60,11 @@ class AccountRowLevelSecurityTest {
 
     private static final String PASSWORD = "{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private static final String INSERT_USER = """
-        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                              created_at, updated_at)
-        values (?, ?, ?, ?, 'Test', ?, 0, now(), now())
+        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at,
+                              updated_at, admin_state, admin_slot)
+        select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+        from (values (?::uuid, ?::text, ?::boolean, ?::text, 'Test', ?::text, 0, now(), now()))
+            v (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at, updated_at)
         """;
     private static final String INSERT_ADDRESS = """
         insert into address (id, user_id, street, street_number, floor, apartment, city, province, postal_code,
@@ -278,7 +280,7 @@ class AccountRowLevelSecurityTest {
                 return sql.update(verify, CUSTOMER_B_ID.value());
             }))
             .as("customer B with A's token").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
         int verified = rls.as(consuming, sql -> {
             sql.update("update user_token set used_at = now() where token_hash = ?", token.hash());
             return sql.update(verify, CUSTOMER_A_ID.value());

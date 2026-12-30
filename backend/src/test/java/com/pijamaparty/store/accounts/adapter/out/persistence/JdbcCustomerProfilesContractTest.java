@@ -52,8 +52,12 @@ class JdbcCustomerProfilesContractTest
                              Instant registeredAt) {
         owner.update("""
             insert into app_user (id, email, email_verified, password_hash, name, role, phone, failed_login_attempts,
-                                  created_at, updated_at)
-            values (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                                  created_at, updated_at, admin_state, admin_slot)
+            select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+            from (values (?::uuid, ?::text, ?::boolean, ?::text, ?::text, ?::text, ?::text, 0, ?::timestamptz,
+                          ?::timestamptz))
+                v (id, email, email_verified, password_hash, name, role, phone, failed_login_attempts, created_at,
+                   updated_at)
             """, id, email, emailVerified, PASSWORD_HASH, name, role, phone, Timestamp.from(registeredAt),
             Timestamp.from(registeredAt));
     }

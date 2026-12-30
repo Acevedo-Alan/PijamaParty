@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * A customer or the administrator. Owns the sign-in lock rule of UC-04, which UC-19 applies to customers too: 5
+ * A customer or an administrator. Owns the sign-in lock rule of UC-04, which UC-19 applies to customers too: 5
  * consecutive failures lock the account for 15 minutes. Only consecutive failures count (a successful sign-in resets
  * them), and the failure that locks also resets the counter, so after the lock there are 5 attempts again. A wrong
  * second-factor code is a failure too. The administrator's second factor (T-E1-16) accepts each code once.
@@ -50,12 +50,13 @@ public final class User {
     private int failedSignInAttempts;
     private Instant lockedUntil;
     private SecondFactor secondFactor;
+    private AdministratorState administratorState;
     private final Instant createdAt;
     private Instant updatedAt;
 
     private User(UserId id, Email email, boolean emailVerified, PasswordHash passwordHash, String name, String phone,
                  UserRole role, int failedSignInAttempts, Instant lockedUntil, SecondFactor secondFactor,
-                 Instant createdAt, Instant updatedAt) {
+                 AdministratorState administratorState, Instant createdAt, Instant updatedAt) {
         this.id = Objects.requireNonNull(id, "id");
         this.email = Objects.requireNonNull(email, "email");
         this.emailVerified = emailVerified;
@@ -66,6 +67,7 @@ public final class User {
         this.failedSignInAttempts = failedSignInAttempts;
         this.lockedUntil = lockedUntil;
         this.secondFactor = secondFactor;
+        this.administratorState = administratorState;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
         if (!isValidName(name)) {
@@ -83,18 +85,35 @@ public final class User {
         if (secondFactor != null && role != UserRole.ADMIN) {
             throw new IllegalArgumentException("only the administrator has a second factor (T-E1-16)");
         }
+        if ((role == UserRole.ADMIN) != (administratorState != null)) {
+            throw new IllegalArgumentException("an administrator has a state, and only an administrator (UC-51)");
+        }
     }
 
-    /** UC-04: the single administrator, created from the deployment settings. */
+    /** UC-04: the initial administrator, created from the deployment settings; already active. */
     public static User newAdministrator(UserId id, Email email, String name, PasswordHash passwordHash, Instant now) {
         Objects.requireNonNull(passwordHash, "passwordHash");
-        return new User(id, email, true, passwordHash, name, null, UserRole.ADMIN, 0, null, null, now, now);
+        return new User(id, email, true, passwordHash, name, null, UserRole.ADMIN, 0, null, null,
+            AdministratorState.ACTIVE, now, now);
+    }
+
+    /**
+     * UC-51: an administrator invited from the back office. It cannot enter until it accepts.
+     *
+     * @param unusablePasswordHash the hash of a random password nobody knows
+     */
+    public static User newInvitedAdministrator(UserId id, Email email, String name, PasswordHash unusablePasswordHash,
+                                               Instant now) {
+        Objects.requireNonNull(unusablePasswordHash, "unusablePasswordHash");
+        return new User(id, email, false, unusablePasswordHash, name, null, UserRole.ADMIN, 0, null, null,
+            AdministratorState.INVITED, now, now);
     }
 
     /** UC-19: a customer who registers with a password; it signs in once its email is verified. */
     public static User newCustomer(UserId id, Email email, String name, PasswordHash passwordHash, Instant now) {
         Objects.requireNonNull(passwordHash, "passwordHash");
-        return new User(id, email, false, passwordHash, name, null, UserRole.CUSTOMER, 0, null, null, now, now);
+        return new User(id, email, false, passwordHash, name, null, UserRole.CUSTOMER, 0, null, null, null, now,
+            now);
     }
 
     /**
@@ -102,7 +121,8 @@ public final class User {
      * its email (Google); otherwise it waits for an email link, as a customer who registered.
      */
     public static User newExternalCustomer(UserId id, Email email, String name, boolean emailVerified, Instant now) {
-        return new User(id, email, emailVerified, null, name, null, UserRole.CUSTOMER, 0, null, null, now, now);
+        return new User(id, email, emailVerified, null, name, null, UserRole.CUSTOMER, 0, null, null, null, now,
+            now);
     }
 
     /**
@@ -120,24 +140,27 @@ public final class User {
         return name;
     }
 
-    /** Rebuilds a stored user without a phone or a second factor; only persistence adapters call it. */
+    /** Rebuilds a stored customer or active administrator without a phone or a second factor. */
     public static User restore(UserId id, Email email, boolean emailVerified, PasswordHash passwordHash, String name,
                                UserRole role, int failedSignInAttempts, Instant lockedUntil, Instant createdAt,
                                Instant updatedAt) {
-        return new User(id, email, emailVerified, passwordHash, name, null, role, failedSignInAttempts, lockedUntil,
-            null, createdAt, updatedAt);
+        return restore(id, email, emailVerified, passwordHash, name, null, role, failedSignInAttempts, lockedUntil,
+            null, role == UserRole.ADMIN ? AdministratorState.ACTIVE : null, createdAt, updatedAt);
     }
 
     /**
-     * Rebuilds a stored user with its phone and its second factor, if any; only persistence adapters call it.
+     * Rebuilds a stored user with its phone, its second factor and its state as administrator, if any; only persistence
+     * adapters call it.
      *
      * @param phone null for none
+     * @param administratorState null for a customer
      */
     public static User restore(UserId id, Email email, boolean emailVerified, PasswordHash passwordHash, String name,
                                String phone, UserRole role, int failedSignInAttempts, Instant lockedUntil,
-                               SecondFactor secondFactor, Instant createdAt, Instant updatedAt) {
+                               SecondFactor secondFactor, AdministratorState administratorState, Instant createdAt,
+                               Instant updatedAt) {
         return new User(id, email, emailVerified, passwordHash, name, phone, role, failedSignInAttempts, lockedUntil,
-            secondFactor, createdAt, updatedAt);
+            secondFactor, administratorState, createdAt, updatedAt);
     }
 
     public static boolean isValidName(String name) {
@@ -261,6 +284,26 @@ public final class User {
         updatedAt = now;
     }
 
+    /** UC-51: whether it enters the back office: an administrator neither invited nor disabled. */
+    public boolean isActiveAdministrator() {
+        return administratorState == AdministratorState.ACTIVE;
+    }
+
+    /**
+     * UC-51: the link of the invitation was opened with a password. The account becomes active and its email verified,
+     * because the link reached its inbox; the next sign-in enrolls the second factor.
+     */
+    public void acceptInvitation(PasswordHash newPasswordHash, Instant now) {
+        Objects.requireNonNull(newPasswordHash, "newPasswordHash");
+        if (administratorState != AdministratorState.INVITED) {
+            throw new IllegalStateException("only an invited administrator accepts an invitation");
+        }
+        passwordHash = newPasswordHash;
+        administratorState = AdministratorState.ACTIVE;
+        emailVerified = true;
+        updatedAt = now;
+    }
+
     /** Records a wrong password. Returns the end of the lock when this failure locks the account. */
     public Optional<Instant> registerFailedSignIn(Instant now) {
         if (isLockedAt(now)) {
@@ -316,8 +359,8 @@ public final class User {
      * Only the administrator, and only without a second factor.
      */
     public void enrollSecondFactor(EncryptedSecret secret, long step, Instant now) {
-        if (role != UserRole.ADMIN) {
-            throw new IllegalStateException("only the administrator has a second factor");
+        if (!isActiveAdministrator()) {
+            throw new IllegalStateException("only an active administrator has a second factor");
         }
         if (secondFactor != null) {
             throw new IllegalStateException("a second factor is already enrolled");
@@ -341,7 +384,7 @@ public final class User {
 
     public User copy() {
         return new User(id, email, emailVerified, passwordHash, name, phone, role, failedSignInAttempts, lockedUntil,
-            secondFactor, createdAt, updatedAt);
+            secondFactor, administratorState, createdAt, updatedAt);
     }
 
     public UserId id() {
@@ -370,6 +413,11 @@ public final class User {
 
     public UserRole role() {
         return role;
+    }
+
+    /** Empty for a customer. */
+    public Optional<AdministratorState> administratorState() {
+        return Optional.ofNullable(administratorState);
     }
 
     public int failedSignInAttempts() {

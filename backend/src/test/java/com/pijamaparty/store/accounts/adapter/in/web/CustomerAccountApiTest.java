@@ -80,7 +80,8 @@ class CustomerAccountApiTest {
     @AfterEach
     void cleanUp() {
         resend.reset();
-        owner.execute("truncate email_outbox, address, user_token, external_identity, pending_link, admin_recovery_code, app_user");
+        owner.execute("truncate email_outbox, address, user_token, external_identity, pending_link, "
+            + "admin_recovery_code, app_user");
         owner.update("delete from spring_session");
     }
 
@@ -207,9 +208,10 @@ class CustomerAccountApiTest {
     @Test
     void givenTheAdministratorsCredentials_whenSigningInAsACustomer_thenTheyAreInvalid() {
         owner.update("""
-            insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
+            insert into app_user (id, email, email_verified, password_hash, name, role, admin_state,
+                                  admin_slot, failed_login_attempts,
                                   created_at, updated_at)
-            values (?, 'owner@example.com', true, ?, 'Owner', 'ADMIN', 0, now(), now())
+            values (?, 'owner@example.com', true, ?, 'Owner', 'ADMIN', 'ACTIVE', 1, 0, now(), now())
             """, UUID.randomUUID(), passwords.hash("correct horse battery").value());
 
         ResponseEntity<String> login = signIn("owner@example.com", "correct horse battery");

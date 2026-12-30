@@ -4,7 +4,6 @@ import com.pijamaparty.store.accounts.domain.PasswordHash;
 import com.pijamaparty.store.accounts.domain.PasswordRules;
 import com.pijamaparty.store.accounts.domain.SecondFactorCode;
 import com.pijamaparty.store.accounts.domain.User;
-import com.pijamaparty.store.accounts.domain.UserRole;
 import com.pijamaparty.store.activity.api.ActivityAction;
 import com.pijamaparty.store.platform.domain.Role;
 import com.pijamaparty.store.platform.domain.UserId;
@@ -54,7 +53,7 @@ class ChangeAdministratorPasswordService implements ChangeAdministratorPassword 
             return new Result.InvalidPassword(violation.get());
         }
         UserId id = command.actor().userId().get();
-        Optional<User> administrator = signIns.find(id).filter(ChangeAdministratorPasswordService::isAdministrator);
+        Optional<User> administrator = signIns.find(id).filter(User::isActiveAdministrator);
         if (administrator.isEmpty()) {
             return new Result.NotSignedIn();
         }
@@ -81,7 +80,7 @@ class ChangeAdministratorPasswordService implements ChangeAdministratorPassword 
     /** @return why the code does not serve; empty when it was right and is now spent */
     private Optional<Result> spendCode(Optional<User> current, Optional<SecondFactorCode> code) {
         Instant now = clock.instant();
-        Optional<User> administrator = current.filter(ChangeAdministratorPasswordService::isAdministrator);
+        Optional<User> administrator = current.filter(User::isActiveAdministrator);
         if (administrator.isEmpty()) {
             return Optional.of(new Result.NotSignedIn());
         }
@@ -95,7 +94,7 @@ class ChangeAdministratorPasswordService implements ChangeAdministratorPassword 
     }
 
     private Result replace(Optional<User> current, PasswordHash checked, PasswordHash replacement) {
-        Optional<User> administrator = current.filter(ChangeAdministratorPasswordService::isAdministrator);
+        Optional<User> administrator = current.filter(User::isActiveAdministrator);
         if (administrator.isEmpty()) {
             return new Result.NotSignedIn();
         }
@@ -107,9 +106,5 @@ class ChangeAdministratorPasswordService implements ChangeAdministratorPassword 
         user.changePassword(replacement, clock.instant());
         activity.record(AdministratorEntries.entry(user.id(), ActivityAction.ADMIN_PASSWORD_CHANGED));
         return new Result.Changed();
-    }
-
-    private static boolean isAdministrator(User user) {
-        return user.role() == UserRole.ADMIN;
     }
 }

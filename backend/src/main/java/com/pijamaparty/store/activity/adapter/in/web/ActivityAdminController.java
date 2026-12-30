@@ -2,11 +2,13 @@ package com.pijamaparty.store.activity.adapter.in.web;
 
 import com.pijamaparty.store.activity.api.ActivityAction;
 import com.pijamaparty.store.activity.api.ActivityArea;
+import com.pijamaparty.store.activity.api.ActivitySubject;
 import com.pijamaparty.store.activity.api.FieldChange;
 import com.pijamaparty.store.activity.api.SubjectType;
 import com.pijamaparty.store.activity.application.ListActivity;
 import com.pijamaparty.store.activity.application.RecordedActivity;
 import com.pijamaparty.store.platform.domain.Actor;
+import com.pijamaparty.store.platform.domain.UserId;
 import com.pijamaparty.store.platform.persistence.CurrentActor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -18,6 +20,7 @@ import jakarta.validation.constraints.Min;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -60,7 +63,8 @@ class ActivityAdminController {
                            @RequestParam(defaultValue = "0") @Min(0) @Max(MAX_PAGE) int page) {
         return switch (list.execute(new ListActivity.Query(actor(), area, from, to, page))) {
             case ListActivity.Result.Listed listed -> ResponseEntity.ok(new ActivityPageResponse(
-                listed.entries().stream().map(ActivityEntryResponse::of).toList(), listed.hasMore()));
+                listed.entries().stream()
+                    .map(entry -> ActivityEntryResponse.of(entry, listed.administrators())).toList(), listed.hasMore()));
             case ListActivity.Result.InvalidPeriod invalid -> invalidPeriod();
             case ListActivity.Result.Forbidden forbidden -> forbidden();
         };
@@ -82,16 +86,29 @@ class ActivityAdminController {
 
     record ActivityPageResponse(List<ActivityEntryResponse> items, boolean hasMore) {}
 
-    /** @param changes the changed fields in the order the use case recorded them; empty when the action says it all */
-    record ActivityEntryResponse(UUID id, Instant occurredAt, ActivityArea area, ActivityAction action,
-                                 ActivitySubjectResponse subject, List<ActivityChangeResponse> changes) {
+    /**
+     * @param administrator the name of who did it; null when its account no longer exists
+     * @param changes the changed fields in the order the use case recorded them; empty when the action says it all
+     */
+    record ActivityEntryResponse(UUID id, Instant occurredAt, @Schema(nullable = true) String administrator,
+                                 ActivityArea area, ActivityAction action, ActivitySubjectResponse subject,
+                                 List<ActivityChangeResponse> changes) {
 
-        static ActivityEntryResponse of(RecordedActivity activity) {
+        static ActivityEntryResponse of(RecordedActivity activity, Map<UserId, String> administrators) {
             var entry = activity.entry();
-            return new ActivityEntryResponse(activity.id(), activity.occurredAt(), entry.action().area(),
-                entry.action(), new ActivitySubjectResponse(entry.subject().type(),
-                    entry.subject().id().orElse(null), entry.subject().label().orElse(null)),
+            return new ActivityEntryResponse(activity.id(), activity.occurredAt(),
+                administrators.get(entry.administrator()), entry.action().area(), entry.action(),
+                new ActivitySubjectResponse(entry.subject().type(), entry.subject().id().orElse(null),
+                    label(entry.subject(), administrators)),
                 entry.changes().stream().map(ActivityChangeResponse::of).toList());
+        }
+
+        /** The log never stores a name (R-05): the one of an administrator is the one it has now. */
+        private static String label(ActivitySubject subject, Map<UserId, String> administrators) {
+            if (subject.type() == SubjectType.ADMINISTRATOR) {
+                return subject.id().map(UserId::of).map(administrators::get).orElse(null);
+            }
+            return subject.label().orElse(null);
         }
     }
 

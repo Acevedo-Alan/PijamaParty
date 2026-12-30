@@ -2,7 +2,6 @@ package com.pijamaparty.store.accounts.application;
 
 import com.pijamaparty.store.accounts.domain.Email;
 import com.pijamaparty.store.accounts.domain.User;
-import com.pijamaparty.store.accounts.domain.UserRole;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -30,7 +29,7 @@ class SignInAdministratorService implements SignInAdministrator {
     public Result execute(Command command) {
         String password = command.password() == null ? "" : command.password();
         Optional<Email> email = Email.parse(command.email());
-        Optional<User> administrator = email.flatMap(users::find).filter(user -> user.role() == UserRole.ADMIN);
+        Optional<User> administrator = email.flatMap(users::find).filter(User::isActiveAdministrator);
         if (administrator.isEmpty()) {
             passwords.matches(password, passwords.decoy());
             return new Result.InvalidCredentials();
@@ -45,7 +44,7 @@ class SignInAdministratorService implements SignInAdministrator {
     /** Under the row lock: another attempt may have locked the account while the password was being checked. */
     private Result record(Optional<User> current, boolean passwordMatches) {
         Instant now = clock.instant();
-        Optional<User> administrator = current.filter(user -> user.role() == UserRole.ADMIN);
+        Optional<User> administrator = current.filter(User::isActiveAdministrator);
         if (administrator.isEmpty()) {
             return new Result.InvalidCredentials();
         }

@@ -1,7 +1,9 @@
 package com.pijamaparty.store.accounts.adapter.out.persistence;
 
+import com.pijamaparty.store.accounts.domain.AdministratorState;
 import com.pijamaparty.store.accounts.domain.UserRole;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,5 +24,5 @@ interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
 
     boolean existsByRole(UserRole role);
 
-    Optional<UserEntity> findByRole(UserRole role);
+    List<UserEntity> findByAdminStateOrderById(AdministratorState state);
 }

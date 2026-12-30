@@ -50,6 +50,15 @@ class AdminWriteActivityTest {
             new Records(ActivityAction.ADMIN_SIGNED_IN, ActivityAction.SECOND_FACTOR_ENROLLED)),
         Map.entry("PUT /api/admin/auth/password", new Records(ActivityAction.ADMIN_PASSWORD_CHANGED)),
         Map.entry("POST /api/admin/auth/logout", new Exempt("ends the session; changes nothing of the store")),
+        // UC-51.
+        Map.entry("POST /api/admin/administrators", new Records(ActivityAction.ADMINISTRATOR_INVITED)),
+        Map.entry("POST /api/admin/administrators/{id}/invitation",
+            new Records(ActivityAction.ADMINISTRATOR_INVITED, ActivityAction.ADMINISTRATOR_INVITATION_RESENT)),
+        Map.entry("POST /api/admin/administrators/{id}/invitation/cancellation",
+            new Records(ActivityAction.ADMINISTRATOR_INVITATION_CANCELLED)),
+        Map.entry("POST /api/admin/administrators/{id}/deactivation",
+            new Records(ActivityAction.ADMINISTRATOR_DISABLED)),
+        Map.entry("POST /api/admin/auth/invitation", new Records(ActivityAction.ADMINISTRATOR_INVITATION_ACCEPTED)),
         // UC-46: what the setup guide shows the owner, not the store, as the summary's 5-minute switch.
         Map.entry("PUT /api/admin/setup-guide/omitted/{item}",
             new Exempt("omits an item of the setup guide; changes nothing of the store")),

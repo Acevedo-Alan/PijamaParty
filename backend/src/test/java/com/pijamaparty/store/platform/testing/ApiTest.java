@@ -23,7 +23,8 @@ import org.springframework.test.context.TestConstructor;
 @Documented
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, MercadoPagoStubConfiguration.class, ResendStubConfiguration.class})
+@Import({TestcontainersConfiguration.class, MercadoPagoStubConfiguration.class, ResendStubConfiguration.class,
+    UnsavedAdministratorsConfiguration.class})
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 public @interface ApiTest {
 }

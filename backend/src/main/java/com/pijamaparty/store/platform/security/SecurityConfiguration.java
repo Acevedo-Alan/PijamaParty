@@ -13,6 +13,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -33,7 +34,8 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, List<HttpAuthorizationRules> rules,
                                             ObjectMapper objectMapper, CsrfTokenRepository csrfTokens,
-                                            SecurityContextRepository contexts, ObjectProvider<SignInFlows> signInFlows)
+                                            SecurityContextRepository contexts, ObjectProvider<SignInFlows> signInFlows,
+                                            ActiveAdministrators administrators)
         throws Exception {
         var problemJson = new ProblemJsonSecurityHandler(objectMapper);
         http
@@ -51,6 +53,8 @@ public class SecurityConfiguration {
             .exceptionHandling(exceptions -> exceptions
                 .authenticationEntryPoint(problemJson)
                 .accessDeniedHandler(problemJson))
+            // UC-51: before the anonymous authentication, which then stands in for a session that ends here.
+            .addFilterBefore(new ActiveAdministratorFilter(administrators), AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(authorize -> {
                 rules.forEach(rule -> rule.configure(authorize));
                 authorize.anyRequest().authenticated();

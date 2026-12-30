@@ -5,13 +5,15 @@ import com.pijamaparty.store.accounts.domain.User;
 import com.pijamaparty.store.accounts.domain.UserRole;
 import com.pijamaparty.store.platform.domain.UserId;
 import com.pijamaparty.store.platform.testing.InMemoryStore;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 /**
- * Fake of the read/write pair {@link LoadUser} and {@link SaveUser}, of {@link FindUserByEmail} and of
+ * Fake of {@link LoadUser}, {@link LockUser} and {@link SaveUser}, of {@link FindUserByEmail} and of
  * {@link AddExternalCustomers}, over the same users.
  */
-public class InMemoryUserStore implements LoadUser, SaveUser, FindUserByEmail, AddExternalCustomers {
+public class InMemoryUserStore implements LoadUser, LockUser, SaveUser, FindUserByEmail, AddExternalCustomers {
 
     private final InMemoryStore<UserId, User> users = InMemoryStore.copying(User::id, User::copy);
 
@@ -26,8 +28,19 @@ public class InMemoryUserStore implements LoadUser, SaveUser, FindUserByEmail, A
     }
 
     @Override
-    public Optional<User> findAdministrator() {
-        return users.findAll(user -> user.role() == UserRole.ADMIN).stream().findFirst();
+    public Optional<User> lock(UserId id) {
+        return users.findById(id);
+    }
+
+    @Override
+    public List<User> findActiveAdministrators() {
+        return users.findAll(User::isActiveAdministrator).stream()
+            .sorted(Comparator.comparing(user -> user.id().value())).toList();
+    }
+
+    /** In any state, for {@link InMemoryAdministratorTeams}. */
+    List<User> administrators() {
+        return users.findAll(user -> user.role() == UserRole.ADMIN);
     }
 
     @Override

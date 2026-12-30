@@ -11,6 +11,7 @@ import com.pijamaparty.store.platform.domain.Actor;
 import com.pijamaparty.store.platform.domain.UserId;
 import com.pijamaparty.store.platform.persistence.CurrentActor;
 import com.pijamaparty.store.platform.testing.ApiTest;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -85,8 +86,9 @@ class JpaUserStoreContractTest extends UserStoreContractTest<JpaUserStoreContrac
         }
 
         @Override
-        public Optional<User> findAdministrator() {
-            return CurrentActor.callAsSystem(() -> transactions.execute(status -> adapter.findAdministrator()));
+        public List<User> findActiveAdministrators() {
+            return CurrentActor.callAsSystem(() -> transactions.execute(status ->
+                adapter.findActiveAdministrators()));
         }
 
         @Override

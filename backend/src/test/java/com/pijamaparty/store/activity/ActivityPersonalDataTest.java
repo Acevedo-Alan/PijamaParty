@@ -3,7 +3,13 @@ package com.pijamaparty.store.activity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pijamaparty.store.TestcontainersConfiguration;
+import com.pijamaparty.store.accounts.api.AdministratorInvitationLinks;
+import com.pijamaparty.store.accounts.application.AcceptAdministratorInvitation;
+import com.pijamaparty.store.accounts.application.CancelAdministratorInvitation;
 import com.pijamaparty.store.accounts.application.ChangeAdministratorPassword;
+import com.pijamaparty.store.accounts.application.DisableAdministrator;
+import com.pijamaparty.store.accounts.application.InviteAdministrator;
+import com.pijamaparty.store.accounts.application.InviteAdministratorAgain;
 import com.pijamaparty.store.accounts.application.ConfirmSecondFactorEnrollment;
 import com.pijamaparty.store.accounts.application.StartSecondFactorEnrollment;
 import com.pijamaparty.store.accounts.application.PasswordHasher;
@@ -131,6 +137,7 @@ class ActivityPersonalDataTest {
     private final List<String> neverRecorded = new ArrayList<>();
     private final Catalog catalog;
     private final BackOffice backOffice;
+    private final Team team;
     private final JdbcTemplate owner;
     private final Path uploads;
     private ProductView product;
@@ -139,10 +146,11 @@ class ActivityPersonalDataTest {
     private final GetCustomerProfile getCustomerProfile;
     private UUID customer;
 
-    ActivityPersonalDataTest(Catalog catalog, BackOffice backOffice, GetCustomerProfile getCustomerProfile,
+    ActivityPersonalDataTest(Catalog catalog, BackOffice backOffice, Team team, GetCustomerProfile getCustomerProfile,
                              PostgreSQLContainer<?> postgres, @Value("${store.images.uploads-dir}") Path uploads) {
         this.catalog = catalog;
         this.backOffice = backOffice;
+        this.team = team;
         this.getCustomerProfile = getCustomerProfile;
         this.owner = new JdbcTemplate(new DriverManagerDataSource(postgres.getJdbcUrl(), "tienda_owner",
             TestcontainersConfiguration.OWNER_PASSWORD));
@@ -354,6 +362,45 @@ class ActivityPersonalDataTest {
         backOffice.verifySecondFactor.execute(new VerifySecondFactor.Command(administrator,
             enrolled.recoveryCodes().getFirst()));
         changePassword(administrator, enrolled.recoveryCodes().get(1));
+        runAdministratorActions(administrator, enrolled.recoveryCodes().subList(2, 7));
+    }
+
+    /** UC-51: one invitation resent and cancelled, and another accepted by somebody who is then disabled. */
+    private void runAdministratorActions(UserId administrator, List<String> codes) {
+        String before = owner.queryForObject("select password_hash from app_user where id = ?", String.class,
+            administrator.value());
+        String password = "the passphrase of the team";
+        neverRecorded.addAll(List.of(password, "Socia", "socia@example.com"));
+        neverRecorded.addAll(codes);
+        owner.update("update app_user set password_hash = ? where id = ?", team.passwords.hash(password).value(),
+            administrator.value());
+        Actor actor = Actor.admin(administrator);
+        try {
+            CurrentActor.runAs(actor, () -> {
+                UserId cancelled = invite(actor, password, codes.get(0));
+                assertThat(team.inviteAgain.execute(new InviteAdministratorAgain.Command(actor, cancelled, password,
+                    codes.get(1)))).isEqualTo(new InviteAdministratorAgain.Result.Invited());
+                assertThat(team.cancel.execute(new CancelAdministratorInvitation.Command(actor, cancelled, password,
+                    codes.get(2)))).isEqualTo(new CancelAdministratorInvitation.Result.Cancelled());
+            });
+            UserId second = CurrentActor.callAs(actor, () -> invite(actor, password, codes.get(3)));
+            String token = CurrentActor.callAsSystem(() -> team.links.issue(second.value())).orElseThrow().token()
+                .value();
+            neverRecorded.add(token);
+            assertThat(CurrentActor.callAsSystem(() -> team.accept.execute(
+                new AcceptAdministratorInvitation.Command(token, password))))
+                .isEqualTo(new AcceptAdministratorInvitation.Result.Accepted());
+            CurrentActor.runAs(actor, () -> assertThat(team.disable.execute(new DisableAdministrator.Command(actor,
+                second, password, codes.get(4)))).isEqualTo(new DisableAdministrator.Result.Disabled()));
+        } finally {
+            owner.update("delete from app_user where email = 'socia@example.com'");
+            owner.update("update app_user set password_hash = ? where id = ?", before, administrator.value());
+        }
+    }
+
+    private UserId invite(Actor actor, String password, String code) {
+        return ((InviteAdministrator.Result.Invited) team.invite.execute(new InviteAdministrator.Command(actor, "Socia",
+            "socia@example.com", password, code))).id();
     }
 
     /** T-E1-25: as the administrator itself; the database is shared, so its password goes back to what it was. */
@@ -380,9 +427,10 @@ class ActivityPersonalDataTest {
         List<UUID> existing = owner.queryForList("select id from app_user where role = 'ADMIN'", UUID.class);
         if (existing.isEmpty()) {
             owner.update("""
-                insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
+                insert into app_user (id, email, email_verified, password_hash, name, role, admin_state,
+                                      admin_slot, failed_login_attempts,
                                       created_at, updated_at)
-                values (?, 'duena@example.com', true, ?, 'Dueña', 'ADMIN', 0, now(), now())
+                values (?, 'duena@example.com', true, ?, 'Dueña', 'ADMIN', 'ACTIVE', 1, 0, now(), now())
                 """, RlsPolicyTester.ADMIN_ID.value(), UNUSED_PASSWORD_HASH);
             administratorAdded = true;
         }
@@ -455,8 +503,20 @@ class ActivityPersonalDataTest {
                       ChangeAdministratorPassword changePassword, PasswordHasher passwords) {
     }
 
+    record Team(InviteAdministrator invite, InviteAdministratorAgain inviteAgain, CancelAdministratorInvitation cancel,
+                AcceptAdministratorInvitation accept, DisableAdministrator disable, AdministratorInvitationLinks links,
+                PasswordHasher passwords) {
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class FakeImageProcessor {
+
+        @Bean
+        Team team(InviteAdministrator invite, InviteAdministratorAgain inviteAgain, CancelAdministratorInvitation cancel,
+                  AcceptAdministratorInvitation accept, DisableAdministrator disable,
+                  AdministratorInvitationLinks links, PasswordHasher passwords) {
+            return new Team(invite, inviteAgain, cancel, accept, disable, links, passwords);
+        }
 
         @Bean
         @Primary

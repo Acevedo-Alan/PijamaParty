@@ -48,12 +48,13 @@ class SendNextEmailServiceTest {
     private final InMemoryEmailComposer passwordReset = new InMemoryEmailComposer(EmailType.PASSWORD_RESET);
     private final InMemoryEmailComposer linkConfirmation = new InMemoryEmailComposer(EmailType.LINK_CONFIRMATION);
     private final InMemoryEmailComposer linkAttemptNotice = new InMemoryEmailComposer(EmailType.LINK_ATTEMPT_NOTICE);
+    private final InMemoryEmailComposer adminInvitation = new InMemoryEmailComposer(EmailType.ADMIN_INVITATION);
     private final InMemoryEmailSender sender = new InMemoryEmailSender();
     private final ClaimNextEmailService claims = new ClaimNextEmailService(outbox, outbox, clock);
     private final SendNextEmailService service =
         new SendNextEmailService(claims, outbox,
             List.of(buyer, admin, withdrawalBuyer, withdrawalAdmin, emailVerification, passwordReset,
-                linkConfirmation, linkAttemptNotice),
+                linkConfirmation, linkAttemptNotice, adminInvitation),
             sender, clock);
     private final UUID order = UUID.randomUUID();
 

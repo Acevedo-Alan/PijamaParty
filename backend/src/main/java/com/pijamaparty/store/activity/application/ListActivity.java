@@ -2,8 +2,10 @@ package com.pijamaparty.store.activity.application;
 
 import com.pijamaparty.store.activity.api.ActivityArea;
 import com.pijamaparty.store.platform.domain.Actor;
+import com.pijamaparty.store.platform.domain.UserId;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -38,11 +40,16 @@ public interface ListActivity {
 
     sealed interface Result {
 
-        /** @param entries the page asked for; empty past the last one */
-        record Listed(List<RecordedActivity> entries, boolean hasMore) implements Result {
+        /**
+         * @param entries the page asked for; empty past the last one
+         * @param administrators the names of the administrators in it, of who acted and of whom it was about
+         */
+        record Listed(List<RecordedActivity> entries, boolean hasMore, Map<UserId, String> administrators)
+            implements Result {
 
             public Listed {
                 entries = List.copyOf(entries);
+                administrators = Map.copyOf(administrators);
             }
         }
 

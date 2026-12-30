@@ -37,9 +37,11 @@ class AccountSchemaTest {
     private static final String PASSWORD = "{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private static final String OTHER_PASSWORD = "{bcrypt}$2a$12$bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     private static final String INSERT_USER = """
-        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                              created_at, updated_at)
-        values (?, ?, ?, ?, 'Test', ?, 0, now(), now())
+        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at,
+                              updated_at, admin_state, admin_slot)
+        select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+        from (values (?::uuid, ?::text, ?::boolean, ?::text, 'Test', ?::text, 0, now(), now()))
+            v (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at, updated_at)
         """;
     private static final String INSERT_ADDRESS = """
         insert into address (id, user_id, street, street_number, floor, apartment, city, province, postal_code,
@@ -349,14 +351,14 @@ class AccountSchemaTest {
 
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(VERIFY_AND_DROP_PASSWORD, CUSTOMER_A_ID.value())))
             .as("without the token").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> {
                 bindAccountToken(sql, LINK_HASH);
                 sql.update("update user_token set used_at = now() where token_hash = ?", LINK_HASH);
                 return sql.update(VERIFY_AND_DROP_PASSWORD, CUSTOMER_B_ID.value());
             }))
             .as("another customer's").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
 
         int verified = rls.as(SYSTEM, sql -> {
             bindAccountToken(sql, LINK_HASH);
@@ -389,10 +391,10 @@ class AccountSchemaTest {
 
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(VERIFY_AND_DROP_PASSWORD, CUSTOMER_A_ID.value())))
             .as("Facebook does not vouch for the email").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(VERIFY_AND_DROP_PASSWORD, CUSTOMER_B_ID.value())))
             .as("a Google account with another email").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
 
         // Linking Google to an already verified account keeps its password.
         owner.update("update app_user set email_verified = true where id = ?", CUSTOMER_B_ID.value());
@@ -401,7 +403,7 @@ class AccountSchemaTest {
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(
                 "update app_user set password_hash = null where id = ?", CUSTOMER_B_ID.value())))
             .as("the password of a verified account").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
     }
 
     @Test
@@ -443,27 +445,27 @@ class AccountSchemaTest {
 
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(verify, CUSTOMER_A_ID.value())))
             .as("without a token in the context").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> {
                 bindAccountToken(sql, VERIFICATION_HASH);
                 return sql.update(verify, CUSTOMER_A_ID.value());
             }))
             .as("with the token unused").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> {
                 bindAccountToken(sql, VERIFICATION_HASH);
                 sql.update("update user_token set used_at = now() where token_hash = ?", VERIFICATION_HASH);
                 return sql.update(verify, CUSTOMER_B_ID.value());
             }))
             .as("with another user's token").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> {
                 bindAccountToken(sql, RESET_HASH);
                 sql.update("update user_token set used_at = now() where token_hash = ?", RESET_HASH);
                 return sql.update(verify, CUSTOMER_A_ID.value());
             }))
             .as("with another user's reset token").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
     }
 
     @Test
@@ -487,7 +489,7 @@ class AccountSchemaTest {
 
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(reset, OTHER_PASSWORD, CUSTOMER_A_ID.value())))
             .as("without a token in the context").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
 
         int replaced = rls.as(SYSTEM, sql -> {
             bindAccountToken(sql, RESET_HASH);
@@ -502,7 +504,7 @@ class AccountSchemaTest {
                     CUSTOMER_A_ID.value());
             }))
             .as("the email, even with the token").isInstanceOf(DataAccessException.class)
-            .hasStackTraceContaining("verify an email or reset a password with its token");
+            .hasStackTraceContaining("verify an email, reset a password or accept an invitation with its token");
     }
 
     @Test

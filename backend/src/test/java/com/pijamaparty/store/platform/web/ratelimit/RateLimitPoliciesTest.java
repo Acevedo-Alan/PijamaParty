@@ -82,6 +82,23 @@ class RateLimitPoliciesTest {
     }
 
     @Test
+    void givenTenInvitationLinksFromOneIp_whenAnotherArrives_thenItGets429AndTheSignInKeepsItsOwnAttempts() {
+        String body = "{\"token\":\"nope\",\"password\":\"a long enough password\"}";
+        for (int i = 1; i <= 10; i++) {
+            assertThat(post("/api/admin/auth/invitation", "192.0.2.160", body).getStatusCode())
+                .as("attempt %d", i).isEqualTo(HttpStatus.GONE);
+        }
+
+        assertLimited(post("/api/admin/auth/invitation", "192.0.2.160", body), 90);
+        for (int i = 1; i <= 5; i++) {
+            assertThat(signIn("192.0.2.160", "invited" + i + "@example.com").getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+        assertLimited(signIn("192.0.2.160", "invited6@example.com"));
+        assertThat(post("/api/admin/auth/invitation", "192.0.2.161", body).getStatusCode()).isEqualTo(HttpStatus.GONE);
+    }
+
+    @Test
     void givenFiveSignInAttemptsInAMinuteForOneAccountFromManyIps_whenAnotherArrives_thenItGets429() {
         for (int i = 1; i <= 5; i++) {
             String sameAccount = i % 2 == 0 ? "Target@Example.com" : " target@example.com ";

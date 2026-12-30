@@ -16,7 +16,11 @@ final class AdministratorEntries {
     }
 
     static ActivityEntry entry(UserId administrator, ActivityAction action) {
-        return new ActivityEntry(administrator, action,
-            ActivitySubject.of(SubjectType.ADMINISTRATOR, administrator.value()));
+        return entry(administrator, action, administrator);
+    }
+
+    /** UC-51: what {@code actor} did to another administrator. */
+    static ActivityEntry entry(UserId actor, ActivityAction action, UserId administrator) {
+        return new ActivityEntry(actor, action, ActivitySubject.of(SubjectType.ADMINISTRATOR, administrator.value()));
     }
 }

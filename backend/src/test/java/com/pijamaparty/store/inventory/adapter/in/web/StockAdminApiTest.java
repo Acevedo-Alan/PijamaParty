@@ -71,16 +71,18 @@ class StockAdminApiTest {
         variant = UUID.randomUUID();
         app.update("insert into stock_level (variant_id, on_hand, updated_at) values (?, 0, now())", variant);
         owner.update("""
-            insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
+            insert into app_user (id, email, email_verified, password_hash, name, role, admin_state,
+                                  admin_slot, failed_login_attempts,
                                   created_at, updated_at)
             values (?, 'owner@example.com', true, '{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-                    'Dueña', 'ADMIN', 0, now(), now())
+                    'Dueña', 'ADMIN', 'ACTIVE', 1, 0, now(), now())
             """, ADMIN_ID.value());
     }
 
     @AfterEach
     void cleanUp() {
-        owner.execute("truncate stock_movement, stock_level, address, user_token, external_identity, pending_link, admin_recovery_code, app_user");
+        owner.execute("truncate stock_movement, stock_level, address, user_token, external_identity, pending_link, "
+            + "admin_recovery_code, app_user");
     }
 
     @Test
@@ -104,6 +106,25 @@ class StockAdminApiTest {
             .andExpect(jsonPath("$.items[0].userId").value(ADMIN_ID.toString()))
             .andExpect(jsonPath("$.items[0].userName").value("Dueña"))
             .andExpect(jsonPath("$.items[0].createdAt", notNullValue()));
+    }
+
+    /** T-E8-57: also when who made it no longer enters. */
+    @Test
+    void givenAMovementOfAnotherAdministratorThatWasDisabled_whenListed_thenItsNameIsStillShown() throws Exception {
+        UserId second = UserId.of(UUID.randomUUID());
+        owner.update("""
+            insert into app_user (id, email, email_verified, password_hash, name, role, admin_state,
+                                  failed_login_attempts, created_at, updated_at)
+            values (?, 'second@example.com', true, '{bcrypt}$2a$12$' || repeat('a', 53), 'Socia', 'ADMIN', 'DISABLED', 0,
+                    now(), now())
+            """, second.value());
+        owner.update("""
+            insert into stock_movement (id, variant_id, quantity, type, user_id, adjustment_key, created_at)
+            values (gen_random_uuid(), ?, 4, 'INITIAL_LOAD', ?, gen_random_uuid(), now())
+            """, variant, second.value());
+
+        mvc.perform(get("/api/admin/variants/" + variant + "/stock-movements").with(ADMIN))
+            .andExpect(jsonPath("$.items[0].userName").value("Socia"));
     }
 
     @Test

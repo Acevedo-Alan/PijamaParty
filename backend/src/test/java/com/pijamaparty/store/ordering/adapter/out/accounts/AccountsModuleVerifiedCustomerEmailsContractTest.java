@@ -76,8 +76,11 @@ class AccountsModuleVerifiedCustomerEmailsContractTest
         UserId user = UserId.of(UUID.randomUUID());
         owner.update("""
             insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                                  created_at, updated_at)
-            values (?, ?, ?, ?, 'Ana', ?, 0, now(), now())
+                                  created_at, updated_at, admin_state, admin_slot)
+            select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+            from (values (?::uuid, ?::text, ?::boolean, ?::text, 'Ana', ?::text, 0, now(), now()))
+                v (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at,
+                   updated_at)
             """, user.value(), email, verified, PASSWORD_HASH, role);
         return user;
     }

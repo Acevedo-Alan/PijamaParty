@@ -36,10 +36,13 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @ApiTest
 class UserSchemaTest {
 
+    /** An administrator is inserted active, in place 1, as the initial one (V51). */
     private static final String INSERT_USER = """
-        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                              created_at, updated_at)
-        values (?, ?, true, '{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Test', ?, 0, now(), now())
+        insert into app_user (id, email, email_verified, password_hash, name, role, admin_state, admin_slot,
+                              failed_login_attempts, created_at, updated_at)
+        select v.id, v.email, true, '{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Test', v.role,
+               case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end, 0, now(), now()
+        from (values (cast(? as uuid), ?, ?)) v (id, email, role)
         """;
     private static final List<Actor> ALL_ACTORS = List.of(CUSTOMER_A, CUSTOMER_B, GUEST, ADMIN, SYSTEM);
 
@@ -175,14 +178,17 @@ class UserSchemaTest {
     }
 
     @Test
-    void givenTheAdministratorOrTheWrongOne_whenChangingAnotherUsersPassword_thenNothingChanges() {
+    void givenTheAdministratorOrAnUnknownOne_whenChangingAnotherUsersPassword_thenNothingChanges() {
         String replacement = "{bcrypt}$2a$12$" + "d".repeat(53);
         Actor another = Actor.admin(UserId.of(UUID.randomUUID()));
 
         assertThat(rls.<Integer>as(ADMIN, sql -> sql.update("update app_user set password_hash = ? where id = ?",
             replacement, CUSTOMER_A_ID.value()))).isZero();
-        assertThat(rls.<Integer>as(another, sql -> sql.update("update app_user set password_hash = ? where id = ?",
-            replacement, ADMIN_ID.value()))).isZero();
+        // Since V51 it reaches the row of another administrator, and the guard refuses the change.
+        assertThatThrownBy(() -> rls.<Integer>as(another, sql -> sql.update(
+                "update app_user set password_hash = ? where id = ?", replacement, ADMIN_ID.value())))
+            .isInstanceOf(DataAccessException.class)
+            .hasStackTraceContaining("only an active administrator manages the others");
     }
 
     @Test
@@ -256,10 +262,11 @@ class UserSchemaTest {
     }
 
     @Test
-    void givenAnAdministrator_whenASecondOneIsCreated_thenItIsRejected() {
+    void givenTheInitialAdministrator_whenTheSystemCreatesAnother_thenItIsRejected() {
+        // No public or background path creates a second one (V51): only an active administrator invites (UC-51).
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(INSERT_USER, UUID.randomUUID(),
                 "second@example.com", "ADMIN")))
-            .isInstanceOf(DuplicateKeyException.class).hasMessageContaining("app_user_single_admin_uk");
+            .isInstanceOf(DuplicateKeyException.class).hasMessageContaining("app_user_admin_slot_uk");
     }
 
     @Test
@@ -267,9 +274,10 @@ class UserSchemaTest {
         owner.update("delete from app_user where role = 'ADMIN'");
 
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update("""
-                insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
+                insert into app_user (id, email, email_verified, password_hash, name, role, admin_state,
+                                      admin_slot, failed_login_attempts,
                                       created_at, updated_at)
-                values (?, 'owner@example.com', true, null, 'Owner', 'ADMIN', 0, now(), now())
+                values (?, 'owner@example.com', true, null, 'Owner', 'ADMIN', 'ACTIVE', 1, 0, now(), now())
                 """, UUID.randomUUID())))
             .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("app_user_admin_password_ck");
     }

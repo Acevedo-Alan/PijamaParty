@@ -209,8 +209,8 @@ class SecondFactorServicesTest {
         recoveryCodes.replace(administrator.id(), List.of());
         var reset = new ResetAdministratorSecondFactorService(users, users, recoveryCodes, clock);
 
-        assertThat(reset.execute()).isEqualTo(new ResetAdministratorSecondFactor.Result.Reset());
-        assertThat(reset.execute()).isEqualTo(new ResetAdministratorSecondFactor.Result.NothingToReset());
+        assertThat(reset.execute("")).isEqualTo(new ResetAdministratorSecondFactor.Result.Reset());
+        assertThat(reset.execute("")).isEqualTo(new ResetAdministratorSecondFactor.Result.NothingToReset());
         assertThat(users.findById(administrator.id()).orElseThrow().secondFactor()).isEmpty();
         assertThat(start()).isInstanceOf(StartSecondFactorEnrollment.Result.Started.class);
     }

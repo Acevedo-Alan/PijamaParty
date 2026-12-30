@@ -2,7 +2,6 @@ package com.pijamaparty.store.accounts.application;
 
 import com.pijamaparty.store.accounts.domain.SecondFactorCode;
 import com.pijamaparty.store.accounts.domain.User;
-import com.pijamaparty.store.accounts.domain.UserRole;
 import com.pijamaparty.store.activity.api.ActivityAction;
 import java.time.Clock;
 import java.time.Instant;
@@ -39,7 +38,7 @@ class VerifySecondFactorService implements VerifySecondFactor {
     private Result verify(Optional<User> current, Optional<SecondFactorCode> code) {
         Instant now = clock.instant();
         Optional<User> administrator = current
-            .filter(user -> user.role() == UserRole.ADMIN && user.secondFactor().isPresent());
+            .filter(user -> user.isActiveAdministrator() && user.secondFactor().isPresent());
         if (administrator.isEmpty()) {
             return new Result.NotPending();
         }

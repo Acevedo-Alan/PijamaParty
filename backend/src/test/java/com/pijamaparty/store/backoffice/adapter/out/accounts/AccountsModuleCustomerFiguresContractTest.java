@@ -30,9 +30,11 @@ class AccountsModuleCustomerFiguresContractTest
     private static final String PASSWORD_HASH =
         "{bcrypt}$2a$12$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private static final String INSERT_USER = """
-        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts,
-                              created_at, updated_at)
-        values (?, ?, true, ?, 'Cliente', ?, 0, ?, ?)
+        insert into app_user (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at,
+                              updated_at, admin_state, admin_slot)
+        select v.*, case when v.role = 'ADMIN' then 'ACTIVE' end, case when v.role = 'ADMIN' then 1 end
+        from (values (?::uuid, ?::text, true, ?::text, 'Cliente', ?::text, 0, ?::timestamptz, ?::timestamptz))
+            v (id, email, email_verified, password_hash, name, role, failed_login_attempts, created_at, updated_at)
         """;
 
     private final AsAdmin asAdmin;

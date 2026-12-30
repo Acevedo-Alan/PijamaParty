@@ -2,7 +2,6 @@ package com.pijamaparty.store.accounts.application;
 
 import com.pijamaparty.store.accounts.domain.TotpSecret;
 import com.pijamaparty.store.accounts.domain.User;
-import com.pijamaparty.store.accounts.domain.UserRole;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
@@ -28,7 +27,7 @@ class StartSecondFactorEnrollmentService implements StartSecondFactorEnrollment 
     @Override
     public Result execute(Command command) {
         Optional<User> administrator = users.find(command.administrator())
-            .filter(user -> user.role() == UserRole.ADMIN);
+            .filter(User::isActiveAdministrator);
         if (administrator.isEmpty()) {
             return new Result.NotPending();
         }

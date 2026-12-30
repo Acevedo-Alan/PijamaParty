@@ -1,5 +1,6 @@
 package com.pijamaparty.store.accounts.adapter.out.event;
 
+import com.pijamaparty.store.accounts.api.AdministratorInvited;
 import com.pijamaparty.store.accounts.api.CustomerAccountDeleted;
 import com.pijamaparty.store.accounts.api.EmailVerificationRequested;
 import com.pijamaparty.store.accounts.api.LinkAttemptNoticeRequested;
@@ -38,6 +39,11 @@ class SpringAccountEvents implements AccountEvents {
     @Override
     public void linkAttemptNoticeRequested(UserId customer) {
         publisher.publishEvent(new LinkAttemptNoticeRequested(customer.value()));
+    }
+
+    @Override
+    public void administratorInvited(UserId administrator) {
+        publisher.publishEvent(new AdministratorInvited(administrator.value()));
     }
 
     @Override

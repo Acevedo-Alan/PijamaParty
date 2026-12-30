@@ -41,5 +41,10 @@ public enum EmailType {
      * was linked and how to link it from "Mi cuenta" (UC-27, T-E4-14). No token. The reference is the user; each new
      * attempt is a new version.
      */
-    LINK_ATTEMPT_NOTICE
+    LINK_ATTEMPT_NOTICE,
+    /**
+     * To an invited administrator, the link to choose its password (UC-51, T-E8-56). The reference is the user; each
+     * new invitation is a new version.
+     */
+    ADMIN_INVITATION
 }
