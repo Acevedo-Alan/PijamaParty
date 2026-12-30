@@ -29,8 +29,11 @@ public interface AdministratorTeams {
     /** @return false, creating nothing, when the email already has an account */
     boolean add(User invited, int place);
 
-    /** Invites again one invited or disabled; its earlier links stop working. */
+    /** Invites again one invited or disabled. */
     void inviteAgain(UserId administrator, int place, Instant now);
+
+    /** The links already sent to one still invited stop working at once, before the new email leaves. */
+    void revokeInvitationLinks(UserId invited);
 
     /** Cancels an invitation. The account of one that never entered disappears; any other is disabled again. */
     void cancelInvitation(AdministratorTeam.Member invited, Instant now);

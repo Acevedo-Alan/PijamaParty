@@ -22,7 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * UC-51: the rows of the administrators, as the current actor (RNF-27). It never reads a password or a second factor. A
- * trigger of V51 deletes the earlier links and the recovery codes in the same transaction.
+ * trigger of V51 deletes the links and the recovery codes of one whose state changes, in the same transaction.
  */
 @Repository
 class JdbcAdministratorTeams implements AdministratorTeams {
@@ -51,6 +51,8 @@ class JdbcAdministratorTeams implements AdministratorTeams {
         UPDATE app_user SET admin_state = 'INVITED', admin_slot = :place, updated_at = :now
         WHERE id = :id AND admin_state IN ('INVITED', 'DISABLED')
         """;
+
+    private static final String REVOKE_LINKS = "SELECT app_revoke_admin_invitation_links(:id)";
 
     private static final String DELETE_INVITED = """
         DELETE FROM app_user WHERE id = :id AND admin_state = 'INVITED' AND NOT email_verified
@@ -113,6 +115,12 @@ class JdbcAdministratorTeams implements AdministratorTeams {
     @Transactional(propagation = Propagation.MANDATORY)
     public void inviteAgain(UserId administrator, int place, Instant now) {
         one(jdbc.update(INVITE_AGAIN, at(administrator, now).addValue("place", place)));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void revokeInvitationLinks(UserId invited) {
+        jdbc.query(REVOKE_LINKS, new MapSqlParameterSource("id", invited.value()), row -> { });
     }
 
     @Override

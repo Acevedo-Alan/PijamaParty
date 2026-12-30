@@ -39,14 +39,14 @@ class AdministratorTeamServicesTest {
     private static final String CHOSEN = "a password of my own";
 
     private final InMemoryUserStore users = new InMemoryUserStore();
-    private final InMemoryAdministratorTeams teams = new InMemoryAdministratorTeams(users);
+    private final InMemoryUserTokens userTokens = new InMemoryUserTokens();
+    private final InMemoryAdministratorTeams teams = new InMemoryAdministratorTeams(users, userTokens);
     private final InMemoryRecoveryCodes recoveryCodes = new InMemoryRecoveryCodes();
     private final InMemorySecondFactorCipher cipher = new InMemorySecondFactorCipher();
     private final InMemoryPasswordHasher passwords = new InMemoryPasswordHasher();
     private final InMemoryAccountActivity activity = new InMemoryAccountActivity();
     private final InMemoryAccountEvents events = new InMemoryAccountEvents();
     private final InMemoryUserSessions sessions = new InMemoryUserSessions();
-    private final InMemoryUserTokens userTokens = new InMemoryUserTokens();
     private final InMemoryTokenGenerator tokens = new InMemoryTokenGenerator();
     private final InMemoryUserSignInStore signIns = new InMemoryUserSignInStore(users);
     private final Deque<String> codes = new ArrayDeque<>();
@@ -217,6 +217,17 @@ class AdministratorTeamServicesTest {
         assertThat(accept(last, CHOSEN)).isEqualTo(invalid);
 
         assertThat(users.findById(second).orElseThrow().isActiveAdministrator()).isFalse();
+    }
+
+    @Test
+    void givenAnInvitation_whenSentAgain_thenTheEarlierLinkStopsWorkingBeforeTheNewEmailLeaves() {
+        UserId second = invited("Ana", "ana@example.com");
+        String earlier = link(second);
+
+        assertThat(again(second)).isEqualTo(new InviteAdministratorAgain.Result.Invited());
+
+        assertThat(accept(earlier, CHOSEN)).isEqualTo(new AcceptAdministratorInvitation.Result.InvalidLink());
+        assertThat(accept(link(second), CHOSEN)).isEqualTo(new AcceptAdministratorInvitation.Result.Accepted());
     }
 
     @Test

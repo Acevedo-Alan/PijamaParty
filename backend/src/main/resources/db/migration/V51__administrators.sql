@@ -36,12 +36,13 @@ CREATE FUNCTION app_admin_is_active() RETURNS BOOLEAN
 
 GRANT EXECUTE ON FUNCTION app_admin_is_active() TO tienda_app;
 
--- RNF-27: the system creates only the initial administrator, which takes the first place: while it is taken, no public
--- or background path can create another. The rest of the policy is the one of V34.
+-- RNF-27: the system creates only the initial administrator, in a store that has none, in any state: disabling the one in
+-- place 1 lets no public or background path create another. The branch of the customers is the one of V34.
 DROP POLICY app_user_system_insert ON app_user;
 CREATE POLICY app_user_system_insert ON app_user FOR INSERT TO tienda_app
     WITH CHECK (app_role() = 'SYSTEM' AND (
-        (role = 'ADMIN' AND admin_state = 'ACTIVE' AND admin_slot = 1)
+        (role = 'ADMIN' AND admin_state = 'ACTIVE' AND admin_slot = 1
+            AND NOT EXISTS (SELECT 1 FROM app_user existing WHERE existing.role = 'ADMIN'))
         OR (role = 'CUSTOMER' AND (NOT email_verified OR password_hash IS NULL) AND phone IS NULL
             AND failed_login_attempts = 0 AND locked_until IS NULL)));
 
@@ -163,8 +164,9 @@ BEGIN
 END
 $$;
 
--- What must disappear in that same transaction: the links sent before, and the recovery codes. Owned by tienda_owner
--- (BYPASSRLS, as unlink_deleted_customer_orders of V36), so ADMIN needs no access to the tokens or the codes.
+-- What must disappear when an administrator is disabled or its invitation cancelled, in that same transaction: its links
+-- and its recovery codes. Only when the state changes: counting a failed sign-in, or locking, never spoils a link. Owned
+-- by tienda_owner (BYPASSRLS, as unlink_deleted_customer_orders of V36), so ADMIN needs no access to those tables.
 CREATE FUNCTION app_user_admin_access_closed() RETURNS TRIGGER
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path = public, pg_temp
@@ -179,8 +181,26 @@ REVOKE ALL ON FUNCTION app_user_admin_access_closed() FROM PUBLIC;
 
 CREATE TRIGGER app_user_admin_access_closed
     AFTER UPDATE ON app_user
-    FOR EACH ROW WHEN (NEW.admin_state IN ('INVITED', 'DISABLED'))
+    FOR EACH ROW WHEN (NEW.admin_state IS DISTINCT FROM OLD.admin_state AND NEW.admin_state IN ('INVITED', 'DISABLED'))
     EXECUTE FUNCTION app_user_admin_access_closed();
+
+-- Resending an invitation changes no state: the service that resends it calls this, in its transaction, so the earlier
+-- links stop working at once. Only an active administrator, and only for another one that is still invited.
+CREATE FUNCTION app_revoke_admin_invitation_links(invited UUID) RETURNS VOID
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path = public, pg_temp
+    AS $$
+BEGIN
+    IF NOT app_admin_is_active() OR invited = app_user_id()
+        OR NOT EXISTS (SELECT 1 FROM app_user WHERE id = invited AND admin_state = 'INVITED') THEN
+        RAISE EXCEPTION 'only an active administrator revokes the links of an invited one'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    DELETE FROM user_token WHERE user_id = invited AND purpose = 'ADMIN_INVITATION';
+END
+$$;
+REVOKE ALL ON FUNCTION app_revoke_admin_invitation_links(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app_revoke_admin_invitation_links(UUID) TO tienda_app;
 
 -- The link of the invitation: once, for 24 hours. As every token, only its SHA-256 is stored and only SYSTEM reads it.
 ALTER TABLE user_token DROP CONSTRAINT user_token_purpose_ck;

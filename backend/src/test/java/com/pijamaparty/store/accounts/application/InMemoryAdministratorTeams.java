@@ -7,6 +7,7 @@ import com.pijamaparty.store.accounts.domain.Email;
 import com.pijamaparty.store.accounts.domain.PasswordHash;
 import com.pijamaparty.store.accounts.domain.User;
 import com.pijamaparty.store.accounts.domain.UserRole;
+import com.pijamaparty.store.accounts.domain.UserTokenPurpose;
 import com.pijamaparty.store.platform.domain.UserId;
 import java.time.Instant;
 import java.util.Comparator;
@@ -15,14 +16,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
-/** Fake of {@link AdministratorTeams} over the users of an {@link InMemoryUserStore}. */
+/** Fake of {@link AdministratorTeams} over an {@link InMemoryUserStore} and the links of an {@link InMemoryUserTokens}. */
 public class InMemoryAdministratorTeams implements AdministratorTeams {
 
     private final InMemoryUserStore users;
+    private final InMemoryUserTokens tokens;
     private final Map<UserId, Integer> places = new HashMap<>();
 
-    public InMemoryAdministratorTeams(InMemoryUserStore users) {
+    public InMemoryAdministratorTeams(InMemoryUserStore users, InMemoryUserTokens tokens) {
         this.users = users;
+        this.tokens = tokens;
     }
 
     /** An administrator that is already there. */
@@ -71,11 +74,20 @@ public class InMemoryAdministratorTeams implements AdministratorTeams {
     }
 
     @Override
+    public void revokeInvitationLinks(UserId invited) {
+        if (!team().member(invited).orElseThrow().is(AdministratorState.INVITED)) {
+            throw new IllegalStateException("it is not invited");
+        }
+        tokens.deleteAll(invited, UserTokenPurpose.ADMIN_INVITATION);
+    }
+
+    @Override
     public void cancelInvitation(Member invited, Instant now) {
         User user = users.findById(invited.id())
             .filter(found -> found.administratorState().equals(Optional.of(AdministratorState.INVITED)))
             .orElseThrow(IllegalStateException::new);
         places.remove(invited.id());
+        tokens.deleteAll(invited.id(), UserTokenPurpose.ADMIN_INVITATION);
         if (user.emailVerified()) {
             users.save(with(user, user.passwordHash().orElseThrow(), AdministratorState.DISABLED, now));
         } else {

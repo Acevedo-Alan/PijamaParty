@@ -23,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -266,7 +265,7 @@ class UserSchemaTest {
         // No public or background path creates a second one (V51): only an active administrator invites (UC-51).
         assertThatThrownBy(() -> rls.as(SYSTEM, sql -> sql.update(INSERT_USER, UUID.randomUUID(),
                 "second@example.com", "ADMIN")))
-            .isInstanceOf(DuplicateKeyException.class).hasMessageContaining("app_user_admin_slot_uk");
+            .isInstanceOf(DataAccessException.class).hasStackTraceContaining("row-level security");
     }
 
     @Test

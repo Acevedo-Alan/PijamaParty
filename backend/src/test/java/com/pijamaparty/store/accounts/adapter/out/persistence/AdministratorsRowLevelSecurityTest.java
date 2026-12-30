@@ -50,6 +50,8 @@ class AdministratorsRowLevelSecurityTest {
         where id = ?
         """;
 
+    private static final String REVOKE = "select app_revoke_admin_invitation_links(?)::text as revoked";
+
     private final RlsPolicyTester rls;
     private final JdbcTemplate owner;
 
@@ -128,6 +130,7 @@ class AdministratorsRowLevelSecurityTest {
         assertThat(rls.<Integer>as(ADMIN, this::inviteSecondAgain)).isOne();
         token(SECOND_ID);
         assertThat(rls.<Integer>as(ADMIN, this::inviteSecondAgain)).as("resent").isOne();
+        rls.<Object>as(ADMIN, sql -> sql.queryForMap(REVOKE, SECOND_ID.value()));
         assertThat(owner.queryForObject("select count(*) from user_token", Integer.class)).isZero();
 
         for (String change : List.of("password_hash = '" + HASH + "'", "admin_state = 'ACTIVE'",
@@ -137,6 +140,50 @@ class AdministratorsRowLevelSecurityTest {
         }
         assertThat(rls.<Integer>as(ADMIN, sql -> sql.update("delete from app_user where id = ?", SECOND_ID.value())))
             .as("it entered before: its row stays").isZero();
+    }
+
+    @Test
+    void givenAnInvitedOneWithItsLink_whenItsFailedSignInsAreCountedOrItIsLocked_thenTheLinkStays() {
+        rls.<Integer>as(ADMIN, sql -> invite(sql, 3));
+        UUID invited = owner.queryForObject("select id from app_user where admin_state = 'INVITED'", UUID.class);
+        token(UserId.of(invited));
+
+        rls.<Integer>as(SYSTEM, sql -> sql.update(
+            "update app_user set failed_login_attempts = 4 where id = ?", invited));
+        rls.<Integer>as(SYSTEM, sql -> sql.update("""
+            update app_user set failed_login_attempts = 0, locked_until = now() + interval '15 minutes' where id = ?
+            """, invited));
+
+        assertThat(owner.queryForObject("select count(*) from user_token where user_id = ?", Integer.class, invited))
+            .isOne();
+    }
+
+    @Test
+    void givenAnInvitedOneWithItsLink_whenAnybodyButAnActiveAdministratorRevokesIt_thenItIsRejected() {
+        rls.<Integer>as(ADMIN, sql -> invite(sql, 3));
+        UUID invited = owner.queryForObject("select id from app_user where admin_state = 'INVITED'", UUID.class);
+        token(UserId.of(invited));
+        rls.<Integer>as(ADMIN, sql -> sql.update(DISABLE, OTHER_HASH, SECOND_ID.value()));
+
+        for (Actor actor : List.of(CUSTOMER_A, GUEST, SYSTEM, SECOND)) {
+            refused(actor, sql -> sql.queryForMap(REVOKE, invited).size(), "only an active administrator revokes");
+        }
+        refused(ADMIN, sql -> sql.queryForMap(REVOKE, SECOND_ID.value()).size(), "only an active administrator revokes");
+        assertThat(owner.queryForObject("select count(*) from user_token", Integer.class)).isOne();
+    }
+
+    /** Place 1 is free, but there are administrators: neither a public nor a background path creates another. */
+    @Test
+    void givenTheOneInPlaceOneDisabled_whenTheSystemCreatesAnAdministrator_thenItIsRejected() {
+        rls.<Integer>as(SECOND, sql -> sql.update(DISABLE, OTHER_HASH, ADMIN_ID.value()));
+
+        refused(SYSTEM, sql -> sql.update(INSERT, UUID.randomUUID(), "x@example.com", true, HASH, "ADMIN", "ACTIVE", 1),
+            "row-level security");
+
+        owner.update("update app_user set admin_state = 'DISABLED', admin_slot = null, totp_secret = null, "
+            + "totp_enabled_at = null, totp_last_step = null where id = ?", SECOND_ID.value());
+        refused(SYSTEM, sql -> sql.update(INSERT, UUID.randomUUID(), "x@example.com", true, HASH, "ADMIN", "ACTIVE", 1),
+            "row-level security");
     }
 
     @Test

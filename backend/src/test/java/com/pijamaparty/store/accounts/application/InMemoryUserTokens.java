@@ -51,6 +51,12 @@ public class InMemoryUserTokens implements IssueUserTokens, ConsumeUserTokens, I
         }
     }
 
+    /** What the database does with the links of an administrator (V51). */
+    void deleteAll(UserId user, UserTokenPurpose purpose) {
+        tokens.findAll(stored -> stored.userId().equals(user) && stored.purpose() == purpose)
+            .forEach(token -> tokens.delete(token.id()));
+    }
+
     public List<UserToken> all() {
         return tokens.findAll();
     }

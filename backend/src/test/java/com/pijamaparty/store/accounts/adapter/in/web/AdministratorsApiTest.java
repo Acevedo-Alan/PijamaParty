@@ -149,6 +149,39 @@ class AdministratorsApiTest {
             String.class)).isEqualTo("INVITED");
     }
 
+    /** Whoever knows the email of an invited person cannot spoil its invitation by trying to sign in as it. */
+    @Test
+    void givenManyFailedSignInsWithTheEmailOfAnInvitedOne_whenItOpensItsLink_thenItStillWorks() {
+        String wrong = login("owner@example.com", "wrong").getBody();
+        invite("Socia", "socia@example.com");
+        String token = sentToken();
+
+        assertGenericRefusals("socia@example.com", wrong);
+
+        assertThat(accept(token, SECOND_PASSWORD).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        enrolled("socia@example.com", SECOND_PASSWORD);
+    }
+
+    @Test
+    void givenADisabledAdministrator_whenSigningInManyTimes_thenEachAnswerIsTheOneOfAWrongPassword() {
+        String wrong = login("owner@example.com", "wrong").getBody();
+        second();
+        confirm(owner, "/" + id("socia@example.com") + "/deactivation");
+
+        assertGenericRefusals("socia@example.com", wrong);
+    }
+
+    /** Over the 5 failures that lock an active one, in the panel and in the store; also with the right password. */
+    private void assertGenericRefusals(String email, String wrongPasswordAnswer) {
+        for (int i = 0; i < 7; i++) {
+            ResponseEntity<String> refused = login(email, i == 6 ? SECOND_PASSWORD : "wrong");
+            assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(refused.getBody()).isEqualTo(wrongPasswordAnswer);
+            assertThat(browser().post("/api/account/login", json(Map.of("email", email, "password", "wrong")))
+                .getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+    }
+
     @Test
     void givenAnInvitationSentAgainOrCancelled_whenTheOldLinkIsOpened_thenItNoLongerWorks() {
         UUID second = invite("Socia", "socia@example.com");

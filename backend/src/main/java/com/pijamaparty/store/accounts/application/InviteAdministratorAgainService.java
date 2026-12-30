@@ -53,6 +53,7 @@ class InviteAdministratorAgainService implements InviteAdministratorAgain {
         Member member = team.member(command.administrator()).orElseThrow();
         Instant now = clock.instant();
         teams.inviteAgain(member.id(), placeFor(member, team).orElseThrow(), now);
+        teams.revokeInvitationLinks(member.id());
         activity.record(AdministratorEntries.entry(command.actor().userId().orElseThrow(),
             member.is(AdministratorState.INVITED)
                 ? ActivityAction.ADMINISTRATOR_INVITATION_RESENT

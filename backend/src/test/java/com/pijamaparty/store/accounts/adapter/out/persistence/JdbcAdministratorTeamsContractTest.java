@@ -6,10 +6,12 @@ import com.pijamaparty.store.TestcontainersConfiguration;
 import com.pijamaparty.store.accounts.application.AdministratorTeamsContractTest;
 import com.pijamaparty.store.accounts.domain.PasswordHash;
 import com.pijamaparty.store.accounts.domain.User;
+import com.pijamaparty.store.accounts.domain.UserToken;
 import com.pijamaparty.store.platform.domain.Actor;
 import com.pijamaparty.store.platform.domain.UserId;
 import com.pijamaparty.store.platform.persistence.CurrentActor;
 import com.pijamaparty.store.platform.testing.ApiTest;
+import java.sql.Timestamp;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -65,6 +67,20 @@ class JdbcAdministratorTeamsContractTest extends AdministratorTeamsContractTest<
     @Override
     protected <R> R as(UserId administrator, Supplier<R> action) {
         return CurrentActor.callAs(Actor.admin(administrator), action);
+    }
+
+    @Override
+    protected void arrangeLink(UserToken token) {
+        owner.update("""
+            insert into user_token (id, user_id, purpose, token_hash, created_at, expires_at)
+            values (?, ?, 'ADMIN_INVITATION', ?, ?, ?)
+            """, token.id(), token.userId().value(), token.tokenHash(), Timestamp.from(token.createdAt()),
+            Timestamp.from(token.expiresAt()));
+    }
+
+    @Override
+    protected long links() {
+        return owner.queryForObject("select count(*) from user_token", Long.class);
     }
 
     @Override

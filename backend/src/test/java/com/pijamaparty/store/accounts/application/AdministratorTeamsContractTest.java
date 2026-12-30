@@ -9,6 +9,8 @@ import com.pijamaparty.store.accounts.domain.Email;
 import com.pijamaparty.store.accounts.domain.EncryptedSecret;
 import com.pijamaparty.store.accounts.domain.PasswordHash;
 import com.pijamaparty.store.accounts.domain.User;
+import com.pijamaparty.store.accounts.domain.UserToken;
+import com.pijamaparty.store.accounts.domain.UserTokenPurpose;
 import com.pijamaparty.store.platform.domain.UserId;
 import com.pijamaparty.store.platform.testing.ContractTest;
 import java.time.Instant;
@@ -115,6 +117,26 @@ public abstract class AdministratorTeamsContractTest<T extends AdministratorTeam
             assertThatThrownBy(() -> change(change)).isInstanceOf(RuntimeException.class);
         }
     }
+
+    @Test
+    void givenAnInvitedOneWithItsLink_whenItsLinksAreRevoked_thenTheyAreGoneAndItIsStillInvited() {
+        UserId second = invite(2);
+        arrangeLink(UserToken.issue(UUID.randomUUID(), second, UserTokenPurpose.ADMIN_INVITATION,
+            "a".repeat(64), Instant.now()));
+        change(() -> subject.inviteAgain(second, 2, NOW));
+        assertThat(links()).as("inviting again alone revokes nothing").isOne();
+
+        change(() -> subject.revokeInvitationLinks(second));
+
+        assertThat(links()).isZero();
+        assertThat(member(second).state()).isEqualTo(AdministratorState.INVITED);
+        assertThatThrownBy(() -> change(() -> subject.revokeInvitationLinks(owner.id())))
+            .isInstanceOf(RuntimeException.class);
+    }
+
+    protected abstract void arrangeLink(UserToken token);
+
+    protected abstract long links();
 
     /** Leaves {@code administrator} as if it had accepted its invitation. */
     protected abstract void activate(UserId administrator);

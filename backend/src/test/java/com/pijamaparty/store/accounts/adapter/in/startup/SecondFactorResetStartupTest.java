@@ -49,6 +49,8 @@ class SecondFactorResetStartupTest {
     void givenTwoAdministratorsAndTheFlag_whenTheApiStarts_thenItStartsWithoutDeletingAnythingAndOnlyWithTheEmailResets(
         CapturedOutput output) {
         assertThat(withSecondFactor()).containsExactly("owner@example.com", "second@example.com");
+        assertThat(owner.queryForObject("select count(*) from app_user where role = 'ADMIN'", Integer.class))
+            .as("the runner of the initial administrator creates none").isEqualTo(2);
 
         configured.run(null);
         assertThat(output).contains("there are several administrators: nothing was reset")

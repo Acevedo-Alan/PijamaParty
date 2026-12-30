@@ -2,16 +2,18 @@ package com.pijamaparty.store.accounts.application;
 
 import com.pijamaparty.store.accounts.domain.PasswordHash;
 import com.pijamaparty.store.accounts.domain.User;
+import com.pijamaparty.store.accounts.domain.UserToken;
 import com.pijamaparty.store.platform.domain.UserId;
 import java.util.Optional;
 
 class InMemoryAdministratorTeamsContractTest extends AdministratorTeamsContractTest<InMemoryAdministratorTeams> {
 
     private final InMemoryUserStore users = new InMemoryUserStore();
+    private final InMemoryUserTokens tokens = new InMemoryUserTokens();
 
     @Override
     protected InMemoryAdministratorTeams createSubject() {
-        return new InMemoryAdministratorTeams(users);
+        return new InMemoryAdministratorTeams(users, tokens);
     }
 
     @Override
@@ -27,6 +29,16 @@ class InMemoryAdministratorTeamsContractTest extends AdministratorTeamsContractT
     @Override
     protected Optional<User> stored(UserId id) {
         return users.findById(id);
+    }
+
+    @Override
+    protected void arrangeLink(UserToken token) {
+        tokens.add(token);
+    }
+
+    @Override
+    protected long links() {
+        return tokens.all().size();
     }
 
     @Override
