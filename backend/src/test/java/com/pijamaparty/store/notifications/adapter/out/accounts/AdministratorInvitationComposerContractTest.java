@@ -53,6 +53,21 @@ class AdministratorInvitationComposerContractTest extends EmailComposerContractT
     }
 
     @Test
+    void givenTheNameOfTheInvitation_whenComposed_thenItGreetsWithItAndWithoutOneInANeutralWay() {
+        assertThat(greetingOf("Lucía Fernández")).isEqualTo("¡Hola, Lucía!");
+        assertThat(greetingOf("  Bruno ")).isEqualTo("¡Hola, Bruno!");
+        assertThat(greetingOf(" ")).isEqualTo("¡Hola!");
+    }
+
+    /** The first line of the plain text, which the HTML has too. */
+    private String greetingOf(String name) {
+        EmailMessage message = ((Composition.Composed) subject.compose(links.invite("ana@example.com", name))).message();
+        String greeting = message.text().lines().findFirst().orElseThrow();
+        assertThat(message.html()).contains(greeting);
+        return greeting;
+    }
+
+    @Test
     void givenTheSameInvitation_whenComposedAgain_thenTheNewEmailCarriesANewLink() {
         UUID invited = links.invite("ana@example.com", "Ana");
 

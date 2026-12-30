@@ -49,7 +49,9 @@ class AdministratorInvitationComposer implements EmailComposer {
         String url = publicUrl + INVITATION_PATH + link.token().value();
         var writer = new AccountEmailWriter(messages, URI.create(publicUrl), contact.contact());
         String subject = writer.message("notifications.admin-invitation.subject");
-        writer.heading(writer.message("notifications.admin-invitation.greeting", EmailWriter.firstName(link.name())))
+        String name = EmailWriter.firstName(link.name());
+        writer.heading(name.isEmpty() ? writer.message("notifications.admin-invitation.greeting-without-name")
+                : writer.message("notifications.admin-invitation.greeting", name))
             .paragraph(writer.message("notifications.admin-invitation.intro"))
             .link(writer.message("notifications.admin-invitation.link"),
                 writer.message("notifications.admin-invitation.button"), url)
