@@ -1,6 +1,6 @@
 # E8 – Panel de administración completo
 
-**Estado:** Borrador; alcance de E8a aprobado el 2026-10-20 · **Casos de uso:** CU-33 a CU-37 y CU-39 a CU-45 (CU-38 descartado), y cambios a CU-06, CU-07 y CU-18 · **Contraparte en inglés:** `docs/use-cases/E8-admin-panel.md` (E8a)
+**Estado:** Borrador; alcance de E8a aprobado el 2026-10-20 · **Casos de uso:** CU-33 a CU-37 y CU-39 a CU-45 y CU-51 (CU-38 descartado), y cambios a CU-06, CU-07 y CU-18 · **Contraparte en inglés:** `docs/use-cases/E8-admin-panel.md` (E8a)
 
 ## Objetivo
 
@@ -35,7 +35,7 @@ El punto de partida es la lista de secciones que pasó el dueño el 2026-10-20 (
 
 Cada fase deja el backoffice completo y usable; E8b y E8c dependen del registro de actividad de E8a.
 
-El backoffice sigue con un único administrador, el dueño (CU-04): los usuarios y roles (CU-38) se descartaron el 2026-10-20 (D-E8-01).
+El backoffice tiene hasta 3 administradores con los mismos permisos (CU-51, desde el 2026-12-30); los roles (CU-38) se descartaron el 2026-10-20 (D-E8-01).
 
 ## E8a – Control diario
 
@@ -96,7 +96,7 @@ En cada una de las 14 pantallas del menú del backoffice, junto al título, un b
 
 ### CU-38 Usuarios del backoffice y roles (descartado)
 
-Descartado por el dueño el 2026-10-20 (D-E8-01): sigue un único administrador. El número no se reutiliza.
+Descartado por el dueño el 2026-10-20 (D-E8-01). El 2026-12-30 pidió sumar un segundo administrador, sin roles: es CU-51. El número 38 no se reutiliza.
 
 ### CU-39 Avisos al dueño
 
@@ -160,11 +160,37 @@ En pijamas el cambio de talle es lo más común, y hoy se resuelve por WhatsApp 
 - El administrador responde una reseña aprobada con un texto de hasta 500 caracteres; la ficha muestra la respuesta como "Respuesta de Pijama Party" debajo de la reseña.
 - Se puede editar o borrar; queda en el registro de actividad.
 
+## Administradores
+
+### CU-51 Administradores del backoffice (pedido del dueño el 2026-12-30)
+
+En "Administradores" se ve quién puede entrar al backoffice y se suma o se saca a otra persona.
+
+**Reglas**
+- Hasta 3 administradores, contando los invitados. Todos pueden lo mismo.
+- Se invita con nombre y correo. A la persona le llega un enlace que sirve una vez y dura 24 horas; con él elige su contraseña, y al ingresar configura su propia app de códigos. Nunca se manda una contraseña por correo.
+- Invitar, reenviar, cancelar y desactivar piden la contraseña y un código de quien lo hace.
+- Reenviar anula el enlace anterior. Un enlace vencido, usado o inventado responde siempre lo mismo.
+- Si el correo ya es de un cliente, o de un administrador, el panel lo dice y no crea nada.
+- **Cualquier administrador puede desactivar a otro, también al primero.** Nadie puede desactivarse a sí mismo, así que siempre queda uno activo.
+- Al desactivar se cierran sus sesiones en el momento y se borran su contraseña, su app y sus códigos de recuperación. Su nombre queda en Actividad y en el historial de stock. Para que vuelva se lo invita de nuevo.
+- Un administrador no puede cambiarle a otro el nombre, el correo ni la contraseña, ni ver sus claves.
+- Actividad muestra el nombre de quien hizo cada cosa, también en lo registrado antes.
+- Los avisos de venta siguen llegando solo al correo configurado para la tienda.
+- Si nadie puede entrar, el acceso se recupera en el servidor, sobre la base (runbook, sección 6).
+
+**Criterios de aceptación**
+- Dado un administrador que invita con su contraseña y su código, cuando la persona usa el enlace, entonces elige su contraseña, configura su app y entra.
+- Dado un cuarto administrador, cuando se lo invita, entonces el panel lo rechaza.
+- Dado un administrador desactivado con el backoffice abierto, cuando hace algo, entonces ya no puede y no vuelve a entrar.
+- Dado un administrador bloqueado por intentos fallidos, cuando entra otro, entonces trabaja normalmente.
+- Dado el administrador que ya existía, cuando se actualiza la tienda, entonces ingresa igual que siempre.
+
 ## Fuera de alcance
 
 | Pedido | Por qué no entra |
 |---|---|
-| Usuarios del backoffice, roles y permisos | Descartado por el dueño (D-E8-01): sigue un único administrador con segundo factor (CU-04) |
+| Roles y permisos distintos por usuario | Descartado por el dueño (D-E8-01): todos los administradores pueden lo mismo (CU-51) |
 | Lista de deseos y aviso de reposición | Son funciones de la tienda, no del panel: van en una etapa de tienda con sus propios casos de uso. Sus reportes llegan con ellas |
 | Tickets de soporte y mensajes | La tienda atiende por email y WhatsApp (D-07, D-09 de E7); un sistema de tickets no rinde con este volumen |
 | Carrito abandonado y newsletter | Requieren consentimiento y contradicen la regla de un solo correo al comprador |
@@ -181,7 +207,7 @@ En pijamas el cambio de talle es lo más común, y hoy se resuelve por WhatsApp 
 
 | ID | Tema | Estado | Propuesta |
 |---|---|---|---|
-| D-E8-01 | Usuarios y roles | Descartado (2026-10-20) | Sigue un único administrador, el dueño (CU-04). No hay CU-38. |
+| D-E8-01 | Usuarios y roles | Cambiado (2026-12-30) | Hasta 3 administradores, invitados por correo y con los mismos permisos (CU-51). Sin roles; no hay CU-38. Entre el 2026-10-20 y esa fecha hubo uno solo. |
 | D-E8-02 | Lista de deseos | Recomendado | En una etapa de tienda posterior, no en E8. |
 | D-E8-03 | Umbral de stock bajo | Decidido (2026-10-20) | Uno para toda la tienda, 3 unidades por defecto, editable (CU-36). |
 | D-E8-04 | Reembolsos | Decidido (2026-10-20) | Total, por MercadoPago, desde el pedido (CU-42, E8c). Anotado en `00-dominio-y-reglas.md`; CU-18 cambia con E8c. |

@@ -86,14 +86,14 @@
 
 **Reglas**
 - Solo usuarios con rol ADMIN acceden a `/admin`.
-- Hay un único administrador (el dueño); no hay gestión de roles ni de otros usuarios del backoffice (RNF-24).
-- *Propuesto:* segundo factor (TOTP) para el administrador.
+- Hay hasta 3 administradores con los mismos permisos; no hay roles (RNF-24). Se invitan y se desactivan desde el backoffice (CU-51). Solo ingresa uno activo.
+- Segundo factor (TOTP) obligatorio para cada administrador.
 - La sesión del backoffice vence tras 60 minutos de inactividad.
 - Tras 5 intentos fallidos seguidos, el acceso se bloquea 15 minutos.
 - El primer administrador se crea con variables de entorno al desplegar: al arrancar, si no existe ningún administrador, se crea con el email, el nombre y la contraseña inicial configurados (secreto de Docker). Si ya existe, esos valores se ignoran.
 - Contraseña de al menos 12 caracteres, guardada con BCrypt.
 - El administrador cambia su contraseña desde el backoffice ("Seguridad") con la actual y un código del segundo factor. Se cierran sus demás sesiones y queda en Actividad.
-- Con la cuenta bloqueada, el mensaje indica la hora de desbloqueo (esto revela que el email existe; se acepta porque hay un único administrador). Un ingreso correcto reinicia el contador de intentos fallidos.
+- Con la cuenta bloqueada, el mensaje indica la hora de desbloqueo (esto revela que el email existe; se mantiene con hasta 3 administradores, decidido el 2026-12-30: le dice al administrador por qué no puede entrar y hasta cuándo). El bloqueo de uno no afecta a los demás. Un ingreso correcto reinicia el contador de intentos fallidos.
 
 **Criterios de aceptación**
 - Dadas credenciales correctas, cuando inicia sesión, entonces accede al panel.

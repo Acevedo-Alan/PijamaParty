@@ -1,6 +1,6 @@
 # E8 – The complete admin panel
 
-**Status:** Draft (E8a scope approved on 2026-10-20) · **Use cases (E8a):** UC-33, UC-34, UC-36 and UC-37, and changes to UC-06, UC-07 and UC-18 · **Spanish counterpart:** `docs/specs/E8-panel-admin` (spec, plan and tasks)
+**Status:** Draft (E8a scope approved on 2026-10-20) · **Use cases (E8a):** UC-33, UC-34, UC-36, UC-37 and UC-51, and changes to UC-06, UC-07 and UC-18 · **Spanish counterpart:** `docs/specs/E8-panel-admin` (spec, plan and tasks)
 
 **Modules involved:** `backoffice` (dashboard and customer profile composition), two new modules, `activity` (UC-37) and `settings` (UC-36), plus read additions in `ordering`, `catalog`, `accounts`, `reviews` and `notifications`, and one activity entry per admin write in every module that has one.
 
@@ -10,13 +10,13 @@ Run the whole shop from `/admin`. Signing in opens a summary of the business (UC
 
 E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner alerts, payments, size or color exchanges, reports) and E8c (refunds, "before" price, featured products, review replies) get their use cases when each phase starts.
 
-**Out of scope for E8:** back-office users, roles and permissions. The back office keeps a single administrator, the owner, with the second factor of UC-04 (D-E8-01, dropped on 2026-10-20). UC-38 is not used. The rest of the out-of-scope list is in the Spanish spec.
+**Out of scope for E8:** roles and permissions. Up to 3 administrators, all with the same permissions, each with its own second factor (UC-04, UC-51; D-E8-01, changed on 2026-12-30). UC-38 is not used. The rest of the out-of-scope list is in the Spanish spec.
 
 ## Decisions
 
 | ID | Topic | Status | Decision |
 |---|---|---|---|
-| D-E8-01 | Back-office users and roles | Dropped (2026-10-20) | Single administrator (UC-04). No UC-38. |
+| D-E8-01 | Back-office users and roles | Changed (2026-12-30) | Up to 3 administrators, invited by email, all with the same permissions (UC-51). No roles, no UC-38. From 2026-10-20 until then there was a single administrator. |
 | D-E8-03 | Low-stock threshold | Decided (2026-10-20) | One for the whole shop, 3 units by default, editable in "Datos de la tienda" (UC-36). |
 | D-E8-04 | Refunds | Decided (2026-10-20) | Full refunds through MercadoPago from the order (UC-42, E8c). UC-18 keeps sending refunds to the provider's panel until then. |
 | D-E8-10 | Packing slip | Decided (2026-10-20) | A printable page from the order detail, without prices. |
@@ -296,13 +296,13 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   | `CONTENT` | Home banner updated, published, hidden, photo replaced (UC-32). |
   | `SETTINGS` | Store settings changed (UC-36). |
   | `CUSTOMERS` | Customer profile viewed (UC-34). |
-  | `ACCOUNT` | Administrator signed in. Second factor enrolled. Recovery code used. Password changed (UC-04). |
+  | `ACCOUNT` | Administrator signed in. Second factor enrolled. Recovery code used. Password changed (UC-04). Administrator invited, invitation sent again, invitation cancelled, invitation accepted, administrator disabled (UC-51). |
 
 - **Each entry:** when (from the `Clock`); the administrator's user id; the area and the action; the subject (its type and id, plus a label that is never personal data: product or category name, SKU, coupon code, order number `#1001`, withdrawal code, province); and the changed fields, each with its before and after value as display text, at most 20 fields of at most 200 characters each.
 - **Never recorded:** buyer or customer names, emails, phones, national IDs or addresses; the free-text note of a stock adjustment (it may contain personal data, UC-07); review texts; passwords, second-factor secrets, codes, tokens or idempotency keys; photo file names.
 - Entries are append-only: nothing edits or deletes them, except the retention job.
 - **Retention** (D-E8-11): a daily job at 03:00 Argentina time deletes the entries older than 2 years.
-- **Screen:** "Actividad" lists 50 per page, newest first, filterable by area and by a date range (Argentina dates, both inclusive). Each row shows the date and time, the action in Spanish, the subject label linked to its screen (a product or an order opens itself; a category, a coupon, a review, a withdrawal, the shipping table, the banner and the store settings (T-E8-04) open their section; a variant, a customer and the administrator are not links until their screens exist), and the changed fields as "antes → después".
+- **Screen:** "Actividad" lists 50 per page, newest first, filterable by area and by a date range (Argentina dates, both inclusive). Each row shows the date and time, the action in Spanish, the name of the administrator that did it, the subject label linked to its screen (a product or an order opens itself; a category, a coupon, a review, a withdrawal, the shipping table, the banner and the store settings (T-E8-04) open their section; a variant, a customer and the administrator are not links until their screens exist), and the changed fields as "antes → después".
 
 **Acceptance criteria**
 - Given a variant whose price changes from $20,000 to $22,000, when saved, then "Actividad" shows the change with the SKU, $20.000 → $22.000 and the time.
@@ -314,6 +314,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 - Given entries of 2 years and 1 day ago and of 1 year ago, when the retention job runs, then only the older one is deleted.
 - Given the filter `STOCK` and 2026-10-01 to 2026-10-15, when applied, then only stock entries of those Argentina days show.
 - Given a customer session, when it calls `GET /api/admin/activity`, then it gets `403`; and through RLS a `CUSTOMER` or `ANONYMOUS` context reads no row of the table.
+- Given entries of two administrators, when "Actividad" opens, then each shows the name of who did it, also the entries recorded before there were two and those of a disabled one.
 - Given any entry, when its stored JSON is checked by the test that covers every action, then it contains no email, phone, national ID or buyer name of the fixture order.
 
 **Design notes**
@@ -322,6 +323,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   - `ActivityEntry(UserId actor, Area area, Action action, Subject subject, List<FieldChange> changes)`. `Action` is an enum per area. `Subject(type, id, label)`. `FieldChange(field, before, after)`, where field is a stable key the frontend translates (`price`, `status`, `trackingNumber`...). The domain enforces the size limits.
   - `ListActivity` (`Query(actor, area?, from?, to?, page)`; result `Listed(entries, hasMore)`, `Invalid(field)` or `Forbidden`), read port `ActivityPages`.
   - `PurgeOldActivity` (system, `@Scheduled`, `callAsSystem`), port `ActivityRetention`.
+  - `activity.api.AdministratorNames`: the names by user id, implemented by `accounts` (ARCHITECTURE.md section 3, rule 3), so `activity` still depends on nothing. The log stores ids only; the names are read when listing, both of who acted and, in the entries of UC-51, of whom it was about. An account that no longer exists (a cancelled invitation) has no name and shows "—".
 - **Table** `activity_entry` (migration): `id`, `occurred_at`, `actor_id` (uuid, no FK, rule 6), `area`, `action`, `subject_type`, `subject_id`, `subject_label`, `changes` (`jsonb`, an array of `{field, before, after}`), indexed on `(occurred_at DESC)` and `(area, occurred_at DESC)`. **RLS:** `ADMIN` inserts and selects; `SYSTEM` inserts only `ACCOUNT` entries (sign-in runs before there is an `ADMIN` actor, UC-04) and deletes rows older than 2 years (a policy with `occurred_at < now() - interval '2 years'`); nobody updates. `UPDATE` and `TRUNCATE` are revoked from `tienda_app`.
 - **Recording:** each admin use case builds its entry from the before and after state it already holds and calls `ActivityLog` after its own write succeeds, inside its transaction. Results that change nothing (`Invalid`, `NotFound`, `StatusChanged`, a replayed idempotent result) record nothing. Each module gets one small outbound port (`<Module>Activity`) with an adapter over `activity.api`, so use-case tests assert entries through an in-memory fake (contract test per port, CLAUDE.md L). A shared test, `ActivityPersonalDataTest`, runs every recorded action against fixtures with known personal data and fails if any of it appears in `changes` or `subject_label`.
 - **Catalog and content entries** (T-E8-02, decided on 2026-10-23). Values are display text: money as `$22.000` (`$22.000,50` with cents, `activity.api.ActivityValues`), a yes/no as `true`/`false` and a choice as its enum name (`SUMMER`, `WOMEN`), which the screen translates along with the field names; an empty text (a banner without body) is no value; a description is cut to 200 characters like any value. An entry without a label (the banner, the category order) shows "Banner de la portada" or "Categorías" on the screen, linked to its section.
@@ -515,8 +517,8 @@ Presentation only: the adjustments, their rules, the reserved units, the optiona
   - Ventas: Pedidos, Arrepentimientos, Clientes;
   - Catálogo: Productos, Categorías, Stock;
   - Marketing: Cupones, Reseñas, Portada;
-  - Tienda: Envíos, Datos de la tienda, Actividad (D-E8-12: one group for how the store runs, instead of Envíos alone and Configuración);
-  - then "Ver tienda", and who is signed in (the administrator's name and "Dueño de la tienda") with "Cerrar sesión" as an icon button named by that label.
+  - Tienda: Envíos, Datos de la tienda, Administradores (UC-51), Actividad (D-E8-12: one group for how the store runs, instead of Envíos alone and Configuración);
+  - then "Ver tienda", and who is signed in (the administrator's name and "Administrador") with "Cerrar sesión" as an icon button named by that label.
   Every entry has a small decorative icon; its label names it.
   E8b and E8c add their screens to these groups when they arrive, and so do the E8a screens still to come: Resumen (T-E8-13), Clientes (T-E8-10), Stock (T-E8-09) and Datos de la tienda (T-E8-04). Until then the menu lists only the screens that exist.
 - The current page is marked with `aria-current="page"`.
@@ -712,3 +714,79 @@ The other four items of the guide follow, as before. "N de 8" counts them all. W
 **Design notes**
 - `ProductDetailView`, `ProductCard`, `SiteFooter` and `ContactSection` are drawn with a React portal into an empty same-origin `<iframe srcdoc>`, so the store's media queries answer to 360 or 1280 px and not to the back office's window; the app's stylesheets are copied into it. It is scaled down to fit. The production CSP allows it unchanged.
 - `toPreviewProduct.ts` and `toPreviewContact.ts` turn the form into the shapes of the public API. `PreviewMode` (a context in `features/catalog`) turns off the cart, the statistics, sharing and prefetching. The preview is in the back office's chunks: shoppers do not download it.
+
+---
+
+## UC-51 Manage the administrators (2026-12-30, owner's request)
+
+**Actor:** Administrator; invited person (accepts the invitation) · **Module:** `accounts` · **Stage:** E8
+
+**Preconditions:** the administrator is signed in (UC-04).
+
+**Main flow**
+1. The administrator opens "Administradores" and sees who can enter the back office and in which state.
+2. It types the name and the email of the new person, its own password and a code of its authenticator app.
+3. The system creates the account as invited and sends that person an email with a link.
+4. The person opens the link and chooses a password.
+5. The person signs in (UC-04), enrolls an authenticator app and reaches the back office.
+
+**Alternative flows**
+- **Resend:** a new email with a new link; the earlier one stops working.
+- **Cancel an invitation:** the link stops working and the place is free again.
+- **Disable an administrator:** it is signed out everywhere and can no longer enter.
+- **Bring a disabled administrator back:** it is invited again, from the list, and chooses a password and enrolls an app again.
+- The email belongs to a customer: the back office says so and creates nothing.
+- The email belongs to an administrator, in any state: the back office says so and creates nothing; a disabled one is invited again from the list.
+- There are already 3: the back office says so and creates nothing.
+- Link expired, already used or invented: one same answer for the three, which says to ask for another invitation.
+
+**Business rules**
+- **States:** `INVITED` (has not chosen a password yet), `ACTIVE` and `DISABLED`. Only `ACTIVE` enters.
+- **At most 3**, counting invited and active ones. A disabled one takes no place.
+- **Same permissions for all.** Any administrator can invite and can disable any other, the first one included. Nobody can disable itself, so there is always one active administrator, also when two disable each other at the same moment: one of the two is refused.
+- **What an administrator can do to another is only this:** invite, resend, cancel and disable. It cannot change its name, email or password, nor see its password or its second factor. The database enforces it too.
+- **Inviting, resending, cancelling and disabling ask for the password and a code** of the administrator that acts. As in the change of password (UC-04), a wrong one does not count toward the lock of the sign-in; a rate limit does that work.
+- **The link** works once and for 24 hours from the sending. Only its SHA-256 is stored. The email carries the link and never a password.
+- **Accepting only activates** an account created from the back office. No public route creates an administrator. It does not sign in: the person then signs in and enrolls the second factor.
+- **Disabling** ends its sessions, deletes its second factor and recovery codes, and replaces its password with a random one nobody knows. The row stays, so "Actividad" and the stock history keep showing its name.
+- **Cancelling** deletes the account when the person never entered, so the email is free again (a mistyped one may be a customer's). A disabled administrator invited again goes back to disabled.
+- An administrator's email, disabled included, cannot be used for a customer account.
+- **The emails of the sales** keep going to `NOTIFICATIONS_ADMIN_EMAIL` only, whoever the administrators are.
+- **Nobody left who can enter:** the rescue is done on the server, over the database (runbook, section 6).
+
+**Acceptance criteria**
+- Given a signed-in administrator, when it invites a person with its password and a valid code, then the account is invited, one email is queued, and "Actividad" records it with the name of who did it.
+- Given the link, when the person chooses a valid password, then the account is active and the next sign-in asks to enroll an authenticator app.
+- Given a link that expired, was used or was invented, when a password is sent, then the three answers are identical and nothing changes.
+- Given an invitation sent again, when the first link is opened, then it no longer works.
+- Given 3 administrators between invited and active, when another is invited, then it is refused and nothing is created; also when two invitations compete for the last place.
+- Given the email of a customer, when it is invited, then the back office says so, and the customer's account does not change.
+- Given a wrong password or a wrong or used code, when inviting, resending, cancelling or disabling, then nothing changes and the message says which one it was.
+- Given two active administrators, when one disables the other, then the open sessions of the other stop working at once, it cannot sign in, and "Actividad" keeps its name.
+- Given two active administrators that disable each other at the same moment, when both requests end, then exactly one is active.
+- Given an administrator, when it tries to disable itself, then it is refused.
+- Given an administrator locked by failed attempts, when another signs in, then it gets in and works.
+- Given a customer or a visitor, when it calls the endpoints of the list, then it gets `403` or `401`.
+- Given any answer of these endpoints, then it has no password hash, second-factor secret, code or token.
+- Given the administrator that existed before this change, when the migration runs, then it is active and its id, email, password and second factor are the same.
+
+**Design notes**
+- **Endpoints**
+
+  | Endpoint | Body | Right | Refused |
+  |---|---|---|---|
+  | `GET /api/admin/administrators` | – | `200` `{administrators: [{id, name, email, state, you}], limit}` | – |
+  | `POST /api/admin/administrators` | `{name, email, currentPassword, code}` | `201` `{id}` | `409` `EMAIL_OF_A_CUSTOMER`, `EMAIL_OF_AN_ADMINISTRATOR`, `LIMIT_REACHED` |
+  | `POST /api/admin/administrators/{id}/invitation` | `{currentPassword, code}` | `204` (resends, or invites a disabled one again) | `409` `ALREADY_ACTIVE`, `LIMIT_REACHED` |
+  | `POST /api/admin/administrators/{id}/invitation/cancellation` | `{currentPassword, code}` | `204` | `409` `NOT_INVITED` |
+  | `POST /api/admin/administrators/{id}/deactivation` | `{currentPassword, code}` | `204` | `409` `NOT_ACTIVE`, `OWN_ACCOUNT` |
+  | `POST /api/admin/auth/invitation` (public) | `{token, password}` | `204` | `410` `INVALID_LINK`; `422` `PASSWORD_TOO_SHORT` or `PASSWORD_TOO_LONG`, and the link stays unused |
+
+  The four writes also answer `403` `WRONG_PASSWORD` or `INVALID_CODE`, `423` with `lockedUntil` and `404` for an unknown id. The code is checked last, so a refusal that can be known before never spends it; a refusal found when writing (two changes at once) does.
+- **The token stays out of the logs:** the email links to `/admin/invitacion#<token>`. A fragment never reaches a server, and the page sends it in the body of a `POST`. The page is `noindex` with `Referrer-Policy: no-referrer`, and removes the fragment from the address bar. The token is minted when the email is sent and is never in the outbox, an event, an exception or an error body.
+- **Schema (V51):** `app_user.admin_state` and `app_user.admin_slot` (1 to 3, unique, only for invited and active ones): the unique slot is the limit of 3, also with simultaneous requests. It replaces the index that allowed a single administrator. The purpose `ADMIN_INVITATION` in `user_token` and the type `ADMIN_INVITATION` in `email_outbox`.
+- **Row Level Security (V51):** `ADMIN` reads the rows of administrators, inserts only invited ones, and updates another administrator only to disable it or invite it (the update guard refuses anything else, and refuses it when the actor is not active). `SYSTEM` activates an invited one only in the transaction that uses its token. A customer still reads and writes its own row only. A trigger closes the pending links and deletes the recovery codes in the same transaction, so `ADMIN` needs no access to those tables.
+- **Simultaneous changes:** each write locks the rows of all the administrators in the order of their id and checks the actor again after that.
+- **Per-request check:** the port `platform.security.ActiveAdministrators`, implemented by `accounts`, runs in the security chain for every request whose session is an administrator's. Not active: the session ends and the request goes on as a visitor, so the back office answers `401`. Ending the sessions when disabling is not enough on its own: a sign-in halfway through would open one just after.
+- **Rate limits (RNF-22):** `admin-invitation` (10 per 15 minutes per IP, for accepting; its own bucket, not the sign-in's) and `admin-administrators` (10 per 15 minutes per user, for the four writes).
+- **Back office:** "Administradores" (`/admin/administradores`), in the "Tienda" group. Under the name of who is signed in, the menu says "Administrador".

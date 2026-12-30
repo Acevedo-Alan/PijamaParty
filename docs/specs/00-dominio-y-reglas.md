@@ -106,7 +106,7 @@ PAGADO | PREPARANDO → CANCELADO
 | Ajustes de stock idempotentes | Decidido | Cada ajuste lleva un `Idempotency-Key` por variante: un reintento con la misma clave no cambia el stock dos veces (CU-07, R-09) |
 | Rate limiting solo en la app (Bucket4j en memoria) | Decidido | Sin Cloudflare ni plugin de Caddy |
 | Concurrencia: pool de hilos clásico y acotado | Recomendado | Delegado por el usuario; hilos virtuales como opción futura |
-| Backoffice: un único administrador (el dueño) | Decidido | Sin gestión de roles ni permisos; reconfirmado el 2026-10-20 al descartar los usuarios del backoffice (E8, D-E8-01) |
+| Backoffice: hasta 3 administradores, todos con los mismos permisos | Decidido (2026-12-30) | Se suman por invitación (CU-51). Sin roles ni permisos distintos. Reemplaza al administrador único, vigente hasta esa fecha (E8, D-E8-01) |
 | Correos: servicio transaccional (Resend) con outbox | Recomendado | Delegado por el usuario; verificar límites del plan gratuito |
 | Segundo factor (TOTP) para el administrador | Recomendado como obligatorio | La cuenta accede a datos personales de clientes (RNF-29.8) |
 | Factura electrónica (ARCA) | Pendiente | Consultar al contador del negocio; propuesta para v1: la emite el negocio por fuera del sistema |

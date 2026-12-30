@@ -156,7 +156,7 @@
 
 **Actor:** Administrator · **Module:** `accounts` · **Stage:** E1
 
-**Preconditions:** an administrator account exists (created from environment variables at deploy time).
+**Preconditions:** an active administrator account exists: the first one is created from environment variables at deploy time, the others by invitation (UC-51).
 
 **Main flow**
 1. The administrator enters email and password.
@@ -170,7 +170,9 @@
 **Business rules**
 - Only users with role `ADMIN` reach `/admin`.
 - After 5 consecutive failures the account is locked for 15 minutes.
-- There is a single administrator (the owner); no role or user management in the back office.
+- There are up to 3 administrators, all with the same permissions; there are no other roles (D-E8-01, changed on 2026-12-30). They are managed in the back office (UC-51).
+- Only an `ACTIVE` administrator signs in. For one invited or disabled the answer is that of wrong credentials, and its attempts are not counted.
+- An open session is not enough: every request made with it checks in the database that the administrator is still active (UC-51).
 - Session expires after 60 minutes of inactivity.
 - A second factor (TOTP) is mandatory for the administrator: the password alone never opens the back office (RNF-24, RNF-29.8).
 
@@ -200,14 +202,14 @@
 - Responses:
   - Right password: `200` `{nextStep}`; the session opens (new session id and CSRF token) only after the second factor (T-E1-16).
   - `InvalidCredentials`: `401` generic `problem+json`, the same for an unknown email and a wrong password. An unknown email still costs one hash check, so timing does not reveal it.
-  - `Locked`: `423` `problem+json` with `lockedUntil` (decided: this reveals that the email exists, acceptable with a single administrator).
+  - `Locked`: `423` `problem+json` with `lockedUntil` (decided, and kept on 2026-12-30 with up to 3 administrators: this reveals that the email exists; the message tells the administrator why it cannot get in and until when, and the lock of one never stops the others).
   - Known risk: anyone who knows the administrator's email can keep the account locked with 5 attempts every 15 minutes, and the per-account limit of RNF-29.5 does not stop that. The limits of T-E1-15 slow that down but do not stop it (5 attempts per minute are enough). With the mandatory second factor (T-E1-16) a guessed or stolen password no longer opens the account, so this stays a nuisance, not a breach; counting failures per IP and account before locking remains an option if it happens.
   - `CUSTOMER` on `/api/admin/**`: `403`.
   - Rate limited (`429` with `Retry-After`): see the rate limits above.
 - Passwords: BCrypt with cost 12, stored with the `{bcrypt}` prefix so the algorithm can change later. At most 72 bytes and at least 12 characters.
 - Initial administrator:
   - Set with `ADMIN_EMAIL`, `ADMIN_NAME` and `ADMIN_INITIAL_PASSWORD` (a Docker secret).
-  - At startup, if no administrator exists, it is created as `SYSTEM`. If one exists, these values are ignored and never overwrite it.
+  - At startup, if no administrator exists, it is created as `SYSTEM`, already active. If one exists, whatever its state, these values are ignored and never overwrite it.
 - Sign-in runs as `SYSTEM`, because nobody is signed in yet. RLS restricts what `SYSTEM` may change to the attempts and the lock (V5). The persistence adapter opens that system transaction, because use cases and web adapters never switch to `SYSTEM` (ARCHITECTURE.md section 9). `GET /me` runs as the `ADMIN` actor.
 - Sessions expire after 60 minutes of inactivity (Spring Session JDBC). The session principal name is the user id, never the email (RNF-27).
 - Back office (T-E1-12): the sign-in page is `/admin/ingresar`; `/admin` opens the product list. Every other back-office page asks `GET /me` first: without a session it opens the sign-in page and, once signed in, returns to the page asked for; a `CUSTOMER` sees an access-denied page. A `401` on a later call (expired session) opens the sign-in page again with a notice. Wrong credentials show one generic message, a lock shows the unlock time (Argentina time) and a `429` asks to wait. "Sign out" ends the session and opens the sign-in page. The back office has its own header (products, categories, view store, sign out) and is never indexed.
@@ -218,7 +220,11 @@
   - Enrollment: `GET /api/admin/auth/enrollment` answers `200` `{secret, otpauthUri, qrCode}` (the QR as a PNG `data:` URI, issuer "Pijama Party"); each call creates a new secret and keeps it, encrypted, in the pending sign-in. `POST /api/admin/auth/enrollment {code}` with a right code stores the second factor, creates 10 recovery codes, opens the session and answers `200` `{administrator, recoveryCodes}`, the only time the codes are shown. A wrong code answers `401` and counts as a failed sign-in; `409` as above, also when a second factor already exists.
   - Recovery codes: 10 codes of 10 characters from an alphabet without look-alikes, shown as `XXXXX-XXXXX`, stored only as SHA-256 and each usable once; case, spaces and dashes are ignored when typed. Enrolling again replaces them.
   - The secret is stored encrypted (AES-256-GCM) with the key `store.admin.second-factor-key` (base64 of 32 bytes; in production the Docker secret `SECOND_FACTOR_KEY`). Neither the secret nor a code ever reaches a log or an event.
-  - Lost phone and lost recovery codes: start the API once with `ADMIN_RESET_SECOND_FACTOR=true`. At startup it deletes the administrator's second factor and recovery codes, so the next sign-in enrolls again; then remove the variable (runbook, T-E6-08).
+  - Lost phone and lost recovery codes: start the API once with `ADMIN_RESET_SECOND_FACTOR=true` and, with more than one administrator, `ADMIN_RESET_SECOND_FACTOR_EMAIL` with the email of the one that lost them. At startup it deletes the second factor and the recovery codes of that administrator only, so its next sign-in enrolls again; then remove both variables (runbook, T-E6-08).
+    - Without the email: with one active administrator it is that one, as always; with more than one it deletes nothing.
+    - An email that is not of an active administrator deletes nothing, also when there is only one.
+    - Whatever the case, the API starts. What was done, or why nothing was, goes to the log, without the email.
+    - The other way, from the back office, is that another administrator disables the account and invites it again (UC-51).
   - Schema (V11): `app_user.totp_secret` (bytea, encrypted), `totp_enabled_at` and `totp_last_step`, all present or all absent; table `admin_recovery_code` (`user_id`, `code_hash`, `used_at`), unique on `(user_id, code_hash)`, with Row Level Security that lets only `SYSTEM` read and write it. The update guard of V5 also lets `SYSTEM` store a second factor only when there is none, move `totp_last_step` forward, or delete the second factor.
   - Ports: `TotpVerifier` (the step a code matches, if any), `TotpSecretGenerator`, `SecondFactorCipher` (encrypt and decrypt the secret), `RecoveryCodeGenerator`, `RecoveryCodes` (replace and consume, as `SYSTEM`) and `EnrollmentQrCode`; the sign-in store also finds and locks the user by id.
   - Rate limits: the `login-ip` policy (5 per minute per IP) also covers `POST /api/admin/auth/second-factor` and `POST /api/admin/auth/enrollment`.
@@ -230,7 +236,7 @@
   - The code is spent as `SYSTEM`, as in the sign-in; then the password changes in its own transaction as the administrator itself, with the row locked and only if the password is still the one that was checked. A failure between both spends the code and changes nothing.
   - After the commit every other session of the administrator ends (Spring Session, by principal name); the one that asked stays open.
   - Recorded in the activity log as `ADMIN_PASSWORD_CHANGED` (UC-37), without fields.
-  - Schema (V47): the policy `app_user_admin_update` lets `ADMIN` update its own row only, and the update guard lets it change only `password_hash` and `updated_at`.
+  - Schema (V47): the policy `app_user_admin_update` lets `ADMIN` update its own row only, and the update guard lets it change only `password_hash` and `updated_at`. V51 adds what it may do to the row of another administrator (UC-51); its own row stays as here.
   - Back office: "Seguridad" (`/admin/seguridad`), in the "Tienda" group of the menu, with the new password typed twice.
   - Store: `/cuenta/ingresar` asks who is signed in to the back office only in a browser that had a back-office session (the hint of T-E8-27). To sign in there as a customer, first "Cerrar sesión" in the back office: both share the session.
   - A forgotten password is out of this use case: the change needs the current one.

@@ -20,7 +20,8 @@ The code, database and API use the English names. Spanish appears only in user-f
 | Libreta de direcciones | `AddressBook` | A customer's saved addresses, at most 10 (UC-20) |
 | Dirección principal | primary address (`is_primary`) | Exactly one when the book has addresses; preselected at checkout (UC-21) |
 | Reseña | `Review` | |
-| Administrador | `Administrator` | Single admin: the shop owner |
+| Administrador | `Administrator` | Runs the shop from the back office. Up to 3, all with the same permissions; its state is `INVITED`, `ACTIVE` or `DISABLED` (UC-51) |
+| Invitación de administrador | administrator invitation (`ADMIN_INVITATION`) | The single-use, 24-hour link with which an invited administrator chooses its password. Not to be confused with `Guest` ("invitado" in the shop) |
 | Visitante | `Visitor` | Not signed in |
 | Invitado | `Guest` | Buys without an account |
 | Cliente | `Customer` | Registered user |

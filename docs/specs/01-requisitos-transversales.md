@@ -44,6 +44,8 @@ Implementado en la aplicación con Bucket4j en memoria. Los contadores se reinic
 | Ruta | Clave | Límite |
 |---|---|---|
 | Login (cliente y administrador) | IP y cuenta (RNF-29.5) | 5 por minuto |
+| Aceptar una invitación de administrador (CU-51) | IP, aparte del login | 10 cada 15 minutos |
+| Invitar, reenviar, cancelar y desactivar administradores (CU-51) | Usuario | 10 cada 15 minutos |
 | Registro y recuperación de contraseña | IP | 3 por hora |
 | Ingreso con Google o Facebook (vuelta del proveedor) | IP | 10 por minuto |
 | Eliminar la cuenta (CU-28) | IP; y usuario (RNF-29.5) | 5 por minuto; y 5 cada 15 minutos |
@@ -82,8 +84,8 @@ Implementado en la aplicación con Bucket4j en memoria. Los contadores se reinic
 
 ## RNF-24 Acceso del administrador
 
-- Hay un único administrador (el dueño). No hay gestión de roles ni de otros usuarios del backoffice; el rol ADMIN solo separa el backoffice de la cuenta de cliente.
-- *Recomendado como obligatorio (RNF-29.8):* segundo factor (TOTP) para el administrador, porque su cuenta da acceso a datos personales de clientes.
+- Hay hasta 3 administradores, contando los invitados, todos con los mismos permisos (CU-51). No hay gestión de roles: el rol ADMIN solo separa el backoffice de la cuenta de cliente. En cada pedido se verifica en la base que el administrador siga activo.
+- *Recomendado como obligatorio (RNF-29.8):* segundo factor (TOTP) para cada administrador, porque su cuenta da acceso a datos personales de clientes.
 - Sesión del backoffice con vencimiento por inactividad de 60 minutos.
 - Recuperación de contraseña por correo.
 
@@ -172,7 +174,7 @@ Pendientes detectados en la revisión de seguridad. Complementan RNF-22, RNF-24,
 | RNF-29.5 | **Rate limit de login:** además del límite por IP (RNF-22), hay un límite por cuenta (email normalizado), para frenar ataques distribuidos desde muchas IP. La respuesta no revela si la cuenta existe. |
 | RNF-29.6 | **Tokens del enlace de seguimiento** (y demás tokens de acceso sin cuenta, como recuperación de contraseña): generados con `SecureRandom`, con al menos 128 bits de entropía, y guardados en la base como hash (por ejemplo SHA-256). El token en claro solo viaja en el enlace. Un pedido puede tener más de un token de seguimiento: el del checkout, uno nuevo por cada correo de confirmación enviado (T-E3-09) y uno nuevo por cada repetición del checkout con la misma `Idempotency-Key` (T-E3-14), todos guardados solo como hash. |
 | RNF-29.7 | **DNI y backups:** *Decidido:* el DNI se guarda sin cifrado por columna, protegido por RLS, el rol de privilegios mínimos y la regla de no registrarlo en logs (R-05). Los backups van cifrados siempre, y la clave se guarda fuera del servidor. |
-| RNF-29.8 | **2FA del administrador:** el segundo factor TOTP (RNF-24) pasa de *Propuesto* a *Recomendado como obligatorio*: con un único administrador dueño de la tienda, su cuenta da acceso a todos los datos de clientes. |
+| RNF-29.8 | **2FA del administrador:** el segundo factor TOTP (RNF-24) pasa de *Propuesto* a *Recomendado como obligatorio*: la cuenta de cualquier administrador da acceso a todos los datos de clientes. Cada uno tiene el suyo. |
 | RNF-29.9 | **Cabeceras en Caddy:** HSTS (`Strict-Transport-Security`) y política de seguridad de contenido (CSP) que permita solo los dominios necesarios (incluidos los de RNF-25 y MercadoPago). |
 | RNF-29.10 | **Secretos:** el `.env` y cualquier credencial quedan fuera de git (`.gitignore`); el repositorio solo incluye un `.env.example` sin valores reales. |
 | RNF-29.11 | **CI:** revisión de dependencias vulnerables (Dependabot u OWASP dependency-check) y escaneo de secretos (secret scanning) en cada build, junto con el análisis estático de RNF-28. |
