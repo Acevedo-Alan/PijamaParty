@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -142,7 +143,7 @@ class AdministratorsApiTest {
             ResponseEntity<String> other = accept(token, SECOND_PASSWORD);
             assertThat(other.getStatusCode()).isEqualTo(first.getStatusCode()).isEqualTo(HttpStatus.GONE);
             assertThat(other.getBody()).isEqualTo(first.getBody());
-            assertThat(other.getHeaders().keySet()).isEqualTo(first.getHeaders().keySet());
+            assertThat(headerNames(other)).isEqualTo(headerNames(first));
         }
         assertThat(db.queryForObject("select admin_state from app_user where email = 'tercera@example.com'",
             String.class)).isEqualTo("INVITED");
@@ -310,6 +311,12 @@ class AdministratorsApiTest {
         assertThat(body(list).at("/administrators/0/you").asBoolean()).isTrue();
         assertThat(body(list).at("/administrators/1/you").asBoolean()).isFalse();
         assertThat(list.getBody()).doesNotContain("bcrypt", "totp", "hash", "secret");
+    }
+
+    /** Without Connection: Tomcat adds it when it closes a connection that has served many requests, whatever they ask. */
+    private static List<String> headerNames(ResponseEntity<String> response) {
+        return response.getHeaders().keySet().stream().map(name -> name.toLowerCase(Locale.ROOT))
+            .filter(name -> !name.equals("connection")).sorted().toList();
     }
 
     /** Invites, accepts and enrolls a second administrator, "Socia". */

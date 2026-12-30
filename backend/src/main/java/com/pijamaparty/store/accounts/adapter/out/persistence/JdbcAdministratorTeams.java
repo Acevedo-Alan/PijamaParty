@@ -118,7 +118,8 @@ class JdbcAdministratorTeams implements AdministratorTeams {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void cancelInvitation(AdministratorTeam.Member invited, Instant now) {
-        one(jdbc.update(invited.hasEntered() ? BACK_TO_DISABLED : DELETE_INVITED, at(invited.id(), now)));
+        MapSqlParameterSource parameters = at(invited.id(), now);
+        one(invited.hasEntered() ? jdbc.update(BACK_TO_DISABLED, parameters) : jdbc.update(DELETE_INVITED, parameters));
     }
 
     @Override
