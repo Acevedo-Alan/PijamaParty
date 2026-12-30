@@ -68,13 +68,14 @@ describe('back-office navigation (E8a, T-E8-05)', () => {
       esAdmin.shipping,
       esAdmin.storeSettings,
       esAdmin.activity,
+      esAdmin.administrators,
       esAdmin.security,
       esAdmin.viewStore,
     ]);
     expect(menu.getByRole('button', { name: esAdmin.signOut })).toBeInTheDocument();
     // Who is signed in, at the bottom (D-E8-12)
     expect(menu.getByText('Dueña')).toBeInTheDocument();
-    expect(menu.getByText(esAdmin.owner)).toBeInTheDocument();
+    expect(menu.getByText(esAdmin.administrator)).toBeInTheDocument();
   });
 
   it('given the top bar, when it shows, then who is signed in is a pill with the initials, and "Cerrar sesión" is only in the side menu (T-E8-32)', async () => {

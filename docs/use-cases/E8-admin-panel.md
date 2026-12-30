@@ -652,7 +652,7 @@ The other four items of the guide follow, as before. "N de 8" counts them all. W
 **Preconditions:** the administrator is signed in (UC-04).
 
 **Main flow**
-1. On any of the 14 screens of the back-office menu, a "?" button sits right after the screen's title.
+1. On any of the 15 screens of the back-office menu, a "?" button sits right after the screen's title.
 2. The administrator presses it: a small card opens under it with the store's chibi (pose `guide`, mood `idle`), the screen's name and two or three short lines on how that screen works.
 3. "Entendido", Escape, a press outside the card or pressing "?" again closes it.
 
@@ -679,7 +679,7 @@ The other four items of the guide follow, as before. "N de 8" counts them all. W
 **Acceptance criteria**
 - Given the Pedidos screen, when "?" is pressed, then a card with the chibi and the Pedidos lines opens under it, "?" reports it expanded, and "Entendido" closes it and gives the focus back to "?".
 - Given the card open, when Escape is pressed or the page is pressed outside it, then it closes.
-- Given each of the 14 screens of the menu, when it opens, then its title is followed by its own "?", named "Ayuda: {screen}", and the title keeps its name.
+- Given each of the 15 screens of the menu, when it opens, then its title is followed by its own "?", named "Ayuda: {screen}", and the title keeps its name.
 
 **Design notes**
 - **Component:** `ScreenTitle` in `features/admin` renders the `h1` and `ScreenHelp`, the "?" (a 44 px ghost icon button, `aria-expanded`, `aria-controls`) and the card (a disclosure, not a dialog: the focus stays on "?" and Tab reaches the card next; absolutely placed under the title, `min(360px, 100vw - 32px)` wide). The chibi is `LazyChibi`, so its chunk loads only when a card opens.

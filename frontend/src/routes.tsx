@@ -110,6 +110,10 @@ export const routes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./features/admin/SignInPage.tsx')).SignInPage }),
   },
   {
+    path: '/admin/invitacion',
+    lazy: async () => ({ Component: (await import('./features/admin/InvitationPage.tsx')).InvitationPage }),
+  },
+  {
     path: '/admin',
     lazy: async () => ({ Component: (await import('./features/admin/AdminLayout.tsx')).AdminLayout }),
     children: [
@@ -200,6 +204,10 @@ export const routes: RouteObject[] = [
       {
         path: 'actividad',
         lazy: async () => ({ Component: (await import('./features/admin/ActivityPage.tsx')).ActivityPage }),
+      },
+      {
+        path: 'administradores',
+        lazy: async () => ({ Component: (await import('./features/admin/AdministratorsPage.tsx')).AdministratorsPage }),
       },
       {
         path: 'seguridad',

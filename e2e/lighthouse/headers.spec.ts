@@ -57,6 +57,14 @@ test('the storefront, the API and the photos carry the security headers', async 
   expectSecurityHeaders(missing);
 });
 
+test('the page of an invitation tells no other site its address, and stays out of the caches and the search engines (T-E8-58)', async ({ request }) => {
+  const headers = (await request.get('/admin/invitacion')).headers();
+  expect(headers['referrer-policy']).toBe('no-referrer');
+  expect(headers['x-robots-tag']).toBe('noindex');
+  expect(headers['cache-control']).toBe('no-store');
+  expect((await request.get('/admin/ingresar')).headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+});
+
 /** Collects the CSP violations the page reports, from before its first script runs. */
 async function watchViolations(page: Page): Promise<() => Promise<string[]>> {
   await page.addInitScript(() => {

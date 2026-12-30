@@ -25,4 +25,6 @@ export function returnPath(from: unknown): string {
 export interface SignInState {
   from?: string;
   expired?: boolean;
+  /** Comes from accepting an invitation (UC-51). */
+  invited?: boolean;
 }

@@ -14,6 +14,7 @@ import {
   Ticket,
   Truck,
   Undo2,
+  UserCog,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -77,6 +78,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: '/admin/envios', label: esAdmin.shipping, icon: Truck },
       { to: '/admin/datos-de-la-tienda', label: esAdmin.storeSettings, icon: Store },
       { to: '/admin/actividad', label: esAdmin.activity, icon: Activity },
+      { to: '/admin/administradores', label: esAdmin.administrators, icon: UserCog },
       { to: '/admin/seguridad', label: esAdmin.security, icon: ShieldCheck },
     ],
   },
@@ -182,7 +184,7 @@ export function AdminNav({ signingOut, onSignOut, onChoose }: AdminNavProps) {
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-semibold">{name}</span>
-            <span className="text-xs text-muted-foreground">{esAdmin.owner}</span>
+            <span className="text-xs text-muted-foreground">{esAdmin.administrator}</span>
           </span>
           <button
             type="button"

@@ -49,6 +49,44 @@ describe('the activity log in the back office (UC-37)', () => {
     expect(entry.getByText('Precio: $20.000 → $22.000')).toBeInTheDocument();
   });
 
+  it('given entries of two administrators, when listed, then each says who did it, and one without a name says nobody', async () => {
+    stubApi({
+      'GET /api/admin/auth/me': signedIn,
+      [LIST]: answer(200, {
+        items: [
+          row('a-1', { administrator: 'Dueña' }),
+          row('a-2', {
+            area: 'ACCOUNT',
+            action: 'ADMINISTRATOR_DISABLED',
+            administrator: 'Socia',
+            subject: { type: 'ADMINISTRATOR', id: 'admin-3', label: 'Tercera' },
+            changes: [],
+          }),
+          row('a-3', { action: 'PRODUCT_HIDDEN' }),
+          row('a-4', {
+            area: 'ACCOUNT',
+            action: 'ADMIN_SIGNED_IN',
+            administrator: 'Socia',
+            subject: { type: 'ADMINISTRATOR', id: 'admin-2', label: 'Socia' },
+            changes: [],
+          }),
+        ],
+        hasMore: false,
+      }),
+    });
+    renderRoute('/admin/actividad');
+
+    await screen.findByText(messages.actions.VARIANT_UPDATED);
+    expect(card(messages.actions.VARIANT_UPDATED).getByText(messages.by('Dueña'))).toBeInTheDocument();
+    const disabled = card(messages.actions.ADMINISTRATOR_DISABLED);
+    expect(disabled.getByText(messages.by('Socia'))).toBeInTheDocument();
+    expect(disabled.getByText('Tercera')).toBeInTheDocument();
+    const signIn = card(messages.actions.ADMIN_SIGNED_IN);
+    expect(signIn.getByText(messages.by('Socia'))).toBeInTheDocument();
+    expect(signIn.queryByText('Socia')).not.toBeInTheDocument();
+    expect(card(messages.actions.PRODUCT_HIDDEN).queryByText(/^por /)).not.toBeInTheDocument();
+  });
+
   it('given entries about a product and an order, when listed, then each label links to its screen', async () => {
     stubApi({
       'GET /api/admin/auth/me': signedIn,

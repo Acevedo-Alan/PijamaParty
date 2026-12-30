@@ -33,6 +33,8 @@ export interface ActivityChange {
 export interface ActivityEntry {
   id: string;
   occurredAt: Date;
+  /** The name of who made it, also when it no longer enters (T-E8-57); null when it is not known. */
+  administrator: string | null;
   area: ActivityArea;
   action: ActivityAction;
   subject: { type: SubjectType; id: string | null; label: string | null };
@@ -60,6 +62,7 @@ function toEntry(row: EntryResponse): ActivityEntry {
   return {
     id,
     occurredAt: new Date(occurredAt),
+    administrator: row.administrator ?? null,
     area,
     action,
     subject: { type: subject.type, id: subject.id ?? null, label: subject.label ?? null },

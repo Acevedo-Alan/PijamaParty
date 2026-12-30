@@ -146,7 +146,9 @@ export function ActivityPage() {
         <ul className="admin-list">
           {items.map((entry) => {
             const path = subjectPath(entry.subject);
-            const label = subjectLabel(entry.subject);
+            const name = subjectLabel(entry.subject);
+            // A sign-in is about who made it, whose name is there already.
+            const label = entry.subject.type === 'ADMINISTRATOR' && name === entry.administrator ? null : name;
             return (
               <li key={entry.id} className="admin-card">
                 <div className="admin-card-head">
@@ -155,6 +157,12 @@ export function ActivityPage() {
                 </div>
                 <p className="admin-card-meta">
                   <time dateTime={entry.occurredAt.toISOString()}>{formatDateTime(entry.occurredAt)}</time>
+                  {entry.administrator !== null && (
+                    <>
+                      {' · '}
+                      <span>{messages.by(entry.administrator)}</span>
+                    </>
+                  )}
                   {label !== null && (
                     <>
                       {' · '}

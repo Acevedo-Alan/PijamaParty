@@ -89,6 +89,15 @@ www.{$DOMAIN} {
 		import api
 	}
 
+	# T-E8-58 (UC-51): the page of an administrator's invitation. Its token travels in the fragment, which never reaches
+	# this server; it also tells no other site its address, and stays out of the search engines and the caches.
+	@invitation path /admin/invitacion /admin/invitacion/
+	header @invitation {
+		>Referrer-Policy "no-referrer"
+		X-Robots-Tag "noindex"
+		>Cache-Control "no-store"
+	}
+
 	# Uploaded images are stored as WebP only (RNF-29.4); nothing else is served from this same-origin path. Every
 	# upload gets a new server-generated file name and a file never changes, so browsers keep it a year (T-E6-02).
 	handle /uploads/* {

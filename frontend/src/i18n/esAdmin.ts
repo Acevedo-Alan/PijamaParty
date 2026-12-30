@@ -27,9 +27,9 @@ export const esAdmin = {
   nav: 'Secciones del panel',
   /** E8a navigation: the menu's groups, and its button and panel under 860 px. */
   navGroups: { sales: 'Ventas', catalog: 'Catálogo', marketing: 'Marketing', store: 'Tienda' },
-  /** Who is signed in, at the bottom of the menu (D-E8-12), when the session has no name. */
+  /** Under the name of who is signed in, at the bottom of the menu (D-E8-12, UC-51), and in its place without a name. */
   administrator: 'Administrador',
-  owner: 'Dueño de la tienda',
+  administrators: 'Administradores',
   menu: 'Menú',
   closeMenu: 'Cerrar menú',
   closeSearch: 'Cerrar búsqueda',
@@ -294,6 +294,7 @@ export const esAdmin = {
     locked: (time: string) => `La cuenta está bloqueada por seguridad hasta las ${time}.`,
     tooManyAttempts: 'Hubo demasiados intentos. Esperá un momento y probá de nuevo.',
     expired: 'Tu sesión venció. Ingresá de nuevo para seguir.',
+    invited: 'Listo, guardamos tu contraseña. Ingresá con tu email; después vas a activar la verificación en dos pasos.',
     failed: 'No pudimos ingresar. Probá de nuevo en unos segundos.',
     codeTitle: 'Verificación en dos pasos',
     /** Above the title: where the owner is and which step of the sign-in it is. */
@@ -576,6 +577,81 @@ export const esAdmin = {
     submit: 'Cambiar contraseña',
     changed: 'Listo, cambiaste tu contraseña. Cerramos la sesión en tus otros dispositivos.',
   },
+  /** UC-51: who can enter the back office. */
+  administratorsPage: {
+    intro: 'Quiénes pueden entrar a este panel. Todos pueden hacer lo mismo.',
+    places: (taken: number, limit: number) => `${String(taken)} de ${String(limit)} lugares ocupados`,
+    full: (limit: number) =>
+      `Ya hay ${String(limit)} administradores, contando las invitaciones. Para invitar a otra persona, desactivá a alguien o cancelá una invitación.`,
+    you: '(vos)',
+    states: { ACTIVE: 'Activo', INVITED: 'Invitación enviada', DISABLED: 'Desactivado' },
+    inviteTitle: 'Invitar a alguien',
+    inviteIntro: 'Le mandamos un email con un enlace para elegir su contraseña. Sirve una sola vez, por 24 horas.',
+    name: 'Nombre',
+    email: 'Email',
+    yourPassword: 'Tu contraseña',
+    yourCode: 'Tu código de verificación',
+    missingName: 'Escribí el nombre.',
+    missingEmail: 'Escribí el email.',
+    invite: 'Enviar invitación',
+    inviting: 'Enviando…',
+    invited: (email: string) => `Listo, le mandamos la invitación a ${email}.`,
+    back: 'Volver',
+    error: 'No pudimos confirmar el cambio. Revisá la conexión y mirá la lista antes de probar de nuevo.',
+    actions: {
+      resend: {
+        button: 'Reenviar invitación',
+        label: (name: string) => `Reenviar la invitación de ${name}`,
+        title: (name: string) => `¿Reenviar la invitación a ${name}?`,
+        explains: 'Le mandamos un email con un enlace nuevo. El anterior deja de funcionar.',
+        done: ({ email }: { email: string }) => `Listo, le mandamos otra invitación a ${email}.`,
+      },
+      cancel: {
+        button: 'Cancelar invitación',
+        label: (name: string) => `Cancelar la invitación de ${name}`,
+        title: (name: string) => `¿Cancelar la invitación de ${name}?`,
+        explains: 'El enlace que recibió deja de funcionar y se libera su lugar.',
+        done: ({ name }: { name: string }) => `Listo, cancelaste la invitación de ${name}.`,
+      },
+      disable: {
+        button: 'Desactivar',
+        label: (name: string) => `Desactivar a ${name}`,
+        title: (name: string) => `¿Desactivar a ${name}?`,
+        explains:
+          'Se cierra su sesión en todos lados y no puede volver a entrar. Su nombre queda en la actividad. Si vuelve, la invitás de nuevo desde esta lista.',
+        done: ({ name }: { name: string }) => `Listo, ${name} ya no puede entrar al panel.`,
+      },
+      inviteAgain: {
+        button: 'Invitar de nuevo',
+        label: (name: string) => `Invitar de nuevo a ${name}`,
+        title: (name: string) => `¿Invitar de nuevo a ${name}?`,
+        explains: 'Le mandamos un email con un enlace para elegir otra contraseña y activar otra vez la verificación en dos pasos.',
+        done: ({ email }: { email: string }) => `Listo, le mandamos la invitación a ${email}.`,
+      },
+    },
+    problems: {
+      WRONG_PASSWORD: 'Esa no es tu contraseña.',
+      INVALID_CODE: 'El código no es correcto o ya se usó. Si lo usaste recién, esperá el siguiente de la app.',
+      INVALID_NAME: 'Escribí un nombre de hasta 100 caracteres.',
+      INVALID_EMAIL: 'Revisá el email: no parece completo.',
+      EMAIL_OF_A_CUSTOMER: 'Ese email ya es de un cliente de la tienda. No creamos nada: usá otro email.',
+      EMAIL_OF_AN_ADMINISTRATOR:
+        'Ese email ya es de un administrador. Buscalo en la lista; si está desactivado, invitalo de nuevo desde ahí.',
+      LIMIT_REACHED: 'Ya no quedan lugares. Desactivá a alguien o cancelá una invitación.',
+      CHANGED: 'Esta persona cambió mientras tanto. Volvé a la lista para ver cómo quedó.',
+    },
+  },
+  /** UC-51: the page the link of the invitation opens. */
+  invitationPage: {
+    title: 'Te invitaron al panel',
+    intro: 'Elegí la contraseña con la que vas a entrar al panel de la tienda.',
+    password: 'Contraseña',
+    hint: '12 caracteres o más.',
+    submit: 'Guardar contraseña',
+    invalidLink:
+      'Este enlace no sirve: venció, ya se usó o está incompleto. Abrilo de nuevo desde el email o pedí otra invitación a quien te invitó.',
+    error: 'No pudimos guardar la contraseña. Probá de nuevo en unos segundos.',
+  },
   storeSettingsPage: {
     title: 'Datos de la tienda',
     intro: 'Lo que la tienda muestra para contactarte. Un dato vacío no aparece en la tienda.',
@@ -780,6 +856,8 @@ export const esAdmin = {
   /** UC-37 (T-E8-01): the changes made from the back office. */
   activityList: {
     title: 'Actividad',
+    /** Who made the change (T-E8-57). */
+    by: (name: string) => `por ${name}`,
     filters: 'Filtrar la actividad',
     area: 'Sección',
     all: 'Todas',
@@ -843,6 +921,11 @@ export const esAdmin = {
       SECOND_FACTOR_ENROLLED: 'Segundo factor configurado',
       RECOVERY_CODE_USED: 'Código de recuperación usado',
       ADMIN_PASSWORD_CHANGED: 'Contraseña del panel cambiada',
+      ADMINISTRATOR_INVITED: 'Administrador invitado',
+      ADMINISTRATOR_INVITATION_RESENT: 'Invitación reenviada',
+      ADMINISTRATOR_INVITATION_CANCELLED: 'Invitación cancelada',
+      ADMINISTRATOR_INVITATION_ACCEPTED: 'Invitación aceptada',
+      ADMINISTRATOR_DISABLED: 'Administrador desactivado',
     },
     /** What an entry without a label of its own is about, so it still links to its section. */
     subjects: {
@@ -1710,8 +1793,13 @@ export const esAdmin = {
         'El umbral de stock bajo decide de qué variantes te avisa el resumen.',
       ],
       activity: [
-        'Cada cambio hecho en el panel queda anotado acá, de lo más nuevo a lo más viejo.',
+        'Cada cambio hecho en el panel queda anotado acá con el nombre de quien lo hizo, de lo más nuevo a lo más viejo.',
         'Filtrá por tipo y por fecha.',
+      ],
+      administrators: [
+        'Pueden entrar hasta 3 personas, y todas pueden hacer lo mismo.',
+        'A quien invitás le llega un email para elegir su contraseña. Vos nunca la ves.',
+        'Desactivar a alguien cierra su sesión al instante. No podés desactivarte a vos.',
       ],
       security: [
         'Cambiá tu contraseña con la actual y un código de tu app de autenticación.',

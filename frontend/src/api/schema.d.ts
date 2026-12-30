@@ -1099,6 +1099,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/auth/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a password with the token of an invitation
+         * @description Uses the token, once, and activates the invited account. Does not sign in: the first sign-in enrolls the authenticator app. Requires the CSRF token.
+         */
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/auth/enrollment": {
         parameters: {
             query?: never;
@@ -1117,6 +1137,90 @@ export interface paths {
          * @description Stores the second factor, opens the session and shows the recovery codes this once. A wrong code counts as a failed sign-in. Requires the CSRF token.
          */
         post: operations["confirmEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/administrators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The administrators, the oldest first
+         * @description Every state. `limit` is how many there may be between invited and active ones.
+         */
+        get: operations["list_3"];
+        put?: never;
+        /**
+         * Invite an administrator
+         * @description Creates the account as invited and sends an email with a link to choose a password, which works once and for 24 hours. With one's own password and a code, which is spent. Requires the CSRF token.
+         */
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/administrators/{id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the invitation again, or invite a disabled administrator back
+         * @description The earlier link stops working. With one's own password and a code, which is spent. Requires the CSRF token.
+         */
+        post: operations["inviteAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/administrators/{id}/invitation/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an invitation
+         * @description The link stops working and the place is free. The account of who never entered is deleted. With one's own password and a code, which is spent. Requires the CSRF token.
+         */
+        post: operations["cancelInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/administrators/{id}/deactivation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable another administrator
+         * @description Ends its sessions and deletes its second factor, its recovery codes and its password; its name stays in the history. With one's own password and a code, which is spent. Requires the CSRF token.
+         */
+        post: operations["disable"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1880,7 +1984,7 @@ export interface paths {
          * The withdrawal requests, newest first, optionally only those in a status
          * @description 50 per page, from page 0.
          */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1954,7 +2058,7 @@ export interface paths {
          * The reviews in one status, pending when absent
          * @description 50 per page, from page 0. Pending ones from the oldest submission to the newest, the others newest first.
          */
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1974,7 +2078,7 @@ export interface paths {
          * The orders, newest first, filtered by status, search and dates, each optional
          * @description 50 per page, from page 0. `q` is an order number (1001 or #1001) or 2 to 100 characters that the buyer's first name, last name, full name or email contains, ignoring case and accents, every character literal. `from` and `to` are store dates (America/Argentina/Buenos_Aires) of the order's creation, both inclusive. The search is personal data: it is never logged.
          */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2045,7 +2149,7 @@ export interface paths {
          * The registered customers, newest first, with their number of orders
          * @description 50 per page, from page 0. `q` is 2 to 100 characters that the customer's name or email contains, ignoring case and accents, every character literal. `from` and `to` are store dates (America/Argentina/Buenos_Aires) of the registration, both inclusive. Only the orders linked to the account count. The search is personal data: it is never logged.
          */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2085,7 +2189,7 @@ export interface paths {
          * The active variants of every product with their stock, fewest available first
          * @description 50 per page (`size` 1 to 500), from page 0, then by product name, size and color in display order. `filter` is ALL (the default), LOW (available above 0 and at or under the low-stock threshold of the store's settings) or OUT (none available); available is on hand minus reserved. `q` is 2 to 100 characters that the product's name contains, ignoring case and accents, every character literal, or the variant's whole SKU, ignoring case. Adjust with POST /api/admin/stock-adjustments.
          */
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2122,7 +2226,7 @@ export interface paths {
          * The back-office changes, newest first
          * @description 50 per page, from page 0. Every area when `area` is absent; `from` and `to` are store dates (America/Argentina/Buenos_Aires), both inclusive and optional.
          */
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2142,7 +2246,7 @@ export interface paths {
          * The customer's orders, newest first
          * @description 20 per page, from page 0. Not cached.
          */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2931,9 +3035,27 @@ export interface components {
             /** @enum {string} */
             nextStep?: "SECOND_FACTOR" | "ENROLLMENT";
         };
+        AcceptInvitationRequest: {
+            token: string;
+            password: string;
+        };
         EnrolledResponse: {
             administrator?: components["schemas"]["AdministratorResponse"];
             recoveryCodes?: string[];
+        };
+        InviteAdministratorRequest: {
+            name: string;
+            email: string;
+            currentPassword: string;
+            code: string;
+        };
+        InvitedAdministratorResponse: {
+            /** Format: uuid */
+            id?: string;
+        };
+        ConfirmationRequest: {
+            currentPassword: string;
+            code: string;
         };
         VerifyEmailRequest: {
             token: string;
@@ -3614,6 +3736,20 @@ export interface components {
             otpauthUri?: string;
             qrCode?: string;
         };
+        AdministratorsResponse: {
+            administrators?: components["schemas"]["ListedAdministratorResponse"][];
+            /** Format: int32 */
+            limit?: number;
+        };
+        ListedAdministratorResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            email?: string;
+            /** @enum {string} */
+            state?: "INVITED" | "ACTIVE" | "DISABLED";
+            you?: boolean;
+        };
         ActivityChangeResponse: {
             field?: string;
             before?: string | null;
@@ -3624,10 +3760,11 @@ export interface components {
             id?: string;
             /** Format: date-time */
             occurredAt?: string;
+            administrator?: string | null;
             /** @enum {string} */
             area?: "CATALOG" | "STOCK" | "ORDERS" | "PROMOTIONS" | "REVIEWS" | "SHIPPING" | "CONTENT" | "SETTINGS" | "CUSTOMERS" | "ACCOUNT";
             /** @enum {string} */
-            action?: "CATEGORY_CREATED" | "CATEGORY_RENAMED" | "CATEGORIES_REORDERED" | "CATEGORY_DEACTIVATED" | "CATEGORY_ACTIVATED" | "CATEGORY_DELETED" | "PRODUCT_CREATED" | "PRODUCT_UPDATED" | "PRODUCT_PUBLISHED" | "PRODUCT_HIDDEN" | "VARIANTS_GENERATED" | "VARIANT_UPDATED" | "PRODUCT_IMAGE_UPLOADED" | "PRODUCT_IMAGES_REORDERED" | "PRODUCT_SIZE_TABLE_MARKED" | "PRODUCT_IMAGE_DELETED" | "SIZE_GUIDE_SAVED" | "SIZE_GUIDE_DELETED" | "STOCK_ADJUSTED" | "ORDER_STATUS_CHANGED" | "TRACKING_NUMBER_CORRECTED" | "WITHDRAWAL_RESOLVED" | "COUPON_CREATED" | "COUPON_UPDATED" | "COUPON_ACTIVATED" | "COUPON_DEACTIVATED" | "COUPON_DELETED" | "REVIEW_APPROVED" | "REVIEW_REJECTED" | "REVIEW_DELETED" | "SHIPPING_ZONES_CHANGED" | "FREE_SHIPPING_THRESHOLD_CHANGED" | "HOME_BANNER_UPDATED" | "HOME_BANNER_PUBLISHED" | "HOME_BANNER_HIDDEN" | "HOME_BANNER_PHOTO_REPLACED" | "STORE_SETTINGS_CHANGED" | "CUSTOMER_VIEWED" | "ADMIN_SIGNED_IN" | "SECOND_FACTOR_ENROLLED" | "RECOVERY_CODE_USED" | "ADMIN_PASSWORD_CHANGED";
+            action?: "CATEGORY_CREATED" | "CATEGORY_RENAMED" | "CATEGORIES_REORDERED" | "CATEGORY_DEACTIVATED" | "CATEGORY_ACTIVATED" | "CATEGORY_DELETED" | "PRODUCT_CREATED" | "PRODUCT_UPDATED" | "PRODUCT_PUBLISHED" | "PRODUCT_HIDDEN" | "VARIANTS_GENERATED" | "VARIANT_UPDATED" | "PRODUCT_IMAGE_UPLOADED" | "PRODUCT_IMAGES_REORDERED" | "PRODUCT_SIZE_TABLE_MARKED" | "PRODUCT_IMAGE_DELETED" | "SIZE_GUIDE_SAVED" | "SIZE_GUIDE_DELETED" | "STOCK_ADJUSTED" | "ORDER_STATUS_CHANGED" | "TRACKING_NUMBER_CORRECTED" | "WITHDRAWAL_RESOLVED" | "COUPON_CREATED" | "COUPON_UPDATED" | "COUPON_ACTIVATED" | "COUPON_DEACTIVATED" | "COUPON_DELETED" | "REVIEW_APPROVED" | "REVIEW_REJECTED" | "REVIEW_DELETED" | "SHIPPING_ZONES_CHANGED" | "FREE_SHIPPING_THRESHOLD_CHANGED" | "HOME_BANNER_UPDATED" | "HOME_BANNER_PUBLISHED" | "HOME_BANNER_HIDDEN" | "HOME_BANNER_PHOTO_REPLACED" | "STORE_SETTINGS_CHANGED" | "CUSTOMER_VIEWED" | "ADMIN_SIGNED_IN" | "SECOND_FACTOR_ENROLLED" | "RECOVERY_CODE_USED" | "ADMIN_PASSWORD_CHANGED" | "ADMINISTRATOR_INVITED" | "ADMINISTRATOR_INVITATION_RESENT" | "ADMINISTRATOR_INVITATION_CANCELLED" | "ADMINISTRATOR_INVITATION_ACCEPTED" | "ADMINISTRATOR_DISABLED";
             subject?: components["schemas"]["ActivitySubjectResponse"];
             changes?: components["schemas"]["ActivityChangeResponse"][];
         };
@@ -6976,6 +7113,57 @@ export interface operations {
             };
         };
     };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is active */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+            /** @description INVALID_LINK: unknown, used or expired; does not say which */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description PASSWORD_TOO_SHORT (under 12 characters) or PASSWORD_TOO_LONG (over 72 bytes); the link stays unused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Over 10 attempts per 15 minutes from this IP (RNF-22); Retry-After says when to retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     startEnrollment: {
         parameters: {
             query?: never;
@@ -7065,6 +7253,335 @@ export interface operations {
             };
             /** @description Over 5 attempts per minute from this IP (RNF-22); Retry-After says when to retry */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The administrators */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdministratorsResponse"];
+                };
+            };
+            /** @description Not signed in as an active administrator */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not an administrator; in the writes, WRONG_PASSWORD (one's own) or INVALID_CODE (wrong, reused or used) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteAdministratorRequest"];
+            };
+        };
+        responses: {
+            /** @description Invited */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitedAdministratorResponse"];
+                };
+            };
+            /** @description Not signed in as an active administrator */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not an administrator; in the writes, WRONG_PASSWORD (one's own) or INVALID_CODE (wrong, reused or used) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description EMAIL_OF_A_CUSTOMER, EMAIL_OF_AN_ADMINISTRATOR or LIMIT_REACHED; nothing was created */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description INVALID_NAME or INVALID_EMAIL */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description One's own sign-in is locked; lockedUntil says until when */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Over 10 changes of the administrators per 15 minutes (RNF-22); Retry-After says when to retry */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    inviteAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmationRequest"];
+            };
+        };
+        responses: {
+            /** @description Invited */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+            /** @description Not signed in as an active administrator */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not an administrator; in the writes, WRONG_PASSWORD (one's own) or INVALID_CODE (wrong, reused or used) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No such administrator */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description ALREADY_ACTIVE or LIMIT_REACHED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description One's own sign-in is locked; lockedUntil says until when */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    cancelInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmationRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+            /** @description Not signed in as an active administrator */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not an administrator; in the writes, WRONG_PASSWORD (one's own) or INVALID_CODE (wrong, reused or used) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No such administrator */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_INVITED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description One's own sign-in is locked; lockedUntil says until when */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmationRequest"];
+            };
+        };
+        responses: {
+            /** @description Disabled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+            /** @description Not signed in as an active administrator */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Not an administrator; in the writes, WRONG_PASSWORD (one's own) or INVALID_CODE (wrong, reused or used) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No such administrator */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description NOT_ACTIVE, or OWN_ACCOUNT: nobody disables itself */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description One's own sign-in is locked; lockedUntil says until when */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8693,7 +9210,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 status?: "RECEIVED" | "RESOLVED";
@@ -8834,7 +9351,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 status?: "PENDING" | "APPROVED" | "REJECTED";
@@ -8875,7 +9392,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 status?: "AWAITING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "EXPIRED";
@@ -9035,7 +9552,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 q?: string;
@@ -9129,7 +9646,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 filter?: "ALL" | "LOW" | "OUT";
@@ -9211,7 +9728,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 area?: "CATALOG" | "STOCK" | "ORDERS" | "PROMOTIONS" | "REVIEWS" | "SHIPPING" | "CONTENT" | "SETTINGS" | "CUSTOMERS" | "ACCOUNT";
@@ -9254,7 +9771,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 page?: number;

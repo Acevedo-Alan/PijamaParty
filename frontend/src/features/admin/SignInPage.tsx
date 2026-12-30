@@ -434,9 +434,9 @@ export function SignInPage() {
               {step.notice}
             </p>
           ) : (
-            state.expired === true && (
+            (state.expired === true || state.invited === true) && (
               <p className="account-done" role="status">
-                {messages.expired}
+                {state.invited === true ? messages.invited : messages.expired}
               </p>
             )
           )}
