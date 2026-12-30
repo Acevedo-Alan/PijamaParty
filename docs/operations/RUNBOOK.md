@@ -110,10 +110,12 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
 - One file per secret in `deploy/secrets/` (never committed); the table in `deploy/secrets/README.md` says what each
   one is and where to get it. Non-secret settings are in `.env` (`.env.example` documents each).
 - Rotating a secret: change the file, then `$COMPOSE up -d --force-recreate api` (the `api` reads secrets at start).
-  Exceptions: the role passwords (`ALTER ROLE`, see section 1) and `SECOND_FACTOR_KEY` (never change it once the
-  administrator enrolled, see section 8).
+  Exceptions: the role passwords (`ALTER ROLE`, see section 1) and `SECOND_FACTOR_KEY` (never change it once an
+  administrator enrolled: every one of them would have to enrol again, see section 8).
 - `ADMIN_INITIAL_PASSWORD` is used only at the first start. Afterwards overwrite the file with a random value; it
   never changes the administrator's password.
+- `ADMIN_RESET_SECOND_FACTOR` and `ADMIN_RESET_SECOND_FACTOR_EMAIL` (both in `.env`) are for one start only, to reset the
+  second factor of one administrator (section 8). Left on, they delete it again at every start.
 - MODO is off unless `MODO_ENABLED=true`; Google and Facebook sign-in are each off while their client id is empty.
 - Analytics ids (`VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`) are read **when the image is built**: changing them
   needs a new build with `deploy/ship.sh` (the values come from `deploy/ship.env` on the PC).
@@ -134,7 +136,7 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
   own. Bounces and complaints arrive at `https://DOMAIN/api/mail/webhook` (secret `RESEND_WEBHOOK_SECRET`) and mark
   the order with an alert.
 
-## 8. The administrator
+## 8. The administrators
 
 - **Change the password** (T-E1-25): in the back office, "Seguridad" (`/admin/seguridad`). It asks for the current
   password, the new one twice (12 characters at least, 72 bytes at most) and a code of the authenticator app or a
@@ -142,14 +144,67 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
   after the first sign-in, so the value of `ADMIN_INITIAL_PASSWORD` stops working. It allows 5 attempts per 15 minutes.
   Rolling back to a version before T-E1-25 (`deploy/rollback.sh --force`) works with V47 in place and
   keeps the new password, but once a change is recorded "Actividad" fails there: that version does not know the action.
-- **Forgot the password**: the screen above needs the current one, the store's "¿Olvidaste tu contraseña?" is for
-  customers only, and no reset exists yet: decide its flow in UC-04 first. The first administrator is created from
-  `ADMIN_EMAIL`, `ADMIN_NAME` and `ADMIN_INITIAL_PASSWORD` only when none exists, so changing those later does nothing.
-- **Account locked**: after 5 wrong passwords the account is locked; the sign-in screen says until when (UC-04).
-- **Lost the phone and the recovery codes**: in `.env` set `ADMIN_RESET_SECOND_FACTOR=true`, run
-  `$COMPOSE up -d --force-recreate api`, sign in (the back office offers to enrol the second factor again and shows
-  new recovery codes), then set the variable back to `false` and recreate `api` again.
-- **Sessions** last 60 minutes.
+- **Who can enter** (UC-51, T-E8-58): up to 3 administrators, counting the invited ones, all with the same permissions.
+  "Administradores" (`/admin/administradores`) lists them and invites, resends, cancels and disables; each change asks for
+  the password and a code of who makes it. The invited person gets an email with a link that works once, for 24 hours,
+  chooses its password and enrols its own authenticator app. The link is `PUBLIC_URL/admin/invitacion#TOKEN`
+  (`PUBLIC_URL` is `https://DOMAIN`, set by the compose file); the token never reaches the logs.
+- **Any administrator can disable any other**, the first one included: there is no owner above the rest, so invite only
+  somebody you would trust with the whole store. Disabling ends its sessions at once, deletes its second factor and its
+  recovery codes and replaces its password; its row and its name in "Actividad" stay. Nobody can disable itself, and
+  the database keeps at least one active administrator, also when two disable each other at the same moment. Somebody
+  disabled by mistake is invited again from the list.
+- **Forgot the password, with another administrator active**: the other one disables the account and invites it again.
+  The person chooses a new password and enrols its app again. Nothing to do on the server.
+- **Forgot the password, and nobody else can enter**: the screen above needs the current one and the store's
+  "¿Olvidaste tu contraseña?" is for customers only. The access is recovered through the database, below.
+- **Account locked**: after 5 wrong passwords the account is locked; the sign-in screen says until when (UC-04). The
+  lock of one never stops the others.
+- **Lost the phone and the recovery codes**: another active administrator disables the account and invites it again. With
+  nobody else, in `.env` set `ADMIN_RESET_SECOND_FACTOR=true` and `ADMIN_RESET_SECOND_FACTOR_EMAIL` to the email of who
+  lost them, run `$COMPOSE up -d --force-recreate api`, sign in (the back office offers to enrol the second factor again
+  and shows new recovery codes), then set the first back to `false`, empty the second and recreate `api` again. The email
+  may stay empty while a single one is active; with more, nothing is deleted without it. In every
+  case the API starts, and its log says what it did (never with the email).
+- **Sessions** last 60 minutes, and end at the next request of an administrator that was disabled.
+- **The notices of paid orders** go to `NOTIFICATIONS_ADMIN_EMAIL`, whoever the administrators are.
+
+- **Rolling back to a version before T-E8-56** (`deploy/rollback.sh --force`, with V51 in place): every active
+  administrator still signs in with its account, and an invited or disabled one still cannot. While there: do not use
+  `ADMIN_RESET_SECOND_FACTOR` with more than one administrator (that version would not start), nobody can be invited or
+  disabled, the links already sent do not work, and "Actividad" fails once an invitation or a change of the administrators
+  is recorded, because that version does not know those actions.
+
+### Recover the access through the database
+
+For when no active administrator can enter: the password is lost, or the only active one is not reachable. It needs
+the SSH access of section 13. Take a dump first (`deploy/deploy.sh` shows how, or the first step of the script).
+
+- **An active administrator without its password**: its password is replaced with the one of a customer account created
+  in the store for this, whose password is known. It is done in one transaction, always by the email of the
+  administrator, with the row of before kept aside; the owner's rescue script does it step by step. Then change the password
+  in "Seguridad" and delete the customer account.
+- **An account that was disabled, with nobody active that can invite it again**: recover an active one as above, and
+  invite from the back office. Do not change `admin_state`, `admin_slot` or `role` by hand: they depend on each other.
+- Never create an administrator with SQL, never write a password in a command, and never delete the row of an
+  administrator: "Actividad" and the stock history take the names from it.
+
+### Accepted risk: an administrator's row in the database
+
+The API never returns the password hash or the second-factor secret of anybody. In the database, however, the Row Level
+Security policy that shows the administrators to each other works by row, not by column: a session of the application
+with the role `ADMIN` could read another administrator's bcrypt hash and its encrypted TOTP secret. It is accepted
+(2026-12-30) because:
+
+- no endpoint gives an administrator SQL: it takes a flaw that runs SQL inside the API, and such a flaw could already
+  read its own row and every order;
+- the hash is bcrypt of 12 characters or more, and the TOTP secret is encrypted with `SECOND_FACTOR_KEY`, which is a
+  Docker secret outside the database and its backups;
+- every administrator already has the same permissions, so there is nothing more to reach with another's account;
+- separating the columns takes another table and a new migration of the sign-in, more risk today than what it avoids.
+
+A customer never reaches the row of an administrator. Look at this again if the administrators ever get different
+permissions.
 
 ## 9. Disk and capacity
 

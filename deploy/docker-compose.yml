@@ -96,7 +96,9 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:?set ADMIN_NAME in .env}
       # T-E1-16: true for one start only, after losing the phone and the recovery codes (runbook)
       ADMIN_RESET_SECOND_FACTOR: ${ADMIN_RESET_SECOND_FACTOR:-false}
-      # T-E3-06: where MercadoPago sends the buyer back and notifies the payments
+      # T-E8-56: whose second factor, needed with more than one administrator
+      ADMIN_RESET_SECOND_FACTOR_EMAIL: ${ADMIN_RESET_SECOND_FACTOR_EMAIL:-}
+      # T-E3-06: where MercadoPago sends the buyer back and notifies the payments, and where the links of the emails point
       PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
       # T-E3-09: the payment-confirmed emails (Resend's API key: Docker secret below)
       MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM in .env}

@@ -66,7 +66,7 @@ Las tareas de E8b y E8c se agregan cuando empiece cada fase.
 - [x] **T-E8-56** (CU-51, CU-04) Hasta 3 administradores: migración V51, invitación por correo, desactivación, verificación por pedido de que siga activo y reinicio del segundo factor con el correo de quien lo perdió (pedido del dueño el 2026-12-30).
 - [x] **T-E8-57** (CU-37, CU-07) Actividad y el historial de stock muestran el nombre de cada administrador (pedido del dueño el 2026-12-30).
 - [x] **T-E8-58** (CU-51) Pantalla "Administradores" y página de la invitación (pedido del dueño el 2026-12-30).
-- [ ] **T-E8-59** (CU-51) Pruebas de punta a punta con dos administradores, runbook y guía del backoffice (pedido del dueño el 2026-12-30).
+- [x] **T-E8-59** (CU-51) Pruebas de punta a punta con dos administradores, runbook y guía del backoffice (pedido del dueño el 2026-12-30).
 
 **Pendiente de decidir con el dueño (cambian comportamiento: primero el caso de uso, después la tarea):**
 - El detalle del producto devuelve sus relacionados, para que no esperen al producto (hallazgo 5; CU de catálogo).

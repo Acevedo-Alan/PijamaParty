@@ -14,9 +14,21 @@ Esta guía explica, paso a paso, cómo manejar la tienda desde el backoffice. Us
 
 - Si te equivocás 5 veces con la contraseña, la cuenta se bloquea por seguridad; la pantalla te dice hasta qué hora.
 - La sesión dura 60 minutos. Si vence, ingresás de nuevo y seguís.
-- Si perdiste el teléfono **y** los códigos de recuperación, avisale a quien administra el servidor: tiene un procedimiento para que actives la verificación de nuevo.
+- Si perdiste el teléfono **y** los códigos de recuperación, o te olvidaste la contraseña, pedile a otro administrador que te desactive y te invite de nuevo (ver "Administradores", más abajo). Si no hay otro que pueda entrar, avisale a quien administra el servidor: tiene un procedimiento.
 - Para cambiar la contraseña, entrá a **Seguridad** (en el menú, grupo **Tienda**). Escribí la actual, la nueva dos veces (12 caracteres o más) y un código de la app de autenticación, y tocá **Cambiar contraseña**. Se cierra la sesión en los demás dispositivos.
 - Para salir, tocá **Cerrar sesión** (abajo del menú). **Ver tienda** abre la tienda como la ve un cliente.
+
+### Administradores: quién más puede entrar
+
+En **Administradores** (en el menú, grupo **Tienda**) ves quiénes pueden entrar al panel. Son hasta 3, contando las invitaciones sin aceptar, y todos pueden hacer lo mismo que vos.
+
+- **Invitar a alguien:** escribí su nombre y su email, tu contraseña y un código de tu app, y tocá **Enviar invitación**. Le llega un email con un enlace que sirve una sola vez, por 24 horas. Con él elige su contraseña y después activa la verificación en su propio teléfono. Vos nunca ves su contraseña. El email no puede ser el de un cliente de la tienda.
+- **Reenviar invitación:** manda un enlace nuevo; el anterior deja de funcionar. **Cancelar invitación** lo anula y libera el lugar.
+- **Desactivar:** cierra su sesión al instante y ya no puede entrar. Lo que hizo sigue en **Actividad** con su nombre. Si vuelve, tocá **Invitar de nuevo**.
+
+**Importante:** cualquier administrador puede desactivar a cualquier otro, también a vos. Invitá solo a alguien a quien le confiarías la tienda entera. Nadie puede desactivarse a sí mismo, y siempre queda al menos uno activo. Cada persona tiene que entrar con su cuenta: si comparten una, **Actividad** no puede decir quién hizo cada cambio.
+
+Los avisos de pedidos pagados llegan siempre al email de la tienda, no al de cada administrador.
 
 ## 2. Moverte por el backoffice
 
@@ -28,7 +40,7 @@ El menú tiene estas secciones:
 | **Ventas** | Pedidos, Arrepentimientos, Clientes |
 | **Catálogo** | Productos, Categorías, Stock |
 | **Marketing** | Cupones, Reseñas, Portada |
-| **Tienda** | Envíos, Datos de la tienda, Actividad, Seguridad |
+| **Tienda** | Envíos, Datos de la tienda, Actividad, Administradores, Seguridad |
 
 - Al lado de **Pedidos** aparece un número: son los pedidos pagados que todavía no preparaste.
 - **Buscar en todo** (arriba; en la computadora, `Ctrl K`) encuentra pedidos por número, productos y clientes por nombre o email, desde cualquier pantalla.
@@ -172,7 +184,7 @@ La **Vista previa** (a la derecha en la computadora; con el botón **Vista previ
 
 ## 12. Actividad
 
-**Actividad** es el registro de todo lo que se cambió desde el backoffice: precios, stock, publicar u ocultar, estados de pedidos, cupones, reseñas, envíos, portada y datos de la tienda, con fecha, qué cambió ("antes → después") y a qué sección corresponde. Filtrá por **Sección** y por fechas. No se puede editar ni borrar, y se conserva 2 años. Sirve para saber quién cambió qué y cuándo.
+**Actividad** es el registro de todo lo que se cambió desde el backoffice: precios, stock, publicar u ocultar, estados de pedidos, cupones, reseñas, envíos, portada y datos de la tienda, con fecha, el nombre de quien lo hizo, qué cambió ("antes → después") y a qué sección corresponde. Filtrá por **Sección** y por fechas. No se puede editar ni borrar, y se conserva 2 años. Sirve para saber quién cambió qué y cuándo.
 
 ## 13. Si algo no anda
 
