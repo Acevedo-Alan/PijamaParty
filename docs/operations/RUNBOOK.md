@@ -165,7 +165,8 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
   lost them, run `$COMPOSE up -d --force-recreate api`, sign in (the back office offers to enrol the second factor again
   and shows new recovery codes), then set the first back to `false`, empty the second and recreate `api` again. The email
   may stay empty while a single one is active; with more, nothing is deleted without it. In every
-  case the API starts, and its log says what it did (never with the email).
+  case the API starts, and its log says what it did (never with the email). The reset does not lift a lock: wait for it
+  to end.
 - **Sessions** last 60 minutes, and end at the next request of an administrator that was disabled.
 - **The notices of paid orders** go to `NOTIFICATIONS_ADMIN_EMAIL`, whoever the administrators are.
 
@@ -174,6 +175,10 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
   `ADMIN_RESET_SECOND_FACTOR` with more than one administrator (that version would not start), nobody can be invited or
   disabled, the links already sent do not work, and "Actividad" fails once an invitation or a change of the administrators
   is recorded, because that version does not know those actions.
+  **One invitation email still waiting stops every email of that version**, the receipts of the orders too. Right after
+  the rollback, as the database's superuser: `UPDATE email_outbox SET status = 'FAILED' WHERE type = 'ADMIN_INVITATION' AND
+  status = 'PENDING';` (0 rows is the usual answer). The next minute sends the rest; back on the newer version, resend the
+  invitation from the back office.
 
 ### Recover the access through the database
 
