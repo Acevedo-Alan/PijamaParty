@@ -11,6 +11,11 @@ import com.pijamaparty.store.ordering.api.AdminOrderDetails.Status;
 import com.pijamaparty.store.ordering.api.OrderWithdrawals.ActiveWithdrawal;
 import com.pijamaparty.store.ordering.api.PaidOrders.Address;
 import com.pijamaparty.store.ordering.api.PaidOrders.Line;
+import com.pijamaparty.store.payments.api.CardRejection;
+import com.pijamaparty.store.payments.api.PaymentProvider;
+import com.pijamaparty.store.payments.api.PaymentRecords;
+import com.pijamaparty.store.payments.api.PaymentRecords.OrderPayments;
+import com.pijamaparty.store.payments.api.PaymentRecords.PaymentRecord;
 import com.pijamaparty.store.platform.domain.Actor;
 import com.pijamaparty.store.platform.domain.Money;
 import com.pijamaparty.store.platform.domain.UserId;
@@ -27,8 +32,9 @@ class GetOrderDetailServiceTest {
 
     private final InMemoryOrderDetails orders = new InMemoryOrderDetails();
     private final InMemoryBuyerEmails emails = new InMemoryBuyerEmails();
+    private final InMemoryOrderPaymentRecords payments = new InMemoryOrderPaymentRecords();
     private final InMemoryWithdrawalRequests withdrawals = new InMemoryWithdrawalRequests();
-    private final GetOrderDetailService service = new GetOrderDetailService(orders, emails, withdrawals);
+    private final GetOrderDetailService service = new GetOrderDetailService(orders, emails, withdrawals, payments);
 
     @Test
     void givenAnOrderBeingWithdrawn_whenTheAdministratorOpensTheDetail_thenTheRequestShowsWithItsAlertFirst() {
@@ -39,7 +45,7 @@ class GetOrderDetailServiceTest {
         withdrawals.requested(order.orderId(), withdrawal);
 
         assertThat(service.execute(new Query(ADMIN, order.orderId()))).isEqualTo(new Result.Found(order,
-            Optional.of(withdrawal), List.of(OrderAlert.WITHDRAWAL_REQUESTED, OrderAlert.BUYER_EMAIL_FAILED)));
+            Optional.of(withdrawal), List.of(), List.of(OrderAlert.WITHDRAWAL_REQUESTED, OrderAlert.BUYER_EMAIL_FAILED)));
     }
 
     @Test
@@ -49,7 +55,7 @@ class GetOrderDetailServiceTest {
         emails.failed(order.orderId());
 
         assertThat(service.execute(new Query(ADMIN, order.orderId())))
-            .isEqualTo(new Result.Found(order, Optional.empty(), List.of(OrderAlert.BUYER_EMAIL_FAILED)));
+            .isEqualTo(new Result.Found(order, Optional.empty(), List.of(), List.of(OrderAlert.BUYER_EMAIL_FAILED)));
         assertThat(order.buyer().phone()).isEqualTo("3425551234");
     }
 
@@ -60,7 +66,7 @@ class GetOrderDetailServiceTest {
         emails.bounced(order.orderId());
 
         assertThat(service.execute(new Query(ADMIN, order.orderId())))
-            .isEqualTo(new Result.Found(order, Optional.empty(), List.of(OrderAlert.BUYER_EMAIL_BOUNCED)));
+            .isEqualTo(new Result.Found(order, Optional.empty(), List.of(), List.of(OrderAlert.BUYER_EMAIL_BOUNCED)));
         assertThat(order.buyer().phone()).isEqualTo("3425551234");
     }
 
@@ -70,7 +76,7 @@ class GetOrderDetailServiceTest {
         orders.add(order);
 
         assertThat(service.execute(new Query(ADMIN, order.orderId())))
-            .isEqualTo(new Result.Found(order, Optional.empty(), List.of(OrderAlert.PAID_AFTER_CLOSING)));
+            .isEqualTo(new Result.Found(order, Optional.empty(), List.of(), List.of(OrderAlert.PAID_AFTER_CLOSING)));
     }
 
     @Test
@@ -79,7 +85,27 @@ class GetOrderDetailServiceTest {
         orders.add(order);
 
         assertThat(service.execute(new Query(ADMIN, order.orderId())))
-            .isEqualTo(new Result.Found(order, Optional.empty(), List.of()));
+            .isEqualTo(new Result.Found(order, Optional.empty(), List.of(), List.of()));
+    }
+
+    @Test
+    void givenTwoRejectedCardsAndAChargeback_whenOpened_thenEachAttemptShowsWithItsReasonAndTheAlertToo() {
+        AdminOrder order = order(false);
+        orders.add(order);
+        var risky = record("A", PaymentRecords.Status.REJECTED, Optional.of(CardRejection.HIGH_RISK), 0);
+        var approved = record("B", PaymentRecords.Status.APPROVED, Optional.empty(), 60);
+        var disputed = record("B", PaymentRecords.Status.CHARGED_BACK, Optional.empty(), 120);
+        payments.holds(new OrderPayments(order.orderId(), order.number(), order.total(),
+            List.of(risky, approved, disputed)));
+
+        assertThat(service.execute(new Query(ADMIN, order.orderId()))).isEqualTo(new Result.Found(order,
+            Optional.empty(), List.of(risky, approved, disputed), List.of(OrderAlert.CHARGED_BACK)));
+    }
+
+    private static PaymentRecord record(String id, PaymentRecords.Status status, Optional<CardRejection> rejection,
+                                        int seconds) {
+        return new PaymentRecord(PaymentProvider.MERCADOPAGO, id, status, rejection, Optional.of(Money.of(2_300_000)),
+            NOW.plusSeconds(seconds));
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.pijamaparty.store.backoffice.application.SalesReadings.VariantSold;
 import com.pijamaparty.store.backoffice.domain.BestSellers;
 import com.pijamaparty.store.backoffice.domain.BestSellers.Sold;
 import com.pijamaparty.store.backoffice.domain.DateRange;
+import com.pijamaparty.store.backoffice.domain.PaymentProblem;
 import com.pijamaparty.store.backoffice.domain.SalesPeriods;
 import com.pijamaparty.store.backoffice.domain.SalesPeriods.Compared;
 import com.pijamaparty.store.backoffice.domain.SalesSeries;
@@ -13,6 +14,7 @@ import com.pijamaparty.store.backoffice.domain.SalesTotal;
 import com.pijamaparty.store.backoffice.domain.Variation;
 import com.pijamaparty.store.platform.domain.Role;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,8 @@ class GetDashboardService implements GetDashboard {
     static final int LOW_STOCK_SHOWN = 10;
     static final int BEST_SELLERS_SHOWN = 5;
     static final int RECENT_ORDERS_SHOWN = 5;
+    /** T-E3-42: nothing marks a payment alert as solved, so the summary lets go of it after this. */
+    static final Duration PAYMENT_ALERTS_SINCE = Duration.ofDays(30);
 
     private final OrderCounts orders;
     private final SalesReadings sales;
@@ -35,11 +39,13 @@ class GetDashboardService implements GetDashboard {
     private final PendingReviewCount reviews;
     private final LowStockThreshold threshold;
     private final CustomerFigures customers;
+    private final OrderPaymentRecords paymentRecords;
     private final Clock clock;
 
     GetDashboardService(OrderCounts orders, SalesReadings sales, BuyerEmails buyerEmails, CatalogFigures catalog,
                         PendingReviewCount reviews, LowStockThreshold threshold, CustomerFigures customers,
-                        Clock clock) {
+                        OrderPaymentRecords paymentRecords, Clock clock) {
+        this.paymentRecords = paymentRecords;
         this.customers = customers;
         this.orders = orders;
         this.sales = sales;
@@ -64,7 +70,8 @@ class GetDashboardService implements GetDashboard {
         }
         int units = threshold.units();
         var todo = new Todo(orders.paidWaiting(), orders.preparing(), orders.receivedWithdrawals(), reviews.pending(),
-            orders.openAmong(buyerEmails.ordersWithProblems()).size(), catalog.lowStockCount(0));
+            orders.openAmong(buyerEmails.ordersWithProblems()).size(), catalog.lowStockCount(0),
+            paymentAlerts());
         DateRange period = chosen.get().period();
         SalesTotal total = sales.total(period);
         var salesBlock = new Sales(query.period(), period, period(total, chosen.get().before()), total.averageTicket());
@@ -72,6 +79,15 @@ class GetDashboardService implements GetDashboard {
         return new Result.Shown(new Dashboard(todo, salesBlock, query.chart(), chart(query.chart(), periods), lowStock,
             bestSellers(periods.chartDays()), orders.newest(RECENT_ORDERS_SHOWN),
             totals(periods)));
+    }
+
+    /** T-E3-42: a refund is left to the order's detail, since the owner usually made it. */
+    private List<PaymentAlert> paymentAlerts() {
+        return paymentRecords.toReview(clock.instant().minus(PAYMENT_ALERTS_SINCE)).stream()
+            .filter(order -> PaymentProblems.of(order.records(), order.expected()).stream()
+                .anyMatch(PaymentProblem::isUrgent))
+            .map(order -> new PaymentAlert(order.orderId(), order.orderNumber()))
+            .toList();
     }
 
     /** UC-33: the customers counted from the first of this month, a store date (R-07). */

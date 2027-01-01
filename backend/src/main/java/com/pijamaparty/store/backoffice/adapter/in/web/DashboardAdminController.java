@@ -86,7 +86,8 @@ class DashboardAdminController {
             var lowStock = dashboard.lowStock();
             return new DashboardResponse(
                 new TodoResponse(todo.paidOrders(), todo.preparingOrders(), todo.receivedWithdrawals(),
-                    todo.pendingReviews(), todo.emailAlerts(), todo.soldOutVariants()),
+                    todo.pendingReviews(), todo.emailAlerts(), todo.soldOutVariants(),
+                    todo.paymentAlerts().stream().map(PaymentAlertResponse::of).toList()),
                 new SalesResponse(sales.period(), sales.range().from(), sales.range().to(),
                     sales.sales().total().amount().cents(), sales.sales().total().orders(),
                     sales.sales().variation().isPresent() ? sales.sales().variation().getAsInt() : null,
@@ -101,9 +102,17 @@ class DashboardAdminController {
         }
     }
 
-    /** "Para hacer hoy": each count links to its list. */
+    /** "Para hacer hoy": each count links to its list, and each payment alert to its order (T-E3-42). */
     record TodoResponse(long paidOrders, long preparingOrders, long receivedWithdrawals, long pendingReviews,
-                        long emailAlerts, long soldOutVariants) {}
+                        long emailAlerts, long soldOutVariants, List<PaymentAlertResponse> paymentAlerts) {}
+
+    /** An order with a chargeback, more than one approved payment or one for another amount. */
+    record PaymentAlertResponse(UUID orderId, long orderNumber) {
+
+        static PaymentAlertResponse of(GetDashboard.PaymentAlert alert) {
+            return new PaymentAlertResponse(alert.orderId(), alert.orderNumber());
+        }
+    }
 
     /**
      * The chosen period's sales.

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.UUID;
 
 /**
  * UC-33: the summary of the business the administrator lands on: what to do today, the sales of the chosen period
@@ -81,9 +82,26 @@ public interface GetDashboard {
         }
     }
 
-    /** "Para hacer hoy": each count links to its list; a 0 still shows. */
+    /**
+     * "Para hacer hoy": each count links to its list; a 0 still shows.
+     *
+     * @param paymentAlerts the orders of the last 30 days with a chargeback or a payment that does not add up, each
+     *     linking to its detail (T-E3-42)
+     */
     record Todo(long paidOrders, long preparingOrders, long receivedWithdrawals, long pendingReviews,
-                long emailAlerts, long soldOutVariants) {}
+                long emailAlerts, long soldOutVariants, List<PaymentAlert> paymentAlerts) {
+
+        public Todo {
+            paymentAlerts = List.copyOf(paymentAlerts);
+        }
+    }
+
+    record PaymentAlert(UUID orderId, long orderNumber) {
+
+        public PaymentAlert {
+            Objects.requireNonNull(orderId, "orderId");
+        }
+    }
 
     /** A period's sales and its variation against the period before, in whole percents (empty: "—"). */
     record PeriodSales(SalesTotal total, OptionalInt variation) {

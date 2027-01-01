@@ -12,13 +12,19 @@ import com.pijamaparty.store.backoffice.domain.DateRange;
 import com.pijamaparty.store.backoffice.domain.SalesSeries.Point;
 import com.pijamaparty.store.backoffice.domain.SalesTotal;
 import com.pijamaparty.store.ordering.api.AdminOrderDetails.Status;
+import com.pijamaparty.store.payments.api.PaymentProvider;
+import com.pijamaparty.store.payments.api.PaymentRecords;
+import com.pijamaparty.store.payments.api.PaymentRecords.OrderPayments;
+import com.pijamaparty.store.payments.api.PaymentRecords.PaymentRecord;
 import com.pijamaparty.store.platform.domain.Actor;
 import com.pijamaparty.store.platform.domain.Money;
 import com.pijamaparty.store.platform.domain.UserId;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -34,9 +40,10 @@ class GetDashboardServiceTest {
     private final InMemoryBuyerEmails buyerEmails = new InMemoryBuyerEmails();
     private final InMemoryCatalogFigures catalog = new InMemoryCatalogFigures();
     private final InMemoryPendingReviewCount reviews = new InMemoryPendingReviewCount();
+    private final InMemoryOrderPaymentRecords payments = new InMemoryOrderPaymentRecords();
     private final InMemoryCustomerFigures customers = new InMemoryCustomerFigures();
     private final GetDashboardService service = new GetDashboardService(orders, sales, buyerEmails, catalog, reviews,
-        new InMemoryLowStockThreshold(3), customers, Clock.fixed(NOW, ZoneId.of("America/Argentina/Buenos_Aires")));
+        new InMemoryLowStockThreshold(3), customers, payments, Clock.fixed(NOW, ZoneId.of("America/Argentina/Buenos_Aires")));
 
     private Dashboard shown(Chart chart) {
         Result result = service.execute(new Query(ADMIN, chart));
@@ -64,6 +71,25 @@ class GetDashboardServiceTest {
         Actor customer = Actor.customer(UserId.of(UUID.randomUUID()), Optional.empty(), Optional.empty());
 
         assertThat(service.execute(new Query(customer, Chart.DAYS))).isEqualTo(new Result.Forbidden());
+    }
+
+    @Test
+    void givenAChargebackARefundAndAnOldChargeback_whenTheSummaryOpens_thenOnlyTheRecentChargebackIsToReview() {
+        UUID disputed = UUID.randomUUID();
+        payments.holds(paid(disputed, 1001, PaymentRecords.Status.CHARGED_BACK, NOW.minus(Duration.ofDays(29))));
+        payments.holds(paid(UUID.randomUUID(), 1002, PaymentRecords.Status.REFUNDED, NOW));
+        payments.holds(paid(UUID.randomUUID(), 1003, PaymentRecords.Status.CHARGED_BACK, NOW.minus(Duration.ofDays(31))));
+
+        assertThat(shown(Chart.DAYS).todo().paymentAlerts())
+            .containsExactly(new GetDashboard.PaymentAlert(disputed, 1001));
+    }
+
+    private static OrderPayments paid(UUID order, long number, PaymentRecords.Status then, Instant at) {
+        var total = Money.of(2_300_000);
+        return new OrderPayments(order, number, total, List.of(
+            new PaymentRecord(PaymentProvider.MERCADOPAGO, "P" + number, PaymentRecords.Status.APPROVED, Optional.empty(),
+                Optional.of(total), at),
+            new PaymentRecord(PaymentProvider.MERCADOPAGO, "P" + number, then, Optional.empty(), Optional.of(total), at)));
     }
 
     @Test
@@ -178,7 +204,7 @@ class GetDashboardServiceTest {
 
         var todo = shown(Chart.DAYS).todo();
 
-        assertThat(todo).isEqualTo(new GetDashboard.Todo(2, 1, 1, 1, 1, 1));
+        assertThat(todo).isEqualTo(new GetDashboard.Todo(2, 1, 1, 1, 1, 1, List.of()));
     }
 
     @Test

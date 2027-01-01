@@ -405,6 +405,37 @@ class OrderAdminApiTest {
             .andExpect(jsonPath("$.alerts", contains("PAID_AFTER_CLOSING")));
     }
 
+    /** T-E3-40, T-E3-42: what the webhook records, seen by the administrator. */
+    @Test
+    void givenRejectedCardsAndASecondPaymentOfAnotherAmount_whenOpened_thenEachAttemptShowsWithItsReasonAndTheAlerts()
+        throws Exception {
+        Placed placed = placeOrder();
+        pay(placed);
+        long total = owner.queryForObject("select total_cents from orders where id = ?", Long.class, placed.id());
+        attempt(placed, "ORD1", "REJECTED", "HIGH_RISK", total, 4);
+        attempt(placed, "ORD2", "APPROVED", null, total, 3);
+        attempt(placed, "ORD3", "APPROVED", null, 100, 2);
+        attempt(placed, "ORD0", "REJECTED", null, null, 9);
+
+        mvc.perform(get(ORDERS + "/{id}", placed.id()).with(ADMIN))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("PAID"))
+            .andExpect(jsonPath("$.payments[*].status", contains("REJECTED", "REJECTED", "APPROVED", "APPROVED")))
+            .andExpect(jsonPath("$.payments[0].rejection").isEmpty())
+            .andExpect(jsonPath("$.payments[0].amountCents").isEmpty())
+            .andExpect(jsonPath("$.payments[1].rejection").value("HIGH_RISK"))
+            .andExpect(jsonPath("$.payments[1].amountCents").value(total))
+            .andExpect(jsonPath("$.payments[1].at").isNotEmpty())
+            .andExpect(jsonPath("$.alerts", contains("DUPLICATE_PAYMENT", "AMOUNT_MISMATCH")));
+    }
+
+    private void attempt(Placed placed, String id, String status, String reason, Object cents, int minutesAgo) {
+        owner.update("""
+            insert into payment_event (provider, external_payment_id, status, reason, amount_cents, order_number, received_at)
+            values ('MERCADOPAGO', ?, ?, ?, ?, ?, now() - make_interval(mins => ?))
+            """, id, status, reason, cents, placed.number(), minutesAgo);
+    }
+
     @Test
     void givenNoSuchOrder_whenOpenedOrChanged_thenItIsNotFound() throws Exception {
         UUID unknown = UUID.randomUUID();
