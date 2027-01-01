@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchCardFormKey, payWithCard, type CardDetails } from './cardPaymentApi.ts';
+import { fetchCardFormSettings, payWithCard, type CardDetails } from './cardPaymentApi.ts';
 import { correctEmail, fetchTrackedOrder, retryPayment } from './orderTrackingApi.ts';
 
 export const trackedOrderKey = (token: string) => ['orders', 'tracked', token] as const;
@@ -38,11 +38,11 @@ export function useRetryPayment(token: string) {
   });
 }
 
-/** The public key of MercadoPago's card form (T-E3-29), read once per visit. */
-export function useCardFormKey(enabled: boolean) {
+/** The settings of MercadoPago's card form (T-E3-29), read once per visit. */
+export function useCardFormSettings(enabled: boolean) {
   return useQuery({
-    queryKey: ['orders', 'card-form-key'] as const,
-    queryFn: ({ signal }) => fetchCardFormKey(signal),
+    queryKey: ['orders', 'card-form-settings'] as const,
+    queryFn: ({ signal }) => fetchCardFormSettings(signal),
     staleTime: Infinity,
     enabled,
   });

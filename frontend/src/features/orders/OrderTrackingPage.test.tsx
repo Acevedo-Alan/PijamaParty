@@ -138,6 +138,11 @@ const PROVIDERS = "/api/checkout/payment-providers";
 
 /** The order's reads in order (the last one repeats), and the card form's public key. */
 function stubOrderAndKey(key: string | null, ...answers: unknown[]) {
+  return stubOrderAndCardForm({ key, accountEnabled: false }, ...answers);
+}
+
+function stubOrderAndCardForm(settings: { key: string | null; accountEnabled: boolean }, ...answers: unknown[]) {
+  const { key, accountEnabled } = settings;
   const queue = [...answers];
   return vi
     .spyOn(api, "GET")
@@ -148,6 +153,7 @@ function stubOrderAndKey(key: string | null, ...answers: unknown[]) {
             ? answer(200, {
                 providers: ["MERCADOPAGO"],
                 mercadoPagoPublicKey: key,
+                mercadoPagoAccountEnabled: accountEnabled,
               })
             : (headerRead(path) ??
                 (queue.length > 1 ? queue.shift() : queue[0])),
@@ -338,10 +344,27 @@ describe("tracking link (UC-14, T-E3-08)", () => {
     },
   );
 
-  it("given a card stopped for security, when it is told, then it asks not to insist with another card (T-E3-40)", () => {
-    expect(es.tracking.card.rejections.HIGH_RISK).toMatch(/No insistas con otra tarjeta/);
-    expect(es.tracking.card.rejections.HIGH_RISK).toMatch(/tu cuenta de Mercado Pago o escribinos/);
-  });
+  it.each([
+    [false, es.tracking.card.rejections.HIGH_RISK, /Escribinos por WhatsApp y lo resolvemos/],
+    [true, es.tracking.card.highRiskWithAccount, /probá con tu cuenta de Mercado Pago o escribinos/],
+  ])(
+    "given a card stopped for security and the MercadoPago account button switched on: %s, when it is told, then it offers only what the store has (T-E3-44)",
+    async (accountEnabled, text, way) => {
+      setStoreContact({ whatsAppNumber: "5493424000000" });
+      stubOrderAndCardForm({ key: "TEST-key", accountEnabled }, answer(200, trackedOrder()));
+      stubPayOnSite(answer(200, { status: "REJECTED", rejection: "HIGH_RISK" }));
+      renderRoute(`/pedido/${TOKEN}`, { state: { payOnSite: true } });
+
+      await sendCard();
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(text).toMatch(/No insistas con otra tarjeta/);
+      expect(text).toMatch(way);
+      expect(/cuenta de Mercado Pago/.test(text)).toBe(accountEnabled);
+      const feedback = screen.getByText(text).closest(".tracking-pay-message");
+      expect(feedback?.querySelector("a")).toHaveAttribute("href", expect.stringContaining("wa.me/5493424000000"));
+    },
+  );
 
   it("given a card without funds, when it is sent, then the page says so and the form stays for another card", async () => {
     stubOrderAndKey("TEST-key", answer(200, trackedOrder()));

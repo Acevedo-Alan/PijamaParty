@@ -106,6 +106,8 @@ services:
       NOTIFICATIONS_ADMIN_EMAIL: ${NOTIFICATIONS_ADMIN_EMAIL:?set NOTIFICATIONS_ADMIN_EMAIL in .env}
       # T-E3-41: the store's name on the buyer's card statement; set but empty, it is not sent to MercadoPago
       MERCADOPAGO_STATEMENT_DESCRIPTOR: ${MERCADOPAGO_STATEMENT_DESCRIPTOR-PIJAMAPARTY}
+      # T-E3-44: the button to pay with the MercadoPago account, off unless true; leave it off until the store has it
+      MERCADOPAGO_ACCOUNT_BUTTON_ENABLED: ${MERCADOPAGO_ACCOUNT_BUTTON_ENABLED:-false}
       # T-E3b-02: MODO, off unless MODO_ENABLED=true; then MODO_PROCESSOR_CODE and the two MODO secrets are required
       MODO_ENABLED: ${MODO_ENABLED:-false}
       MODO_PROCESSOR_CODE: ${MODO_PROCESSOR_CODE:-}

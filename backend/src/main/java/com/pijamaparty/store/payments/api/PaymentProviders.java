@@ -17,4 +17,7 @@ public interface PaymentProviders {
      * is not configured, and then the card cannot be paid on the store's page.
      */
     Optional<String> cardFormPublicKey();
+
+    /** T-E3-44: whether buyers may pay with their MercadoPago account; off unless the store switches it on. */
+    boolean mercadoPagoAccountEnabled();
 }

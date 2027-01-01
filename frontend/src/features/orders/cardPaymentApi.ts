@@ -91,11 +91,18 @@ function isChargeInProgress(problem: unknown): boolean {
   return typeof problem === 'object' && problem !== null && 'problem' in problem && problem.problem === 'CHARGE_IN_PROGRESS';
 }
 
-/** The public key of MercadoPago's card form (T-E3-29); null when the store has none configured. */
-export async function fetchCardFormKey(signal?: AbortSignal): Promise<string | null> {
+/** What the card form needs: MercadoPago's public key, and whether its account is another way to pay (T-E3-44). */
+export interface CardFormSettings {
+  publicKey: string;
+  accountEnabled: boolean;
+}
+
+/** The settings of MercadoPago's card form (T-E3-29); null when the store has no public key configured. */
+export async function fetchCardFormSettings(signal?: AbortSignal): Promise<CardFormSettings | null> {
   const { data, response } = await api.GET('/api/checkout/payment-providers', { signal: signal ?? null });
   if (data === undefined) {
     throw new Error(`The payment providers failed with status ${String(response.status)}`);
   }
-  return data.mercadoPagoPublicKey ?? null;
+  const publicKey = data.mercadoPagoPublicKey ?? null;
+  return publicKey === null ? null : { publicKey, accountEnabled: data.mercadoPagoAccountEnabled ?? false };
 }

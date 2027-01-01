@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class InMemoryCardCharges implements CardCharges {
 
+    private volatile boolean accountButtonEnabled;
     private enum Mode { APPROVE, REJECT_FOR_FUNDS, REVIEW, REFUSE, DOWN, CREDENTIALS_REFUSED }
 
     private final Map<UUID, Charge> bySubmit = new ConcurrentHashMap<>();
@@ -40,6 +41,17 @@ public class InMemoryCardCharges implements CardCharges {
     @Override
     public Optional<String> publicKey() {
         return publicKey;
+    }
+
+    @Override
+    public boolean accountButtonEnabled() {
+        return accountButtonEnabled;
+    }
+
+    /** Test arrangement: the store switched on paying with the account (T-E3-44). */
+    public InMemoryCardCharges withAccountButton() {
+        accountButtonEnabled = true;
+        return this;
     }
 
     @Override

@@ -869,7 +869,7 @@ export const es = {
         MAX_ATTEMPTS: 'Llegaste al límite de intentos con esta tarjeta. Probá con otra.',
         /** T-E3-40: another card right away may be stopped too, so it never asks for one. */
         HIGH_RISK:
-          'Mercado Pago no pudo validar este pago. No insistas con otra tarjeta ahora: probá con tu cuenta de Mercado Pago o escribinos.',
+          'Mercado Pago no pudo validar este pago. No insistas con otra tarjeta ahora. Escribinos por WhatsApp y lo resolvemos.',
         ISSUER_REJECTED: 'Tu banco no autorizó el pago. Consultalo con tu banco o usá otro medio.',
         AMOUNT_LIMIT: 'La compra supera el límite de tu tarjeta. Probá con otra.',
         INSTALLMENTS: 'Esa cantidad de cuotas no está disponible. Elegí otra.',
@@ -877,6 +877,9 @@ export const es = {
         INVALID_CARD_TOKEN: 'Volvé a cargar los datos de la tarjeta.',
         OTHER: 'El pago no se aprobó. Probá con otro medio o escribinos.',
       },
+      /** T-E3-44: instead of HIGH_RISK, while the store takes payments with the MercadoPago account. */
+      highRiskWithAccount:
+        'Mercado Pago no pudo validar este pago. No insistas con otra tarjeta ahora: probá con tu cuenta de Mercado Pago o escribinos.',
     },
     shipment: 'Número de seguimiento del envío',
     /** After an item's color and size, e.g. "Rosa · Talle M · 2 unidades". */

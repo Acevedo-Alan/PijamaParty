@@ -14,13 +14,15 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param statementDescriptor T-E3-41: the store's name on the buyer's card statement; blank, MercadoPago writes its own
  *     choice. At most {@value #MAX_STATEMENT_DESCRIPTOR} characters, the longest the sandbox was seen to take: a longer
  *     one could make MercadoPago refuse every card, so the API does not start with it
+ * @param accountButtonEnabled T-E3-44: the button to pay with the MercadoPago account; off unless switched on
  */
 @ConfigurationProperties("store.payments.mercadopago")
 record MercadoPagoProperties(
     @DefaultValue("https://api.mercadopago.com") URI baseUrl,
     @DefaultValue("3s") Duration connectTimeout,
     @DefaultValue("10s") Duration readTimeout,
-    @DefaultValue("PIJAMAPARTY") String statementDescriptor) {
+    @DefaultValue("PIJAMAPARTY") String statementDescriptor,
+    @DefaultValue("false") boolean accountButtonEnabled) {
 
     static final int MAX_STATEMENT_DESCRIPTOR = 23;
 

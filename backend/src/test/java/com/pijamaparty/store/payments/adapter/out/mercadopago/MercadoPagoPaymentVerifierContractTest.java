@@ -215,7 +215,7 @@ class MercadoPagoPaymentVerifierContractTest extends PaymentVerifierContractTest
     }
 
     private MercadoPagoPaymentVerifier verifier(String token, Duration readTimeout) {
-        var properties = new MercadoPagoProperties(stub.baseUrl(), Duration.ofSeconds(1), readTimeout, "");
+        var properties = new MercadoPagoProperties(stub.baseUrl(), Duration.ofSeconds(1), readTimeout, "", false);
         return new MercadoPagoPaymentVerifier(properties, token);
     }
 }

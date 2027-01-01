@@ -15,6 +15,7 @@ class EnabledPaymentProvidersService implements PaymentProviders {
 
     private final Set<PaymentProvider> enabled;
     private final Optional<String> cardFormPublicKey;
+    private final boolean mercadoPagoAccountEnabled;
 
     EnabledPaymentProvidersService(List<PaymentGateway> gateways, List<CardCharges> cardCharges) {
         Set<PaymentProvider> providers = EnumSet.noneOf(PaymentProvider.class);
@@ -30,6 +31,8 @@ class EnabledPaymentProvidersService implements PaymentProviders {
         }
         this.enabled = Collections.unmodifiableSet(providers);
         this.cardFormPublicKey = cardCharges.stream().map(CardCharges::publicKey).flatMap(Optional::stream).findFirst();
+        this.mercadoPagoAccountEnabled = cardCharges.stream()
+            .anyMatch(charges -> charges.provider() == PaymentProvider.MERCADOPAGO && charges.accountButtonEnabled());
     }
 
     @Override
@@ -40,5 +43,10 @@ class EnabledPaymentProvidersService implements PaymentProviders {
     @Override
     public Optional<String> cardFormPublicKey() {
         return cardFormPublicKey;
+    }
+
+    @Override
+    public boolean mercadoPagoAccountEnabled() {
+        return mercadoPagoAccountEnabled;
     }
 }

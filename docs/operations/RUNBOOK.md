@@ -118,6 +118,8 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
   second factor of one administrator (section 8). Left on, they delete it again at every start.
 - `MERCADOPAGO_STATEMENT_DESCRIPTOR` (`.env`, T-E3-41) is the store's name on the buyer's card statement, 23 characters at
   most (the `api` does not start with more); `PIJAMAPARTY` when it is not set, and nothing is sent when it is set empty.
+- `MERCADOPAGO_ACCOUNT_BUTTON_ENABLED` (`.env`, T-E3-44) stays off (the default) until the store has the button to pay with
+  the MercadoPago account: on, a buyer stopped by MercadoPago's security review is already told to use it.
 - MODO is off unless `MODO_ENABLED=true`; Google and Facebook sign-in are each off while their client id is empty.
 - Analytics ids (`VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`) are read **when the image is built**: changing them
   needs a new build with `deploy/ship.sh` (the values come from `deploy/ship.env` on the PC).

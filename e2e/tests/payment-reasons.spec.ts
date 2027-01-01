@@ -28,7 +28,7 @@ const REASONS: readonly [CardRefusal, string, string][] = [
   ['max_attempts_exceeded', 'Llegaste al límite de intentos con esta tarjeta. Probá con otra.', 'Demasiados intentos con la misma tarjeta'],
   [
     'high_risk',
-    'Mercado Pago no pudo validar este pago. No insistas con otra tarjeta ahora: probá con tu cuenta de Mercado Pago o escribinos.',
+    'Mercado Pago no pudo validar este pago. No insistas con otra tarjeta ahora. Escribinos por WhatsApp y lo resolvemos.',
     'Mercado Pago lo frenó por seguridad',
   ],
   ['rejected_by_issuer', 'Tu banco no autorizó el pago. Consultalo con tu banco o usá otro medio.', 'El banco no lo autorizó'],

@@ -51,6 +51,7 @@ class MercadoPagoCardCharges implements CardCharges {
     private final MessageSource messages;
     private final MercadoPagoPurchase purchases;
     private final String statementDescriptor;
+    private final boolean accountButtonEnabled;
 
     MercadoPagoCardCharges(MercadoPagoProperties properties, String accessToken, String publicKey,
                            MessageSource messages) {
@@ -60,6 +61,7 @@ class MercadoPagoCardCharges implements CardCharges {
         this.messages = messages;
         this.purchases = new MercadoPagoPurchase(messages, CUSTOMER_LOCALE);
         this.statementDescriptor = properties.statementDescriptor().isEmpty() ? null : properties.statementDescriptor();
+        this.accountButtonEnabled = properties.accountButtonEnabled();
     }
 
     @Override
@@ -70,6 +72,11 @@ class MercadoPagoCardCharges implements CardCharges {
     @Override
     public Optional<String> publicKey() {
         return publicKey;
+    }
+
+    @Override
+    public boolean accountButtonEnabled() {
+        return accountButtonEnabled;
     }
 
     @Override

@@ -101,7 +101,8 @@ class CheckoutController {
         mediaType = "application/json", schema = @Schema(implementation = PaymentProvidersResponse.class)))
     PaymentProvidersResponse paymentProviders() {
         var listed = listPaymentProviders.execute();
-        return new PaymentProvidersResponse(listed.providers(), listed.cardFormPublicKey().orElse(null));
+        return new PaymentProvidersResponse(listed.providers(), listed.cardFormPublicKey().orElse(null),
+            listed.mercadoPagoAccountEnabled());
     }
 
     @PostMapping
@@ -264,11 +265,13 @@ class CheckoutController {
 
     /**
      * In the order to show them, MERCADOPAGO first (T-E3b-04). {@code mercadoPagoPublicKey} (T-E3-29): the key of
-     * MercadoPago's card form in the browser; null when it is not configured.
+     * MercadoPago's card form in the browser; null when it is not configured. {@code mercadoPagoAccountEnabled}
+     * (T-E3-44): whether buyers may pay with their MercadoPago account instead of a card.
      */
     record PaymentProvidersResponse(List<PaymentProvider> providers,
                                     @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
-                                    String mercadoPagoPublicKey) {}
+                                    String mercadoPagoPublicKey,
+                                    boolean mercadoPagoAccountEnabled) {}
 
     /**
      * {@code paymentProvider}: MERCADOPAGO, or MODO while it is switched on (T-E3b-02). {@code saveAddress}: a

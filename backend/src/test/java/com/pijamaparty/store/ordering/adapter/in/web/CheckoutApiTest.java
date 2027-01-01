@@ -74,7 +74,8 @@ class CheckoutApiTest {
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.providers.length()").value(1))
-            .andExpect(jsonPath("$.providers[0]").value("MERCADOPAGO"));
+            .andExpect(jsonPath("$.providers[0]").value("MERCADOPAGO"))
+            .andExpect(jsonPath("$.mercadoPagoAccountEnabled").value(false));
     }
 
     @Test

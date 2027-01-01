@@ -316,7 +316,7 @@ class MercadoPagoCardChargesContractTest extends CardChargesContractTest<Mercado
 
     private MercadoPagoCardCharges charges(String token, String publicKey, String statementDescriptor) {
         var properties = new MercadoPagoProperties(stub.baseUrl(), Duration.ofSeconds(1), Duration.ofSeconds(1),
-            statementDescriptor);
+            statementDescriptor, false);
         var messages = new ResourceBundleMessageSource();
         messages.setBasename("messages");
         messages.setDefaultEncoding("UTF-8");

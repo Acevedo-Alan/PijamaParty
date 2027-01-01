@@ -9,7 +9,7 @@ import type { CardDetails, CardPaymentAnswer } from './cardPaymentApi.ts';
 import { OrderWhatsApp } from './OrderConfirmation.tsx';
 import type { TrackedOrder } from './orderTrackingApi.ts';
 import { reloadPage } from './redirect.ts';
-import { useCardFormKey, usePayWithCard } from './useTrackedOrder.ts';
+import { useCardFormSettings, usePayWithCard } from './useTrackedOrder.ts';
 
 /** MercadoPago's card form, in a chunk of its own: only a buyer about to pay downloads it (T-E3-29). */
 const CardPaymentForm = lazy(() => import('./CardPaymentForm.tsx'));
@@ -24,7 +24,11 @@ export const FORM_LIMIT_MS = 8_000;
 type FormState = 'loading' | 'ready' | 'slow' | 'failed' | 'broken';
 
 /** What the last card sent tells the buyer: a problem in the alert box, or where the payment stands. */
-function cardOutcome(answer: CardPaymentAnswer | undefined, failed: boolean): { problem: string | null; note: string | null } {
+function cardOutcome(
+  answer: CardPaymentAnswer | undefined,
+  failed: boolean,
+  accountEnabled: boolean,
+): { problem: string | null; note: string | null } {
   if (failed) {
     return { problem: es.tracking.payError, note: null };
   }
@@ -34,7 +38,14 @@ function cardOutcome(answer: CardPaymentAnswer | undefined, failed: boolean): { 
     case 'inProcess':
       return { problem: null, note: es.tracking.card.inProcess };
     case 'rejected':
-      return { problem: es.tracking.card.rejections[answer.reason], note: null };
+      // T-E3-44: the MercadoPago account is offered only while the store takes it.
+      return {
+        problem:
+          answer.reason === 'HIGH_RISK' && accountEnabled
+            ? es.tracking.card.highRiskWithAccount
+            : es.tracking.card.rejections[answer.reason],
+        note: null,
+      };
     case 'chargeInProgress':
       return { problem: es.tracking.chargeInProgress, note: null };
     case 'providerUnavailable':
@@ -52,7 +63,7 @@ function cardOutcome(answer: CardPaymentAnswer | undefined, failed: boolean): { 
  * the form's place is kept from the start, with its fields drawn until MercadoPago's arrive.
  */
 export function CardPanel({ token, order, onInReview }: { token: string; order: TrackedOrder; onInReview: () => void }) {
-  const key = useCardFormKey(true);
+  const settings = useCardFormSettings(true);
   const payment = usePayWithCard(token);
   const [form, setForm] = useState<FormState>('loading');
   // MercadoPago's form is finished once its submit resolves: for another card the page starts a new, empty one.
@@ -94,22 +105,24 @@ export function CardPanel({ token, order, onInReview }: { token: string; order: 
 
   function retry() {
     // MercadoPago's SDK asks for its script once per page: without it, only a new page can bring the form.
-    if (!key.isError && !('MercadoPago' in window)) {
+    if (!settings.isError && !('MercadoPago' in window)) {
       reloadPage();
       return;
     }
     // The button leaves with the message: the focus stays in the payment.
     section.current?.focus();
-    if (key.isError) {
-      void key.refetch();
+    if (settings.isError) {
+      void settings.refetch();
     }
     startAgain();
   }
 
-  const { problem, note } = cardOutcome(payment.data, payment.isError);
-  const unavailable = key.data === null;
+  const { problem, note } = cardOutcome(payment.data, payment.isError, settings.data?.accountEnabled === true);
+  // The message of the security review asks to write: the link is right there.
+  const asksToWrite = problem !== null && payment.data?.status === 'rejected' && payment.data.reason === 'HIGH_RISK';
+  const unavailable = settings.data === null;
   const shown = form === 'ready' || form === 'broken';
-  const missing = key.isError || form === 'slow' || form === 'failed';
+  const missing = settings.isError || form === 'slow' || form === 'failed';
   // T-E7-50: the chibi waits while the card is charged or the payment is in process, and is sad on a refusal.
   const charging = payment.isPending;
   const waiting = charging || payment.data?.status === 'inProcess';
@@ -142,13 +155,13 @@ export function CardPanel({ token, order, onInReview }: { token: string; order: 
             )}
             <div className="tracking-form" data-state={missing ? 'missing' : shown ? 'shown' : 'loading'}>
               {!shown && !missing && <FormSkeleton />}
-              {key.data !== undefined && key.data !== null && (
+              {settings.data !== undefined && settings.data !== null && (
                 // Out of reach until it is ready; it may still arrive after the limit, and then it shows.
                 <div className="tracking-form-fields" inert={!shown}>
                   <Suspense fallback={null}>
                     <CardPaymentForm
                       key={attempt}
-                      publicKey={key.data}
+                      publicKey={settings.data.publicKey}
                       amountCents={order.totalCents}
                       onSubmit={send}
                       onReady={() => {
@@ -168,6 +181,7 @@ export function CardPanel({ token, order, onInReview }: { token: string; order: 
                 {charging ? es.tracking.card.charging : (note ?? '')}
               </p>
               <AlertBox message={problem} />
+              {asksToWrite && <OrderWhatsApp number={order.number} />}
             </PayFeedback>
           </>
         )}

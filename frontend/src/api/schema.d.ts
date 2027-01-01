@@ -3205,6 +3205,7 @@ export interface components {
         PaymentProvidersResponse: {
             providers?: ("MERCADOPAGO" | "MODO")[];
             mercadoPagoPublicKey: string | null;
+            mercadoPagoAccountEnabled?: boolean;
         };
         SuggestionResponse: {
             slug?: string;

@@ -151,6 +151,9 @@ store:
       public-key: ${MERCADOPAGO_PUBLIC_KEY:}
       # T-E3-41: the store's name on the buyer's card statement, at most 23 characters; blank, it is not sent
       statement-descriptor: ${MERCADOPAGO_STATEMENT_DESCRIPTOR:PIJAMAPARTY}
+      # T-E3-44: the button to pay with the MercadoPago account. Leave it off until the store has that button: on, the
+      # page already tells buyers to use it.
+      account-button-enabled: ${MERCADOPAGO_ACCOUNT_BUTTON_ENABLED:false}
       connect-timeout: 3s
       read-timeout: 10s
       # T-E3-07, RNF-29.3: the secret key that signs the Webhooks notifications (the Docker secret

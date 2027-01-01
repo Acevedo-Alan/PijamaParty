@@ -25,6 +25,9 @@ public interface CardCharges {
     /** The key the browser's card form turns cards into tokens with; empty when it is not configured. */
     Optional<String> publicKey();
 
+    /** T-E3-44: whether buyers may also pay with their account at the provider, instead of typing a card. */
+    boolean accountButtonEnabled();
+
     /** Charges exactly {@link CardCharge#amount()}; the same idempotency key never charges twice. Never throws. */
     Charge charge(CardCharge charge);
 

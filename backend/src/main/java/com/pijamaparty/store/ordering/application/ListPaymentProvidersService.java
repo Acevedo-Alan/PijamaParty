@@ -17,6 +17,6 @@ class ListPaymentProvidersService implements ListPaymentProviders {
     public Result execute() {
         var enabled = providers.enabled();
         return new Result(Arrays.stream(PaymentProvider.values()).filter(enabled::contains).toList(),
-            providers.cardFormPublicKey());
+            providers.cardFormPublicKey(), providers.mercadoPagoAccountEnabled());
     }
 }

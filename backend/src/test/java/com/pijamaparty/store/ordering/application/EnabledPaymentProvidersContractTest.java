@@ -23,6 +23,11 @@ public abstract class EnabledPaymentProvidersContractTest<T extends EnabledPayme
     }
 
     @Test
+    void givenTheDefaultConfiguration_whenAskedForTheMercadoPagoAccount_thenItIsSwitchedOff() {
+        assertThat(subject.mercadoPagoAccountEnabled()).isFalse();
+    }
+
+    @Test
     void givenTheDefaultConfiguration_whenListed_thenOnlyMercadoPagoIsEnabled() {
         assertThat(subject.enabled()).containsExactly(PaymentProvider.MERCADOPAGO);
     }

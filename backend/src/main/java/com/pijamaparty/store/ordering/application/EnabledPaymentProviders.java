@@ -17,6 +17,11 @@ public interface EnabledPaymentProviders {
         return Optional.empty();
     }
 
+    /** T-E3-44: whether buyers may pay with their MercadoPago account. */
+    default boolean mercadoPagoAccountEnabled() {
+        return false;
+    }
+
     default boolean isEnabled(PaymentProvider provider) {
         return enabled().contains(provider);
     }

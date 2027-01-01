@@ -30,4 +30,12 @@ class EnabledPaymentProvidersServiceTest {
 
         assertThat(service.cardFormPublicKey()).contains("TEST-public-key");
     }
+
+    @Test
+    void givenTheAccountButton_whenAskedForIt_thenItIsOnOnlyIfTheStoreSwitchedItOn() {
+        assertThat(new EnabledPaymentProvidersService(List.of(), List.of(new InMemoryCardCharges()))
+            .mercadoPagoAccountEnabled()).isFalse();
+        assertThat(new EnabledPaymentProvidersService(List.of(), List.of(new InMemoryCardCharges().withAccountButton()))
+            .mercadoPagoAccountEnabled()).isTrue();
+    }
 }

@@ -9,6 +9,7 @@ import com.pijamaparty.store.payments.adapter.out.modo.ModoStubConfiguration;
 import com.pijamaparty.store.platform.testing.ApiTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -17,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @ApiTest
 @Import(ModoStubConfiguration.class)
+@TestPropertySource(properties = "store.payments.mercadopago.account-button-enabled=true")
 class PaymentProvidersApiTest {
 
     private final MockMvc mvc;
@@ -33,6 +35,7 @@ class PaymentProvidersApiTest {
             .andExpect(jsonPath("$.providers[0]").value("MERCADOPAGO"))
             .andExpect(jsonPath("$.providers[1]").value("MODO"))
             // T-E3-29: the key of MercadoPago's card form in the browser
-            .andExpect(jsonPath("$.mercadoPagoPublicKey").value(MercadoPagoStubConfiguration.PUBLIC_KEY));
+            .andExpect(jsonPath("$.mercadoPagoPublicKey").value(MercadoPagoStubConfiguration.PUBLIC_KEY))
+            .andExpect(jsonPath("$.mercadoPagoAccountEnabled").value(true));
     }
 }

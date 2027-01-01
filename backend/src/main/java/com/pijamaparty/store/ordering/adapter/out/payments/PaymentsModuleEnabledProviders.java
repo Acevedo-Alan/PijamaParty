@@ -32,4 +32,9 @@ class PaymentsModuleEnabledProviders implements EnabledPaymentProviders {
     public Optional<String> cardFormPublicKey() {
         return providers.cardFormPublicKey();
     }
+
+    @Override
+    public boolean mercadoPagoAccountEnabled() {
+        return providers.mercadoPagoAccountEnabled();
+    }
 }
