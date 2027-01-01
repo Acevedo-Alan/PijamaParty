@@ -74,7 +74,12 @@ Abrí un pedido para ver el comprador, el DNI, la dirección de envío, los prod
 **Avisos en rojo dentro del pedido, y qué hacer:**
 - *El comprador pidió arrepentirse*: **no lo envíes**, coordiná la devolución (sección 5).
 - *El pago se aprobó después de que el pedido venció o se canceló*: hacé el reembolso desde el panel de MercadoPago (por ahora no se reembolsa desde acá).
+- *Hay un contracargo*: la persona desconoció el pago en su banco. Si no lo enviaste, esperá; respondé el reclamo desde el panel de Mercado Pago, que tiene plazo.
+- *Tiene más de un pago aprobado* o *aprobó un pago por un monto distinto*: revisalo en el panel de Mercado Pago y devolvé lo que sobre.
+- *Un pago se devolvió* (todo o una parte): es para que lo revises antes de enviar; el pedido y el stock no cambian solos.
 - *No pudimos enviarle el correo* o *el correo rebotó*: llamá o escribile al comprador al teléfono que muestra el aviso, para confirmar sus datos.
+
+**Intentos de pago**, debajo de los productos, muestra cada tarjeta probada con fecha, hora y, si se rechazó, por qué. *Mercado Pago lo frenó por seguridad* no es un problema de la tienda ni de la tarjeta: ofrecele a la persona otro medio, y que no siga probando tarjetas.
 
 Un pedido que nadie pagó vence solo a los 30 minutos y los productos vuelven a estar a la venta; no tenés que hacer nada.
 

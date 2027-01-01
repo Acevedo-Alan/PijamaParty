@@ -56,11 +56,12 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
   - withdrawal requests `RECEIVED` (UC-29);
   - `PENDING` reviews (UC-25);
   - open orders with an email alert: orders in `PAID`, `PREPARING` or `SHIPPED` whose buyer email is `BOUNCED` or `FAILED` (UC-17, UC-18);
+  - orders whose payment needs a look (T-E3-42): a chargeback, two approved payments or one for another amount (UC-18), notified in the last 30 days. Each is its own entry and leads to its order, first under Urgente. Refunds are not here: the administrator made them; the order's detail shows them. Nothing marks them as solved: they leave after the 30 days, or, for the last two, once the payment is refunded.
   - sold-out variants: active variants of published products with no available stock (UC-07), linking to the Stock screen filtered by sold out.
   Each count links to its list with that filter, and its row ends with a chevron so it reads as a link. A count of 0 is left out, and so is a level without any; with nothing waiting the card says so (T-E8-43; until then a 0 showed dimmed).
   - orders `AWAITING_PAYMENT` (T-E8-43), linking to the order list with that status. The summary does not count them: the page reads the first page of that list, so past 50 it shows "50+". Each expires 30 minutes after it was placed (UC-15).
   Shipped orders without a tracking number are not an entry: shipping an order requires one (UC-18).
-  The counts show in three levels (D-E8-12), each with its own tone and title: Urgente (email alerts, withdrawal requests), Operativo (`PAID`, `PREPARING`, reviews) and Inventario (sold-out variants, and the variants with low stock: the count of the low-stock block, "Con stock bajo (N o menos)", linking where that block's link goes).
+  The counts show in three levels (D-E8-12), each with its own tone and title: Urgente (payments to review, email alerts, withdrawal requests), Operativo (`PAID`, `PREPARING`, reviews) and Inventario (sold-out variants, and the variants with low stock: the count of the low-stock block, "Con stock bajo (N o menos)", linking where that block's link goes).
 - **Sales of one period**, chosen with a selector (D-E8-12): "Hoy", "7 días" (today and the 6 days before), "Este mes" (from the 1st to today; the default) or "Fechas", a custom period ("Desde" and "Hasta", store dates, both included). It shows the amount and the number of orders, and the variation of the amount in percent against the period before: yesterday; the 7 days before those; the same days of the previous month (the 1st up to today's day number, or that month's last day if it is shorter); and for a custom period, the same number of days just before "Desde". With nothing in the earlier period, it reads "Sin datos de ayer", "Sin datos de los 7 días anteriores", "Sin datos del mes pasado" or "Sin datos del período anterior". Variations are rounded to whole percents.
 - **Custom period:** "Desde" on or before "Hasta", "Hasta" not after today, at most 366 days. Only the sales block follows it: the chart, best sellers and the rest keep their own periods.
 - **Average ticket of the period:** the chosen period's amount divided by its number of orders, rounded down to the cent; "Sin pedidos" without orders.
@@ -96,6 +97,7 @@ E8 has three phases (see the Spanish spec). This file covers **E8a**. E8b (owner
 - Given a product sold in two sizes, 3 and 2 units, when the summary opens, then the best sellers show it once with 5 units.
 - Given 2 `PAID` orders, when "Para hacer hoy" is opened from its count, then the order list shows the `PAID` filter.
 - Given a bounced email and 2 `PAID` orders, when the summary opens, then the email alert shows under "Urgente" and the paid orders under "Operativo".
+- Given an order with a chargeback of 29 days ago, one of 31 days ago and a refund, when the summary opens, then only the first is under "Urgente" and its entry leads to the order (T-E3-42).
 - Given the summary read at 10:05, when it shows, then it reads "Actualizado a las 10:05".
 - Given a `SHIPPED` order with a bounced email, when the summary opens, then it counts in the email alerts; once `DELIVERED`, it does not.
 - Given a published product with one variant at 0 available units and one with 2, and a hidden product with a variant at 0, when the summary opens, then "Para hacer hoy" shows 1 sold-out variant.

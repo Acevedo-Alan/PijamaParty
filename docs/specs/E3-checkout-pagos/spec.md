@@ -90,6 +90,8 @@
 - Dado un pedido confirmado con MercadoPago, cuando se confirma, entonces se abre la página del pedido en la tienda con el formulario de la tarjeta y el cobro es por el monto exacto calculado por el servidor.
 - Dada una tarjeta aprobada, cuando se envía el formulario, entonces el pedido queda PAGADO y la tienda lo muestra sin salir de la página.
 - Dada una tarjeta rechazada por fondos insuficientes, cuando se envía, entonces la tienda dice "Fondos insuficientes" y deja probar con otra tarjeta.
+- Dada una tarjeta rechazada por cualquier otro motivo, cuando se envía, entonces la tienda dice qué hacer según ese motivo, sin códigos; si la frenó el control de seguridad de Mercado Pago, pide no insistir con otra tarjeta y usar la cuenta de Mercado Pago o escribirnos (T-E3-40).
+- Dado un pedido con sus datos, cuando se cobra la tarjeta, entonces Mercado Pago recibe también el nombre, el teléfono, la dirección y los productos; lo que falta no se manda y nada de eso queda en los registros del sistema (T-E3-41).
 - Dado el mismo envío del formulario repetido con la misma clave de idempotencia, cuando llega el segundo, entonces MercadoPago no cobra dos veces.
 - Dado un pedido que ya no se puede pagar (pagado o reserva vencida), cuando se envía la tarjeta, entonces no se cobra y la tienda recarga el pedido.
 - Dado un pedido con MODO, cuando se confirma, entonces el cliente es redirigido a MODO con el monto exacto calculado por el servidor.
@@ -196,6 +198,8 @@
 - Dado un pedido con el correo rebotado, cuando el administrador abre el detalle, entonces ve una alerta con el teléfono del cliente para contactarlo.
 - Dado un pedido cuyo correo al comprador no se pudo enviar tras los reintentos, cuando el administrador abre el detalle, entonces ve la misma alerta.
 - Dado un pedido vencido o cancelado cuyo pago se aprobó después, cuando el administrador abre el detalle, entonces ve una alerta de que hay que reembolsarlo desde el panel del proveedor.
+- Dado un pedido con varios intentos de pago, cuando el administrador abre el detalle, entonces ve cada uno con fecha, hora, resultado y motivo del rechazo (T-E3-40).
+- Dado un contracargo, un reembolso (total o parcial), un segundo pago aprobado o uno por otro monto, cuando el administrador abre el detalle, entonces ve una alerta; el pedido y el stock no cambian (T-E3-42).
 - Dado un pedido PAGADO cancelado reponiendo el stock, cuando termina, entonces las unidades de cada línea vuelven a estar disponibles; cancelado sin reponer, el stock no cambia.
 - Dado un pedido que cambió de estado después de que el administrador lo abrió, cuando el administrador lo cambia desde el estado que vio, entonces se rechaza y el pedido no cambia.
 

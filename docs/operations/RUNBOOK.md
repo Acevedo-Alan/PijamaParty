@@ -116,6 +116,8 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
   never changes the administrator's password.
 - `ADMIN_RESET_SECOND_FACTOR` and `ADMIN_RESET_SECOND_FACTOR_EMAIL` (both in `.env`) are for one start only, to reset the
   second factor of one administrator (section 8). Left on, they delete it again at every start.
+- `MERCADOPAGO_STATEMENT_DESCRIPTOR` (`.env`, T-E3-41) is the store's name on the buyer's card statement, 23 characters at
+  most (the `api` does not start with more); `PIJAMAPARTY` when it is not set, and nothing is sent when it is set empty.
 - MODO is off unless `MODO_ENABLED=true`; Google and Facebook sign-in are each off while their client id is empty.
 - Analytics ids (`VITE_GA4_MEASUREMENT_ID`, `VITE_META_PIXEL_ID`) are read **when the image is built**: changing them
   needs a new build with `deploy/ship.sh` (the values come from `deploy/ship.env` on the PC).
@@ -125,11 +127,39 @@ The deploy script turns it on and off by itself; around a restore (T-E6-04) do i
 - **An order waits for payment** (`AWAITING_PAYMENT`): the stock is reserved for 30 minutes. The buyer can retry from
   the tracking link; after the reservation the order expires and the units go back on sale. Nothing to do.
 - **A paid order does not move to "pagado"**: MercadoPago's webhook did not arrive or was refused. The endpoint is
-  `https://DOMAIN/api/payments/mercadopago/webhook` (event "Order (Mercado Pago)") and it is signed with
-  `MERCADOPAGO_WEBHOOK_SECRET`; a wrong secret makes every notification fail with `401` (look for them in the `api`
-  and `caddy` logs). Fix the secret, then resend the notification from the MercadoPago panel.
+  `https://DOMAIN/api/payments/mercadopago/webhook` (event "Order (Mercado Pago)", and "Chargebacks" for the chargeback
+  alerts of T-E3-42: it arrives as `type=order` too) and it is signed with `MERCADOPAGO_WEBHOOK_SECRET`; a wrong secret makes
+  every notification fail with `401` (look for them in the `api` and `caddy` logs). Fix the secret, then resend the notification from the MercadoPago panel.
 - **Payment approved after the order expired or was cancelled**: the order detail shows an alert. Refund from the
   MercadoPago panel (there is no refund button in the back office yet).
+- **Why a card was refused** (T-E3-40): the order detail lists each attempt with its reason. An attempt MercadoPago refused
+  before creating its order (a timeout, the store's credentials) is only in the `api` log. `HIGH_RISK` is MercadoPago's
+  security review, not a fault of the store.
+- **Chargeback, refund, second payment or another amount** (T-E3-42): the order detail shows an alert, and "Para hacer hoy" the
+  urgent ones of the last 30 days. Nothing changes the order or the stock: that is the administrator's decision.
+- **Rolling back to a version before T-E3-40** (`deploy/rollback.sh --force`, with V52 in place): it works, V52 only adds and
+  that version keeps recording its notifications (without the reason and the amount). Leave V52 there. Only if the table must
+  be as before, with the `api` stopped and a backup taken, as `tienda_owner` and in one transaction (tested by
+  `PaymentEventReasonMigrationTest`; it loses the reasons and the amounts):
+
+  ```sql
+  DROP INDEX payment_event_order_number_idx;
+  INSERT INTO payment_event (provider, external_payment_id, status, order_number, received_at)
+  SELECT provider, external_payment_id, 'OTHER', order_number, min(received_at) FROM payment_event
+  WHERE status IN ('PARTIALLY_REFUNDED', 'REFUNDED', 'CHARGED_BACK')
+  GROUP BY provider, external_payment_id, order_number
+  ON CONFLICT (provider, external_payment_id, status) DO NOTHING;
+  DELETE FROM payment_event WHERE status IN ('PARTIALLY_REFUNDED', 'REFUNDED', 'CHARGED_BACK');
+  ALTER TABLE payment_event
+      DROP CONSTRAINT payment_event_reason_ck,
+      DROP CONSTRAINT payment_event_amount_cents_ck,
+      DROP CONSTRAINT payment_event_status_ck,
+      ADD CONSTRAINT payment_event_status_ck CHECK (status IN ('APPROVED', 'REJECTED', 'PENDING', 'OTHER')),
+      DROP COLUMN reason,
+      DROP COLUMN amount_cents;
+  DELETE FROM flyway_schema_history WHERE version = '52';
+  ```
+
 - **Emails** go through an outbox, sent every minute with retries at 1, 5, 15 and 60 minutes, up to 5 attempts. If
   `RESEND_API_KEY` or `MAIL_FROM` is wrong, emails wait in the outbox and end as `FAILED`; the order detail then
   tells the owner to call the buyer. Fix the configuration and recreate `api`; failed emails are not resent on their
