@@ -78,6 +78,8 @@ export const esAdmin = {
       receivedWithdrawals: 'Arrepentimientos sin resolver',
       pendingReviews: 'Reseñas por moderar',
       emailAlerts: 'Pedidos con email rebotado',
+      /** T-E3-42: a chargeback, a second payment or one for another amount. */
+      paymentAlert: (number: number) => `Revisar el pago del pedido #${String(number)}`,
       soldOutVariants: 'Variantes agotadas',
       /** T-E8-43: orders whose 30-minute reservation is running; the server cancels them when it ends. */
       awaitingPayment: 'Pagos pendientes, vencen a los 30 minutos',
@@ -1079,6 +1081,17 @@ export const esAdmin = {
         `El comprador pidió arrepentirse de la compra (trámite ${code}${outOfTerm ? ', fuera de término' : ''}). No lo envíes: coordiná la devolución.`,
       PAID_AFTER_CLOSING:
         'El pago se aprobó después de que el pedido venció o se canceló. Hacé el reembolso desde el panel de MercadoPago.',
+      /** T-E3-42: they only warn; the order and its stock stay as they are. */
+      CHARGED_BACK:
+        'Hay un contracargo: la persona que compró desconoció el pago en su banco. Si no lo enviaste, esperá. Respondé el reclamo desde el panel de Mercado Pago, que tiene plazo.',
+      DUPLICATE_PAYMENT:
+        'Este pedido tiene más de un pago aprobado. Revisalos en el panel de Mercado Pago y devolvé el que sobra.',
+      AMOUNT_MISMATCH:
+        'Mercado Pago aprobó un pago por un monto distinto al total del pedido. Revisalo en su panel antes de enviar.',
+      PAYMENT_REFUNDED:
+        'Un pago de este pedido se devolvió en Mercado Pago. El pedido y el stock no cambiaron: revisalos antes de enviar.',
+      PAYMENT_PARTIALLY_REFUNDED:
+        'Parte de un pago de este pedido se devolvió en Mercado Pago. El pedido y el stock no cambiaron.',
       /** The buyer's phone, to call about the email that did not arrive. */
       BUYER_EMAIL_FAILED: (phone: string) =>
         `No pudimos enviarle el correo de confirmación al comprador. Llamalo o escribile al ${phone}.`,
@@ -1099,6 +1112,35 @@ export const esAdmin = {
     lineDetail: (color: string, size: string, quantity: number, unitPrice: string) =>
       `${color} · Talle ${size} · ${String(quantity)}\u00a0×\u00a0${unitPrice}`,
     payment: (provider: string) => `Pago con ${provider === 'MERCADOPAGO' ? 'MercadoPago' : provider}`,
+    /** T-E3-40: what the providers said of each payment, oldest first. */
+    payments: {
+      title: 'Intentos de pago',
+      statuses: {
+        APPROVED: 'Aprobado',
+        REJECTED: 'Rechazado',
+        PENDING: 'En revisión',
+        PARTIALLY_REFUNDED: 'Devuelto en parte',
+        REFUNDED: 'Devuelto',
+        CHARGED_BACK: 'Contracargo',
+        OTHER: 'Otro estado',
+      },
+      rejections: {
+        INSUFFICIENT_FUNDS: 'Fondos insuficientes',
+        BAD_CARD_DATA: 'Datos de la tarjeta mal cargados',
+        CALL_FOR_AUTHORIZE: 'El banco pide autorizar el pago',
+        CARD_DISABLED: 'Tarjeta deshabilitada',
+        MAX_ATTEMPTS: 'Demasiados intentos con la misma tarjeta',
+        HIGH_RISK: 'Mercado Pago lo frenó por seguridad',
+        ISSUER_REJECTED: 'El banco no lo autorizó',
+        AMOUNT_LIMIT: 'Supera el límite de la tarjeta',
+        INSTALLMENTS: 'Cuotas no disponibles',
+        PROCESSING_ERROR: 'Error al procesarlo en Mercado Pago',
+        INVALID_CARD_TOKEN: 'Había que volver a cargar la tarjeta',
+        OTHER: 'Otro motivo',
+      },
+      /** A rejection stored before the reasons were. */
+      unknownReason: 'Motivo sin registrar',
+    },
     shipment: 'Número de seguimiento',
     correctShipment: 'Corregir número',
     correctedShipment: 'Número de seguimiento corregido.',

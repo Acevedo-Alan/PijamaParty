@@ -7,6 +7,9 @@ type DetailResponse = components['schemas']['AdminOrderResponse'];
 
 export type OrderStatus = components['schemas']['OrderStatusChangeRequest']['to'];
 export type OrderAlert = NonNullable<DetailResponse['alerts']>[number];
+type PaymentResponse = components['schemas']['AdminOrderPaymentResponse'];
+export type PaymentStatus = NonNullable<PaymentResponse['status']>;
+export type PaymentRejection = NonNullable<PaymentResponse['rejection']>;
 export type Province = NonNullable<SummaryResponse['province']>;
 
 /** The seven states of an order, in the order of the state diagram (UC-18). */
@@ -47,6 +50,15 @@ export interface AdminOrderLine {
   amountCents: number;
 }
 
+/** T-E3-40: what the provider said of one payment of the order, and when. */
+export interface OrderPayment {
+  status: PaymentStatus;
+  /** Null when it was not rejected, or was before the reasons were stored. */
+  rejection: PaymentRejection | null;
+  amountCents: number | null;
+  at: Date;
+}
+
 /** An order as the back office shows it (UC-18): what it may move to, and its alerts, most urgent first. */
 export interface AdminOrder {
   id: string;
@@ -77,6 +89,8 @@ export interface AdminOrder {
   shipmentTrackingNumber: string | null;
   /** Its received withdrawal request (UC-29), if any. */
   withdrawal: { code: string; outOfTerm: boolean } | null;
+  /** Oldest first. */
+  payments: OrderPayment[];
   alerts: OrderAlert[];
 }
 
@@ -194,6 +208,11 @@ function toOrder(body: DetailResponse): AdminOrder {
     paymentProvider: body.paymentProvider ?? '',
     shipmentTrackingNumber: body.shipmentTrackingNumber ?? null,
     withdrawal: body.withdrawal?.code ? { code: body.withdrawal.code, outOfTerm: body.withdrawal.outOfTerm === true } : null,
+    payments: (body.payments ?? []).flatMap(({ status: paymentStatus, rejection, amountCents, at }) =>
+      paymentStatus === undefined || at === undefined
+        ? []
+        : [{ status: paymentStatus, rejection: rejection ?? null, amountCents: amountCents ?? null, at: new Date(at) }],
+    ),
     alerts: body.alerts ?? [],
   };
 }

@@ -69,7 +69,7 @@ interface Awaiting {
 }
 
 /** An entry counted by "Para hacer hoy" itself. */
-function todo(key: keyof Dashboard['todo'], to: string): TodoEntry {
+function todo(key: Exclude<keyof Dashboard['todo'], 'paymentAlerts'>, to: string): TodoEntry {
   return { id: key, to, count: (dashboard) => dashboard.todo[key], label: () => messages.todo[key] };
 }
 
@@ -126,6 +126,16 @@ const LEVELS: readonly { level: Level; icon: LucideIcon; entries: readonly TodoE
   },
 ];
 
+/** T-E3-42: first of "Urgente", one entry per order, which leads to it: the list cannot filter them. */
+function paymentAlerts(dashboard: Dashboard): TodoEntry[] {
+  return dashboard.todo.paymentAlerts.map(({ orderId, orderNumber }) => ({
+    id: orderId,
+    to: `/admin/pedidos/${orderId}`,
+    count: () => 1,
+    label: () => messages.todo.paymentAlert(orderNumber),
+  }));
+}
+
 /** Each level by tone and weight, not by color alone: its titled group, and a count above 0 tinted in its tone. */
 const LEVEL_TONE: Record<Level, { title: string; row: string }> = {
   urgent: { title: 'text-destructive-strong', row: 'bg-destructive-soft text-destructive-strong' },
@@ -141,7 +151,10 @@ function Todo({ dashboard, awaiting }: { dashboard: Dashboard; awaiting: Awaitin
   const { className, style } = rise(0);
   const waiting = LEVELS.map((group) => ({
     ...group,
-    entries: group.entries.filter((entry) => entry.count(dashboard, awaiting) > 0),
+    entries: [
+      ...(group.level === 'urgent' ? paymentAlerts(dashboard) : []),
+      ...group.entries.filter((entry) => entry.count(dashboard, awaiting) > 0),
+    ],
   })).filter((group) => group.entries.length > 0);
   return (
     <Card aria-labelledby={titleId} className={className} style={style}>

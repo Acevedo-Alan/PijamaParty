@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '../../api/schema.d.ts';
 import { es } from '../../i18n/es.ts';
 import { esAdmin } from '../../i18n/esAdmin.ts';
+import { formatDateTime } from '../../i18n/formatDate.ts';
 import { problem, signedIn, stubApi } from '../../test/adminApi.ts';
 import { answer } from '../../test/catalogApi.ts';
 import { renderRoute } from '../../test/renderRoute.tsx';
@@ -140,6 +141,46 @@ describe('order detail (UC-18)', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(messages.alerts.BUYER_EMAIL_BOUNCED('3425551234'));
   });
+
+  it('given rejected, approved and disputed payments, when opened, then each shows its date, time and reason (T-E3-40)', async () => {
+    const at = '2026-12-30T21:07:00Z';
+    stub({
+      [DETAIL]: answer(200, order({
+        payments: [
+          { provider: 'MERCADOPAGO', status: 'REJECTED', rejection: null, amountCents: null, at: '2026-12-30T21:05:00Z' },
+          { provider: 'MERCADOPAGO', status: 'REJECTED', rejection: 'HIGH_RISK', amountCents: 4_450_000, at },
+          { provider: 'MERCADOPAGO', status: 'APPROVED', rejection: null, amountCents: 4_450_000, at: '2026-12-30T21:12:00Z' },
+        ],
+      })),
+    });
+    await openOrder();
+
+    const attempts = within(screen.getByRole('region', { name: messages.payments.title })).getAllByRole('listitem');
+    expect(attempts).toHaveLength(3);
+    expect(attempts[0]).toHaveTextContent(messages.payments.unknownReason);
+    expect(attempts[1]).toHaveTextContent(messages.payments.statuses.REJECTED);
+    expect(attempts[1]).toHaveTextContent(messages.payments.rejections.HIGH_RISK);
+    expect(attempts[1]).toHaveTextContent(formatDateTime(new Date(at)));
+    expect(attempts[2]).toHaveTextContent(messages.payments.statuses.APPROVED);
+  });
+
+  it('given an order nobody tried to pay, when opened, then it has no list of attempts', async () => {
+    stub({ [DETAIL]: answer(200, order({})) });
+    await openOrder();
+
+    expect(screen.queryByRole('region', { name: messages.payments.title })).not.toBeInTheDocument();
+  });
+
+  it.each(['CHARGED_BACK', 'DUPLICATE_PAYMENT', 'AMOUNT_MISMATCH', 'PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED'] as const)(
+    'given the alert %s, when the order is opened, then it says what to do and the order can still move on (T-E3-42)',
+    async (alert) => {
+      stub({ [DETAIL]: answer(200, order({ alerts: [alert] })) });
+      await openOrder();
+
+      expect(screen.getByRole('alert')).toHaveTextContent(messages.alerts[alert]);
+      expect(actions().getByRole('button', { name: messages.actions.PREPARING })).toBeEnabled();
+    },
+  );
 
   it('given an order paid after it expired, when opened, then it alerts to refund it and offers no change', async () => {
     stub({

@@ -323,6 +323,26 @@ describe("tracking link (UC-14, T-E3-08)", () => {
     });
   });
 
+  it.each(Object.keys(es.tracking.card.rejections) as (keyof typeof es.tracking.card.rejections)[])(
+    "given a card rejected for %s, when it is sent, then the page says what to do without codes (T-E3-40)",
+    async (rejection) => {
+      stubOrderAndKey("TEST-key", answer(200, trackedOrder()));
+      stubPayOnSite(answer(200, { status: "REJECTED", rejection }));
+      renderRoute(`/pedido/${TOKEN}`, { state: { payOnSite: true } });
+
+      await sendCard();
+
+      const text = es.tracking.card.rejections[rejection];
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(text).not.toMatch(/fraude|_|riesgo/i);
+    },
+  );
+
+  it("given a card stopped for security, when it is told, then it asks not to insist with another card (T-E3-40)", () => {
+    expect(es.tracking.card.rejections.HIGH_RISK).toMatch(/No insistas con otra tarjeta/);
+    expect(es.tracking.card.rejections.HIGH_RISK).toMatch(/tu cuenta de Mercado Pago o escribinos/);
+  });
+
   it("given a card without funds, when it is sent, then the page says so and the form stays for another card", async () => {
     stubOrderAndKey("TEST-key", answer(200, trackedOrder()));
     stubPayOnSite(

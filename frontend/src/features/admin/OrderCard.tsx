@@ -23,10 +23,11 @@ import {
   hasPackingSlip,
   type AdminOrder,
   type OrderAlert,
+  type OrderPayment,
   type OrderStatus,
   type StatusChange,
 } from './ordersApi.ts';
-import { ORDER_TONE } from './statusTone.ts';
+import { ORDER_TONE, PAYMENT_TONE } from './statusTone.ts';
 import { useLineCovers, useStepDates, type StepDates } from './useOrderDetails.ts';
 
 const messages = esAdmin.orderDetail;
@@ -90,8 +91,13 @@ function alertText(alert: OrderAlert, order: AdminOrder): string {
   switch (alert) {
     case 'WITHDRAWAL_REQUESTED':
       return messages.alerts.WITHDRAWAL_REQUESTED(order.withdrawal?.code ?? '', order.withdrawal?.outOfTerm === true);
+    case 'CHARGED_BACK':
+    case 'DUPLICATE_PAYMENT':
+    case 'AMOUNT_MISMATCH':
+    case 'PAYMENT_REFUNDED':
+    case 'PAYMENT_PARTIALLY_REFUNDED':
     case 'PAID_AFTER_CLOSING':
-      return messages.alerts.PAID_AFTER_CLOSING;
+      return messages.alerts[alert];
     case 'BUYER_EMAIL_FAILED':
     case 'BUYER_EMAIL_BOUNCED':
       return messages.alerts[alert](order.buyer.phone);
@@ -109,7 +115,10 @@ function OrderView({ order, heading, slipState, onChanged }: OrderProps & Pick<O
         </p>
       ))}
       <div className="grid items-start gap-3 @[560px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Items order={order} />
+        <div className="flex min-w-0 flex-col gap-3">
+          <Items order={order} />
+          {order.payments.length > 0 && <Payments payments={order.payments} />}
+        </div>
         <div className="flex min-w-0 flex-col gap-3">
           <Buyer order={order} />
           <Shipment order={order} onChanged={onChanged} />
@@ -471,6 +480,30 @@ function Items({ order }: { order: AdminOrder }) {
         <dd className="font-bold">{formatMoney(order.totalCents)}</dd>
       </dl>
       <p className="m-0 text-[13px] text-muted-foreground">{messages.payment(order.paymentProvider)}</p>
+    </Section>
+  );
+}
+
+/** T-E3-40: each attempt with its date, its time and, when it was rejected, why. */
+function Payments({ payments }: { payments: OrderPayment[] }) {
+  return (
+    <Section title={messages.payments.title}>
+      <ol className="m-0 list-none p-0">
+        {payments.map((payment, index) => (
+          <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-2 text-sm last:border-b-0">
+            <StatusBadge tone={PAYMENT_TONE[payment.status]}>{messages.payments.statuses[payment.status]}</StatusBadge>
+            {payment.status === 'REJECTED' && (
+              <span>
+                {payment.rejection === null ? messages.payments.unknownReason : messages.payments.rejections[payment.rejection]}
+              </span>
+            )}
+            <span className="ml-auto text-[13px] text-muted-foreground tabular-nums">
+              {payment.amountCents !== null && `${formatMoney(payment.amountCents)} · `}
+              <time dateTime={payment.at.toISOString()}>{formatDateTime(payment.at)}</time>
+            </span>
+          </li>
+        ))}
+      </ol>
     </Section>
   );
 }

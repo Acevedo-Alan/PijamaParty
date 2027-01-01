@@ -128,6 +128,19 @@ describe('the back-office summary (UC-33, T-E8-13)', () => {
       .toHaveAttribute('href', '/admin/stock?filtro=OUT');
   });
 
+  it('given an order with a payment to review, when the summary shows, then it is the first of "Urgente" and leads to the order (T-E3-42)', async () => {
+    stub({ 'GET /api/admin/auth/me': signedIn, [COUNTS]: answer(200, { paidOrders: 2 }),
+      [DASHBOARD]: answer(200, dashboard({
+        todo: { ...dashboard().todo, emailAlerts: 1, paymentAlerts: [{ orderId: 'o-7', orderNumber: 1007 }] },
+      })) });
+    renderRoute('/admin');
+    await screen.findByRole('region', { name: messages.todo.title });
+
+    const urgent = within(section(messages.todo.title).getByRole('list', { name: messages.todo.levels.urgent }));
+    expect(urgent.getAllByRole('link')[0]).toHaveTextContent(messages.todo.paymentAlert(1007));
+    expect(urgent.getAllByRole('link')[0]).toHaveAttribute('href', '/admin/pedidos/o-7');
+  });
+
   it('given the summary read, when it shows, then it says when it was read', async () => {
     stub({ 'GET /api/admin/auth/me': signedIn, [COUNTS]: answer(200, { paidOrders: 2 }),
       [DASHBOARD]: answer(200, dashboard()) });

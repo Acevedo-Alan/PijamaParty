@@ -1,5 +1,5 @@
 import type { StatusTone } from '../../components/ui/StatusBadge.tsx';
-import type { OrderStatus } from './ordersApi.ts';
+import type { OrderStatus, PaymentStatus } from './ordersApi.ts';
 import type { StockLevel } from './stockView.ts';
 
 /** T-E8-50: the tone of every state of the back office, in one place. */
@@ -11,6 +11,17 @@ export const ORDER_TONE: Record<OrderStatus, StatusTone> = {
   DELIVERED: 'good',
   EXPIRED: 'off',
   CANCELLED: 'off',
+};
+
+/** T-E3-40: what the provider said of a payment. */
+export const PAYMENT_TONE: Record<PaymentStatus, StatusTone> = {
+  APPROVED: 'good',
+  PENDING: 'wait',
+  REJECTED: 'bad',
+  CHARGED_BACK: 'bad',
+  PARTIALLY_REFUNDED: 'off',
+  REFUNDED: 'off',
+  OTHER: 'off',
 };
 
 export const REVIEW_TONE = { PENDING: 'wait', APPROVED: 'good', REJECTED: 'off' } as const satisfies Record<string, StatusTone>;

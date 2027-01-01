@@ -102,6 +102,8 @@ export interface Dashboard {
     pendingReviews: number;
     emailAlerts: number;
     soldOutVariants: number;
+    /** T-E3-42: the orders of the last 30 days whose payment needs a look. */
+    paymentAlerts: { orderId: string; orderNumber: number }[];
   };
   sales: PeriodSales;
   chart: { kind: Chart; points: ChartPoint[] };
@@ -134,6 +136,9 @@ function toDashboard(data: components['schemas']['DashboardResponse'], chart: Ch
       pendingReviews: todo.pendingReviews ?? 0,
       emailAlerts: todo.emailAlerts ?? 0,
       soldOutVariants: todo.soldOutVariants ?? 0,
+      paymentAlerts: (todo.paymentAlerts ?? []).flatMap(({ orderId, orderNumber }) =>
+        orderId === undefined || orderNumber === undefined ? [] : [{ orderId, orderNumber }],
+      ),
     },
     sales: toSales(data.sales, choice),
     chart: {

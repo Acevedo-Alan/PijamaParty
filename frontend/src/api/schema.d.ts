@@ -2094,7 +2094,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** An order with its buyer, address, lines, amounts, next statuses, withdrawal and alerts */
+        /** An order with its buyer, address, lines, amounts, next statuses, withdrawal, payments and alerts */
         get: operations["get_6"];
         put?: never;
         post?: never;
@@ -2758,7 +2758,7 @@ export interface components {
             /** @enum {string} */
             status?: "APPROVED" | "IN_PROCESS" | "REJECTED";
             /** @enum {string|null} */
-            rejection: "INSUFFICIENT_FUNDS" | "BAD_CARD_DATA" | "CALL_FOR_AUTHORIZE" | "CARD_DISABLED" | "MAX_ATTEMPTS" | "HIGH_RISK" | "OTHER" | null;
+            rejection: "INSUFFICIENT_FUNDS" | "BAD_CARD_DATA" | "CALL_FOR_AUTHORIZE" | "CARD_DISABLED" | "MAX_ATTEMPTS" | "HIGH_RISK" | "ISSUER_REJECTED" | "AMOUNT_LIMIT" | "INSTALLMENTS" | "PROCESSING_ERROR" | "INVALID_CARD_TOKEN" | "OTHER" | null;
         };
         AddressRequest: {
             street: string;
@@ -3475,6 +3475,17 @@ export interface components {
             /** Format: int64 */
             amountCents?: number;
         };
+        AdminOrderPaymentResponse: {
+            provider?: string;
+            /** @enum {string} */
+            status?: "APPROVED" | "REJECTED" | "PENDING" | "OTHER" | "PARTIALLY_REFUNDED" | "REFUNDED" | "CHARGED_BACK";
+            /** @enum {string|null} */
+            rejection?: "INSUFFICIENT_FUNDS" | "BAD_CARD_DATA" | "CALL_FOR_AUTHORIZE" | "CARD_DISABLED" | "MAX_ATTEMPTS" | "HIGH_RISK" | "ISSUER_REJECTED" | "AMOUNT_LIMIT" | "INSTALLMENTS" | "PROCESSING_ERROR" | "INVALID_CARD_TOKEN" | "OTHER" | null;
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: date-time */
+            at?: string;
+        };
         AdminOrderResponse: {
             /** Format: uuid */
             id?: string;
@@ -3504,7 +3515,8 @@ export interface components {
             paymentProvider?: string;
             shipmentTrackingNumber?: string | null;
             withdrawal?: components["schemas"]["AdminOrderWithdrawalResponse"];
-            alerts?: ("WITHDRAWAL_REQUESTED" | "PAID_AFTER_CLOSING" | "BUYER_EMAIL_BOUNCED" | "BUYER_EMAIL_FAILED")[];
+            payments?: components["schemas"]["AdminOrderPaymentResponse"][];
+            alerts?: ("WITHDRAWAL_REQUESTED" | "CHARGED_BACK" | "DUPLICATE_PAYMENT" | "AMOUNT_MISMATCH" | "PAYMENT_REFUNDED" | "PAYMENT_PARTIALLY_REFUNDED" | "PAID_AFTER_CLOSING" | "BUYER_EMAIL_BOUNCED" | "BUYER_EMAIL_FAILED")[];
         };
         AdminOrderWithdrawalResponse: {
             /** Format: uuid */
@@ -3553,6 +3565,12 @@ export interface components {
             /** Format: int64 */
             count?: number;
             items?: components["schemas"]["LowStockItemResponse"][];
+        };
+        PaymentAlertResponse: {
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: int64 */
+            orderNumber?: number;
         };
         PointResponse: {
             period?: string;
@@ -3603,6 +3621,7 @@ export interface components {
             emailAlerts?: number;
             /** Format: int64 */
             soldOutVariants?: number;
+            paymentAlerts?: components["schemas"]["PaymentAlertResponse"][];
         };
         TotalsResponse: {
             /** Format: int64 */

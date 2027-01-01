@@ -867,8 +867,15 @@ export const es = {
         CALL_FOR_AUTHORIZE: 'Tu banco pide que autorices el pago. Comunicate con él y después probá de nuevo.',
         CARD_DISABLED: 'La tarjeta está deshabilitada. Activala con tu banco o probá con otra.',
         MAX_ATTEMPTS: 'Llegaste al límite de intentos con esta tarjeta. Probá con otra.',
-        HIGH_RISK: 'El pago fue rechazado. Probá con otra tarjeta.',
-        OTHER: 'El pago fue rechazado. Probá con otra tarjeta.',
+        /** T-E3-40: another card right away may be stopped too, so it never asks for one. */
+        HIGH_RISK:
+          'Mercado Pago no pudo validar este pago. No insistas con otra tarjeta ahora: probá con tu cuenta de Mercado Pago o escribinos.',
+        ISSUER_REJECTED: 'Tu banco no autorizó el pago. Consultalo con tu banco o usá otro medio.',
+        AMOUNT_LIMIT: 'La compra supera el límite de tu tarjeta. Probá con otra.',
+        INSTALLMENTS: 'Esa cantidad de cuotas no está disponible. Elegí otra.',
+        PROCESSING_ERROR: 'Hubo un problema al procesar el pago. Esperá unos minutos antes de reintentar.',
+        INVALID_CARD_TOKEN: 'Volvé a cargar los datos de la tarjeta.',
+        OTHER: 'El pago no se aprobó. Probá con otro medio o escribinos.',
       },
     },
     shipment: 'Número de seguimiento del envío',
