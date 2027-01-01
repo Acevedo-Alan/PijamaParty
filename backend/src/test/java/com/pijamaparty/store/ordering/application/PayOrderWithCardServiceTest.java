@@ -34,7 +34,7 @@ class PayOrderWithCardServiceTest {
     private final TrackingToken token = new TrackingToken("token-" + UUID.randomUUID());
 
     private PayOrderWithCard.Result payAt(Instant now) {
-        return new PayOrderWithCardService(orders, orders, cards, Clock.fixed(now, ZoneOffset.UTC))
+        return new PayOrderWithCardService(orders, orders, orders, cards, Clock.fixed(now, ZoneOffset.UTC))
             .execute(new PayOrderWithCard.Command(token, UUID.randomUUID(), CARD));
     }
 
@@ -50,6 +50,8 @@ class PayOrderWithCardServiceTest {
             assertThat(charged.total()).isEqualTo(Money.of(4_450_000));
             assertThat(charged.buyerEmail()).isEqualTo("ana@example.com");
         });
+        assertThat(cards.purchases()).containsExactly(new PurchasesToPay.Purchase("Ana", "Pérez", "3425551234",
+            order.address(), order.province(), order.lines(), order.amounts()));
     }
 
     @Test

@@ -52,7 +52,8 @@ class PaymentDecisionTest {
     @Test
     void givenAnApprovedPayment_whenALaterAttemptIsRejectedOrRefunded_thenItStaysApproved() {
         for (VerifiedStatus status : new VerifiedStatus[] {VerifiedStatus.REJECTED, VerifiedStatus.PENDING,
-            VerifiedStatus.OTHER}) {
+            VerifiedStatus.OTHER, VerifiedStatus.PARTIALLY_REFUNDED, VerifiedStatus.REFUNDED,
+            VerifiedStatus.CHARGED_BACK}) {
             assertThat(PaymentDecision.decide(PaymentStatus.APPROVED, TOTAL, Optional.empty(), verified(status, TOTAL))).as(status.name())
                 .isEqualTo(new PaymentDecision.Unchanged());
         }
@@ -70,8 +71,11 @@ class PaymentDecisionTest {
     void givenAPendingPayment_whenStillPendingOrSomethingElse_thenNothingChanges() {
         assertThat(PaymentDecision.decide(PaymentStatus.PENDING, TOTAL, Optional.empty(), verified(VerifiedStatus.PENDING, TOTAL)))
             .isEqualTo(new PaymentDecision.Unchanged());
-        assertThat(PaymentDecision.decide(PaymentStatus.PENDING, TOTAL, Optional.empty(), verified(VerifiedStatus.OTHER, TOTAL)))
-            .isEqualTo(new PaymentDecision.Unchanged());
+        for (VerifiedStatus status : new VerifiedStatus[] {VerifiedStatus.OTHER, VerifiedStatus.PARTIALLY_REFUNDED,
+            VerifiedStatus.REFUNDED, VerifiedStatus.CHARGED_BACK}) {
+            assertThat(PaymentDecision.decide(PaymentStatus.PENDING, TOTAL, Optional.empty(), verified(status, TOTAL)))
+                .as(status.name()).isEqualTo(new PaymentDecision.Unchanged());
+        }
     }
 
     @Test

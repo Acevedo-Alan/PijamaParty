@@ -3,6 +3,7 @@ package com.pijamaparty.store.payments.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.payments.api.PaymentApproved;
 import com.pijamaparty.store.payments.api.PaymentProvider;
 import com.pijamaparty.store.payments.application.ConfirmPayment.Command;
@@ -68,7 +69,7 @@ class ConfirmPaymentServiceTest {
         assertThat(again).isEqualTo(new Result.AlreadyProcessed());
         assertThat(events.published()).hasSize(1);
         assertThat(notifications.recorded()).containsExactly(new InMemoryPaymentNotifications.Recorded(MERCADOPAGO,
-            "111", VerifiedStatus.APPROVED, NUMBER));
+            "111", VerifiedStatus.APPROVED, NUMBER, Optional.empty()));
     }
 
     @Test
@@ -84,6 +85,16 @@ class ConfirmPaymentServiceTest {
             .contains("222");
         assertThat(events.published()).hasSize(1);
         assertThat(payments.paymentOf(order, MERCADOPAGO).orElseThrow().externalPaymentId()).contains("111");
+    }
+
+    @Test
+    void givenARejectionWithItsReason_whenConfirmed_thenTheReasonIsRecordedWithTheAttempt() {
+        mercadoPago.holds(new VerifiedPayment("111", NUMBER, VerifiedStatus.REJECTED, TOTAL), CardRejection.HIGH_RISK);
+
+        service.execute(new Command(MERCADOPAGO, "111"));
+
+        assertThat(notifications.recorded()).singleElement()
+            .satisfies(recorded -> assertThat(recorded.rejection()).contains(CardRejection.HIGH_RISK));
     }
 
     @Test
@@ -173,7 +184,7 @@ class ConfirmPaymentServiceTest {
         assertThat(statusOf()).isEqualTo(PaymentStatus.PENDING);
         assertThat(events.published()).isEmpty();
         assertThat(notifications.recorded()).containsExactly(new InMemoryPaymentNotifications.Recorded(MERCADOPAGO,
-            "111", VerifiedStatus.APPROVED, 9999));
+            "111", VerifiedStatus.APPROVED, 9999, Optional.empty()));
     }
 
     @Test
@@ -223,7 +234,7 @@ class ConfirmPaymentServiceTest {
         assertThat(payments.paymentOf(modoOrder, PaymentProvider.MODO).orElseThrow().externalPaymentId())
             .contains("pr-1");
         assertThat(notifications.recorded()).containsExactly(new InMemoryPaymentNotifications.Recorded(
-            PaymentProvider.MODO, "pr-1", VerifiedStatus.APPROVED, 1002));
+            PaymentProvider.MODO, "pr-1", VerifiedStatus.APPROVED, 1002, Optional.empty()));
     }
 
     @Test

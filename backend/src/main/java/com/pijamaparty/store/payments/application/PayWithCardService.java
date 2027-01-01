@@ -50,7 +50,7 @@ class PayWithCardService implements CardPayments {
             case STARTED -> { }
         }
         var charge = new CardCharges.CardCharge(request.orderNumber(), request.amount(), request.payerEmail(),
-            request.card(), request.idempotencyKey());
+            request.card(), request.purchase(), request.idempotencyKey());
         return switch (charges.charge(charge)) {
             // The charge stays held: the provider may have charged (CardChargeLock).
             case CardCharges.Charge.Unavailable unavailable -> new CardPaymentResult.ProviderUnavailable();
@@ -61,7 +61,7 @@ class PayWithCardService implements CardPayments {
             }
             case CardCharges.Charge.Refused refused -> {
                 savePayments.releaseCardCharge(request.orderId(), charges.provider(), request.idempotencyKey());
-                yield new CardPaymentResult.Rejected(CardRejection.BAD_CARD_DATA);
+                yield new CardPaymentResult.Rejected(CardRejection.INVALID_CARD_TOKEN);
             }
             case CardCharges.Charge.Charged charged -> {
                 // Whatever it answers, the webhook confirms the payment again later; the buyer hears the charge's status.

@@ -104,6 +104,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM in .env}
       MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
       NOTIFICATIONS_ADMIN_EMAIL: ${NOTIFICATIONS_ADMIN_EMAIL:?set NOTIFICATIONS_ADMIN_EMAIL in .env}
+      # T-E3-41: the store's name on the buyer's card statement; set but empty, it is not sent to MercadoPago
+      MERCADOPAGO_STATEMENT_DESCRIPTOR: ${MERCADOPAGO_STATEMENT_DESCRIPTOR-PIJAMAPARTY}
       # T-E3b-02: MODO, off unless MODO_ENABLED=true; then MODO_PROCESSOR_CODE and the two MODO secrets are required
       MODO_ENABLED: ${MODO_ENABLED:-false}
       MODO_PROCESSOR_CODE: ${MODO_PROCESSOR_CODE:-}

@@ -33,6 +33,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -238,6 +240,30 @@ class MercadoPagoWebhookApiTest {
             .isOne();
         assertThat(logLines(logs)).contains("MercadoPago order ORDTST01AAA222 of order " + placed.number()
             + " is a second approved payment: refund it");
+    }
+
+    /** T-E3-42: they only warn in the back office. */
+    @ParameterizedTest
+    @CsvSource({"refunded, refunded, REFUNDED", "processed, partially_refunded, PARTIALLY_REFUNDED",
+        "charged_back, in_process, CHARGED_BACK"})
+    void givenAPaidOrder_whenItsPaymentIsRefundedOrChargedBack_thenItIsRecordedOnceAndNothingElseChanges(
+        String orderStatus, String detail, String recorded) throws Exception {
+        Placed placed = placeOrder();
+        mercadoPago.holdsOrder(PAYMENT_ID, placed.number(), "processed", placed.pesos());
+        notifyPayment(PAYMENT_ID).andExpect(status().isOk());
+        Map<String, Object> stock = stock();
+        Map<String, Object> payment = payment(placed);
+        List<String> emails = emails(placed);
+
+        mercadoPago.holdsOrder(PAYMENT_ID, placed.number(), orderStatus, detail, placed.pesos());
+        notifyPayment(PAYMENT_ID).andExpect(status().isOk());
+        notifyPayment(PAYMENT_ID).andExpect(status().isOk());
+
+        assertThat(paymentEvents()).extracting(event -> event.get("status")).containsExactlyInAnyOrder("APPROVED", recorded);
+        assertThat(orderStatus(placed)).isEqualTo("PAID");
+        assertThat(stock()).isEqualTo(stock);
+        assertThat(payment(placed)).isEqualTo(payment);
+        assertThat(emails(placed)).isEqualTo(emails);
     }
 
     @Test

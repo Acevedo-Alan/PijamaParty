@@ -1,8 +1,10 @@
 package com.pijamaparty.store.payments.application;
 
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.payments.api.PaymentProvider;
 import com.pijamaparty.store.payments.domain.VerifiedPayment;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * UC-15: asks one provider for a payment (strategy, ARCHITECTURE.md section 5; R-06). Apart from
@@ -26,10 +28,16 @@ public interface PaymentVerifier {
 
     sealed interface Verification {
 
-        record Found(VerifiedPayment payment) implements Verification {
+        /** @param rejection why the provider rejected it, when it did and said so (T-E3-40) */
+        record Found(VerifiedPayment payment, Optional<CardRejection> rejection) implements Verification {
 
             public Found {
                 Objects.requireNonNull(payment, "payment");
+                Objects.requireNonNull(rejection, "rejection");
+            }
+
+            public Found(VerifiedPayment payment) {
+                this(payment, Optional.empty());
             }
         }
 

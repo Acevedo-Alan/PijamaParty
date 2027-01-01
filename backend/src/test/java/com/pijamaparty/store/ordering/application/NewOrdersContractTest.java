@@ -26,8 +26,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** Contract of {@link SaveOrders}, {@link OrderNumbers} and {@link OrdersToPay} (UC-14, RNF-20.6). */
-public abstract class NewOrdersContractTest<T extends SaveOrders & OrderNumbers & OrdersToPay>
+/** Contract of {@link SaveOrders}, {@link OrderNumbers}, {@link OrdersToPay} and {@link PurchasesToPay} (UC-14, RNF-20.6). */
+public abstract class NewOrdersContractTest<T extends SaveOrders & OrderNumbers & OrdersToPay & PurchasesToPay>
     extends ContractTest<T> {
 
     protected static final Instant NOW = Instant.parse("2026-10-12T15:00:00.123456Z");
@@ -110,8 +110,20 @@ public abstract class NewOrdersContractTest<T extends SaveOrders & OrderNumbers 
     }
 
     @Test
+    void givenAPlacedOrder_whenItsPurchaseIsAsked_thenItHasItsBuyerAddressLinesAndAmounts() {
+        NewOrder order = newOrder(Optional.empty(), Optional.of(new AppliedCoupon(UUID.randomUUID(), "VERANO10")),
+            Optional.of("3"), Optional.empty());
+        subject.insert(order);
+        persistAndForget();
+
+        assertThat(subject.purchaseOf(order.id())).contains(new PurchasesToPay.Purchase("Ana", "Pérez", "3425551234",
+            order.address(), Province.SANTA_FE, order.lines(), order.amounts()));
+    }
+
+    @Test
     void givenNoSuchOrder_whenFoundToPay_thenThereIsNone() {
         assertThat(subject.find(OrderId.of(UUID.randomUUID()))).isEmpty();
+        assertThat(subject.purchaseOf(OrderId.of(UUID.randomUUID()))).isEmpty();
     }
 
     protected NewOrder newOrder(Optional<UserId> userId, Optional<AppliedCoupon> coupon, Optional<String> floor,

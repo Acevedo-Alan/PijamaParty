@@ -3,6 +3,8 @@ package com.pijamaparty.store.ordering.adapter.out.payments;
 import com.pijamaparty.store.ordering.application.ChargeCards;
 import com.pijamaparty.store.ordering.application.OrdersToPay.OrderToPay;
 import com.pijamaparty.store.ordering.application.PayOrderWithCard;
+import com.pijamaparty.store.ordering.application.PurchasesToPay.Purchase;
+import com.pijamaparty.store.ordering.domain.ShippingAddress;
 import com.pijamaparty.store.payments.api.CardPaymentRequest;
 import com.pijamaparty.store.payments.api.CardPaymentResult;
 import com.pijamaparty.store.payments.api.CardPayments;
@@ -26,11 +28,12 @@ class PaymentsModuleChargeCards implements ChargeCards {
     }
 
     @Override
-    public PayOrderWithCard.Result charge(OrderToPay order, PayOrderWithCard.Card card, UUID idempotencyKey) {
+    public PayOrderWithCard.Result charge(OrderToPay order, Purchase purchase, PayOrderWithCard.Card card,
+                                          UUID idempotencyKey) {
         var request = new CardPaymentRequest(order.id().value(), order.number(), order.total(), order.buyerEmail(),
             new CardPaymentRequest.Card(card.token(), card.paymentMethodId(), CardType.valueOf(card.type().name()),
                 card.issuerId(), card.installments(), card.identificationType(), card.identificationNumber()),
-            idempotencyKey);
+            purchaseOf(purchase), idempotencyKey);
         return switch (CurrentActor.callAsSystem(() -> cardPayments.pay(request))) {
             case CardPaymentResult.Approved approved -> new PayOrderWithCard.Result.Approved();
             case CardPaymentResult.InProcess inProcess -> new PayOrderWithCard.Result.InProcess();
@@ -41,5 +44,15 @@ class PaymentsModuleChargeCards implements ChargeCards {
             case CardPaymentResult.ProviderUnavailable unavailable ->
                 new PayOrderWithCard.Result.ProviderUnavailable();
         };
+    }
+
+    private static CardPaymentRequest.Purchase purchaseOf(Purchase purchase) {
+        ShippingAddress address = purchase.address();
+        return new CardPaymentRequest.Purchase(purchase.buyerFirstName(), purchase.buyerLastName(), purchase.buyerPhone(),
+            new CardPaymentRequest.Address(address.street(), address.number(), address.floor(), address.apartment(),
+                address.city(), purchase.province().name(), address.postalCode()),
+            purchase.lines().stream().map(line -> new CardPaymentRequest.Item(line.sku(), line.productName(), line.size(),
+                line.color(), line.unitPrice(), line.quantity())).toList(),
+            purchase.amounts().shipping(), purchase.amounts().discount());
     }
 }

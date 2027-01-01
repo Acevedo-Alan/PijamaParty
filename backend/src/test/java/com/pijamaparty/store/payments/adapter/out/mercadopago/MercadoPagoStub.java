@@ -137,6 +137,11 @@ public final class MercadoPagoStub implements AutoCloseable {
         holdsOrderJson(id, orderJson(id, orderStatus, detailOf(orderStatus), Long.toString(orderNumber), pesos));
     }
 
+    /** As {@link #holdsOrder(String, long, String, BigDecimal)}, with the detail of its payment (T-E3-40). */
+    public void holdsOrder(String id, long orderNumber, String orderStatus, String paymentDetail, BigDecimal pesos) {
+        holdsOrderJson(id, orderJson(id, orderStatus, paymentDetail, Long.toString(orderNumber), pesos));
+    }
+
     private static String detailOf(String orderStatus) {
         return switch (orderStatus) {
             case "processed" -> "accredited";

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pijamaparty.store.TestcontainersConfiguration;
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.payments.api.PaymentProvider;
 import com.pijamaparty.store.payments.application.PaymentNotifications;
 import com.pijamaparty.store.payments.application.PaymentNotificationsContractTest;
@@ -67,23 +68,47 @@ class JdbcPaymentNotificationStoreContractTest
     @Test
     void givenANewNotification_whenRecorded_thenItsPaymentStatusOrderNumberAndTimeAreStored() {
         subject.recordFirst(MERCADOPAGO, new VerifiedPayment("9876543210", 1001, VerifiedStatus.APPROVED,
-            Money.of(2_100_050)), 1001, NOW);
+            Money.of(2_100_050)), Optional.empty(), 1001, NOW);
 
         Map<String, Object> row = owner.queryForMap("select * from payment_event");
         assertThat(row).containsEntry("provider", "MERCADOPAGO").containsEntry("external_payment_id", "9876543210")
-            .containsEntry("status", "APPROVED").containsEntry("order_number", 1001L);
+            .containsEntry("status", "APPROVED").containsEntry("order_number", 1001L)
+            .containsEntry("reason", null).containsEntry("amount_cents", 2_100_050L);
         assertThat(owner.queryForObject("select received_at from payment_event", OffsetDateTime.class).toInstant())
             .isEqualTo(NOW);
     }
 
     @Test
+    void givenARejectedPayment_whenRecorded_thenItsReasonIsStoredInTheStoresWords() {
+        subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.REJECTED), Optional.of(CardRejection.HIGH_RISK),
+            1001, NOW);
+
+        assertThat(owner.queryForMap("select status, reason from payment_event"))
+            .containsEntry("status", "REJECTED").containsEntry("reason", "HIGH_RISK");
+    }
+
+    @Test
+    void givenEveryReasonAndEveryStatus_whenRecorded_thenTheTableTakesThem() {
+        for (CardRejection reason : CardRejection.values()) {
+            subject.recordFirst(MERCADOPAGO, verified(reason.name(), VerifiedStatus.REJECTED), Optional.of(reason), 1001,
+                NOW);
+        }
+        for (VerifiedStatus status : VerifiedStatus.values()) {
+            subject.recordFirst(MERCADOPAGO, verified("every-status", status), Optional.empty(), 1001, NOW);
+        }
+
+        assertThat(owner.queryForObject("select count(*) from payment_event", Integer.class))
+            .isEqualTo(CardRejection.values().length + VerifiedStatus.values().length);
+    }
+
+    @Test
     void givenATransactionThatRecordedANotificationAndFailed_whenTheNotificationArrivesAgain_thenItIsToBeProcessed() {
         assertThatThrownBy(() -> asSystem.inTransaction(() -> {
-            adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001, NOW);
+            adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001, NOW);
             throw new IllegalStateException("the order could not be paid");
         })).isInstanceOf(IllegalStateException.class);
 
-        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001,
+        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001,
 
                 NOW.plusSeconds(900)))
             .isTrue();
@@ -98,14 +123,14 @@ class JdbcPaymentNotificationStoreContractTest
         try {
             Future<Boolean> first = executor.submit(() -> asSystem.inTransaction(() -> {
                 boolean inserted =
-                    adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001, NOW);
+                    adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001, NOW);
                 recorded.countDown();
                 await(release);
                 return inserted;
             }));
             assertThat(recorded.await(10, TimeUnit.SECONDS)).isTrue();
             Future<Boolean> second = executor.submit(() ->
-                subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001, NOW));
+                subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001, NOW));
 
             Thread.sleep(300);
             assertThat(second.isDone()).isFalse();
@@ -123,7 +148,7 @@ class JdbcPaymentNotificationStoreContractTest
     @Test
     void givenNoTransaction_whenANotificationIsRecorded_thenItIsRefused() {
         assertThatThrownBy(() -> CurrentActor.callAsSystem(() ->
-            adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001, NOW)))
+            adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001, NOW)))
             .isInstanceOf(IllegalTransactionStateException.class);
     }
 
@@ -132,7 +157,7 @@ class JdbcPaymentNotificationStoreContractTest
         var guest = Actor.anonymous(Optional.empty(), Optional.empty());
 
         assertThatThrownBy(() -> CurrentActor.callAs(guest, () -> asSystem.transactions().execute(status ->
-            adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001, NOW))))
+            adapter.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001, NOW))))
             .isInstanceOf(RuntimeException.class);
         assertThat(owner.queryForObject("select count(*) from payment_event", Long.class)).isZero();
     }
@@ -157,10 +182,10 @@ class JdbcPaymentNotificationStoreContractTest
         }
 
         @Override
-        public boolean recordFirst(PaymentProvider provider, VerifiedPayment verified, long orderNumber,
-                                   Instant receivedAt) {
+        public boolean recordFirst(PaymentProvider provider, VerifiedPayment verified,
+                                   Optional<CardRejection> rejection, long orderNumber, Instant receivedAt) {
             return Boolean.TRUE.equals(inTransaction(() ->
-                adapter.recordFirst(provider, verified, orderNumber, receivedAt)));
+                adapter.recordFirst(provider, verified, rejection, orderNumber, receivedAt)));
         }
     }
 }

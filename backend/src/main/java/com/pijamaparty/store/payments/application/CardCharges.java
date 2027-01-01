@@ -28,14 +28,18 @@ public interface CardCharges {
     /** Charges exactly {@link CardCharge#amount()}; the same idempotency key never charges twice. Never throws. */
     Charge charge(CardCharge charge);
 
-    /** @param idempotencyKey the buyer's key of this submit; the adapter derives the provider's key from it */
+    /**
+     * @param purchase       who buys, where it goes and what, for the provider's security review (T-E3-41)
+     * @param idempotencyKey the buyer's key of this submit; the adapter derives the provider's key from it
+     */
     record CardCharge(long orderNumber, Money amount, String payerEmail, CardPaymentRequest.Card card,
-                      UUID idempotencyKey) {
+                      CardPaymentRequest.Purchase purchase, UUID idempotencyKey) {
 
         public CardCharge {
             Objects.requireNonNull(amount, "amount");
             Objects.requireNonNull(payerEmail, "payerEmail");
             Objects.requireNonNull(card, "card");
+            Objects.requireNonNull(purchase, "purchase");
             Objects.requireNonNull(idempotencyKey, "idempotencyKey");
         }
 

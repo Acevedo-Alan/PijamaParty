@@ -36,6 +36,7 @@ import java.util.stream.Stream;
  * {@link CustomerOrderUnlinks} over the same orders. Locks are not modeled.
  */
 public class InMemoryOrderStore implements OverdueOrders, OrderTransitions, SaveOrders, OrderNumbers, OrdersToPay,
+    PurchasesToPay,
     ConfirmableOrders, TrackedOrders, PaidOrderDetails, SaveTrackingLinks, OrderStatuses, OrderPages, OrderStatusCounts,
     AdminOrderViews,
     StatusChanges, ShipmentTrackingNumbers, LatePayments, CorrectableOrders, BuyerEmails, CustomerOrderPages,
@@ -283,6 +284,14 @@ public class InMemoryOrderStore implements OverdueOrders, OrderTransitions, Save
         return Optional.ofNullable(placed.get(order)).map(placedOrder -> new OrderToPay(order, placedOrder.number(),
             orders.get(order).status(), placedOrder.amounts().total(), placedOrder.paymentProvider(),
             fullNameOf(placedOrder), buyerEmailOf(placedOrder), placedOrder.reservationExpiresAt()));
+    }
+
+    /** Only the orders the checkout placed carry what was bought. */
+    @Override
+    public synchronized Optional<Purchase> purchaseOf(OrderId order) {
+        return Optional.ofNullable(placed.get(order)).map(placedOrder -> new Purchase(placedOrder.buyer().firstName(),
+            placedOrder.buyer().lastName(), placedOrder.buyer().phone(), placedOrder.address(), placedOrder.province(),
+            placedOrder.lines(), placedOrder.amounts()));
     }
 
     /** Only the orders the checkout placed carry a tracking token. */

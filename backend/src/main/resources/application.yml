@@ -149,6 +149,8 @@ store:
       base-url: https://api.mercadopago.com
       access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
       public-key: ${MERCADOPAGO_PUBLIC_KEY:}
+      # T-E3-41: the store's name on the buyer's card statement, at most 23 characters; blank, it is not sent
+      statement-descriptor: ${MERCADOPAGO_STATEMENT_DESCRIPTOR:PIJAMAPARTY}
       connect-timeout: 3s
       read-timeout: 10s
       # T-E3-07, RNF-29.3: the secret key that signs the Webhooks notifications (the Docker secret

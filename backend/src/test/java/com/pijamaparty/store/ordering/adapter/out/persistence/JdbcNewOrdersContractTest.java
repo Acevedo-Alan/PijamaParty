@@ -7,6 +7,7 @@ import com.pijamaparty.store.TestcontainersConfiguration;
 import com.pijamaparty.store.ordering.application.NewOrdersContractTest;
 import com.pijamaparty.store.ordering.application.OrderNumbers;
 import com.pijamaparty.store.ordering.application.OrdersToPay;
+import com.pijamaparty.store.ordering.application.PurchasesToPay;
 import com.pijamaparty.store.ordering.application.SaveOrders;
 import com.pijamaparty.store.ordering.domain.BuyerDetails;
 import com.pijamaparty.store.ordering.domain.OrderAmounts;
@@ -97,6 +98,7 @@ class JdbcNewOrdersContractTest extends NewOrdersContractTest<JdbcNewOrdersContr
         var stranger = Actor.anonymous(Optional.empty(), Optional.of(new TrackingToken("another-tracking-token")));
 
         assertThat(CurrentActor.callAs(stranger, () -> asBuyer.adapter().find(order.id()))).isEmpty();
+        assertThat(CurrentActor.callAs(stranger, () -> asBuyer.adapter().purchaseOf(order.id()))).isEmpty();
     }
 
     @Override
@@ -138,7 +140,7 @@ class JdbcNewOrdersContractTest extends NewOrdersContractTest<JdbcNewOrdersContr
 
     /** Each call in its own committed transaction, as the buyer of the order's tracking token. */
     record AsBuyer(JdbcOrderStore adapter, TransactionTemplate transactions, Map<String, TrackingToken> tokens,
-                   Map<OrderId, Actor> buyers) implements SaveOrders, OrderNumbers, OrdersToPay {
+                   Map<OrderId, Actor> buyers) implements SaveOrders, OrderNumbers, OrdersToPay, PurchasesToPay {
 
         /**
          * As the buyer who placed it, as the payment is opened after the checkout (T-E3-06), in the adapter's own
@@ -148,6 +150,12 @@ class JdbcNewOrdersContractTest extends NewOrdersContractTest<JdbcNewOrdersContr
         public Optional<OrderToPay> find(OrderId order) {
             Actor buyer = buyers.getOrDefault(order, Actor.anonymous(Optional.empty(), Optional.empty()));
             return CurrentActor.callAs(buyer, () -> adapter.find(order));
+        }
+
+        @Override
+        public Optional<Purchase> purchaseOf(OrderId order) {
+            Actor buyer = buyers.getOrDefault(order, Actor.anonymous(Optional.empty(), Optional.empty()));
+            return CurrentActor.callAs(buyer, () -> adapter.purchaseOf(order));
         }
 
         @Override

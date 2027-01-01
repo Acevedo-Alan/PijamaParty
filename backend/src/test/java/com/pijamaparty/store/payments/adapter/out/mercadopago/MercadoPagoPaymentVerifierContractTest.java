@@ -2,6 +2,7 @@ package com.pijamaparty.store.payments.adapter.out.mercadopago;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.payments.api.PaymentProvider;
 import com.pijamaparty.store.payments.application.PaymentVerifier;
 import com.pijamaparty.store.payments.application.PaymentVerifierContractTest;
@@ -10,7 +11,9 @@ import com.pijamaparty.store.payments.domain.VerifiedStatus;
 import com.pijamaparty.store.platform.domain.Money;
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,12 +26,15 @@ class MercadoPagoPaymentVerifierContractTest extends PaymentVerifierContractTest
     private static final String TOKEN = "TEST-1234567890-access-token";
     private static final String ORDER_ID = "ORDTST01M7M43W866NP578ACQYTA5KJ9";
 
-    /** One order status per store status. */
-    private static final Map<VerifiedStatus, String> STATUS = Map.of(
-        VerifiedStatus.APPROVED, "processed",
-        VerifiedStatus.REJECTED, "failed",
-        VerifiedStatus.PENDING, "processing",
-        VerifiedStatus.OTHER, "refunded");
+    /** One order status and detail per store status. */
+    private static final Map<VerifiedStatus, List<String>> STATUS = Map.of(
+        VerifiedStatus.APPROVED, List.of("processed", "accredited"),
+        VerifiedStatus.REJECTED, List.of("failed", "high_risk"),
+        VerifiedStatus.PENDING, List.of("processing", "in_process"),
+        VerifiedStatus.OTHER, List.of("processed", "something_new"),
+        VerifiedStatus.PARTIALLY_REFUNDED, List.of("processed", "partially_refunded"),
+        VerifiedStatus.REFUNDED, List.of("refunded", "refunded"),
+        VerifiedStatus.CHARGED_BACK, List.of("charged_back", "in_process"));
 
     private final MercadoPagoStub stub = new MercadoPagoStub();
 
@@ -49,7 +55,8 @@ class MercadoPagoPaymentVerifierContractTest extends PaymentVerifierContractTest
 
     @Override
     protected void givenPayment(String id, long orderNumber, VerifiedStatus status, Money amount) {
-        stub.holdsOrder(id, orderNumber, STATUS.get(status), BigDecimal.valueOf(amount.cents(), 2));
+        stub.holdsOrder(id, orderNumber, STATUS.get(status).get(0), STATUS.get(status).get(1),
+            BigDecimal.valueOf(amount.cents(), 2));
     }
 
     @Override
@@ -81,16 +88,35 @@ class MercadoPagoPaymentVerifierContractTest extends PaymentVerifierContractTest
             Map.entry("expired", VerifiedStatus.REJECTED),
             Map.entry("created", VerifiedStatus.PENDING), Map.entry("processing", VerifiedStatus.PENDING),
             Map.entry("action_required", VerifiedStatus.PENDING), Map.entry("in_review", VerifiedStatus.PENDING),
-            Map.entry("refunded", VerifiedStatus.OTHER), Map.entry("charged_back", VerifiedStatus.OTHER));
+            Map.entry("refunded", VerifiedStatus.REFUNDED),
+            Map.entry("charged_back", VerifiedStatus.CHARGED_BACK));
         long seed = 100;
         for (var status : expected.entrySet()) {
             String id = paymentId(seed++);
             stub.holdsOrder(id, 1001, status.getKey(), new BigDecimal("21000.5"));
 
             assertThat(subject.verify(id)).as(status.getKey())
-                .isEqualTo(new PaymentVerifier.Verification.Found(new VerifiedPayment(id, 1001, status.getValue(),
-                    Money.of(2_100_050))));
+                .isInstanceOfSatisfying(PaymentVerifier.Verification.Found.class, found ->
+                    assertThat(found.payment()).isEqualTo(new VerifiedPayment(id, 1001, status.getValue(),
+                        Money.of(2_100_050))));
         }
+    }
+
+    @Test
+    void givenAFailedOrder_whenVerified_thenItSaysWhyInTheStoresWords() {
+        stub.holdsOrder(ORDER_ID, 1001, "failed", "high_risk", new BigDecimal("21000.50"));
+
+        assertThat(subject.verify(ORDER_ID)).isEqualTo(new PaymentVerifier.Verification.Found(
+            new VerifiedPayment(ORDER_ID, 1001, VerifiedStatus.REJECTED, Money.of(2_100_050)),
+            Optional.of(CardRejection.HIGH_RISK)));
+    }
+
+    @Test
+    void givenAFailedOrderWithoutItsPayment_whenVerified_thenItIsRejectedWithoutAReason() {
+        stub.holdsOrderJson(ORDER_ID, order(ORDER_ID, "failed", "failed", "\"1001\"", "\"21000.50\"", "ARS"));
+
+        assertThat(subject.verify(ORDER_ID)).isEqualTo(new PaymentVerifier.Verification.Found(
+            new VerifiedPayment(ORDER_ID, 1001, VerifiedStatus.REJECTED, Money.of(2_100_050)), Optional.empty()));
     }
 
     @Test
@@ -99,7 +125,7 @@ class MercadoPagoPaymentVerifierContractTest extends PaymentVerifierContractTest
             "ARS"));
 
         assertThat(subject.verify(ORDER_ID)).isEqualTo(new PaymentVerifier.Verification.Found(
-            new VerifiedPayment(ORDER_ID, 1001, VerifiedStatus.OTHER, Money.of(2_100_050))));
+            new VerifiedPayment(ORDER_ID, 1001, VerifiedStatus.PARTIALLY_REFUNDED, Money.of(2_100_050))));
     }
 
     @Test
@@ -189,7 +215,7 @@ class MercadoPagoPaymentVerifierContractTest extends PaymentVerifierContractTest
     }
 
     private MercadoPagoPaymentVerifier verifier(String token, Duration readTimeout) {
-        var properties = new MercadoPagoProperties(stub.baseUrl(), Duration.ofSeconds(1), readTimeout);
+        var properties = new MercadoPagoProperties(stub.baseUrl(), Duration.ofSeconds(1), readTimeout, "");
         return new MercadoPagoPaymentVerifier(properties, token);
     }
 }

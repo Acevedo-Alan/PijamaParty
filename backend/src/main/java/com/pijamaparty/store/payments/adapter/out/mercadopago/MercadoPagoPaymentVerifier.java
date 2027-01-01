@@ -1,6 +1,7 @@
 package com.pijamaparty.store.payments.adapter.out.mercadopago;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.payments.api.PaymentProvider;
 import com.pijamaparty.store.payments.application.PaymentVerifier;
 import com.pijamaparty.store.payments.domain.VerifiedPayment;
@@ -42,8 +43,8 @@ class MercadoPagoPaymentVerifier implements PaymentVerifier {
         "processing", VerifiedStatus.PENDING,
         "action_required", VerifiedStatus.PENDING,
         "in_review", VerifiedStatus.PENDING,
-        "refunded", VerifiedStatus.OTHER,
-        "charged_back", VerifiedStatus.OTHER);
+        "refunded", VerifiedStatus.REFUNDED,
+        "charged_back", VerifiedStatus.CHARGED_BACK);
 
     private static final Logger log = LoggerFactory.getLogger(MercadoPagoPaymentVerifier.class);
 
@@ -98,7 +99,7 @@ class MercadoPagoPaymentVerifier implements PaymentVerifier {
             return new Verification.NotForThisStore();
         }
         return verifiedOf(externalPaymentId, response)
-            .<Verification>map(Verification.Found::new)
+            .<Verification>map(payment -> new Verification.Found(payment, rejectionOf(payment.status(), response)))
             .orElseGet(() -> {
                 log.warn("MercadoPago answered order {} without its id, a usable status, currency or amount",
                     externalPaymentId);
@@ -119,6 +120,13 @@ class MercadoPagoPaymentVerifier implements PaymentVerifier {
         return Optional.of(new VerifiedPayment(response.id(), orderNumber.get(), status.get(), amount.get()));
     }
 
+    /** T-E3-40: why it was rejected, in the store's words; empty for another status or without a detail. */
+    private static Optional<CardRejection> rejectionOf(VerifiedStatus status, OrderResponse response) {
+        return status == VerifiedStatus.REJECTED && response.transactions() != null
+            ? response.transactions().firstStatusDetail().map(MercadoPagoRejections::of)
+            : Optional.empty();
+    }
+
     /** The store's order number: 1 to 18 digits, not zero; anything else is no order of this store. */
     private static Optional<Long> orderNumberOf(String reference) {
         if (reference == null || !ORDER_NUMBER.matcher(reference).matches()) {
@@ -134,7 +142,11 @@ class MercadoPagoPaymentVerifier implements PaymentVerifier {
      */
     private static Optional<VerifiedStatus> statusOf(String status, String detail) {
         if ("processed".equals(status)) {
-            return Optional.of("accredited".equals(detail) ? VerifiedStatus.APPROVED : VerifiedStatus.OTHER);
+            return Optional.of(switch (String.valueOf(detail)) {
+                case "accredited" -> VerifiedStatus.APPROVED;
+                case "partially_refunded" -> VerifiedStatus.PARTIALLY_REFUNDED;
+                default -> VerifiedStatus.OTHER;
+            });
         }
         return Optional.ofNullable(status == null ? null : STATUSES.get(status));
     }
@@ -166,5 +178,6 @@ class MercadoPagoPaymentVerifier implements PaymentVerifier {
 
     record OrderResponse(String id, String status, @JsonProperty("status_detail") String statusDetail,
                          @JsonProperty("external_reference") String externalReference,
-                         @JsonProperty("total_amount") String totalAmount, String currency) {}
+                         @JsonProperty("total_amount") String totalAmount, String currency,
+                         MercadoPagoTransactions transactions) {}
 }

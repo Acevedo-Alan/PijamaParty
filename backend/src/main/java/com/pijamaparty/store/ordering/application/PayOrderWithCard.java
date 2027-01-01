@@ -60,6 +60,11 @@ public interface PayOrderWithCard {
         CARD_DISABLED,
         MAX_ATTEMPTS,
         HIGH_RISK,
+        ISSUER_REJECTED,
+        AMOUNT_LIMIT,
+        INSTALLMENTS,
+        PROCESSING_ERROR,
+        INVALID_CARD_TOKEN,
         OTHER
     }
 

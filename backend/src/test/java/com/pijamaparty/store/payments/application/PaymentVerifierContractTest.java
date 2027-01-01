@@ -67,9 +67,12 @@ public abstract class PaymentVerifierContractTest<T extends PaymentVerifier> ext
         for (VerifiedStatus status : reportableStatuses()) {
             String id = paymentId(5000 + number);
             givenPayment(id, number, status, Money.of(100));
+            PaymentReference reference = expectedReference(id, number);
 
-            assertThat(subject.verify(id)).isEqualTo(new PaymentVerifier.Verification.Found(
-                new VerifiedPayment(id, expectedReference(id, number), status, Money.of(100))));
+            // Why it was rejected is each provider's own (T-E3-40)
+            assertThat(subject.verify(id)).isInstanceOfSatisfying(PaymentVerifier.Verification.Found.class,
+                found -> assertThat(found.payment()).isEqualTo(
+                    new VerifiedPayment(id, reference, status, Money.of(100))));
             number++;
         }
     }

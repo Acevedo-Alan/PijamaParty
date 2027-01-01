@@ -1,5 +1,6 @@
 package com.pijamaparty.store.payments.adapter.out.mercadopago;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.pijamaparty.store.payments.api.CardPaymentRequest;
 import com.pijamaparty.store.payments.api.CardRejection;
@@ -11,7 +12,6 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -41,16 +41,6 @@ class MercadoPagoCardCharges implements CardCharges {
     /** What the Orders API answers for a card it refused, with the order in its {@code data}. */
     private static final int PAYMENT_REQUIRED = 402;
 
-    /** The {@code status_detail} of a failed payment of the Orders API, in the store's words; the rest is OTHER. */
-    private static final Map<String, CardRejection> REJECTIONS = Map.of(
-        "insufficient_amount", CardRejection.INSUFFICIENT_FUNDS,
-        "card_insufficient_amount", CardRejection.INSUFFICIENT_FUNDS,
-        "bad_filled_card_data", CardRejection.BAD_CARD_DATA,
-        "required_call_for_authorize", CardRejection.CALL_FOR_AUTHORIZE,
-        "card_disabled", CardRejection.CARD_DISABLED,
-        "max_attempts_exceeded", CardRejection.MAX_ATTEMPTS,
-        "high_risk", CardRejection.HIGH_RISK);
-
     private static final Locale CUSTOMER_LOCALE = Locale.forLanguageTag("es-AR");
 
     private static final Logger log = LoggerFactory.getLogger(MercadoPagoCardCharges.class);
@@ -59,6 +49,8 @@ class MercadoPagoCardCharges implements CardCharges {
     private final boolean configured;
     private final Optional<String> publicKey;
     private final MessageSource messages;
+    private final MercadoPagoPurchase purchases;
+    private final String statementDescriptor;
 
     MercadoPagoCardCharges(MercadoPagoProperties properties, String accessToken, String publicKey,
                            MessageSource messages) {
@@ -66,6 +58,8 @@ class MercadoPagoCardCharges implements CardCharges {
         this.configured = !accessToken.isBlank();
         this.publicKey = publicKey.isBlank() ? Optional.empty() : Optional.of(publicKey.strip());
         this.messages = messages;
+        this.purchases = new MercadoPagoPurchase(messages, CUSTOMER_LOCALE);
+        this.statementDescriptor = properties.statementDescriptor().isEmpty() ? null : properties.statementDescriptor();
     }
 
     @Override
@@ -143,7 +137,7 @@ class MercadoPagoCardCharges implements CardCharges {
         }
         ChargeStatus status = statusOf(order.status());
         Optional<CardRejection> rejection = status == ChargeStatus.REJECTED
-            ? Optional.of(REJECTIONS.getOrDefault(order.paymentStatusDetail(), CardRejection.OTHER))
+            ? Optional.of(MercadoPagoRejections.of(order.paymentStatusDetail()))
             : Optional.empty();
         if (status == ChargeStatus.REJECTED) {
             log.info("MercadoPago refused the card of order {}: {}", orderNumber, order.paymentStatusDetail());
@@ -156,14 +150,17 @@ class MercadoPagoCardCharges implements CardCharges {
         CardPaymentRequest.Card card = charge.card();
         String amount = pesos(charge.amount());
         // No issuer_id: the Orders API refuses it (400 unsupported_properties, seen in the sandbox on 2026-11-17).
-        var method = new PaymentMethod(card.paymentMethodId(), typeOf(card.type()), card.token(), card.installments());
+        var method = new PaymentMethod(card.paymentMethodId(), typeOf(card.type()), card.token(), card.installments(),
+            statementDescriptor);
         return new OrderRequest(
             "online",
             "automatic",
             amount,
             number,
             messages.getMessage("payments.checkout.title", new Object[] {number}, CUSTOMER_LOCALE),
-            new Payer(charge.payerEmail(), new Identification(card.identificationType(), card.identificationNumber())),
+            purchases.payerOf(charge.payerEmail(),
+                new Identification(card.identificationType(), card.identificationNumber()), charge.purchase()),
+            purchases.itemsOf(charge.purchase(), charge.amount()),
             new Transactions(List.of(new Payment(amount, method))));
     }
 
@@ -196,13 +193,15 @@ class MercadoPagoCardCharges implements CardCharges {
     }
 
     /** The Orders API takes amounts as text in pesos with two decimals; the cents make it exact (R-01). */
-    private static String pesos(Money amount) {
+    static String pesos(Money amount) {
         return BigDecimal.valueOf(amount.cents(), 2).toPlainString();
     }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     record OrderRequest(String type, @JsonProperty("processing_mode") String processingMode,
                         @JsonProperty("total_amount") String totalAmount,
-                        @JsonProperty("external_reference") String externalReference, String description, Payer payer,
+                        @JsonProperty("external_reference") String externalReference, String description,
+                        MercadoPagoPurchase.Payer payer, List<MercadoPagoPurchase.Item> items,
                         Transactions transactions) {
 
         @Override
@@ -221,19 +220,13 @@ class MercadoPagoCardCharges implements CardCharges {
         }
     }
 
-    record PaymentMethod(String id, String type, String token, int installments) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record PaymentMethod(String id, String type, String token, int installments,
+                         @JsonProperty("statement_descriptor") String statementDescriptor) {
 
         @Override
         public String toString() {
             return "PaymentMethod[***]";
-        }
-    }
-
-    record Payer(String email, Identification identification) {
-
-        @Override
-        public String toString() {
-            return "Payer[***]";
         }
     }
 
@@ -245,19 +238,12 @@ class MercadoPagoCardCharges implements CardCharges {
         }
     }
 
-    record OrderResponse(String id, String status, Transactions transactions) {
+    record OrderResponse(String id, String status, MercadoPagoTransactions transactions) {
 
         /** The reason of its payment, the one this store creates; empty without one. */
         String paymentStatusDetail() {
-            if (transactions == null || transactions.payments() == null || transactions.payments().isEmpty()) {
-                return "";
-            }
-            return String.valueOf(transactions.payments().getFirst().statusDetail());
+            return Optional.ofNullable(transactions).flatMap(MercadoPagoTransactions::firstStatusDetail).orElse("");
         }
-
-        record Transactions(List<PaymentStatus> payments) {}
-
-        record PaymentStatus(String id, String status, @JsonProperty("status_detail") String statusDetail) {}
     }
 
     /** The Orders API's error answer: its errors and, for a refused card, the order. */

@@ -1,6 +1,7 @@
 package com.pijamaparty.store.ordering.application;
 
 import com.pijamaparty.store.ordering.application.OrdersToPay.OrderToPay;
+import com.pijamaparty.store.ordering.application.PurchasesToPay.Purchase;
 import java.util.UUID;
 
 /**
@@ -10,5 +11,5 @@ import java.util.UUID;
 public interface ChargeCards {
 
     /** Charges exactly the order's total, with the order's email as the payer's. */
-    PayOrderWithCard.Result charge(OrderToPay order, PayOrderWithCard.Card card, UUID idempotencyKey);
+    PayOrderWithCard.Result charge(OrderToPay order, Purchase purchase, PayOrderWithCard.Card card, UUID idempotencyKey);
 }

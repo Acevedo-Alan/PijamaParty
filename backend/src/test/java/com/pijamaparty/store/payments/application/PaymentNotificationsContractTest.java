@@ -8,6 +8,7 @@ import com.pijamaparty.store.payments.domain.VerifiedStatus;
 import com.pijamaparty.store.platform.domain.Money;
 import com.pijamaparty.store.platform.testing.ContractTest;
 import java.time.Instant;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -25,15 +26,15 @@ public abstract class PaymentNotificationsContractTest<T extends PaymentNotifica
 
     @Test
     void givenANewNotification_whenRecorded_thenItIsToBeProcessed() {
-        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001, NOW)).isTrue();
+        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001, NOW)).isTrue();
     }
 
     @Test
     void givenARecordedNotification_whenRecordedAgain_thenItWasAlreadyProcessed() {
-        subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001, NOW);
+        subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001, NOW);
         persistAndForget();
 
-        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001,
+        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001,
 
                 NOW.plusSeconds(900)))
             .isFalse();
@@ -41,10 +42,10 @@ public abstract class PaymentNotificationsContractTest<T extends PaymentNotifica
 
     @Test
     void givenAPendingPaymentRecorded_whenItsApprovalIsRecorded_thenItIsToBeProcessed() {
-        subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.PENDING), 1001, NOW);
+        subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.PENDING), Optional.empty(), 1001, NOW);
         persistAndForget();
 
-        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), 1001,
+        assertThat(subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.APPROVED), Optional.empty(), 1001,
 
                 NOW.plusSeconds(60)))
             .isTrue();
@@ -52,10 +53,10 @@ public abstract class PaymentNotificationsContractTest<T extends PaymentNotifica
 
     @Test
     void givenARejectedAttemptRecorded_whenAnotherPaymentIsRecordedWithTheSameStatus_thenItIsToBeProcessed() {
-        subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.REJECTED), 1001, NOW);
+        subject.recordFirst(MERCADOPAGO, verified("111", VerifiedStatus.REJECTED), Optional.empty(), 1001, NOW);
         persistAndForget();
 
-        assertThat(subject.recordFirst(MERCADOPAGO, verified("222", VerifiedStatus.REJECTED), 1001,
+        assertThat(subject.recordFirst(MERCADOPAGO, verified("222", VerifiedStatus.REJECTED), Optional.empty(), 1001,
 
                 NOW.plusSeconds(60)))
             .isTrue();

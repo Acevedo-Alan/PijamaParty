@@ -1,9 +1,11 @@
 package com.pijamaparty.store.payments.application;
 
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.payments.api.PaymentProvider;
 import com.pijamaparty.store.payments.domain.VerifiedPayment;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -15,6 +17,7 @@ public class InMemoryPaymentVerifier implements PaymentVerifier {
     private final boolean byCheckout;
     private final Map<String, VerifiedPayment> payments = new ConcurrentHashMap<>();
     private final AtomicBoolean down = new AtomicBoolean();
+    private final Map<String, CardRejection> rejections = new ConcurrentHashMap<>();
     private final List<String> lookups = new CopyOnWriteArrayList<>();
 
     public InMemoryPaymentVerifier(PaymentProvider provider) {
@@ -30,6 +33,12 @@ public class InMemoryPaymentVerifier implements PaymentVerifier {
     /** Test arrangement: the provider holds this payment, replacing what it held under the same id. */
     public void holds(VerifiedPayment payment) {
         payments.put(payment.externalId(), payment);
+    }
+
+    /** Test arrangement: the provider rejected this payment and says why (T-E3-40). */
+    public void holds(VerifiedPayment payment, CardRejection rejection) {
+        holds(payment);
+        rejections.put(payment.externalId(), rejection);
     }
 
     public void down(boolean isDown) {
@@ -57,6 +66,7 @@ public class InMemoryPaymentVerifier implements PaymentVerifier {
             return new Verification.Unavailable();
         }
         VerifiedPayment payment = payments.get(externalPaymentId);
-        return payment == null ? new Verification.NotFound() : new Verification.Found(payment);
+        return payment == null ? new Verification.NotFound() : new Verification.Found(payment,
+            Optional.ofNullable(rejections.get(externalPaymentId)));
     }
 }

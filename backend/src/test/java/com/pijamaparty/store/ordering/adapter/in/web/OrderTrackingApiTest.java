@@ -30,10 +30,13 @@ import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
@@ -231,6 +234,35 @@ class OrderTrackingApiTest {
 
         assertThat(owner.queryForObject("select status from orders where number = ?", String.class,
             placed.get("number").asLong())).isEqualTo("AWAITING_PAYMENT");
+    }
+
+    /** T-E3-40, T-E3-41, R-05: the phone and the address go to MercadoPago, never to the log. */
+    @ParameterizedTest
+    @CsvSource({"insufficient_amount, INSUFFICIENT_FUNDS", "bad_filled_card_data, BAD_CARD_DATA",
+        "required_call_for_authorize, CALL_FOR_AUTHORIZE", "card_disabled, CARD_DISABLED",
+        "max_attempts_exceeded, MAX_ATTEMPTS", "high_risk, HIGH_RISK", "rejected_by_issuer, ISSUER_REJECTED",
+        "amount_limit_exceeded, AMOUNT_LIMIT", "invalid_installments, INSTALLMENTS",
+        "processing_error, PROCESSING_ERROR", "invalid_card_token, INVALID_CARD_TOKEN", "something_new, OTHER"})
+    void givenARejectedCard_whenItIsSent_thenItsReasonIsAnsweredAndStoredAndNoPersonalDataIsLogged(String detail,
+        String reason, CapturedOutput logs) throws Exception {
+        JsonNode placed = placeOrder();
+        mercadoPago.cardsAnswer("failed", detail);
+
+        payWithCard(placed.get("trackingToken").asText(), UUID.randomUUID().toString())
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("REJECTED"))
+            .andExpect(jsonPath("$.rejection").value(reason));
+
+        assertThat(owner.queryForMap("select status, reason, amount_cents from payment_event where order_number = ?",
+            placed.get("number").asLong())).containsEntry("status", "REJECTED").containsEntry("reason", reason)
+            .containsEntry("amount_cents", placed.get("totalCents").asLong());
+        JsonNode payer = mercadoPago.requests().getFirst().json().get("payer");
+        assertThat(payer.at("/phone/number").asText()).isEqualTo("3425551234");
+        assertThat(payer.at("/address/street_name").asText()).isEqualTo("San Martín");
+        // MockMvc's own dumps of the requests carry what the test sent: only the application's lines count
+        assertThat(logs.getAll().lines().filter(line -> line.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*"))
+            .collect(Collectors.joining("\n"))).contains(detail)
+            .doesNotContain("3425551234", "San Martín", "ana@example.com", "12345678", "Pérez");
     }
 
     @Test

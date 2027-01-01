@@ -18,12 +18,15 @@ class PayOrderWithCardService implements PayOrderWithCard {
 
     private final TrackedOrders trackedOrders;
     private final OrdersToPay orders;
+    private final PurchasesToPay purchases;
     private final ChargeCards cards;
     private final Clock clock;
 
-    PayOrderWithCardService(TrackedOrders trackedOrders, OrdersToPay orders, ChargeCards cards, Clock clock) {
+    PayOrderWithCardService(TrackedOrders trackedOrders, OrdersToPay orders, PurchasesToPay purchases,
+                            ChargeCards cards, Clock clock) {
         this.trackedOrders = trackedOrders;
         this.orders = orders;
+        this.purchases = purchases;
         this.cards = cards;
         this.clock = clock;
     }
@@ -39,6 +42,8 @@ class PayOrderWithCardService implements PayOrderWithCard {
             || !OrderPayability.isPayable(order.get().status(), order.get().reservationExpiresAt(), clock.instant())) {
             return new Result.NotPayable();
         }
-        return cards.charge(order.get(), command.card(), command.idempotencyKey());
+        return purchases.purchaseOf(order.get().id())
+            .map(purchase -> cards.charge(order.get(), purchase, command.card(), command.idempotencyKey()))
+            .orElseGet(Result.NotPayable::new);
     }
 }

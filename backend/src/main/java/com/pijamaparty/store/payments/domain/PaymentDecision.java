@@ -61,7 +61,7 @@ public sealed interface PaymentDecision {
                 ? new Approve()
                 : new AmountMismatch(expected, verified.amount());
             case REJECTED -> new Reject();
-            case PENDING, OTHER -> new Unchanged();
+            case PENDING, OTHER, PARTIALLY_REFUNDED, REFUNDED, CHARGED_BACK -> new Unchanged();
         };
     }
 }

@@ -1,5 +1,6 @@
 package com.pijamaparty.store.payments.application;
 
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.payments.api.PaymentProvider;
 import com.pijamaparty.store.payments.application.ConfirmPayment.Result;
 import com.pijamaparty.store.payments.domain.PaymentDecision;
@@ -41,7 +42,7 @@ class VerifiedPaymentRecorder {
     }
 
     @Transactional
-    public Result record(PaymentProvider provider, VerifiedPayment verified) {
+    public Result record(PaymentProvider provider, VerifiedPayment verified, Optional<CardRejection> rejection) {
         OptionalLong orderNumber = switch (verified.reference()) {
             case PaymentReference.ByOrderNumber byNumber -> OptionalLong.of(byNumber.orderNumber());
             case PaymentReference.ByCheckout byCheckout ->
@@ -50,7 +51,7 @@ class VerifiedPaymentRecorder {
         if (orderNumber.isEmpty()) {
             return new Result.UnknownPayment();
         }
-        if (!notifications.recordFirst(provider, verified, orderNumber.getAsLong(), clock.instant())) {
+        if (!notifications.recordFirst(provider, verified, rejection, orderNumber.getAsLong(), clock.instant())) {
             return new Result.AlreadyProcessed();
         }
         Optional<PaymentsToConfirm.PaymentToConfirm> found =

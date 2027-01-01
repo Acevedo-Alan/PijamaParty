@@ -112,9 +112,27 @@ class PaymentsSchemaTest {
 
         assertThatThrownBy(() -> owner.update(INSERT_EVENT, "111", "APPROVED"))
             .isInstanceOf(DuplicateKeyException.class).hasMessageContaining("payment_event_pk");
-        assertThatThrownBy(() -> owner.update(INSERT_EVENT, "111", "REFUNDED"))
+        assertThatThrownBy(() -> owner.update(INSERT_EVENT, "111", "SOMETHING"))
             .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("payment_event_status_ck");
         assertThat(owner.update(INSERT_EVENT, "111", "PENDING")).isOne();
+    }
+
+    @Test
+    void givenAReasonThatIsNotOfTheStoresListOrAnAmountOfZero_whenStored_thenItIsRejected() {
+        String insert = """
+            insert into payment_event (provider, external_payment_id, status, reason, amount_cents, order_number,
+                                       received_at)
+            values ('MERCADOPAGO', '111', ?, ?, ?, 1001, now())
+            """;
+
+        // The provider's own text never gets in: only the store's codes, and only for a rejection
+        assertThatThrownBy(() -> owner.update(insert, "REJECTED", "cc_rejected_high_risk", 100L))
+            .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("payment_event_reason_ck");
+        assertThatThrownBy(() -> owner.update(insert, "APPROVED", "HIGH_RISK", 100L))
+            .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("payment_event_reason_ck");
+        assertThatThrownBy(() -> owner.update(insert, "REJECTED", "HIGH_RISK", 0L))
+            .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("payment_event_amount_cents_ck");
+        assertThat(owner.update(insert, "REJECTED", "HIGH_RISK", 100L)).isOne();
     }
 
     @Test

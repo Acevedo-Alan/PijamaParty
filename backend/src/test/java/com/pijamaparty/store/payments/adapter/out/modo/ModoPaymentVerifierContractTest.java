@@ -38,7 +38,8 @@ class ModoPaymentVerifierContractTest extends PaymentVerifierContractTest<ModoPa
     private static final Map<VerifiedStatus, String> STATUS = Map.of(
         VerifiedStatus.APPROVED, "ACCEPTED",
         VerifiedStatus.REJECTED, "REJECTED",
-        VerifiedStatus.OTHER, "REFUNDED");
+        VerifiedStatus.REFUNDED, "REFUNDED",
+        VerifiedStatus.PARTIALLY_REFUNDED, "PARTIAL_REFUND");
 
     private final ModoStub stub = new ModoStub();
 
@@ -99,8 +100,8 @@ class ModoPaymentVerifierContractTest extends PaymentVerifierContractTest<ModoPa
     @Test
     void givenEveryFinalModoStatus_whenVerified_thenEachMapsToTheStoresStatus() {
         Map<String, VerifiedStatus> expected = Map.of("ACCEPTED", VerifiedStatus.APPROVED,
-            "REJECTED", VerifiedStatus.REJECTED, "REFUNDED", VerifiedStatus.OTHER,
-            "PARTIAL_REFUND", VerifiedStatus.OTHER);
+            "REJECTED", VerifiedStatus.REJECTED, "REFUNDED", VerifiedStatus.REFUNDED,
+            "PARTIAL_REFUND", VerifiedStatus.PARTIALLY_REFUNDED);
         for (var status : expected.entrySet()) {
             String id = "pr-" + status.getKey().toLowerCase(Locale.ROOT).replace('_', '-');
             stub.holdsPayment(id, status.getKey(), "21000.500");

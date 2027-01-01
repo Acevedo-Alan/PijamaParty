@@ -29,6 +29,7 @@ import com.pijamaparty.store.ordering.application.OrderTransitions;
 import com.pijamaparty.store.ordering.application.OrdersToPay;
 import com.pijamaparty.store.ordering.application.OverdueOrders;
 import com.pijamaparty.store.ordering.application.PaidOrderDetails;
+import com.pijamaparty.store.ordering.application.PurchasesToPay;
 import com.pijamaparty.store.ordering.application.SaveOrders;
 import com.pijamaparty.store.ordering.application.SaveTrackingLinks;
 import com.pijamaparty.store.ordering.application.ShipmentTrackingNumbers;
@@ -76,7 +77,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Repository
 class JdbcOrderStore
-    implements OverdueOrders, OrderTransitions, SaveOrders, OrderNumbers, OrdersToPay, ConfirmableOrders,
+    implements OverdueOrders, OrderTransitions, SaveOrders, OrderNumbers, OrdersToPay, PurchasesToPay,
+    ConfirmableOrders,
     TrackedOrders, PaidOrderDetails, SaveTrackingLinks, OrderStatuses, OrderPages, OrderStatusCounts,
     AdminOrderViews, StatusChanges, ShipmentTrackingNumbers, LatePayments, CorrectableOrders, BuyerEmails,
     CustomerOrderPages, CustomerOrderViews, GuestOrderLinks, CustomerOrderExports, CustomerOrderUnlinks {
@@ -124,6 +126,13 @@ class JdbcOrderStore
         SELECT id, number, status, total_cents, payment_provider, customer_email,
                customer_first_name || ' ' || customer_last_name AS customer_full_name,
                reservation_expires_at
+        FROM orders WHERE id = :id
+        """;
+
+    // UC-14 (T-E3-41): what MercadoPago is told of the purchase, read as SELECT_TO_PAY.
+    private static final String SELECT_PURCHASE = """
+        SELECT id, customer_first_name, customer_last_name, customer_phone, street, street_number, floor, apartment,
+               city, province, postal_code, subtotal_cents, discount_cents, shipping_cents, total_cents
         FROM orders WHERE id = :id
         """;
 
@@ -374,6 +383,22 @@ class JdbcOrderStore
                 PaymentProvider.valueOf(row.getString("payment_provider")), row.getString("customer_full_name"),
                 row.getString("customer_email"),
                 row.getObject("reservation_expires_at", OffsetDateTime.class).toInstant()))
+            .stream().findFirst();
+    }
+
+    /** Its own short transaction when the caller has none, so the order and its lines are read together. */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Purchase> purchaseOf(OrderId order) {
+        return jdbc.query(SELECT_PURCHASE, new MapSqlParameterSource("id", order.value()), (row, n) -> new Purchase(
+                row.getString("customer_first_name"), row.getString("customer_last_name"),
+                row.getString("customer_phone"),
+                new ShippingAddress(row.getString("street"), row.getString("street_number"),
+                    Optional.ofNullable(row.getString("floor")), Optional.ofNullable(row.getString("apartment")),
+                    row.getString("city"), row.getString("postal_code")),
+                Province.valueOf(row.getString("province")), linesOf(order),
+                new OrderAmounts(Money.of(row.getLong("subtotal_cents")), Money.of(row.getLong("discount_cents")),
+                    Money.of(row.getLong("shipping_cents")), Money.of(row.getLong("total_cents")))))
             .stream().findFirst();
     }
 

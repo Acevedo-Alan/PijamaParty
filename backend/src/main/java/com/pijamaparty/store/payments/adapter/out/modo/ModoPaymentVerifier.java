@@ -36,8 +36,8 @@ class ModoPaymentVerifier implements PaymentVerifier {
     private static final Map<String, VerifiedStatus> STATUSES = Map.of(
         "ACCEPTED", VerifiedStatus.APPROVED,
         "REJECTED", VerifiedStatus.REJECTED,
-        "REFUNDED", VerifiedStatus.OTHER,
-        "PARTIAL_REFUND", VerifiedStatus.OTHER);
+        "REFUNDED", VerifiedStatus.REFUNDED,
+        "PARTIAL_REFUND", VerifiedStatus.PARTIALLY_REFUNDED);
 
     private static final Logger log = LoggerFactory.getLogger(ModoPaymentVerifier.class);
 

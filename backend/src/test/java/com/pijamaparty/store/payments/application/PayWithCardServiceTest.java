@@ -39,7 +39,7 @@ class PayWithCardServiceTest {
     private CardPaymentRequest request(UUID key) {
         return new CardPaymentRequest(order, NUMBER, TOTAL, "ana@example.com",
             new CardPaymentRequest.Card("card-token-1", "visa", CardType.CREDIT_CARD, Optional.empty(), 1, "DNI",
-                "12345678"), key);
+                "12345678"), CardChargesContractTest.PURCHASE, key);
     }
 
     @Test
@@ -51,6 +51,7 @@ class PayWithCardServiceTest {
         assertThat(cards.charges()).singleElement().satisfies(charge -> {
             assertThat(charge.amount()).isEqualTo(TOTAL);
             assertThat(charge.payerEmail()).isEqualTo("ana@example.com");
+            assertThat(charge.purchase()).isEqualTo(CardChargesContractTest.PURCHASE);
         });
         assertThat(confirmed).singleElement()
             .isEqualTo(new ConfirmPayment.Command(PaymentProvider.MERCADOPAGO, "1000001"));
@@ -77,7 +78,7 @@ class PayWithCardServiceTest {
         cards.refuse();
 
         assertThat(service.pay(request(UUID.randomUUID())))
-            .isEqualTo(new CardPaymentResult.Rejected(CardRejection.BAD_CARD_DATA));
+            .isEqualTo(new CardPaymentResult.Rejected(CardRejection.INVALID_CARD_TOKEN));
         assertThat(confirmed).isEmpty();
     }
 

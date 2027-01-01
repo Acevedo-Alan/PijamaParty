@@ -7,13 +7,16 @@ import com.pijamaparty.store.ordering.adapter.out.persistence.OrderRows;
 import com.pijamaparty.store.ordering.application.ChargeCards;
 import com.pijamaparty.store.ordering.application.ChargeCardsContractTest;
 import com.pijamaparty.store.ordering.application.OrdersToPay.OrderToPay;
+import com.pijamaparty.store.ordering.application.PayOrderWithCard;
 import com.pijamaparty.store.ordering.domain.OrderId;
 import com.pijamaparty.store.ordering.domain.OrderStatus;
 import com.pijamaparty.store.ordering.domain.PaymentProvider;
 import com.pijamaparty.store.payments.adapter.out.mercadopago.MercadoPagoStub;
+import com.pijamaparty.store.payments.api.CardRejection;
 import com.pijamaparty.store.platform.domain.Money;
 import com.pijamaparty.store.platform.testing.ApiTest;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -80,10 +83,26 @@ class PaymentsModuleChargeCardsContractTest extends ChargeCardsContractTest<Char
     }
 
     @Test
+    void givenEveryRejectionOfThePayments_whenTold_thenOrderingHasTheSameWord() {
+        assertThat(PayOrderWithCard.Rejection.values()).extracting(Enum::name)
+            .containsExactlyInAnyOrderElementsOf(Arrays.stream(CardRejection.values()).map(Enum::name).toList());
+    }
+
+    @Test
+    void givenAPurchase_whenCharged_thenMercadoPagoGetsItsBuyerAndAddress() {
+        subject.charge(orderToPay(), PURCHASE, CARD, UUID.randomUUID());
+
+        var payer = mercadoPago.requests().getFirst().json().get("payer");
+        assertThat(payer.get("first_name").asText()).isEqualTo("Ana");
+        assertThat(payer.get("address").get("state").asText()).isEqualTo("Santa Fe");
+        assertThat(payer.get("address").get("complement").asText()).isEqualTo("Piso 3");
+    }
+
+    @Test
     void givenAnApprovedCard_whenCharged_thenTheOrdersPaymentIsApprovedAtOnceForItsTotal() {
         OrderToPay order = orderToPay();
 
-        subject.charge(order, CARD, UUID.randomUUID());
+        subject.charge(order, PURCHASE, CARD, UUID.randomUUID());
 
         Map<String, Object> payment = owner.queryForMap("select * from payment where order_id = ?",
             order.id().value());
