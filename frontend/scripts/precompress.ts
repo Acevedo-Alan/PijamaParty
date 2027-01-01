@@ -1,5 +1,5 @@
 /**
- * T-E6-28 (RNF-11): writes a Brotli (level 11) and a gzip (level 9) copy next to every text file of the build, so
+ * T-E6-28 (RNF-11): writes a Brotli (level 11) and a gzip (level 9) copy next to every text file of the build but the HTML, so
  * Caddy serves them as they are (`precompressed`, deploy/caddy/Caddyfile) instead of compressing on every request at
  * a lighter level. Brotli at its highest level is about 15% smaller than the zstd Caddy would make on the fly, on the
  * code and the stylesheet every first visit downloads before anything paints. Run by deploy/caddy/Dockerfile after
@@ -9,7 +9,8 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 
-const TEXT = new Set(['.js', '.css', '.html', '.svg', '.json', '.xml', '.txt', '.webmanifest', '.map']);
+/** Not the HTML: Caddy writes the nonce of each response in it (T-E3-43). */
+const TEXT = new Set(['.js', '.css', '.svg', '.json', '.xml', '.txt', '.webmanifest', '.map']);
 /** Below this a copy saves nothing worth a second file. */
 const MIN_BYTES = 256;
 

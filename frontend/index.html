@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- T-E3-43: Caddy writes here the nonce of this response's content security policy (src/features/orders/cspNonce.ts). -->
+    <meta property="csp-nonce" nonce="{{placeholder `http.request.uuid`}}" />
     <meta name="theme-color" content="#FFF8F0" />
     <!-- T-E7-110: the logo's "P". The SVG where the browser reads it, the PNG elsewhere; iOS uses its own. -->
     <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />

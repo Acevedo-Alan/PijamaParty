@@ -1,13 +1,18 @@
 import { CardPayment, initMercadoPago } from '@mercadopago/sdk-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type CardDetails, cardTypeOf } from './cardPaymentApi.ts';
+import { cspNonce } from './cspNonce.ts';
 
 /** The key MercadoPago's SDK was started with; it is started once per key, never on each render. */
 let startedWith: string | null = null;
 
 function start(publicKey: string) {
   if (startedWith !== publicKey) {
-    initMercadoPago(publicKey, { locale: 'es-AR' });
+    // T-E3-43: with the page's nonce, the script MercadoPago's security review looks at the device with may run. The option
+    // is the SDK's (deviceProfileCspNonce); the React package hands it over but does not declare it.
+    const nonce = cspNonce();
+    const options = { locale: 'es-AR' as const, ...(nonce === undefined ? {} : { deviceProfileCspNonce: nonce }) };
+    initMercadoPago(publicKey, options);
     startedWith = publicKey;
   }
 }

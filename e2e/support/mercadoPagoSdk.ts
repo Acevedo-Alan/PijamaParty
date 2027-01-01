@@ -14,8 +14,15 @@ export const mercadoPagoSdk = `
 (() => {
   const refusals = ${JSON.stringify(E2E_CARD_REFUSALS)};
   class MercadoPago {
-    constructor(publicKey) {
+    constructor(publicKey, options = {}) {
       this.publicKey = publicKey;
+      // T-E3-43: as the real SDK, an inline script that looks at the device, with the nonce the store gave it.
+      const script = document.createElement('script');
+      if (options.deviceProfileCspNonce) {
+        script.nonce = options.deviceProfileCspNonce;
+      }
+      script.textContent = 'window.e2eDeviceProfile = true;';
+      document.head.appendChild(script);
     }
     bricks() {
       return {

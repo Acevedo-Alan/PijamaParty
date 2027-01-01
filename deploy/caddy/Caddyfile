@@ -22,10 +22,14 @@
 # (*.mlstatic.com), its secure card fields in frames and its API calls (*.mercadopago.com, *.mercadolibre.com). The
 # form injects its own <style> tags, hence style-src 'unsafe-inline': styles only, scripts stay strict. Tested against
 # this image by e2e/lighthouse/headers.spec.ts.
+# T-E3-43: MercadoPago's SDK also runs an inline script that looks at the device, for its security review; its text is
+# new on every load, so no hash can name it. Only an inline script with this response's nonce runs: a random UUID of Caddy,
+# which the page gets in its csp-nonce meta tag (the templates below) and hands to the SDK alone. That script measures with
+# one image of each of www.mercadolibre.com and www.mercadolivre.com.
 (security_headers) {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://sdk.mercadopago.com https://*.mercadopago.com https://http2.mlstatic.com; style-src 'self' 'unsafe-inline' https://http2.mlstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com https://*.mlstatic.com https://*.mercadopago.com; font-src 'self' https://http2.mlstatic.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://*.mercadopago.com https://*.mercadolibre.com https://http2.mlstatic.com; frame-src https://*.mercadopago.com https://*.mercadolibre.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'nonce-{http.request.uuid}' https://www.googletagmanager.com https://connect.facebook.net https://sdk.mercadopago.com https://*.mercadopago.com https://http2.mlstatic.com; style-src 'self' 'unsafe-inline' https://http2.mlstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://www.facebook.com https://*.mlstatic.com https://*.mercadopago.com https://www.mercadolibre.com https://www.mercadolivre.com; font-src 'self' https://http2.mlstatic.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://*.mercadopago.com https://*.mercadolibre.com https://http2.mlstatic.com; frame-src https://*.mercadopago.com https://*.mercadolibre.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
@@ -232,6 +236,12 @@ www.{$DOMAIN} {
 		}
 		rewrite @home /home.html
 		try_files {path} /index.html
+		# T-E3-43: writes the nonce of this response's CSP in the csp-nonce meta tag. Only in the build's own HTML, which has
+		# no precompressed copy for that (frontend/scripts/precompress.ts): encode compresses it. It also drops the ETag, so
+		# a browser never pairs a kept page with the nonce of a newer response.
+		templates {
+			mime text/html
+		}
 		file_server {
 			precompressed br gzip
 		}
