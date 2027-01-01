@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import type { ProductForSale, Variant } from './admin.ts';
+import type { CardRefusal } from '../stubs/settings.ts';
 import { emailsTo } from './backdoors.ts';
 
 /** The storefront steps a buyer takes, through the UI and its Spanish texts (frontend/src/i18n/es.ts). */
@@ -114,10 +115,17 @@ export async function confirmAndGoToPayment(page: Page): Promise<void> {
  * rejection the page explains while the form stays for another card.
  */
 export async function payAtMercadoPago(page: Page, outcome: 'approved' | 'rejected'): Promise<void> {
-  await page.getByRole('button', { name: outcome === 'approved' ? 'Pay with an approved card' : 'Pay with a card without funds' }).click();
   if (outcome === 'rejected') {
+    await payWithRefusedCard(page, 'insufficient_amount');
     await expect(page.getByText('Fondos insuficientes. Probá con otra tarjeta.')).toBeVisible();
+  } else {
+    await page.getByRole('button', { name: 'Pay with an approved card' }).click();
   }
+}
+
+/** T-E3-40: a card MercadoPago refuses for this reason. */
+export async function payWithRefusedCard(page: Page, reason: CardRefusal): Promise<void> {
+  await page.getByRole('button', { name: `Pay with a card refused: ${reason}`, exact: true }).click();
 }
 
 /**

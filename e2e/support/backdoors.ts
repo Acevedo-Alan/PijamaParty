@@ -42,10 +42,16 @@ export async function emailsTo(address: string): Promise<SentEmail[]> {
 export interface StubPayment {
   /** MercadoPago's order id (ORD…, T-E3-34). */
   id: string;
-  status: 'approved' | 'rejected';
+  status: 'approved' | 'rejected' | 'refunded' | 'partially_refunded' | 'charged_back';
   externalReference: string;
   /** Pesos with two decimals, as the Orders API writes them. */
   amount: string;
+  /** T-E3-41: what the store sent with the charge. */
+  sent?: {
+    payer?: { first_name?: string; last_name?: string; phone?: { number?: string }; address?: Record<string, string> };
+    items?: { title: string; unit_price: string; quantity: number }[];
+    transactions?: { payments?: { payment_method?: { statement_descriptor?: string } }[] };
+  };
 }
 
 /** The payments made at the MercadoPago stub for one order number. */
@@ -54,6 +60,25 @@ export async function paymentsOf(orderNumber: number): Promise<StubPayment[]> {
     await fetch(`${MERCADOPAGO_STUB}/__e2e/payments?externalReference=${String(orderNumber)}`),
   );
   return (await response.json()) as StubPayment[];
+}
+
+/** T-E3-42: what happens to a paid order at MercadoPago afterwards; it notifies it, and this answers the store's status. */
+export async function becomes(paymentId: string, change: 'refunded' | 'partially_refunded' | 'charged_back'): Promise<number> {
+  const response = await ok(
+    await fetch(`${MERCADOPAGO_STUB}/__e2e/payments/${paymentId}/becomes?status=${change}`, { method: 'POST' }),
+  );
+  return ((await response.json()) as { status: number }).status;
+}
+
+/** T-E3-42: another approved payment of a store order, in pesos, not notified yet; answers its id. */
+export async function payAgain(orderNumber: number, pesos: number): Promise<string> {
+  const response = await ok(
+    await fetch(`${MERCADOPAGO_STUB}/__e2e/payments`, {
+      method: 'POST',
+      body: JSON.stringify({ externalReference: String(orderNumber), amount: pesos }),
+    }),
+  );
+  return ((await response.json()) as { paymentId: string }).paymentId;
 }
 
 /** Delivers a payment's Webhooks notification once more, as MercadoPago does; returns the store's HTTP status. */

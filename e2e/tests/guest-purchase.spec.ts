@@ -45,5 +45,18 @@ test('a guest buys with an approved card and gets one confirmation email', async
   expect(payments.map((payment) => payment.status)).toEqual(['approved']);
   // The card was charged the server's total, never an amount from the page (R-02).
   expect(payments.map((payment) => payment.amount)).toEqual(['25000.00']);
+  // T-E3-41: who buys, where it goes and what it is, adding up to the charge.
+  const sent = payments[0]!.sent!;
+  expect(sent.payer).toMatchObject({
+    first_name: buyer.firstName,
+    last_name: buyer.lastName,
+    phone: { number: buyer.phone },
+    address: { street_name: buyer.street, street_number: buyer.number, city: buyer.city, state: 'Santa Fe', zip_code: buyer.postalCode },
+  });
+  expect(sent.items?.map(({ title, unit_price, quantity }) => [title, unit_price, quantity])).toEqual([
+    [product.name, '20000.00', 1],
+    ['Envío', '5000.00', 1],
+  ]);
+  expect(sent.transactions?.payments?.[0]?.payment_method?.statement_descriptor).toBe('PIJAMAPARTY');
   await expect.poll(async () => (await emailsTo(buyer.email)).length, { timeout: 30_000 }).toBe(1);
 });

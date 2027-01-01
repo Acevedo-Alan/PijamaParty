@@ -1,18 +1,18 @@
-import { E2E_CARD_TOKENS } from '../stubs/settings.ts';
+import { E2E_APPROVED_CARD, E2E_CARD_REFUSALS, E2E_REFUSED_CARD } from '../stubs/settings.ts';
 
 /** Where MercadoPago's SDK loads from (@mercadopago/sdk-js); the tests answer it with the fake below. */
 export const MERCADOPAGO_SDK_URL = 'https://sdk.mercadopago.com/js/v2';
 
 /**
  * T-E3-31: a fake of MercadoPago's SDK, enough for the store's card form (Card Payment Brick): window.MercadoPago,
- * whose bricks().create('cardPayment', container, settings) draws two buttons and reports the form ready. Each button
+ * whose bricks().create('cardPayment', container, settings) draws a button per card and reports the form ready. Each button
  * submits what the real form gives for a card (a token, the brand, the installments and the holder's ID), with the
- * token the MercadoPago stub knows: approved, or without funds. The real SDK needs the internet and real credentials;
+ * token the MercadoPago stub knows: approved, or refused for each reason (T-E3-40). The real SDK needs the internet and real credentials;
  * the sandbox purchase of T-E3-31 checks it.
  */
 export const mercadoPagoSdk = `
 (() => {
-  const tokens = ${JSON.stringify(E2E_CARD_TOKENS)};
+  const refusals = ${JSON.stringify(E2E_CARD_REFUSALS)};
   class MercadoPago {
     constructor(publicKey) {
       this.publicKey = publicKey;
@@ -39,8 +39,8 @@ export const mercadoPagoSdk = `
             return element;
           };
           container.replaceChildren(
-            button('Pay with an approved card', tokens.approved),
-            button('Pay with a card without funds', tokens.withoutFunds),
+            button('Pay with an approved card', '${E2E_APPROVED_CARD}'),
+            ...refusals.map((reason) => button('Pay with a card refused: ' + reason, '${E2E_REFUSED_CARD}' + reason)),
           );
           callbacks.onReady();
           return {

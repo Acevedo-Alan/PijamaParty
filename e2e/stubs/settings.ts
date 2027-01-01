@@ -17,11 +17,29 @@ export const MERCADOPAGO_WEBHOOK_SECRET = 'e2e-webhook-secret';
 export const MERCADOPAGO_WEBHOOK_URL = `${BACKEND_URL}/api/payments/mercadopago/webhook`;
 export const RESEND_API_KEY = 'e2e-resend-key';
 
+/** T-E3-40: the reasons (`status_detail`) the MercadoPago stub refuses a card for; the last is one nobody knows. */
+export const E2E_CARD_REFUSALS = [
+  'insufficient_amount',
+  'bad_filled_card_data',
+  'required_call_for_authorize',
+  'card_disabled',
+  'max_attempts_exceeded',
+  'high_risk',
+  'rejected_by_issuer',
+  'amount_limit_exceeded',
+  'invalid_installments',
+  'processing_error',
+  'invalid_card_token',
+  'something_new',
+] as const;
+export type CardRefusal = (typeof E2E_CARD_REFUSALS)[number];
+
 /**
- * T-E3-31: the card tokens the fake card form (support/mercadoPagoSdk.ts) hands out, one per outcome the MercadoPago
- * stub knows: approved, and rejected for insufficient funds.
+ * T-E3-31, T-E3-40: the card tokens the fake card form (support/mercadoPagoSdk.ts) hands out: an approved card, and
+ * this prefix before the reason a card is refused for.
  */
-export const E2E_CARD_TOKENS = { approved: 'e2e-card-approved', withoutFunds: 'e2e-card-without-funds' } as const;
+export const E2E_APPROVED_CARD = 'e2e-card-approved';
+export const E2E_REFUSED_CARD = 'e2e-card-refused-';
 
 export const ADMIN_EMAIL = 'admin@pijamaparty.test';
 export const ADMIN_PASSWORD = 'e2e-admin-password';
