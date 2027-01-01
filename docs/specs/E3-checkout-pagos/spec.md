@@ -90,7 +90,7 @@
 - Dado un pedido confirmado con MercadoPago, cuando se confirma, entonces se abre la página del pedido en la tienda con el formulario de la tarjeta y el cobro es por el monto exacto calculado por el servidor.
 - Dada una tarjeta aprobada, cuando se envía el formulario, entonces el pedido queda PAGADO y la tienda lo muestra sin salir de la página.
 - Dada una tarjeta rechazada por fondos insuficientes, cuando se envía, entonces la tienda dice "Fondos insuficientes" y deja probar con otra tarjeta.
-- Dada una tarjeta rechazada por cualquier otro motivo, cuando se envía, entonces la tienda dice qué hacer según ese motivo, sin códigos; si la frenó el control de seguridad de Mercado Pago, pide no insistir con otra tarjeta y usar la cuenta de Mercado Pago o escribirnos (T-E3-40).
+- Dada una tarjeta rechazada por cualquier otro motivo, cuando se envía, entonces la tienda dice qué hacer según ese motivo, sin códigos; si la frenó el control de seguridad de Mercado Pago, pide no insistir con otra tarjeta y escribirnos por WhatsApp o, si la tienda la acepta, usar la cuenta de Mercado Pago (T-E3-40, T-E3-44).
 - Dado un pedido con sus datos, cuando se cobra la tarjeta, entonces Mercado Pago recibe también el nombre, el teléfono, la dirección y los productos; lo que falta no se manda y nada de eso queda en los registros del sistema (T-E3-41).
 - Dado el mismo envío del formulario repetido con la misma clave de idempotencia, cuando llega el segundo, entonces MercadoPago no cobra dos veces.
 - Dado un pedido que ya no se puede pagar (pagado o reserva vencida), cuando se envía la tarjeta, entonces no se cobra y la tienda recarga el pedido.
