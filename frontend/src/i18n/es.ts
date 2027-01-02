@@ -1538,15 +1538,23 @@ export const es = {
       },
       collected: {
         title: 'Qué datos recogemos',
-        text: 'Cuando comprás: nombre y apellido, email, teléfono, DNI y dirección de entrega. Si creás una cuenta: tu email y tu contraseña, que guardamos cifrada, y las direcciones que guardes. Si ingresás con Google o Facebook: el nombre y el email que esos servicios nos comparten. No guardamos los datos de tu tarjeta: los recibe directamente el medio de pago.',
+        text: 'Cuando comprás: nombre y apellido, email, teléfono, DNI y dirección de entrega. Si creás una cuenta: tu email y tu contraseña, que guardamos cifrada, y las direcciones que guardes. Si ingresás con Google o Facebook: el nombre y el email que esos servicios nos comparten. No guardamos los datos de tu tarjeta: los recibe directamente Mercado Pago. Sí guardamos el resultado de cada intento de pago: si se aprobó o no, el motivo y el importe.',
       },
       purpose: {
         title: 'Para qué los usamos',
-        text: 'Para procesar y entregar tu pedido, avisarte de su estado por email, darte acceso a tu cuenta, atender tus consultas y cumplir nuestras obligaciones contables e impositivas. No vendemos tus datos ni los usamos para otros fines.',
+        text: 'Para procesar y entregar tu pedido, cobrarlo de forma segura y prevenir pagos no autorizados, avisarte de su estado por email, darte acceso a tu cuenta, atender tus consultas y cumplir nuestras obligaciones contables e impositivas. No vendemos tus datos ni los usamos para otros fines.',
       },
       sharing: {
         title: 'Con quién los compartimos',
-        text: 'Con MercadoPago y MODO, para cobrar tu compra; con nuestro proveedor de envío de emails, para enviarte los avisos del pedido; y con Correo Argentino, para entregarlo. Google y Meta solo reciben datos de uso anónimos de la tienda si aceptás las cookies de medición, y los datos de tu cuenta de Google o Facebook solo si ingresás con ellos.',
+        payment:
+          'Con Mercado Pago, para cobrar tu compra y verificar que el pago sea seguro. Le enviamos tu nombre y apellido, email, teléfono, dirección de entrega, el documento del titular de la tarjeta y el detalle del pedido: productos, envío, descuento e importe.',
+        /** T-E3-43: the script of Mercado Pago's card form, which looks at the device. */
+        device:
+          'Además, cuando abrís el formulario de pago, Mercado Pago analiza directamente datos técnicos del dispositivo y de la conexión, por ejemplo el navegador, el sistema, el idioma, la zona horaria y la dirección IP. La tienda no recibe ni guarda ese análisis. Mercado Pago trata esos datos según su propia política de privacidad.',
+        /** Only while the store takes MODO (T-E3b-02). */
+        modo: 'Con MODO, si elegís pagar con ese medio: le enviamos el número de pedido y el importe.',
+        others:
+          'Con nuestro proveedor de envío de emails, para enviarte los avisos del pedido, y con Correo Argentino, para entregarlo. Google y Meta solo reciben datos de uso anónimos de la tienda si aceptás las cookies de medición, y los datos de tu cuenta de Google o Facebook solo si ingresás con ellos.',
       },
       retention: {
         title: 'Cuánto tiempo los guardamos',

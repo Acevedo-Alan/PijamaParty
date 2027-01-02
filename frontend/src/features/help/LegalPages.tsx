@@ -1,19 +1,27 @@
 import { Link } from 'react-router';
 import { es } from '../../i18n/es.ts';
 import { analyticsIds, hasAnalytics } from '../analytics/analytics.ts';
+import { usePaymentProviders } from '../checkout/useCheckout.ts';
 import { COOKIES_PATH, DATA_DELETION_PATH, PRIVACY_PATH } from './FaqLink.tsx';
 import { HelpPage } from './HelpPages.tsx';
 
 /** RNF-30.5 (T-E6-06): the privacy policy, a draft until T-E6-21. */
 export function PrivacyPage() {
   const messages = es.privacy;
+  const { sharing } = messages.sections;
+  // Named only while the store takes it (T-E3-45): not before the answer arrives, nor without one.
+  const modo = usePaymentProviders().data?.includes('MODO') === true;
   return (
     <HelpPage title={messages.title} description={es.seo.privacyDescription} look="legal">
       <p className="help-intro">{messages.intro}</p>
-      {Object.values(messages.sections).map(({ title, text }) => (
-        <section key={title}>
-          <h2>{title}</h2>
-          <p>{text}</p>
+      {Object.values(messages.sections).map((section) => (
+        <section key={section.title}>
+          <h2>{section.title}</h2>
+          {'text' in section ? (
+            <p>{section.text}</p>
+          ) : (
+            [sharing.payment, sharing.device, ...(modo ? [sharing.modo] : []), sharing.others].map((text) => <p key={text}>{text}</p>)
+          )}
         </section>
       ))}
       <p>
