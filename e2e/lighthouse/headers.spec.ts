@@ -120,9 +120,23 @@ test('every page carries the nonce of its own response, new each time, and no br
     expect(response.headers()['etag'], path).toBeUndefined();
     expect(response.headers()['last-modified'], path).toBeUndefined();
     expect(response.headers()['content-encoding'], path).toBeDefined();
+    // Nothing shared may answer with a kept page, and its nonce, without asking here.
+    expect(response.headers()['cache-control'], path).toBe('no-cache');
     seen.add(String(nonce));
   }
   expect(seen.size).toBe(4);
+});
+
+test('nothing a visitor sends runs as a template of Caddy, and only the build answers HTML (T-E3-43)', async ({ request }) => {
+  const plain = (html: string) => html.replace(/nonce="[0-9a-f-]{36}"/, '');
+  const page = plain(await (await request.get('/buscar')).text());
+  const template = encodeURIComponent('{{env "PATH"}}');
+  for (const path of [`/buscar?q=${template}`, `/${template}`, `/pedido/${template}.html`]) {
+    const response = await request.get(path, { headers: { 'X-Template': '{{env "PATH"}}', Referer: 'https://example.com/{{now}}' } });
+    expect(plain(await response.text()), path).toBe(page);
+  }
+  // What the administrator uploads is another folder, which answers photos and nothing else.
+  expect((await request.get('/uploads/page.html')).status()).toBe(404);
 });
 
 test("MercadoPago's device script runs on the payment page and breaks no policy rule, and an inline script without the nonce does not run (T-E3-43)", async ({
@@ -157,6 +171,8 @@ test("MercadoPago's device script runs on the payment page and breaks no policy 
   );
   expect(loaded).toEqual([true, true]);
   expect(await violations()).toEqual([]);
+  // No service worker keeps the page, and the nonce in it, out of the server's reach.
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
 
   const ran = await page.evaluate(() => {
     const script = document.createElement('script');

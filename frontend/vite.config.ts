@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { createReadStream, existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { checkHtmlTemplates } from './scripts/htmlTemplates.ts';
 
 /** The Latin file of the body text weight (Inter 500, styles/base.css), which every page paints with. */
 const BODY_FONT = /\/inter-latin-500-normal-[^/]+\.woff2$/;
@@ -89,6 +90,29 @@ function preloadHeroPhoto(): Plugin {
         throw new Error('index.html has no </head> to put the preloads before');
       }
       this.emitFile({ type: 'asset', fileName: 'home.html', source: index.source.replace('</head>', `${tags}</head>`) });
+    },
+  };
+}
+
+/** T-E3-43: the build stops if its HTML has templates besides the nonce's; once written, so public/ counts too. */
+function onlyNonceTemplate(): Plugin {
+  let folder = '';
+  return {
+    name: 'only-nonce-template',
+    apply: 'build',
+    enforce: 'post',
+    configResolved(config) {
+      folder = resolve(config.root, config.build.outDir);
+    },
+    closeBundle: {
+      order: 'post',
+      sequential: true,
+      handler(error) {
+        // A build that already failed tells its own reason.
+        if (error === undefined) {
+          checkHtmlTemplates(folder);
+        }
+      },
     },
   };
 }
@@ -188,7 +212,7 @@ function serveUploads(): Plugin {
 // no CORS and cookies stay first-party. In dev, Vite proxies /api to the local backend and serves the uploads.
 export default defineConfig({
   // Tailwind only builds what the back office stylesheet imports (D-E8-12): the storefront's CSS stays as it is.
-  plugins: [react(), tailwindcss(), preloadBodyFont(), preloadHeroPhoto(), earlyProduct(), serveUploads()],
+  plugins: [react(), tailwindcss(), preloadBodyFont(), preloadHeroPhoto(), earlyProduct(), serveUploads(), onlyNonceTemplate()],
   build: {
     // Fonts are always files: the CSP's font-src allows 'self' only (T-E6-03), and a small subset inlined as a data:
     // URL (a small subset is under the 4 KB default) would be blocked and weigh on the render-blocking CSS. So is the
